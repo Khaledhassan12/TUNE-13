@@ -1,7 +1,7 @@
 name: Daily upstream sync
 on:
   schedule:
-    - cron: '23 5 * * *'
+    - cron: '23 */6 * * *'
   workflow_dispatch:
 
 permissions:
