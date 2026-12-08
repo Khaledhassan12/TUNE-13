@@ -82,3 +82,97 @@ jobs:
           path: dist/TUNE-13-dev-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+  build-release-apk:
+    name: Build signed prod Release APK and publish release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Write local.properties
+        run: |
+          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
+          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
+          echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
+
+      # The keystore and its password live only in repository secrets.
+      - name: Restore the release keystore
+        env:
+          KS_B64: ${{ secrets.TUNE13_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.TUNE13_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
+            echo "::error::Repository secrets TUNE13_KEYSTORE_B64 and TUNE13_KEYSTORE_PASSWORD are not set."
+            exit 1
+          fi
+          echo "$KS_B64" | base64 -d > tune13-release.jks
+          {
+            echo "storeFile=tune13-release.jks"
+            echo "storePassword=$KS_PASS"
+            echo "keyAlias=tune13"
+            echo "keyPassword=$KS_PASS"
+          } > keystore.properties
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
+
+      - name: Build the signed prod Release APK
+        run: >-
+          ./gradlew --no-daemon --stacktrace
+          -Pbitchord.bundleWear=false
+          -Pbitchord.universalDebugOnly=true
+          :app:assembleProdRelease
+
+      - name: Verify and stage exactly one signed APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_DIR="app/build/outputs/apk/prod/release"
+          mapfile -t APKS < <(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' -print)
+          if [[ "${#APKS[@]}" -ne 1 ]]; then
+            echo "::error::Expected exactly one prod Release APK, found ${#APKS[@]}."
+            printf '%s\n' "${APKS[@]}"
+            exit 1
+          fi
+          if [[ "${APKS[0]}" == *unsigned* ]]; then
+            echo "::error::The Release APK came out unsigned."
+            exit 1
+          fi
+          mkdir -p dist
+          cp "${APKS[0]}" dist/TUNE-13-release.apk
+          ls -lh dist/TUNE-13-release.apk
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs dist/TUNE-13-release.apk | head -3
+
+      - name: Upload the Release APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TUNE-13-release
+          path: dist/TUNE-13-release.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      # Plain download link, no GitHub login needed (the repo is public):
+      # https://github.com/<owner>/<repo>/releases/download/release-latest/TUNE-13-release.apk
+      - name: Publish the APK as a release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete release-latest --repo "${{ github.repository }}" --cleanup-tag --yes || true
+          gh release create release-latest dist/TUNE-13-release.apk \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "TUNE-13 release (latest)" \
+            --notes "Signed prod release APK built from commit ${{ github.sha }}"
