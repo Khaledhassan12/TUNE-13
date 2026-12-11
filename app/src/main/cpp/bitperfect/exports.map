@@ -1,5 +1,5 @@
 {
     global:
-        Java_com_music_bitchord_playback_audio_bitperfect_*;
+        Java_khaled_hassan_tune13_playback_audio_bitperfect_*;
     local: *;
 };

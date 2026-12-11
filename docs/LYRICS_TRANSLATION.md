@@ -16,7 +16,7 @@ change Automix, playback transitions, source replacement or audio processing.
 2. Tap the translation button beside the source credit.
 3. Tune 13 resolves the active application locale and requests a translation.
 4. If the detected source language matches the app language, the original lyrics
-   remain visible and BitChord explains that no translation is needed.
+   remain visible and Tune 13 explains that no translation is needed.
 5. Otherwise, the translated text appears with a short particle transition.
 6. Tap the same button again to return immediately to the original lyrics.
 
@@ -29,11 +29,11 @@ not switch the strip back to the source language.
 
 The destination comes from
 `AppCompatDelegate.getApplicationLocales()`, which is the language explicitly
-selected in BitChord's language dialog. When the application locale list is
-empty, BitChord follows Android's effective configuration locale, matching the
+selected in Tune 13's language dialog. When the application locale list is
+empty, Tune 13 follows Android's effective configuration locale, matching the
 app's normal “follow system” behaviour.
 
-The translation therefore follows the language shown by BitChord, not an
+The translation therefore follows the language shown by Tune 13, not an
 unrelated device default. Language tags are normalized to their base language,
 including legacy aliases such as `iw` → `he` and `in` → `id`.
 
@@ -69,7 +69,7 @@ Every translated `LyricLine` retains:
 - the original list position
 
 Exact source-language word boundaries cannot describe a translated sentence
-because word order and word count can change. For word-synced lyrics, BitChord
+because word order and word count can change. For word-synced lyrics, Tune 13
 projects the original character progress onto the translated text. The sweep
 therefore follows the original holds, pauses and pace changes instead of running
 uniformly from start to end. Bloom also uses the source vocal envelope. This is
@@ -124,9 +124,9 @@ settings.
 
 ## Files
 
-- `app/src/main/java/com/music/bitchord/data/lyrics/LyricsTranslation.kt`
+- `app/src/main/java/com/music/tune13/data/lyrics/LyricsTranslation.kt`
   contains batching, source detection, timing reconstruction and bounded caching.
-- `app/src/main/java/com/music/bitchord/ui/player/NowPlayingScreen.kt`
+- `app/src/main/java/com/music/tune13/ui/player/NowPlayingScreen.kt`
   contains the toggle, state handling and motion response.
 - `app/src/main/res/values-*/strings.xml` localizes the new UI messages for every
   language currently offered by Tune 13.

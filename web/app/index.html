@@ -7,7 +7,7 @@
       // so www goes there before anything loads, keeping its path and query.
       if (location.hostname === 'www.bitchord.in') location.replace('https://bitchord.in' + location.pathname + location.search + location.hash);
       try {
-        var t = localStorage.getItem('bitchord:theme');
+        var t = localStorage.getItem('tune13:theme');
         // Dark unless the listener chose otherwise; "system" follows the OS.
         if (t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         else if (t !== 'light') t = 'dark';

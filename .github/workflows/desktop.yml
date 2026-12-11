@@ -1,6 +1,6 @@
 name: Desktop
 
-# BitChord for Windows, macOS and Linux (web/desktop): the web player in
+# Tune 13 for Windows, macOS and Linux (web/desktop): the web player in
 # Electron, with the extension's work built in. Each OS builds on its own
 # runner, since installers are best made on the system they're for.
 #
@@ -102,10 +102,10 @@ jobs:
           echo "Desktop version $version"
 
       - name: Typecheck
-        run: pnpm --filter @bitchord/desktop typecheck
+        run: pnpm --filter @tune13/desktop typecheck
 
       - name: Build the site and the app
-        run: pnpm --filter @bitchord/desktop build:app
+        run: pnpm --filter @tune13/desktop build:app
         env:
           VITE_PARTY_SERVER_URL: ${{ secrets.VITE_PARTY_SERVER_URL || vars.VITE_PARTY_SERVER_URL || 'https://party.example.com' }}
           BITCHORD_ADDON_AUTH_URL: ${{ secrets.BITCHORD_ADDON_AUTH_URL }}
@@ -120,7 +120,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: BitChord-${{ matrix.name }}
+          name: Tune13-${{ matrix.name }}
           path: |
             web/desktop/release/*.exe
             web/desktop/release/*.dmg

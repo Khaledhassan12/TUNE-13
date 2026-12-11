@@ -18,9 +18,9 @@ const extensionPackage = JSON.parse(readFileSync(new URL('../../extension/packag
 // .env.local) and the environment, the environment winning (CI sets secrets there).
 const vitePath = createRequire(`${appDir}package.json`).resolve('vite');
 const { loadEnv } = await import(pathToFileURL(vitePath).href);
-const appEnv = { ...loadEnv('production', appDir, 'BITCHORD_'), ...process.env };
+const appEnv = { ...loadEnv('production', appDir, 'TUNE13_'), ...process.env };
 const addonAuthUrl = (appEnv.BITCHORD_ADDON_AUTH_URL ?? '').trim();
-if (!addonAuthUrl) console.warn('BITCHORD_ADDON_AUTH_URL is not set (web/app/.env.local): addons that ask for BitChord auth won’t work in this build.');
+if (!addonAuthUrl) console.warn('BITCHORD_ADDON_AUTH_URL is not set (web/app/.env.local): addons that ask for Tune 13 auth won’t work in this build.');
 
 if (process.argv.includes('--with-app')) {
   // web/app's own Vite, with its own config (and its check for the party server).

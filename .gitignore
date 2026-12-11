@@ -45,6 +45,10 @@ AGENTS.md
 /output/
 .agent/
 docs/
+# Local AI skills library (copied from the phone's AGENTICS workspace, ~170 MB)
+AI-SKILLS/
+AI-SKILLS
+.opencode/
 # Built packages — release APKs/bundles are handed out, never committed
 *.apk
 *.aab

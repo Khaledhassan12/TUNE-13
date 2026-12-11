@@ -104,8 +104,8 @@ export class PartyError extends Error {
 
 // ---- Settings: the server, a nickname -------------------------------------------------
 
-const SETTINGS_KEY = 'bitchord:party';
-const SESSION_KEY = 'bitchord:party-session';
+const SETTINGS_KEY = 'tune13:party';
+const SESSION_KEY = 'tune13:party-session';
 
 interface Settings {
   customServer: string;
@@ -124,7 +124,7 @@ export function savePartySettings(change: Partial<Settings>): void {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...partySettings(), ...change }));
 }
 
-/** The server parties are made on: the custom one if set, else BitChord's. */
+/** The server parties are made on: the custom one if set, else Tune 13's. */
 export function idleServer(): string {
   return sanitizeServerUrl(partySettings().customServer) ?? DEFAULT_SERVER;
 }
@@ -136,10 +136,10 @@ let server: string | null = null;
 export const clock = new ServerClock();
 
 function deviceId(): string {
-  let id = localStorage.getItem('bitchord:deviceId');
+  let id = localStorage.getItem('tune13:deviceId');
   if (!id) {
     id = crypto.randomUUID();
-    localStorage.setItem('bitchord:deviceId', id);
+    localStorage.setItem('tune13:deviceId', id);
   }
   return id;
 }
@@ -307,7 +307,7 @@ export function partyServer(): string | null {
 
 // ---- Recent kicks (a door that stays shut on this device for a day) ------------------------
 
-const KICKS_KEY = 'bitchord:party-kicked';
+const KICKS_KEY = 'tune13:party-kicked';
 
 function recentKicks(): Record<string, number> {
   try {

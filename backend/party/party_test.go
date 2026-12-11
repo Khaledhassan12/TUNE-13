@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/KabirSinghBhatia/BitChord/backend/codes"
-	"github.com/KabirSinghBhatia/BitChord/backend/config"
+	"github.com/Khaledhassan12/Tune13/backend/codes"
+	"github.com/Khaledhassan12/Tune13/backend/config"
 )
 
 func TestCodeNormalisation(t *testing.T) {

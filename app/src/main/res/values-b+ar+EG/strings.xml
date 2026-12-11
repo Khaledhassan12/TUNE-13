@@ -705,7 +705,7 @@
     <string name="downloads_finished">التنزيلات · اكتملت</string>
     <string name="downloading_progress">جاري التنزيل · %1$d%%</string>
     <string name="radio_started">بدأ راديو %1$s</string>
-    <string name="saved_to_bitchord_folder">اتحفظ في Music/BitChord</string>
+    <string name="saved_to_tune13_folder">اتحفظ في Music/Tune 13</string>
     <string name="library_empty">مكتبتك لسه فاضية</string>
     <string name="history_sign_in_required">سجّل دخولك عشان تشوف اللي كنت بتسمعه</string>
     <string name="history_empty">لسه ما شغّلتش حاجة</string>
@@ -864,7 +864,7 @@
     <string name="no_listening_history">مفيش سجل استماع</string>
     <string name="no_local_albums">مفيش حاجة هنا تابعة لألبوم أو قائمة تشغيل لسه. نزّل ألبوم أو قائمة تشغيل كاملة وهتظهر هنا.</string>
     <string name="play_your_replay">شغّل Replay بتاعك</string>
-    <string name="counted_on_device_with_bitchord">اتحسب على الجهاز ده باستخدام TUNE 13</string>
+    <string name="counted_on_device_with_tune13">اتحسب على الجهاز ده باستخدام TUNE 13</string>
     <string name="this_month">الشهر ده</string>
     <string name="replay_this_week">الأسبوع ده</string>
     <string name="replay_period_weekly">أسبوعي</string>
@@ -1193,7 +1193,7 @@
     <string name="widget_wide_description">غلاف الألبوم واسم الأغنية وأزرار التشغيل بعرض كامل.</string>
     <string name="widget_previous">السابق</string>
     <string name="widget_artwork">غلاف الألبوم</string>
-    <string name="widget_open_bitchord">فتح TUNE 13</string>
+    <string name="widget_open_tune13">فتح TUNE 13</string>
     <string name="widget_pill_label">بتتسمع دلوقتي 4×1</string>
     <string name="widget_pill_description">الأغنية مع أزرار الإعجاب والعشوائي والتحكم في التشغيل، في صف واحد.</string>
     <string name="widget_preview_pill">اسم الأغنية - الفنان</string>

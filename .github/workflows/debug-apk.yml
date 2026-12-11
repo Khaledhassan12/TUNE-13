@@ -45,8 +45,8 @@ jobs:
       - name: Build the single Debug APK
         run: >-
           ./gradlew --no-daemon --stacktrace
-          -Pbitchord.bundleWear=false
-          -Pbitchord.universalDebugOnly=true
+          -Ptune13.bundleWear=false
+          -Ptune13.universalDebugOnly=true
           :app:assembleDevDebug
 
       - name: Verify and stage exactly one APK
@@ -132,8 +132,8 @@ jobs:
       - name: Build the signed prod Release APK
         run: >-
           ./gradlew --no-daemon --stacktrace
-          -Pbitchord.bundleWear=false
-          -Pbitchord.universalDebugOnly=true
+          -Ptune13.bundleWear=false
+          -Ptune13.universalDebugOnly=true
           :app:assembleProdRelease
 
       - name: Verify and stage exactly one signed APK
