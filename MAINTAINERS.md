@@ -4,8 +4,7 @@ This document lists the maintainers responsible for TUNE 13.
 
 | Maintainer | GitHub | Responsibilities |
 |---|---|---|
-| Khaled Hassan | [@Khaledhassan12](https://github.com/Khaledhassan12) | TUNE 13 maintainer, fork development, project direction, and release management |
-| Kushagra Singh | [@kushagrasinghx](https://github.com/kushagrasinghx) | Original BitChord creator and upstream maintainer; credited for the upstream project |
+| Khaled Hassan | [@Khaledhassan12](https://github.com/Khaledhassan12) | The developer of Al-Lahn 13 (TUNE-13): design, code, project direction and releases |
 
 ## Responsibilities
 
