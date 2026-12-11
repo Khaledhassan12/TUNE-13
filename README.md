@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/banner.png" alt="اللحن ١٣: word-synced lyrics, the player with canvas artwork, and an album">
+<img src="https://github.com/user-attachments/assets/ef4107e2-5c87-4401-931a-ffdd57839b89" alt="اللحن ١٣: word-synced lyrics, the player with canvas artwork, and an album">
 
 # اللحن ١٣
 
@@ -38,8 +38,8 @@ A music player for YouTube Music, with the calm of Apple Music: lossless when th
 
 ## Screens
 
-<img src="docs/now-playing.png" width="200" alt="The player: canvas artwork, word-synced lyrics, and the controls">
-<img src="docs/album.png" width="200" alt="An album: artwork, play, and its singles">
+<img src="https://github.com/user-attachments/assets/e307fe50-e3e8-4ffc-a86e-3a2428579128" width="200" alt="The player: canvas artwork, word-synced lyrics, and the controls">
+<img src="https://github.com/user-attachments/assets/e173c7fe-5e90-4d5a-af49-f314127ec5ff" width="200" alt="An album: artwork, play, and its singles">
 
 <sub><b>Left:</b> the player - the artwork moves, the lyrics follow the voice, and the whole screen takes its colour from the cover. <b>Right:</b> an album, its singles, and the artist's own art.</sub>
 
