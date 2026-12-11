@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://github.com/user-attachments/assets/ef4107e2-5c87-4401-931a-ffdd57839b89" alt="اللحن ١٣: word-synced lyrics, the player with canvas artwork, and an album">
+<img src="banner.jpg" alt="TUNE 13: the app icon and wordmark, the player showing the released single, and the Lossless chip">
 
 # اللحن ١٣
 
