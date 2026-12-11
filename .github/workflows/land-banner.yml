@@ -1,0 +1,25 @@
+name: land-banner
+on:
+  push:
+    paths:
+      - .github/workflows/land-banner.yml
+permissions:
+  contents: write
+jobs:
+  land:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: land the banner
+        run: |
+          set -e
+          curl -sSL -o banner.jpg "https://drive.usercontent.google.com/download?id=1Wg9rHFPlvZ5q8rNbweVEU-Qmx7j_hN5V&export=download"
+          test "$(stat -c%s banner.jpg)" -eq 422775
+          sed -i '3s|.*|<img src="banner.jpg" alt="TUNE 13: the app icon and wordmark, the player showing the released single, and the Lossless chip">|' README.md
+          sed -n '3p' README.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q .github/workflows/land-banner.yml
+          git add banner.jpg README.md
+          git commit -m "docs: add banner.jpg at the repo root and use it as the README hero"
+          git push
