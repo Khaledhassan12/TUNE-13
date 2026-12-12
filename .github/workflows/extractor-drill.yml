@@ -1,0 +1,114 @@
+name: Extractor drill
+
+# One track, extracted through the fallback path for real, once a week.
+#
+# StreamResolver asks InnerTubeX first and reaches NewPipe's extraction only
+# when that finds nothing, so the fallback is the one path in this app that
+# nobody exercises by using the app. It can stop working without a single
+# build failing here: YouTube's watch page and player JavaScript move, or an
+# upstream release the build pins stops being able to parse them. The first
+# anyone would know is a listener whose track will not play.
+#
+# So this runs ExtractorFallbackDrillTest with the network on and the app's own
+# call shape. It is not part of Check: it depends on YouTube being reachable
+# and on one address not being challenged, and a pull request should not go red
+# for either. A failure opens one issue and comments on it on later failures;
+# a passing run closes it.
+on:
+  schedule:
+    # Monday, an hour before the version check, so a bump found there has a
+    # drill result to be judged against.
+    - cron: '43 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: extractor-drill
+  cancel-in-progress: true
+
+jobs:
+  fallback:
+    name: Fallback extractor
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: chmod +x gradlew
+
+      - name: Extract a track through the fallback
+        env:
+          TUNE13_EXTRACTOR_DRILL: '1'
+        run: ./gradlew :shared:jvmTest --tests '*ExtractorFallbackDrillTest*'
+
+      - name: Say what the drill found
+        if: always()
+        run: |
+          report=shared/build/extractor-drill.txt
+          if [ -f "$report" ]; then
+            cat "$report" >> "$GITHUB_STEP_SUMMARY"
+            if grep -q INCONCLUSIVE "$report"; then
+              echo "::warning::Inconclusive: YouTube refused this runner's address with a bot/sign-in wall, so the drill proved nothing either way. Not a failure, and not a pass."
+            fi
+          else
+            echo "No drill report was written: the test did not get as far as extracting." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the test report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: extractor-drill-report
+          path: shared/build/reports/tests/jvmTest/
+          if-no-files-found: ignore
+
+      - name: Open or update the issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 'The YouTube fallback extractor no longer works'
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          report=shared/build/extractor-drill.txt
+          body=$(mktemp)
+          {
+            printf 'The weekly drill could not extract a playable track through the fallback path. InnerTubeX is still the first path, so nothing is broken for a listener until it is — but the fallback is what the app falls back to when InnerTubeX finds nothing, and it is now the path nothing else exercises.\n\n'
+            printf 'Run: %s\n\n' "$RUN_URL"
+            if [ -f "$report" ]; then
+              printf '```\n'
+              cat "$report"
+              printf '```\n\n'
+            fi
+            printf 'The failing step carries the stack trace. A parse, signature or 403 failure right after a YouTube change is what an upstream release fixes: check the Extractor versions issue for what is newer than the pin, then bump and re-run this drill. A `NoSuchMethodError` or `NoClassDefFoundError` is the pinned version disagreeing with this build rather than YouTube moving.\n\n'
+            printf '_Opened by the Extractor drill workflow. It closes this issue the next time the drill passes._\n'
+          } > "$body"
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 \
+            --search 'in:title "YouTube fallback extractor"' --json number | jq -r '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body-file "$body"
+            echo "Commented on issue #$existing"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$body"
+          fi
+
+      - name: Close the issue once the drill passes
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 \
+            --search 'in:title "YouTube fallback extractor"' --json number | jq -r '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue close "$existing" --repo "$GITHUB_REPOSITORY" \
+              --comment "The drill passed again on $(date -u +%F): the fallback extracted a playable track."
+            echo "Closed issue #$existing"
+          fi
