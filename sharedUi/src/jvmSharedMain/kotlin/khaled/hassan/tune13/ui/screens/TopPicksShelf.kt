@@ -149,7 +149,7 @@ private fun topPickWidth(available: Dp): Dp = minOf(available * TOP_PICK_FRACTIO
 @Composable
 internal fun TopPicksShelf(
     picks: List<TopPick>,
-    /** The account's name, for "Kushagra's Station". Null shows "Your Station". */
+    /** The account's name, for "Sam's Station". Null shows "Your Station". */
     listenerName: String?,
     /** The card, and the title it was showing — the station's name for the queue. */
     onClick: (TopPick, String) -> Unit,

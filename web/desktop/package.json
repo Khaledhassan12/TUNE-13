@@ -4,7 +4,7 @@
   "version": "1.10.0",
   "description": "Tune 13 for Windows, macOS and Linux",
   "author": "Kushagra Singh",
-  "homepage": "https://bitchord.in",
+  "homepage": "https://khaledhassan12.github.io",
   "main": "out/main.cjs",
   "scripts": {
     "build": "node scripts/build.mjs",

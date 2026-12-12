@@ -27,7 +27,7 @@
       ${Break}
     ${EndIf}
     StrCpy $2 $0
-    DetailPrint "Removing the previous BitChord desktop app ($0)"
+    DetailPrint "Removing the previous desktop app ($0)"
     ${If} ${Silent}
       ExecWait '"$SYSDIR\msiexec.exe" /x $0 /qn /norestart'
     ${Else}
