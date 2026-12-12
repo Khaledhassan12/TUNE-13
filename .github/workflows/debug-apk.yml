@@ -173,7 +173,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete release-latest --repo "${{ github.repository }}" --cleanup-tag --yes || true
+          # The Automix weights ride along: the app downloads them from this
+          # release by name, so they have to be on it. They are already in the
+          # checkout, and their sizes and SHA-256 are pinned in AutomixModels.
           gh release create release-latest dist/TUNE-13-release.apk \
+            app/src/main/assets/beat_this_final0_q8.onnx#model_beat_this_final0_q8.onnx \
+            app/src/main/assets/vocals_umxhq_int8.onnx#model_vocals_umxhq_int8.onnx \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
             --title "TUNE 13 — latest release" \
