@@ -101,7 +101,7 @@ class LoopMixSession private constructor(
     }
 
     companion object {
-        private const val TAG = "Tune 13LoopMix"
+        private const val TAG = "Tune13LoopMix"
 
         /** Mix seconds into the mix at which the incoming player starts, silent. */
         const val STARTUP_LEAD = 0.5

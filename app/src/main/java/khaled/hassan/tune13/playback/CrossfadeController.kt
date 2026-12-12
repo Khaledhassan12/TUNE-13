@@ -4002,7 +4002,7 @@ class CrossfadeController(
         /** How long the popup's preview outlives the last plan that laid it out. */
         const val MIX_PREVIEW_STALE_MS = 1_500L
 
-        const val TAG = "Tune 13Crossfade"
+        const val TAG = "Tune13Crossfade"
 
         /**
          * Used only before a pair has been analysed, or when the evidence is

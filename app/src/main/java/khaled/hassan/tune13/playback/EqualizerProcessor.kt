@@ -408,7 +408,7 @@ class EqualizerProcessor : BaseAudioProcessor() {
     }
 
     companion object {
-        private const val TAG = "Tune 13Equalizer"
+        private const val TAG = "Tune13Equalizer"
 
         private const val BYTES_PER_SAMPLE = 2
 

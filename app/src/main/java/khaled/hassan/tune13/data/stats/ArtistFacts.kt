@@ -317,7 +317,7 @@ object ArtistFacts {
         val cardAt: Long = 0L,
     )
 
-    private const val TAG = "Tune 13Artists"
+    private const val TAG = "Tune13Artists"
     private const val FILE_NAME = "artist_facts.json"
     private const val USER_AGENT = "Tune 13/${BuildConfig.VERSION_NAME}"
     private const val MAX_NAME_LENGTH = 120

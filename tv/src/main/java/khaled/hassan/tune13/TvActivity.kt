@@ -16,7 +16,7 @@ import khaled.hassan.tune13.ui.MainViewModel
 import khaled.hassan.tune13.ui.theme.Tune13Theme
 import khaled.hassan.tune13.ui.tv.TvApp
 import khaled.hassan.tune13.ui.tv.display.TvRefreshRateController
-import khaled.hassan.tune13.ui.tv.theme.Tune 13TvTheme
+import khaled.hassan.tune13.ui.tv.theme.Tune13TvTheme
 
 /**
  * Dedicated TV Activity for Android TV, Google TV, and Fire TV devices.
@@ -37,7 +37,7 @@ class TvActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
 
         setContent {
-            Tune 13TvTheme {
+            Tune13TvTheme {
                 // The phone's Material theme too, so the components shared with
                 // it (lyrics, mood sleeves) are set in SF Pro on its type scale.
                 Tune13Theme(darkTheme = true) {

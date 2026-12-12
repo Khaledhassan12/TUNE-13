@@ -648,7 +648,7 @@ class CastPlayback(
         }
 
     companion object {
-        private const val TAG = "Tune 13Cast"
+        private const val TAG = "Tune13Cast"
         private const val KEY_MEDIA_ID = "mediaId"
 
         /** Tracks kept queued on the receiver after the playing one. */

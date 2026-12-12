@@ -81,7 +81,7 @@ val SFProDisplay = FontFamily(
  * nothing for semibold titles at 18 to 24. The large titles had nothing to
  * measure against and follow the same trend.
  */
-private val Tune 13Typography = Typography(
+private val Tune13Typography = Typography(
     displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.5).sp),
     headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.4).sp),
     headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.25).sp),
@@ -147,7 +147,7 @@ fun Tune13Theme(
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = when (font) {
-            AppFont.DEFAULT -> Tune 13Typography
+            AppFont.DEFAULT -> Tune13Typography
             AppFont.LEGACY -> LegacyTypography
         },
         content = content,

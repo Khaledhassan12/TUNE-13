@@ -38,7 +38,7 @@ object PeerListening {
 
     private const val DIRECTORY = "listening-peers"
     private const val INDEX = "index.json"
-    private const val TAG = "Tune 13Peers"
+    private const val TAG = "Tune13Peers"
 
     private val json = Json {
         ignoreUnknownKeys = true

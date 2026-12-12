@@ -107,10 +107,10 @@ android {
         // shared phone sources, so it gets no server.
         buildConfigField("String", "ADDON_AUTH_URL", "\"\"")
         // The TV APKs share a GitHub release with the phone ones and are told
-        // apart by name (Tune 13TV-v1.8.apk, Tune 13TV-v1.8_x86_64.apk), so
+        // apart by name (Tune13TV-v1.8.apk, Tune13TV-v1.8_x86_64.apk), so
         // the updater installs the TV app here, never the phone app. See
         // AppUpdateChecker.apkAssetUrl.
-        buildConfigField("String", "UPDATE_APK_PREFIX", "\"Tune 13TV-\"")
+        buildConfigField("String", "UPDATE_APK_PREFIX", "\"Tune13TV-\"")
     }
 
     splits {

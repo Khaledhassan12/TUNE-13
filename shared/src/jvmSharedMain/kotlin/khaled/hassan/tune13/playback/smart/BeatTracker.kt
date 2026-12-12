@@ -228,7 +228,7 @@ class BeatTracker(
     }
 
     companion object {
-        private const val TAG = "Tune 13BeatTracker"
+        private const val TAG = "Tune13BeatTracker"
         /**
          * The weights this tracker needs, named once for every build that ships them.
          *
