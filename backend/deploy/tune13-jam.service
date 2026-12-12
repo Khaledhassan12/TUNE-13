@@ -5,7 +5,7 @@ Wants=network-online.target
 
 [Service]
 User=tune13
-ExecStart=/opt/bitchord-jam/server
+ExecStart=/opt/tune13-jam/server
 Restart=always
 RestartSec=2
 

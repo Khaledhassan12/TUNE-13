@@ -269,14 +269,22 @@ Caddy in front for HTTPS and WebSockets. Files are in `deploy/`.
    sudo DOMAIN=api.bitchord.kushagrasingh.in bash deploy/setup.sh
    ```
 
-   It installs Go, builds the server into `/opt/bitchord-jam`, runs it as the
-   `bitchord-jam` systemd service on `:8000`, installs Caddy for the domain, and
+   It installs Go, builds the server into `/opt/tune13-jam`, runs it as the
+   `tune13-jam` systemd service on `:8000`, installs Caddy for the domain, and
    opens 80/443 in the VM's own iptables. Oracle's Ubuntu images carry a REJECT
    rule besides the security list, so both have to be opened. Re-run the same
    command to deploy a new build.
 
 Check it with `curl https://<domain>/healthz`. Logs are in
-`journalctl -u bitchord-jam` and `journalctl -u caddy`.
+`journalctl -u tune13-jam` and `journalctl -u caddy`.
+
+> **A box installed before the rename.** It still runs the `bitchord-jam` unit
+> from `/opt/bitchord-jam`, with the deploy hook at
+> `/usr/local/sbin/bitchord-deploy`. Re-running the install above moves it in one
+> pass: the old unit is stopped and deleted, the directory is moved to
+> `/opt/tune13-jam`, the deploy key's forced command is rewritten to
+> `/usr/local/sbin/tune13-deploy`, and the old sudoers rule is removed. Until
+> that run, the live box keeps the old names and the old hook.
 
 ## Deploying to Render
 

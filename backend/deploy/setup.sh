@@ -34,17 +34,35 @@ if ! /usr/local/go/bin/go version 2>/dev/null | grep -q "go$GO_VERSION"; then
   rm -rf /usr/local/go && tar -C /usr/local -xzf /tmp/go.tgz && rm /tmp/go.tgz
 fi
 
+# A box provisioned before the rename still carries the old unit, hook and
+# sudoers rule. Retire them first: the old unit holds :8000, so the new one
+# cannot start until it is gone, and the deploy key must be pointed at the new
+# hook or the next push would call a script that no longer exists.
+echo "== retiring the pre-rename install"
+if [ -f /etc/systemd/system/bitchord-jam.service ]; then
+  systemctl disable --now bitchord-jam || true
+  rm -f /etc/systemd/system/bitchord-jam.service
+  systemctl daemon-reload
+fi
+rm -f /usr/local/sbin/bitchord-deploy /etc/sudoers.d/bitchord-deploy
+if [ -d /opt/bitchord-jam ] && [ ! -d /opt/tune13-jam ]; then
+  mv /opt/bitchord-jam /opt/tune13-jam
+fi
+if [ -f /home/deploy/.ssh/authorized_keys ]; then
+  sed -i 's#/usr/local/sbin/bitchord-deploy#/usr/local/sbin/tune13-deploy#g' /home/deploy/.ssh/authorized_keys
+fi
+
 echo "== build"
 id tune13 >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin tune13
-install -d -o tune13 -g tune13 /opt/bitchord-jam
-(cd "$BACKEND_DIR" && /usr/local/go/bin/go build -o /opt/bitchord-jam/server .)
-chown tune13:tune13 /opt/bitchord-jam/server
+install -d -o tune13 -g tune13 /opt/tune13-jam
+(cd "$BACKEND_DIR" && /usr/local/go/bin/go build -o /opt/tune13-jam/server .)
+chown tune13:tune13 /opt/tune13-jam/server
 
 echo "== service"
-install -m 644 "$BACKEND_DIR/deploy/bitchord-jam.service" /etc/systemd/system/bitchord-jam.service
+install -m 644 "$BACKEND_DIR/deploy/tune13-jam.service" /etc/systemd/system/tune13-jam.service
 systemctl daemon-reload
-systemctl enable bitchord-jam
-systemctl restart bitchord-jam
+systemctl enable tune13-jam
+systemctl restart tune13-jam
 # The CPU keepalive burner is retired; clean it off VMs that still have it.
 if [ -f /etc/systemd/system/tune13-keepalive.service ]; then
   systemctl disable --now tune13-keepalive || true
@@ -77,17 +95,17 @@ systemctl daemon-reload
 
 echo "== deploy hook"
 echo "$DOMAIN" > /etc/tune13-domain
-install -m 755 "$BACKEND_DIR/deploy/bitchord-deploy.sh" /usr/local/sbin/bitchord-deploy
+install -m 755 "$BACKEND_DIR/deploy/tune13-deploy.sh" /usr/local/sbin/tune13-deploy
 
 if [ -n "${DEPLOY_PUBKEY:-}" ]; then
   echo "== deploy user"
   # The GitHub Actions key may only run the deploy hook (forced command).
   id deploy >/dev/null 2>&1 || useradd --create-home --shell /bin/bash deploy
   install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
-  printf 'command="sudo /usr/local/sbin/bitchord-deploy",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty %s\n' "$DEPLOY_PUBKEY" > /home/deploy/.ssh/authorized_keys
+  printf 'command="sudo /usr/local/sbin/tune13-deploy",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty %s\n' "$DEPLOY_PUBKEY" > /home/deploy/.ssh/authorized_keys
   chown deploy:deploy /home/deploy/.ssh/authorized_keys && chmod 600 /home/deploy/.ssh/authorized_keys
-  echo 'deploy ALL=(root) NOPASSWD: /usr/local/sbin/bitchord-deploy' > /etc/sudoers.d/bitchord-deploy
-  chmod 440 /etc/sudoers.d/bitchord-deploy && visudo -cf /etc/sudoers.d/bitchord-deploy
+  echo 'deploy ALL=(root) NOPASSWD: /usr/local/sbin/tune13-deploy' > /etc/sudoers.d/tune13-deploy
+  chmod 440 /etc/sudoers.d/tune13-deploy && visudo -cf /etc/sudoers.d/tune13-deploy
 fi
 
 echo "== kernel network limits"
