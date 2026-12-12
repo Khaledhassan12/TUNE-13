@@ -1,0 +1,166 @@
+name: Extractor versions
+
+# The app's YouTube support rests on three third-party pieces, and each ships
+# its fixes for YouTube's changes on its own schedule:
+#
+#   innertubex-android   the client catalog, cipher tiers and PoTokens the phone
+#                        asks with (app/build.gradle.kts, shared/build.gradle.kts)
+#   NewPipeExtractor     the fallback extractor, and the player-JS solver the
+#                        first path leans on (app, tv and shared build files)
+#   youtubei.js          the web and desktop player's client, with googlevideo
+#                        (SABR) and bgutils-js (the web PoToken) beside it
+#
+# Keeping up with them is routine only if somebody notices they moved. This
+# workflow is that somebody: it compares what the build files pin against what
+# upstream has published, and keeps one issue open while anything is behind,
+# with the last release date so a library that has gone quiet shows up as such.
+# It never changes a version itself — a bump needs a build, a device and a look
+# at the Check run, and the Extractor drill workflow is what says whether the
+# new version still works against today's YouTube.
+#
+# Scheduled and manual only: a pull request should never go red because a
+# registry was unreachable.
+on:
+  schedule:
+    # Monday morning, so a bump found here is done in the week.
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: extractor-versions
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Pinned vs upstream
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare the pinned versions with what upstream published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 'Extractor versions: a newer release is available upstream'
+        run: |
+          set -uo pipefail
+
+          # ---- What this build pins ----------------------------------------
+          # Read from the files themselves rather than restated here, so the
+          # check cannot drift from what the app actually builds against.
+          gradle_pin() { sed -n "s|.*$1:v\([0-9][0-9.]*\).*|\1|p" "$2" | head -1; }
+          npm_pin() { jq -r --arg k "$1" '.dependencies[$k] // ""' web/app/package.json | tr -d '^~'; }
+
+          innertubex_app=$(gradle_pin innertubex-android app/build.gradle.kts)
+          innertubex_shared=$(gradle_pin innertubex shared/build.gradle.kts)
+          newpipe_app=$(gradle_pin NewPipeExtractor app/build.gradle.kts)
+          newpipe_tv=$(gradle_pin NewPipeExtractor tv/build.gradle.kts)
+          newpipe_shared=$(gradle_pin NewPipeExtractor shared/build.gradle.kts)
+          youtubei=$(npm_pin youtubei.js)
+          googlevideo=$(npm_pin googlevideo)
+          bgutils=$(npm_pin bgutils-js)
+
+          echo "pinned innertubex=$innertubex_app/$innertubex_shared" \
+               "newpipe=$newpipe_app/$newpipe_tv/$newpipe_shared" \
+               "web=$youtubei/$googlevideo/$bgutils"
+
+          # ---- What upstream has -------------------------------------------
+          # "version published_at", or empty when the lookup itself failed: a
+          # registry being down is not a reason to fail the run.
+          gh_latest() {
+            local repo=$1 json tag date
+            json=$(gh api "repos/$repo/releases?per_page=1" 2>/dev/null || echo '[]')
+            tag=$(jq -r '.[0].tag_name // empty' <<<"$json" 2>/dev/null)
+            date=$(jq -r '.[0].published_at // empty' <<<"$json" 2>/dev/null)
+            if [ -z "$tag" ]; then
+              json=$(gh api "repos/$repo/tags?per_page=1" 2>/dev/null || echo '[]')
+              tag=$(jq -r '.[0].name // empty' <<<"$json" 2>/dev/null)
+              [ -n "$tag" ] && date=$(gh api "repos/$repo/commits/$tag" 2>/dev/null | jq -r '.commit.committer.date // empty')
+            fi
+            printf '%s %s\n' "${tag#v}" "${date:-}"
+          }
+          npm_latest() {
+            local pkg=$1 doc v
+            doc=$(curl -sS --max-time 30 "https://registry.npmjs.org/$pkg" 2>/dev/null || echo '{}')
+            v=$(jq -r '."dist-tags".latest // empty' <<<"$doc" 2>/dev/null)
+            printf '%s %s\n' "$v" "$(jq -r --arg v "$v" '.time[$v] // empty' <<<"$doc" 2>/dev/null)"
+          }
+
+          read -r innertubex_latest innertubex_date < <(gh_latest MetrolistGroup/innertubex)
+          read -r newpipe_latest newpipe_date < <(gh_latest TeamNewPipe/NewPipeExtractor)
+          read -r youtubei_latest youtubei_date < <(npm_latest youtubei.js)
+          read -r googlevideo_latest googlevideo_date < <(npm_latest googlevideo)
+          read -r bgutils_latest bgutils_date < <(npm_latest bgutils-js)
+
+          # ---- The table ----------------------------------------------------
+          stale=0
+          rows=$(mktemp)
+          add_row() { # name pinned latest published
+            local name=$1 pinned=$2 latest=$3 published=$4 status day age
+            day=${published%%T*}
+            if [ -z "$latest" ]; then
+              status='could not check'
+            elif [ "$latest" = "$pinned" ]; then
+              status='current'
+            elif [ "$(printf '%s\n%s\n' "$pinned" "$latest" | sort -V | tail -1)" = "$latest" ]; then
+              status='**behind**'
+              stale=$((stale + 1))
+            else
+              status='pinned ahead of upstream'
+            fi
+            # A library nobody has released for half a year is a different
+            # problem from one that is merely behind, and the date is the only
+            # thing that tells the two apart.
+            if [ -n "$day" ] && [ "$status" != 'could not check' ]; then
+              age=$(( ( $(date -u +%s) - $(date -u -d "$day" +%s) ) / 86400 ))
+              [ "$age" -gt 180 ] && status="$status · quiet for ${age}d"
+            fi
+            printf '| `%s` | %s | %s | %s | %s |\n' \
+              "$name" "$pinned" "${latest:-?}" "${day:-unknown}" "$status" >> "$rows"
+          }
+
+          add_row "innertubex-android (app)" "$innertubex_app" "$innertubex_latest" "$innertubex_date"
+          add_row "innertubex (shared)" "$innertubex_shared" "$innertubex_latest" "$innertubex_date"
+          add_row "NewPipeExtractor (app)" "$newpipe_app" "$newpipe_latest" "$newpipe_date"
+          add_row "NewPipeExtractor (tv)" "$newpipe_tv" "$newpipe_latest" "$newpipe_date"
+          add_row "NewPipeExtractor (shared)" "$newpipe_shared" "$newpipe_latest" "$newpipe_date"
+          add_row "youtubei.js (web/app)" "$youtubei" "$youtubei_latest" "$youtubei_date"
+          add_row "googlevideo (web/app)" "$googlevideo" "$googlevideo_latest" "$googlevideo_date"
+          add_row "bgutils-js (web/app)" "$bgutils" "$bgutils_latest" "$bgutils_date"
+
+          {
+            printf '| Package | Pinned here | Latest upstream | Last release | Status |\n'
+            printf '| --- | --- | --- | --- | --- |\n'
+            cat "$rows"
+          } > /tmp/table.md
+
+          cat /tmp/table.md >> "$GITHUB_STEP_SUMMARY"
+
+          # ---- One issue, kept current --------------------------------------
+          # The body is a file in the repository rather than a heredoc here, so
+          # the wording can be edited like any other text and no line of it can
+          # be mistaken for workflow YAML.
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 \
+            --search 'in:title "Extractor versions"' --json number | jq -r '.[0].number // empty')
+
+          if [ "$stale" -gt 0 ]; then
+            awk -v table="$(cat /tmp/table.md)" \
+              '{ if ($0 == "<!--TABLE-->") print table; else print }' \
+              .github/extractor-versions-issue.md > /tmp/issue.md
+            if [ -n "$existing" ]; then
+              gh issue edit "$existing" --repo "$GITHUB_REPOSITORY" --body-file /tmp/issue.md
+              echo "Updated issue #$existing"
+            else
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file /tmp/issue.md
+            fi
+          else
+            echo "Everything pinned is current upstream."
+            if [ -n "$existing" ]; then
+              gh issue close "$existing" --repo "$GITHUB_REPOSITORY" \
+                --comment "Everything pinned is current upstream again as of $(date -u +%F)."
+              echo "Closed issue #$existing"
+            fi
+          fi
