@@ -24,8 +24,8 @@ class JamInviteTest {
     fun `the scheme and host may be in any case`() {
         // QR codes often carry URLs upper-cased; this used to fall through and
         // the desktop field kept the first six letters, "HTTPSB".
-        assertEquals("ABC123", JamInvite.parse("HTTPS://TUNE13.KUSHAGRASINGH.IN/INVITE/ABC123"))
-        assertEquals("ABC123", JamInvite.parse("Https://Tune 13.kushagrasingh.in/invite/abc123"))
+        assertEquals("ABC123", JamInvite.parse("${JamInvite.ORIGIN.uppercase()}/INVITE/ABC123"))
+        assertEquals("ABC123", JamInvite.parse("${JamInvite.ORIGIN.replaceFirst("https", "Https")}/invite/abc123"))
     }
 
     @Test
