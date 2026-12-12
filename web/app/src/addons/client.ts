@@ -151,7 +151,7 @@ export class AddonClient {
       }
       if (!manifest.id) throw new AddonRejected('That URL answered, but not with an addon manifest');
       if (!isPlayable(manifest)) throw new AddonRejected(`This addon declares ${manifest.resources.join(', ')}; Tune 13 needs search`);
-      if (manifest.requiresBitChordAuth) this.authRequired = true;
+      if (manifest.requiresTune13Auth) this.authRequired = true;
       return manifest;
     });
   }

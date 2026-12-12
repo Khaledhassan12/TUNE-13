@@ -275,20 +275,20 @@ class AddonSourceTest {
     @Test
     fun `identify records whether the manifest declares bitchordAuth`() = runBlocking {
         route("/manifest.json", manifest())
-        assertEquals(true, SourceRegistry.identify(config().baseUrl).getOrThrow().bitchordAuth)
+        assertEquals(true, SourceRegistry.identify(config().baseUrl).getOrThrow().tune13Auth)
 
         route("/manifest.json", outdatedManifest())
-        assertEquals(false, SourceRegistry.identify(config().baseUrl).getOrThrow().bitchordAuth)
+        assertEquals(false, SourceRegistry.identify(config().baseUrl).getOrThrow().tune13Auth)
     }
 
     @Test
     fun `only an addon known to lack bitchordAuth counts as needing an update`() {
-        assertTrue(SourceConfig(kind = SourceKind.ADDON, bitchordAuth = false).needsAddonUpdate)
-        assertFalse(SourceConfig(kind = SourceKind.ADDON, bitchordAuth = true).needsAddonUpdate)
+        assertTrue(SourceConfig(kind = SourceKind.ADDON, tune13Auth = false).needsAddonUpdate)
+        assertFalse(SourceConfig(kind = SourceKind.ADDON, tune13Auth = true).needsAddonUpdate)
         // Not read yet: the manifest is checked before the first request instead.
-        assertFalse(SourceConfig(kind = SourceKind.ADDON, bitchordAuth = null).needsAddonUpdate)
+        assertFalse(SourceConfig(kind = SourceKind.ADDON, tune13Auth = null).needsAddonUpdate)
         // Module indexes are a different protocol and aren't gated.
-        assertFalse(SourceConfig(kind = SourceKind.CUSTOM_MODULE, bitchordAuth = false).needsAddonUpdate)
+        assertFalse(SourceConfig(kind = SourceKind.CUSTOM_MODULE, tune13Auth = false).needsAddonUpdate)
     }
 
     @Test
@@ -589,7 +589,7 @@ class AddonSourceTest {
         route("/stream/t1", json("""{"url":"https://cdn/a.flac"}"""))
 
         // Seen up to date before, so a manifest that is down right now doesn't shut it out.
-        AddonSource(config().copy(pickedQuality = "hires", bitchordAuth = true)).stream("t1", StreamRequest.Lossless)
+        AddonSource(config().copy(pickedQuality = "hires", tune13Auth = true)).stream("t1", StreamRequest.Lossless)
 
         assertEquals("hires", requestFor("/stream/t1").queryParameter("quality"))
     }

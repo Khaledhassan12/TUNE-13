@@ -73,15 +73,24 @@ data class AddonManifest(
      */
     @SerialName("checkValidLossless") val checkValidLossless: JsonElement? = null,
     /**
-     * `bitchordAuth`: the addon only serves the genuine Tune 13 app, so every
+     * `tune13Auth`: the addon only serves the genuine Tune 13 app, so every
      * request has to carry [AddonAuth]'s token and proof. Absent means nothing
      * is sent. An addon that leaves it out but answers `401` with
      * `WWW-Authenticate: Tune 13` is handled the same way, one round trip
-     * later. Read through [requiresBitChordAuth].
+     * later. Read through [requiresTune13Auth].
      */
-    @SerialName("bitchordAuth") val bitchordAuth: JsonElement? = null,
+    @SerialName("tune13Auth") private val tune13AuthFlag: JsonElement? = null,
+    /**
+     * `bitchordAuth`: the same flag under the name addons declared it by
+     * before this app was called Al-Lahn 13. It stays accepted because those
+     * addons are published and their manifests are not ours to change; a
+     * manifest may declare either key, and `tune13Auth` wins when both are
+     * there.
+     */
+    @SerialName("bitchordAuth") private val legacyAuthFlag: JsonElement? = null,
 ) {
-    val requiresBitChordAuth: Boolean get() = bitchordAuth.asFlag() ?: false
+    val requiresTune13Auth: Boolean
+        get() = (tune13AuthFlag ?: legacyAuthFlag).asFlag() ?: false
 
     val downloadsAllowed: Boolean get() = allowDownloads.asFlag() ?: true
 

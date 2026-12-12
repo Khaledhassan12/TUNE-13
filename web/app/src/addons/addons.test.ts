@@ -39,7 +39,7 @@ describe('addon answers (captured from a live addon)', () => {
     const manifest = parseManifest(manifestFixture);
     expect(manifest.id).toBe('com.unified.music.quality');
     expect(manifest.resources).toContain('search');
-    expect(manifest.requiresBitChordAuth).toBe(false);
+    expect(manifest.requiresTune13Auth).toBe(false);
     expect(manifest.settings.find((s) => s.key === 'atmos_codec')?.defaultValue).toBe('off');
     // Its only select is Atmos, not quality: nothing to pick.
     expect(qualityOptions(manifest)).toEqual([]);
@@ -108,7 +108,10 @@ describe('manifest switches and keys', () => {
     expect([asFlag(1), asFlag('true'), asFlag('1'), asFlag(true)]).toEqual([true, true, true, true]);
     expect([asFlag(0), asFlag('false'), asFlag('off')]).toEqual([false, false, false]);
     expect([asFlag(null), asFlag('maybe'), asFlag({})]).toEqual([null, null, null]);
-    expect(parseManifest({ id: 'a', bitchordAuth: '1' }).requiresBitChordAuth).toBe(true);
+    expect(parseManifest({ id: 'a', bitchordAuth: '1' }).requiresTune13Auth).toBe(true);
+    // The name addons declare after the rename reads the same way, and the old one still counts.
+    expect(parseManifest({ id: 'a', tune13Auth: '1' }).requiresTune13Auth).toBe(true);
+    expect(parseManifest({ id: 'a', tune13Auth: 1, bitchordAuth: 0 }).requiresTune13Auth).toBe(true);
   });
 
   it('round-trips an addon row key, ids with separators included', () => {

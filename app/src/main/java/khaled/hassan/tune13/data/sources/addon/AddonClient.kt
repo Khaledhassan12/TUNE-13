@@ -105,7 +105,7 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
                 val declared = manifest.resources.joinToString(", ")
                 throw AddonException("This addon declares $declared — Tune 13 needs search")
             }
-            if (manifest.requiresBitChordAuth) authRequired = true
+            if (manifest.requiresTune13Auth) authRequired = true
             manifest
         }.recoverCatching { failure ->
             // A manifest 404 is not "no such track", it is "no addon here" —

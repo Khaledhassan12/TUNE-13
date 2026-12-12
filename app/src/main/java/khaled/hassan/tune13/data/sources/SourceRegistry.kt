@@ -18,6 +18,7 @@ import khaled.hassan.tune13.data.settings.AudioQuality
 import khaled.hassan.tune13.playback.audio.LosslessOutput
 import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -67,9 +68,10 @@ data class SourceConfig(
      * still searched and streamed from, without credentials, but the sources
      * screen flags them and tells the user to ask the developer to update.
      * Stored so the flag shows while the addon is down, and refreshed whenever
-     * the manifest is next read.
+     * the manifest is next read. Kept under the manifest's own key in storage:
+     * it is the same name the addon declares and the desktop bridge reads.
      */
-    val bitchordAuth: Boolean? = null,
+    @SerialName("bitchordAuth") val tune13Auth: Boolean? = null,
 ) {
     /** The entry of [qualityOptions] in force: the pick while the addon still lists it, else its first. */
     val activeQuality: AddonQualityOption?
@@ -82,10 +84,10 @@ data class SourceConfig(
     /**
      * Whether this is an addon known to be out of date: its manifest doesn't
      * declare `bitchordAuth`, or it has no manifest at all. Not yet knowing
-     * (null) doesn't count. Only flagged, never gated on: see [bitchordAuth].
+     * (null) doesn't count. Only flagged, never gated on: see [tune13Auth].
      */
     val needsAddonUpdate: Boolean
-        get() = kind == SourceKind.ADDON && bitchordAuth == false
+        get() = kind == SourceKind.ADDON && tune13Auth == false
 
     /** What the manifest last said, without the parts of the config the user set. */
     internal fun withPolicyOf(other: SourceConfig) =
@@ -93,7 +95,7 @@ data class SourceConfig(
             allowDownloads = other.allowDownloads,
             checkValidLossless = other.checkValidLossless,
             qualityOptions = other.qualityOptions,
-            bitchordAuth = other.bitchordAuth,
+            tune13Auth = other.tune13Auth,
         )
 
     /** What the sources screen and the player show. Never blank. */
@@ -229,7 +231,7 @@ object SourceRegistry {
             // Nor, for an addon that asks for auth, while this device was just
             // refused verification: back in the walk once the backoff lapses,
             // when the next resolve asks the auth service again.
-            .filterNot { unverified && it.kind == SourceKind.ADDON && it.bitchordAuth == true }
+            .filterNot { unverified && it.kind == SourceKind.ADDON && it.tune13Auth == true }
             .sortedBy { it.kind.rank }
             .mapNotNull { instances[it.id] }
     }
@@ -283,13 +285,13 @@ object SourceRegistry {
         allowDownloads: Boolean,
         checkValidLossless: Boolean,
         qualityOptions: List<AddonQualityOption>,
-        bitchordAuth: Boolean,
+        tune13Auth: Boolean,
     ) {
         val current = config(configId) ?: return
         if (current.allowDownloads == allowDownloads &&
             current.checkValidLossless == checkValidLossless &&
             current.qualityOptions == qualityOptions &&
-            current.bitchordAuth == bitchordAuth
+            current.tune13Auth == tune13Auth
         ) {
             return
         }
@@ -297,7 +299,7 @@ object SourceRegistry {
             TAG,
             "${current.displayName}: manifest now says allowDownloads=$allowDownloads " +
                 "checkValidLossless=$checkValidLossless qualityOptions=${qualityOptions.map { it.value }} " +
-                "bitchordAuth=$bitchordAuth",
+                "tune13Auth=$tune13Auth",
         )
         publish(
             configs.value.map {
@@ -306,7 +308,7 @@ object SourceRegistry {
                         allowDownloads = allowDownloads,
                         checkValidLossless = checkValidLossless,
                         qualityOptions = qualityOptions,
-                        bitchordAuth = bitchordAuth,
+                        tune13Auth = tune13Auth,
                     )
                 } else {
                     it
@@ -322,9 +324,9 @@ object SourceRegistry {
      */
     fun markAddonOutdated(configId: String) {
         val current = config(configId) ?: return
-        if (current.bitchordAuth == false) return
+        if (current.tune13Auth == false) return
         TrackLog.d(TAG, "${current.displayName}: no usable manifest, so it can't declare bitchordAuth")
-        publish(configs.value.map { if (it.id == configId) it.copy(bitchordAuth = false) else it })
+        publish(configs.value.map { if (it.id == configId) it.copy(tune13Auth = false) else it })
     }
 
     /** The common eligibility gate used by playback and download source walks. */
@@ -509,7 +511,7 @@ object SourceRegistry {
                     allowDownloads = detected.manifest.downloadsAllowed,
                     checkValidLossless = detected.manifest.requiresLosslessOutput,
                     qualityOptions = detected.manifest.qualityOptions,
-                    bitchordAuth = detected.manifest.requiresBitChordAuth,
+                    tune13Auth = detected.manifest.requiresTune13Auth,
                     // The address may now name a different addon, whose list
                     // this pick was never on.
                     pickedQuality = existing?.pickedQuality?.takeIf { picked ->

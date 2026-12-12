@@ -98,7 +98,7 @@ class AddonSource(
         if (shutOut(what)) return false
         val declared = refreshPolicy()
         if (shutOut(what)) return false
-        if ((declared ?: live.bitchordAuth) != true) return true
+        if ((declared ?: live.tune13Auth) != true) return true
         AddonAuth.standingRefusal()?.let { reason ->
             if (reason != loggedRefusal) {
                 loggedRefusal = reason
@@ -127,7 +127,7 @@ class AddonSource(
         client.manifest().fold(
             onSuccess = { manifest ->
                 recordPolicy(manifest)
-                manifest.requiresBitChordAuth
+                manifest.requiresTune13Auth
             },
             onFailure = { failure ->
                 if (failure is AddonException) {
@@ -145,7 +145,7 @@ class AddonSource(
             manifest.downloadsAllowed,
             manifest.requiresLosslessOutput,
             manifest.qualityOptions,
-            manifest.requiresBitChordAuth,
+            manifest.requiresTune13Auth,
         )
 
     // ── Health ────────────────────────────────────────────────────────────
@@ -175,7 +175,7 @@ class AddonSource(
                 // because otherwise the row reads healthy while every search
                 // fails, and the reason is only in the log. One that doesn't ask
                 // is out of date, which the row flags on its own line, but works.
-                if (manifest.requiresBitChordAuth) client.checkAuth().exceptionOrNull()?.let { failure ->
+                if (manifest.requiresTune13Auth) client.checkAuth().exceptionOrNull()?.let { failure ->
                     val reason = failure.message ?: "Tune 13 couldn't verify this device"
                     return@fold if (failure is AddonUnavailable) {
                         SourceHealth.Unreachable(reason)

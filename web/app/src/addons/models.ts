@@ -58,8 +58,11 @@ export interface AddonManifest {
   settings: AddonSetting[];
   /** `allowDownloads`; the desktop app has no downloads, but it is kept with the source. */
   downloadsAllowed: boolean;
-  /** `bitchordAuth`: every request has to carry addon auth's token and proof. */
-  requiresBitChordAuth: boolean;
+  /**
+   * `tune13Auth` in the manifest, or `bitchordAuth` in one written before the
+   * rename: every request has to carry addon auth's token and proof.
+   */
+  requiresTune13Auth: boolean;
 }
 
 export const QUALITY_KEY = 'quality';
@@ -83,7 +86,7 @@ export function parseManifest(raw: unknown): AddonManifest {
     resources: strList(o.resources),
     settings,
     downloadsAllowed: asFlag(o.allowDownloads) ?? true,
-    requiresBitChordAuth: asFlag(o.bitchordAuth) ?? false,
+    requiresTune13Auth: asFlag(o.tune13Auth ?? o.bitchordAuth) ?? false,
   };
 }
 
