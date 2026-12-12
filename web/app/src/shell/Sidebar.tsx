@@ -1,5 +1,7 @@
 import { ArrowUpRight, ListMusic, Settings } from 'lucide-react';
+import type { MouseEvent } from 'react';
 import { MdOutlineExtension } from 'react-icons/md';
+import { useLocation, useNavigate } from 'react-router';
 import { PrefetchLink, PrefetchNavLink } from '@/components/PrefetchLink';
 import { LogoMark } from '@/components/icons/LogoMark';
 import {
@@ -23,6 +25,7 @@ import { useExtensionUpdate } from '@/extension/useExtensionUpdate';
 import { useSpotifySignedIn } from '@/extension/useSpotifyAuth';
 import { useUi } from '@/state/ui';
 import { AccountButton } from './AccountButton';
+import { getLastNonSettingsHref, getLastSearchHref, isSettingsPath, scrollPageToTop } from './navigationMemory';
 
 interface NavItem {
   to: string;
@@ -60,15 +63,60 @@ const navLabel = 'min-w-0 truncate';
 const sectionHeader = 'mt-4 px-2 py-1 type-callout-emphasized text-secondary';
 const list = 'flex flex-col';
 
+/**
+ * A sidebar row that comes back to where the listener was: Search returns to the
+ * last query, everything else keeps its scroll offset. Clicking the row of the
+ * page already open scrolls that page to the top instead of doing nothing.
+ */
+function SectionNavLink({
+  to,
+  end,
+  className,
+  onNavigate,
+  children,
+}: {
+  to: string;
+  end?: boolean;
+  className: string;
+  onNavigate: () => void;
+  children: React.ReactNode;
+}) {
+  const location = useLocation();
+  const target = to === '/search' && location.pathname !== '/search' ? getLastSearchHref() : to;
+  const targetPath = target.split(/[?#]/)[0] ?? target;
+  const sameHref = `${location.pathname}${location.search}` === target;
+
+  return (
+    <PrefetchNavLink
+      to={target}
+      end={end}
+      state={{ restoreScroll: true }}
+      className={className}
+      onClick={(e: MouseEvent<HTMLAnchorElement>) => {
+        if (sameHref) {
+          e.preventDefault();
+          scrollPageToTop();
+          if (targetPath === '/search') {
+            document.querySelector<HTMLInputElement>('main input[type="search"]')?.focus();
+          }
+        }
+        onNavigate();
+      }}
+    >
+      {children}
+    </PrefetchNavLink>
+  );
+}
+
 function NavList({ items, onNavigate }: { items: NavItem[]; onNavigate: () => void }) {
   return (
     <ul className={list}>
       {items.map(({ to, label, Icon }) => (
         <li key={to}>
-          <PrefetchNavLink to={to} className={item} onClick={onNavigate}>
+          <SectionNavLink to={to} className={item} onNavigate={onNavigate}>
             <Icon size={24} className={icon} />
             <span className={navLabel}>{label}</span>
-          </PrefetchNavLink>
+          </SectionNavLink>
         </li>
       ))}
     </ul>
@@ -85,19 +133,19 @@ function LibraryNav({ onNavigate }: { onNavigate: () => void }) {
       <h2 className={sectionHeader}>Playlists</h2>
       <ul className={list}>
         <li>
-          <PrefetchNavLink to="/library/playlists" className={item} onClick={onNavigate}>
+          <SectionNavLink to="/library/playlists" className={item} onNavigate={onNavigate}>
             <AllPlaylistsIcon size={24} className={icon} />
             <span className={navLabel}>{LIBRARY_SECTIONS.playlists.title}</span>
-          </PrefetchNavLink>
+          </SectionNavLink>
         </li>
         {playlists.data?.map((playlist) => (
           <li key={playlist.id}>
-            <PrefetchNavLink to={hrefFor(playlist) ?? '/library/playlists'} className={item} onClick={onNavigate}>
+            <SectionNavLink to={hrefFor(playlist) ?? '/library/playlists'} className={item} onNavigate={onNavigate}>
               <span className={icon}>
                 <ListMusic size={17} strokeWidth={1.8} />
               </span>
               <span className={navLabel}>{playlist.title}</span>
-            </PrefetchNavLink>
+            </SectionNavLink>
           </li>
         ))}
       </ul>
@@ -113,19 +161,19 @@ function SpotifyNav({ onNavigate }: { onNavigate: () => void }) {
       <h2 className={sectionHeader}>Spotify</h2>
       <ul className={list}>
         <li>
-          <PrefetchNavLink to="/spotify" end className={item} onClick={onNavigate}>
+          <SectionNavLink to="/spotify" end className={item} onNavigate={onNavigate}>
             <AllPlaylistsIcon size={24} className={icon} />
             <span className={navLabel}>All Spotify Playlists</span>
-          </PrefetchNavLink>
+          </SectionNavLink>
         </li>
         {playlists.data?.map((playlist) => (
           <li key={playlist.id}>
-            <PrefetchNavLink to={`/spotify/playlist/${encodeURIComponent(playlist.id)}`} className={item} onClick={onNavigate}>
+            <SectionNavLink to={`/spotify/playlist/${encodeURIComponent(playlist.id)}`} className={item} onNavigate={onNavigate}>
               <span className={icon}>
                 <ListMusic size={17} strokeWidth={1.8} />
               </span>
               <span className={navLabel}>{playlist.name}</span>
-            </PrefetchNavLink>
+            </SectionNavLink>
           </li>
         ))}
       </ul>
@@ -140,7 +188,10 @@ export function Sidebar() {
   const update = useExtensionUpdate();
   const signedIn = useSignedIn();
   const spotifySignedIn = useSpotifySignedIn();
+  const location = useLocation();
+  const navigate = useNavigate();
   const close = () => setDrawerOpen(false);
+  const inSettings = isSettingsPath(location.pathname);
 
   return (
     <>
@@ -151,7 +202,19 @@ export function Sidebar() {
         aria-label="Main"
       >
         <div className="mt-2 ml-2 flex h-18 items-center px-5">
-          <PrefetchLink to="/home" className="inline-flex items-center gap-2 rounded-[6px]" aria-label="TUNE 13, Home" onClick={close}>
+          <PrefetchLink
+            to="/home"
+            state={{ restoreScroll: true }}
+            className="inline-flex items-center gap-2 rounded-[6px]"
+            aria-label="TUNE 13, Home"
+            onClick={(e) => {
+              if (location.pathname === '/home') {
+                e.preventDefault();
+                scrollPageToTop();
+              }
+              close();
+            }}
+          >
             {/* White on dark, as Apple's own wordmark; it follows the label colour so it stays visible in light. */}
             <LogoMark size={22} className="text-primary" />
             <span className="type-[700_19px/24px] tracking-[-0.01em]">TUNE 13</span>
@@ -163,7 +226,7 @@ export function Sidebar() {
           {spotifySignedIn && <SpotifyNav onNavigate={close} />}
         </div>
         <div className="flex flex-col gap-2 pt-3 pr-3 pb-5 pl-5">
-          <PrefetchNavLink to="/extension" className={item} onClick={close}>
+          <SectionNavLink to="/extension" className={item} onNavigate={close}>
             {/* Chrome's own toolbar glyph for extensions (Material "extension"). */}
             <span className={icon}>
               <MdOutlineExtension size={18} />
@@ -174,14 +237,26 @@ export function Sidebar() {
                 Update
               </span>
             )}
-          </PrefetchNavLink>
+          </SectionNavLink>
           <AccountButton />
           <div className="flex items-center justify-between">
             <a className="inline-flex items-center gap-1 ps-1 type-callout text-primary hover:underline" href={config.androidAppUrl} target="_blank" rel="noreferrer">
               <span>Get the Android app</span>
               <ArrowUpRight size={14} strokeWidth={2} />
             </a>
-            <PrefetchNavLink to="/settings" className="grid size-7 place-items-center rounded-nav text-secondary hover:bg-quinary hover:text-primary aria-[current=page]:bg-quinary aria-[current=page]:text-primary" aria-label="Settings" title="Settings" onClick={close}>
+            <PrefetchNavLink
+              to="/settings"
+              className="grid size-7 place-items-center rounded-nav text-secondary hover:bg-quinary hover:text-primary aria-[current=page]:bg-quinary aria-[current=page]:text-primary"
+              aria-label={inSettings ? 'Close Settings' : 'Settings'}
+              title={inSettings ? 'Back to previous page' : 'Settings'}
+              onClick={(e) => {
+                if (inSettings) {
+                  e.preventDefault();
+                  navigate(getLastNonSettingsHref(), { state: { restoreScroll: true } });
+                }
+                close();
+              }}
+            >
               <Settings size={17} strokeWidth={1.9} />
             </PrefetchNavLink>
           </div>
