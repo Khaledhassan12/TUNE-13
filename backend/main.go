@@ -39,7 +39,9 @@ var (
 	upgrader = websocket.Upgrader{
 		// Answered only to a browser that offered it with its token (see
 		// parseSocketToken); a native client offers no subprotocol and gets none.
-		Subprotocols: []string{socketProtocol},
+		// The new name is listed first: the handshake answers the first of these
+		// the client offered, so a browser still offering the old one gets it.
+		Subprotocols: []string{socketProtocol, socketProtocolLegacy},
 		CheckOrigin: func(r *http.Request) bool {
 			origin := r.Header.Get("Origin")
 			return origin == "" || config.IsAllowedOrigin(origin)
@@ -249,14 +251,24 @@ func parseBearerToken(r *http.Request) string {
 }
 
 // Browsers cannot set headers on a WebSocket handshake, so the web player
-// offers its token as a subprotocol instead: "bitchord.v1, bitchord.token.<hex>".
+// offers its token as a subprotocol instead: "tune13.v1, tune13.token.<hex>".
 // It still stays out of the URL, and so out of access logs, which is the reason
-// the header was chosen; the server answers with "bitchord.v1" alone and never
-// echoes the token.
+// the header was chosen; the server answers with the protocol name alone and
+// never echoes the token.
+//
+// These names were BitChord's before the rename. Both spellings are still
+// accepted, and the server answers whichever one the client offered, so a
+// browser on the old page, or a new page against a server that has not been
+// redeployed yet, keeps working. Retire the legacy pair once nothing offers it.
 const (
-	socketProtocol    = "bitchord.v1"
-	socketTokenPrefix = "bitchord.token."
+	socketProtocol          = "tune13.v1"
+	socketProtocolLegacy    = "bitchord.v1"
+	socketTokenPrefix       = "tune13.token."
+	socketTokenPrefixLegacy = "bitchord.token."
 )
+
+// Every token prefix a browser may offer, in the order they are looked for.
+var socketTokenPrefixes = []string{socketTokenPrefix, socketTokenPrefixLegacy}
 
 // parseSocketToken reads the party token from the Authorization header (the
 // apps) or from an offered subprotocol (browsers).
@@ -265,8 +277,10 @@ func parseSocketToken(r *http.Request) string {
 		return token
 	}
 	for _, protocol := range websocket.Subprotocols(r) {
-		if strings.HasPrefix(protocol, socketTokenPrefix) {
-			return strings.TrimPrefix(protocol, socketTokenPrefix)
+		for _, prefix := range socketTokenPrefixes {
+			if strings.HasPrefix(protocol, prefix) {
+				return strings.TrimPrefix(protocol, prefix)
+			}
 		}
 	}
 	return ""

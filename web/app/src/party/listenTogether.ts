@@ -413,7 +413,15 @@ function connect(): void {
     const { code } = useParty.getState();
     if (id !== loopId || !code || !token || !server) return;
     useParty.setState({ connection: 'connecting' });
-    const ws = new WebSocket(`${server.replace(/^http/, 'ws')}/ws/parties/${code}`, ['bitchord.v1', `bitchord.token.${token}`]);
+    // Both protocol names, new first: a server that hasn't been redeployed yet answers
+    // the old pair, and the token is offered under both prefixes for the same reason,
+    // so neither the site nor the server has to ship before the other.
+    const ws = new WebSocket(`${server.replace(/^http/, 'ws')}/ws/parties/${code}`, [
+      'tune13.v1',
+      'bitchord.v1',
+      `tune13.token.${token}`,
+      `bitchord.token.${token}`,
+    ]);
     socket = ws;
     let opened = false;
     ws.onopen = () => {

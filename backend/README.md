@@ -127,9 +127,14 @@ handshake. Tokens are intentionally not accepted in the URL, which prevents
 them from being recorded in common HTTP access logs.
 
 A browser cannot set that header on a WebSocket, so the web player offers the
-token as a subprotocol instead: `Sec-WebSocket-Protocol: bitchord.v1,
-bitchord.token.<token>`. The server answers `bitchord.v1` and never echoes the
-token. The browser's `Origin` must be in `JAM_ALLOWED_ORIGINS`.
+token as a subprotocol instead: `Sec-WebSocket-Protocol: tune13.v1,
+tune13.token.<token>`. The server answers with the protocol name and never
+echoes the token. The browser's `Origin` must be in `JAM_ALLOWED_ORIGINS`.
+
+The names were `bitchord.v1` and `bitchord.token.` before the rename. The server
+still accepts both and answers whichever one the client offered, so a browser
+on the old page keeps working, and so does a new page against a server that has
+not been redeployed yet. Drop the legacy pair once nothing offers it.
 
 Client → server:
 
