@@ -20,6 +20,13 @@ object JamInviteLink {
 
     private const val EXTRA_CONSUMED = "tune13.jamInviteConsumed"
     private const val HOST = "khaledhassan12.github.io"
+
+    /**
+     * Where invites were shared before the origin moved. Links already in
+     * somebody's chat history still open the app; new links are never built
+     * with it, and it is only ever read, never generated.
+     */
+    private const val LEGACY_HOST = "bitchord.kushagrasingh.in"
     private const val CUSTOM_SCHEME = "tune13"
     private const val CUSTOM_HOST = "party"
 
@@ -51,6 +58,7 @@ object JamInviteLink {
      * Parses an incoming invite:
      * 1. tune13://party/<CODE>?server=<SERVER>
      * 2. https://khaledhassan12.github.io/invite/<CODE>?server=<SERVER>
+     * 3. the same shape on the host invites used before the rename
      */
     fun parseInvite(value: String?): ParsedJamInvite? {
         val uri = runCatching { URI(value ?: return null) }.getOrNull() ?: return null
@@ -68,7 +76,8 @@ object JamInviteLink {
         }
 
         // 2. Official web domain: https://khaledhassan12.github.io/invite/<CODE>
-        if (scheme == "https" && host == HOST) {
+        //    (and the pre-rename host, for links already shared)
+        if (scheme == "https" && (host == HOST || host == LEGACY_HOST)) {
             val match = INVITE_PATH.matchEntire(uri.path.orEmpty()) ?: return null
             val code = match.groupValues[1].uppercase()
             return ParsedJamInvite(code = code, serverUrl = server)

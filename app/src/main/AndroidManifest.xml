@@ -237,6 +237,20 @@
                     android:pathPattern="/invite/......" />
             </intent-filter>
 
+            <!-- Invites shared before the rename still open the app. Deliberately
+                 not autoVerify: that domain is not ours, so it can never verify
+                 for this app, and listing it above would only make that filter
+                 fail its verification. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="bitchord.kushagrasingh.in"
+                    android:pathPattern="/invite/......" />
+            </intent-filter>
+
             <!-- Custom scheme for Listen Together invites on custom server deployments. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

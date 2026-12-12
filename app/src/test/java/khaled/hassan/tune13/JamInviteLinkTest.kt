@@ -28,6 +28,16 @@ class JamInviteLinkTest {
     }
 
     @Test
+    fun `an invite shared before the rename still opens`() {
+        assertEquals("ABC123", JamInviteLink.parse("https://bitchord.kushagrasingh.in/invite/ABC123"))
+        // Read, never built: the share URL stays on the current origin.
+        assertNotEquals(
+            "https://bitchord.kushagrasingh.in/invite/ABC123",
+            JamInviteLink.url("ABC123"),
+        )
+    }
+
+    @Test
     fun `accepts query parameters without making them part of the code`() {
         assertEquals(
             "ABC123",
