@@ -59,6 +59,11 @@ kotlin {
         }
         jvmTest.dependencies {
             implementation("com.squareup.okhttp3:mockwebserver:5.3.2")
+            // The fallback drill (ExtractorFallbackDrillTest) extracts a track for
+            // real, so the test runtime needs the library the phone ships. The
+            // compileOnly above gives this source set a compile classpath only,
+            // and a test that dies with NoClassDefFoundError proves nothing.
+            implementation("com.github.TeamNewPipe:NewPipeExtractor:v0.26.3")
         }
     }
 }
