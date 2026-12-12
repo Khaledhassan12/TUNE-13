@@ -3,9 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <script>
-      // The extension trusts https://bitchord.in only (web/extension/site.config.ts),
-      // so www goes there before anything loads, keeping its path and query.
-      if (location.hostname === 'www.bitchord.in') location.replace('https://bitchord.in' + location.pathname + location.search + location.hash);
+      // A static host has no rewrites, so a hard refresh on a sub-route is answered
+      // by that host's 404 page, which leaves the path here before sending the
+      // browser to the app's root. Putting it back before the router boots keeps
+      // the address the listener typed.
+      try {
+        var stashedPath = sessionStorage.getItem('tune13:path');
+        if (stashedPath) {
+          sessionStorage.removeItem('tune13:path');
+          history.replaceState(null, '', stashedPath);
+        }
+      } catch {}
       try {
         var t = localStorage.getItem('tune13:theme');
         // Dark unless the listener chose otherwise; "system" follows the OS.
