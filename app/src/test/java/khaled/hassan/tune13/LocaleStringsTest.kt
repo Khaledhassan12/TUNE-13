@@ -60,6 +60,7 @@ class LocaleStringsTest(private val tag: String) {
          * `zh` catalogue, Traditional is `zh-rTW`.
          */
         internal fun tagToQualifier(tag: String): String = when (tag) {
+            "ar-EG" -> "b+ar+EG"
             "zh-CN" -> "zh"
             "zh-TW" -> "zh-rTW"
             else -> tag
