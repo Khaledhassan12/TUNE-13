@@ -233,7 +233,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
-                    android:host="bitchord.kushagrasingh.in"
+                    android:host="khaledhassan12.github.io"
                     android:pathPattern="/invite/......" />
             </intent-filter>
 

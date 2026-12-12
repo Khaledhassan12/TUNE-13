@@ -41,7 +41,7 @@ class JamInviteTest {
 
     @Test
     fun `plain http is refused`() {
-        assertNull(JamInvite.parse("http://bitchord.kushagrasingh.in/invite/ABC123"))
+        assertNull(JamInvite.parse("http://khaledhassan12.github.io/invite/ABC123"))
     }
 
     @Test

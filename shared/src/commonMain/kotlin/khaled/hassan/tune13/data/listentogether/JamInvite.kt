@@ -9,7 +9,7 @@ package khaled.hassan.tune13.data.listentogether
  */
 object JamInvite {
 
-    const val ORIGIN = "https://bitchord.kushagrasingh.in"
+    const val ORIGIN = "https://khaledhassan12.github.io"
 
     /** How many characters a party code carries. */
     const val CODE_LENGTH = 6
