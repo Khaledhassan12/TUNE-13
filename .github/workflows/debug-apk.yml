@@ -176,5 +176,5 @@ jobs:
           gh release create release-latest dist/TUNE-13-release.apk \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
-            --title "TUNE-13 release (latest)" \
-            --notes "Signed prod release APK built from commit ${{ github.sha }}"
+            --title "TUNE 13 — latest release" \
+            --notes-file .github/release-notes.md
