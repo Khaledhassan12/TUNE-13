@@ -31,12 +31,13 @@ import {
 
 /**
  * The service that issues addon tokens (tune13AddonAuth). Set at build time
- * from BITCHORD_ADDON_AUTH_URL (web/app/.env.local, or the CI secret), so the
+ * from TUNE13_ADDON_AUTH_URL (web/app/.env.local, or the CI secret), so the
  * address isn't in the source; the same variable at run time overrides it for
  * a staging deployment. Empty: addon auth isn't configured in this build.
+ * BITCHORD_ADDON_AUTH_URL, the name it had before the rename, is still read.
  */
 declare const __ADDON_AUTH_URL__: string;
-const AUTH_URL = (process.env.BITCHORD_ADDON_AUTH_URL || __ADDON_AUTH_URL__).trim().replace(/\/+$/, '');
+const AUTH_URL = (process.env.TUNE13_ADDON_AUTH_URL || process.env.BITCHORD_ADDON_AUTH_URL || __ADDON_AUTH_URL__).trim().replace(/\/+$/, '');
 
 const TOKEN_HEADER = 'X-Tune13-Token';
 const PROOF_HEADER = 'X-Tune13-Proof';

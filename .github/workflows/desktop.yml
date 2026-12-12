@@ -73,17 +73,18 @@ jobs:
 
       # A release ships Listen Together and addon auth, so it needs the real
       # addresses: the repository secrets VITE_PARTY_SERVER_URL and
-      # BITCHORD_ADDON_AUTH_URL, the values web/app/.env.local holds locally.
+      # TUNE13_ADDON_AUTH_URL (or BITCHORD_ADDON_AUTH_URL, the name it had
+      # before the rename), the values web/app/.env.local holds locally.
       # Other builds fall back to a placeholder, as the Web workflow does.
       - name: Check the release settings
         if: github.event_name == 'release'
         env:
           PARTY: ${{ secrets.VITE_PARTY_SERVER_URL || vars.VITE_PARTY_SERVER_URL }}
-          AUTH: ${{ secrets.BITCHORD_ADDON_AUTH_URL }}
+          AUTH: ${{ secrets.TUNE13_ADDON_AUTH_URL || secrets.BITCHORD_ADDON_AUTH_URL }}
         run: |
           missing=0
           if [ -z "$PARTY" ]; then echo "::error::Set the repository secret VITE_PARTY_SERVER_URL before releasing the desktop app."; missing=1; fi
-          if [ -z "$AUTH" ]; then echo "::error::Set the repository secret BITCHORD_ADDON_AUTH_URL before releasing the desktop app."; missing=1; fi
+          if [ -z "$AUTH" ]; then echo "::error::Set the repository secret TUNE13_ADDON_AUTH_URL (or the old BITCHORD_ADDON_AUTH_URL) before releasing the desktop app."; missing=1; fi
           exit $missing
 
       - name: Version from the release tag
@@ -108,7 +109,7 @@ jobs:
         run: pnpm --filter @tune13/desktop build:app
         env:
           VITE_PARTY_SERVER_URL: ${{ secrets.VITE_PARTY_SERVER_URL || vars.VITE_PARTY_SERVER_URL || 'https://party.example.com' }}
-          BITCHORD_ADDON_AUTH_URL: ${{ secrets.BITCHORD_ADDON_AUTH_URL }}
+          TUNE13_ADDON_AUTH_URL: ${{ secrets.TUNE13_ADDON_AUTH_URL || secrets.BITCHORD_ADDON_AUTH_URL }}
 
       # Unsigned for now: no code-signing certificates are configured.
       # electron-builder ad-hoc signs the macOS build (electron-builder.yml).
