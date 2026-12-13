@@ -1,0 +1,49 @@
+{
+  // TUNE-13 party server, on Cloudflare Workers Free.
+  // Two Durable Object classes, both SQLite-backed (the only kind the free
+  // plan can create): one per party room, one for the service-wide counters.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tune13-party",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "PARTY_ROOM", "class_name": "PartyRoom" },
+      { "name": "SERVICE", "class_name": "Service" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["PartyRoom", "Service"] }
+  ],
+  // Every value below is optional and carries the same meaning as the Go
+  // server's environment (backend/config/config.go). Change one here, deploy,
+  // done - no app change.
+  "vars": {
+    "MAX_MEMBERS": "5",
+    "STATE_HEARTBEAT_MS": "15000",
+    "PLAY_LEAD_MS": "350",
+    "MAX_UPCOMING_QUEUE": "25",
+    "MAX_QUEUE_LENGTH": "26",
+    "DISCONNECT_GRACE_MS": "45000",
+    "EMPTY_PARTY_TTL_MS": "120000",
+    "PARTY_MAX_AGE_MS": "43200000",
+    "CONTROL_RATE_PER_SECOND": "25",
+    "FRAME_RATE_PER_SECOND": "30",
+    "MAX_PARTIES": "50",
+    "CREATE_RATE_PER_MINUTE": "2",
+    "RATE_LIMIT_MAX_ENTRIES": "10000",
+    "REQUEST_MAX_BYTES": "16384",
+    "WEBSOCKET_MAX_BYTES": "16384",
+    "CONNECTION_IDLE_MS": "900000",
+    "ALLOWED_ORIGINS": "",
+    "PRESENCE_INTERVAL_SEC": "300",
+    "PRESENCE_GRACE_SEC": "90",
+    "PRESENCE_MAX_ENTRIES": "200000",
+    "PRESENCE_PINGS_PER_MINUTE": "20",
+    "PRESENCE_RATE_LIMIT_MAX_IPS": "100000"
+  }
+}

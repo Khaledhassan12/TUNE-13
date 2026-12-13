@@ -1,0 +1,169 @@
+/**
+ * The one service-wide Durable Object: everything the Go server kept in
+ * process-wide memory that does not belong to a single room.
+ *
+ * - the per-IP create limiter (two new parties a minute)
+ * - the service-wide party count (MAX_PARTIES)
+ * - the open-app presence counter behind /api/presence and /api/stats/live
+ *
+ * Every caller treats this as best-effort: if it fails, creates are allowed
+ * rather than refused, because a backup party server that cannot be reached
+ * because its bookkeeper is down is worse than one that is briefly over its
+ * own soft limits.
+ */
+import { nowMs } from './clock';
+import { readConfig, type Config, type Env } from './config';
+
+type RateEntry = { startedMs: number; count: number };
+type PartyEntry = { createdAtMs: number; members: number };
+type PresenceEntry = { lastMs: number; platform: string };
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+}
+
+export class Service implements DurableObject {
+  private ctx: DurableObjectState;
+  private env: Env;
+  private cfg: Config;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    this.ctx = ctx;
+    this.env = env;
+    this.cfg = readConfig(env);
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    switch (url.pathname) {
+      case '/__create-check':
+        return this.createCheck(request);
+      case '/__party':
+        return this.noteParty(request);
+      case '/__presence':
+        return this.presence(request);
+      case '/__presence-stats':
+        return json(await this.presenceStats());
+      case '/__parties':
+        return json(await this.partyTotals());
+      default:
+        return json({ error: 'not_found' }, 404);
+    }
+  }
+
+  // ------------------------------------------------------------ create gate --
+
+  private async createCheck(request: Request): Promise<Response> {
+    const body = (await request.json()) as { ip?: string };
+    const ip = typeof body.ip === 'string' && body.ip !== '' ? body.ip : 'unknown';
+
+    // Same order as the Go handler: the per-IP ceiling first, then the
+    // service-wide room ceiling.
+    const allowed = await this.allow(`rl:${ip}`, 60_000, this.cfg.createRatePerMinute);
+    if (!allowed) return json({ allow: false, reason: 'rate' });
+
+    if (this.cfg.maxParties > 0) {
+      const totals = await this.partyTotals();
+      if (totals.parties >= this.cfg.maxParties) return json({ allow: false, reason: 'full' });
+    }
+    return json({ allow: true, reason: '' });
+  }
+
+  /** Sliding-window counter in one row per key, as ipRateLimiter does. */
+  private async allow(key: string, windowMs: number, limit: number): Promise<boolean> {
+    if (limit <= 0) return true;
+    const now = nowMs();
+    const entry = await this.ctx.storage.get<RateEntry>(key);
+    if (!entry || now - entry.startedMs >= windowMs) {
+      await this.ctx.storage.put(key, { startedMs: now, count: 1 } satisfies RateEntry);
+      return true;
+    }
+    if (entry.count >= limit) return false;
+    await this.ctx.storage.put(key, { startedMs: entry.startedMs, count: entry.count + 1 } satisfies RateEntry);
+    return true;
+  }
+
+  // ---------------------------------------------------------- party bookkeeping --
+
+  private async noteParty(request: Request): Promise<Response> {
+    const body = (await request.json()) as { code?: string; members?: number; createdAtMs?: number };
+    const code = typeof body.code === 'string' ? body.code : '';
+    if (code === '') return json({ ok: false });
+    const members = typeof body.members === 'number' ? body.members : 0;
+    if (members <= 0) {
+      await this.ctx.storage.delete(`code:${code}`);
+      return json({ ok: true });
+    }
+    const createdAtMs = typeof body.createdAtMs === 'number' && body.createdAtMs > 0 ? body.createdAtMs : nowMs();
+    await this.ctx.storage.put(`code:${code}`, { createdAtMs, members } satisfies PartyEntry);
+    return json({ ok: true });
+  }
+
+  private async partyTotals(): Promise<{ parties: number; members: number }> {
+    const all = await this.ctx.storage.list<PartyEntry>({ prefix: 'code:' });
+    const now = nowMs();
+    let parties = 0;
+    let members = 0;
+    for (const [key, entry] of all) {
+      if (!entry || entry.members <= 0 || now - entry.createdAtMs > this.cfg.partyMaxAgeMs) {
+        await this.ctx.storage.delete(key);
+        continue;
+      }
+      parties++;
+      members += entry.members;
+    }
+    return { parties, members };
+  }
+
+  // ----------------------------------------------------------------- presence --
+
+  private async presence(request: Request): Promise<Response> {
+    const body = (await request.json()) as { id?: string; platform?: string; open?: boolean; ip?: string };
+    const id = typeof body.id === 'string' ? body.id : '';
+    const platform = typeof body.platform === 'string' ? body.platform : '';
+    const ip = typeof body.ip === 'string' && body.ip !== '' ? body.ip : 'unknown';
+
+    const allowed = await this.allow(`prl:${ip}`, 60_000, this.cfg.presencePingsPerMinute);
+    if (!allowed) return json({ error: 'rate_limited' }, 429);
+
+    if (body.open === true) {
+      const existing = await this.ctx.storage.get<PresenceEntry>(`p:${id}`);
+      if (!existing) {
+        const all = await this.ctx.storage.list<PresenceEntry>({ prefix: 'p:' });
+        if (this.cfg.presenceMaxEntries > 0 && all.size >= this.cfg.presenceMaxEntries) {
+          // Capped in memory rather than grown without bound, as the Go tracker does.
+          return json({ intervalSec: this.cfg.presenceIntervalSec });
+        }
+      }
+      await this.ctx.storage.put(`p:${id}`, { lastMs: nowMs(), platform } satisfies PresenceEntry);
+    } else {
+      await this.ctx.storage.delete(`p:${id}`);
+    }
+    return json({ intervalSec: this.cfg.presenceIntervalSec });
+  }
+
+  private async presenceStats(): Promise<{
+    online: number;
+    android: number;
+    pc: number;
+    browser: number;
+    updatedAt: number;
+  }> {
+    const now = nowMs();
+    const cutoff = now - (this.cfg.presenceIntervalSec + this.cfg.presenceGraceSec) * 1000;
+    const all = await this.ctx.storage.list<PresenceEntry>({ prefix: 'p:' });
+    let android = 0;
+    let pc = 0;
+    let browser = 0;
+    for (const [key, entry] of all) {
+      if (!entry || entry.lastMs < cutoff) {
+        await this.ctx.storage.delete(key);
+        continue;
+      }
+      if (entry.platform === 'android') android++;
+      else if (entry.platform === 'pc') pc++;
+      else if (entry.platform === 'browser') browser++;
+    }
+    return { online: android + pc + browser, android, pc, browser, updatedAt: now };
+  }
+}

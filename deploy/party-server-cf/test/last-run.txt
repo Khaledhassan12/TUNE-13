@@ -1,0 +1,166 @@
+TUNE-13 party server - two-client proof
+server http://127.0.0.1:8787
+
+
+[1] The endpoints that need no room
+  PASS  GET /healthz -> 200 {ok:true,serverMs}
+          {"ok":true,"serverMs":1797154125242}
+  PASS  GET /api/time -> 200 {serverMs} within a second of the client clock
+          serverMs=1797154125256 clientMs=1797154125260 delta=4ms
+
+[2] Client A creates a party
+  PASS  POST /api/parties -> 201
+          status=201 {"code":"UTWTGM","token":"c2ece3344fb78bcac27ff6a142763efb822a4770ce178bf4","you":{"memberId":"b5457aad64aa9ade","userId":"user-d3f5a145","displayName":"Khaled-phone","avatarUrl":null,"isHost":true,"c
+          code=UTWTGM token=c2ece334... you.memberId=b5457aad64aa9ade isHost=true
+  PASS  the creation response carries code, token, you and the whole party
+  PASS  the creator is the host
+          <- A: welcome you=Khaled-phone members=1
+          <- A: members Khaled-phone(host)
+  PASS  A: socket accepted with the Authorization header, welcome received
+          welcome.party.code=UTWTGM members=1
+
+[3] Client B joins the same room
+  PASS  POST /api/parties/{code}/join -> 200
+          status=200
+          <- A: members Khaled-phone(host), Friend-tablet
+          <- B: welcome you=Friend-tablet members=2
+          <- B: members Khaled-phone(host), Friend-tablet
+  PASS  B: welcome received, sees both members
+          members=Khaled-phone, Friend-tablet
+  PASS  A: receives B's presence - a members frame with both devices connected
+          Khaled-phone connected=true isHost=true | Friend-tablet connected=true isHost=false
+  PASS  a device that comes back with its own token reclaims its slot, not a second one
+          status=200 memberId=374aa3ee4a800908 members=2
+  PASS  a device id alone does not reclaim a membership
+          401 {"error":"rejoin_denied","message":"This device is already in that party. Rejoin from the app it was joined from."}
+
+[4] B asks for the truth, A moves the music
+          <- B: state seq=0 queueSeq=0 isPlaying=false positionMs=0
+  PASS  B: "sync" answered with a state frame whose playback fields are exactly the Go server's
+          anchorMs,autoplayEnabled,effectivePositionMs,isPlaying,positionMs,queueIndex,queueLength,queueSeq,seq,startedBy,startedByName,track,updatedAtMs,updatedBy
+          <- B: queue seq=1 items=3 index=0
+          <- A: queue seq=1 items=3 index=0
+          <- B: state seq=0 queueSeq=1 isPlaying=false positionMs=0
+          <- A: state seq=0 queueSeq=1 isPlaying=false positionMs=0
+          <- B: activity setQueue by Khaled-phone: Replaced the queue with 3 tracks
+          <- A: activity setQueue by Khaled-phone: Replaced the queue with 3 tracks
+  PASS  A: a queue control reaches both devices as a queue frame first
+          A saw seq=1 items=3, B saw seq=1 items=3
+  PASS  B: the state that follows carries the same queueSeq, and no queue contents
+          queueSeq=1 queueLength=3
+          <- B: state seq=1 queueSeq=1 isPlaying=true positionMs=1000
+          <- A: state seq=1 queueSeq=1 isPlaying=true positionMs=1000
+          <- B: activity play by Khaled-phone: Started playback
+          <- A: activity play by Khaled-phone: Started playback
+  PASS  A: play is echoed to the sender too, so it re-anchors off the same frame as everyone else
+  PASS  B: receives the same anchor, scheduled ahead of now
+          anchor=1797154125773 (both), anchor-now=351ms, effectivePositionMs A=1000 B=1000
+
+[5] Clock sample, then a listener is refused the music
+          <- B: pong clientMs=1757630000000 serverMs=1797154125443
+  PASS  ping is answered with the client stamp untouched plus the server clock
+          clientMs=1757630000000 serverMs=1797154125443
+          <- B: state seq=1 queueSeq=1 isPlaying=true positionMs=1000
+          <- A: state seq=1 queueSeq=1 isPlaying=true positionMs=1000
+          <- B: members Khaled-phone(host), Friend-tablet
+          <- A: members Khaled-phone(host), Friend-tablet
+          <- B: activity setHostOnlyControl by Khaled-phone: setHostOnlyControl
+          <- A: activity setHostOnlyControl by Khaled-phone: setHostOnlyControl
+  PASS  the flag travels on the members frame
+          hostOnlyControl=true
+          <- B: error {"type":"error","error":"host_only","message":"Only the host can control the music in this party."}
+  PASS  a listener is refused with 403-shaped host_only
+          error=host_only message="Only the host can control the music in this party."
+          <- B: state seq=2 queueSeq=1 isPlaying=true positionMs=0
+          <- A: state seq=2 queueSeq=1 isPlaying=true positionMs=0
+          <- B: activity setTrack by Khaled-phone: Changed the song to "Track 1"
+          <- A: activity setTrack by Khaled-phone: Changed the song to "Track 1"
+  PASS  every successful control broadcasts an activity line naming who did it
+          activity: Changed the song to "Track 1"
+
+[6] The heartbeat re-states the truth on its own
+          <- B: state seq=2 queueSeq=1 isPlaying=true positionMs=0
+          <- A: state seq=2 queueSeq=1 isPlaying=true positionMs=0
+  PASS  an unprompted state frame arrives (STATE_HEARTBEAT_MS)
+          seq=2 queueSeq=1 serverMs=1797154129293
+
+[7] The browser handshake: token as a subprotocol, no Authorization header
+          <- A: members Khaled-phone(host), Friend-tablet
+          <- B-browser: welcome you=Friend-tablet members=2
+          <- B-browser: members Khaled-phone(host), Friend-tablet
+  PASS  a browser that offers tune13.v1 + tune13.token.<token> is accepted
+          negotiated protocol=tune13.v1 (the token is never echoed)
+  PASS  the server answers with the protocol name only
+          Sec-WebSocket-Protocol=tune13.v1
+
+[8] Capacity, then the host removes a listener, then a device leaves
+          <- B-browser: state seq=2 queueSeq=1 isPlaying=true positionMs=0
+          <- A: state seq=2 queueSeq=1 isPlaying=true positionMs=0
+          <- B-browser: members Khaled-phone(host), Friend-tablet
+          <- A: members Khaled-phone(host), Friend-tablet
+          <- B-browser: activity setMaxMembers by Khaled-phone: Changed the party size
+          <- A: activity setMaxMembers by Khaled-phone: Changed the party size
+  PASS  the host can set the party size to the number already in it
+          maxMembers=2
+  PASS  a join past the ceiling is 409 party_full
+          409 {"error":"party_full","message":"This party is full (2 devices)."}
+          <- B-browser: state seq=2 queueSeq=1 isPlaying=true positionMs=0
+          <- A: state seq=2 queueSeq=1 isPlaying=true positionMs=0
+          <- B-browser: members Khaled-phone(host), Friend-tablet
+          <- A: members Khaled-phone(host), Friend-tablet
+          <- B-browser: activity setMaxMembers by Khaled-phone: Changed the party size
+          <- A: activity setMaxMembers by Khaled-phone: Changed the party size
+          <- B-browser: members Khaled-phone(host), Friend-tablet, Third-phone
+          <- A: members Khaled-phone(host), Friend-tablet, Third-phone
+          <- C: welcome you=Third-phone members=3
+          <- C: members Khaled-phone(host), Friend-tablet, Third-phone
+          <- C: bye {"type":"bye","reason":"kicked","message":"The host removed you from this party."}
+          <- B-browser: state seq=2 queueSeq=1 isPlaying=true positionMs=0
+          <- A: state seq=2 queueSeq=1 isPlaying=true positionMs=0
+          <- B-browser: members Khaled-phone(host), Friend-tablet
+          <- A: members Khaled-phone(host), Friend-tablet
+          <- B-browser: activity kick by Khaled-phone: Removed a listener from the party
+          <- A: activity kick by Khaled-phone: Removed a listener from the party
+  PASS  a kicked device is told why
+          reason=kicked message="The host removed you from this party."
+  PASS  the host is told the room changed
+          Khaled-phone, Friend-tablet
+          <- B-browser: bye {"type":"bye","reason":"left"}
+          <- A: members Khaled-phone(host)
+  PASS  POST /api/parties/{code}/leave -> 200 {ok:true}
+          status=200 body={"ok":true}
+  PASS  the leaver gets a bye frame with reason "left"
+          reason=left
+  PASS  the room is told, and the slot is given back
+          Khaled-phone
+
+[9] The rest of the surface the app calls
+  PASS  GET /api/parties/{code} with the bearer token returns the snapshot
+          members=1 playback.seq=2 queue.items=3
+  PASS  without a token it is 401 unauthorized
+          401 {"error":"unauthorized","message":"Missing bearer token."}
+  PASS  with a wrong token it is 401 bad_token
+          401 {"error":"bad_token","message":"This device is not a member of that party."}
+  PASS  the preview needs no token and shows who is in the room
+          hostName=Khaled-phone memberCount=1/5 isFull=false
+  PASS  joining a code that does not exist is 404 no_such_party
+          404 {"error":"no_such_party","message":"No party with that code."}
+  PASS  POST /api/presence from the app -> 200 {intervalSec}
+          {"intervalSec":300}
+  PASS  GET /api/stats/live counts the open install
+          {"online":1,"android":1,"pc":0,"browser":0,"updatedAt":1797154129498}
+  PASS  an unknown platform is 422 invalid_platform
+          422 {"error":"invalid_platform","message":"platform must be android, pc or browser."}
+  PASS  a browser posting presence with no Origin is refused
+          403 {"error":"origin_not_allowed","message":"Presence is only accepted from the apps and the web player."}
+  PASS  GET /invite/{code} serves the landing page with this server's deep link
+          status=200 bytes=3701
+  PASS  an unknown code gets the "party not found" page with 404
+          status=404
+
+[10] The per-address create ceiling
+  PASS  two parties a minute per address, then 429 create_rate_limited
+          second=201 third=429 {"error":"create_rate_limited","message":"You can create up to two parties per minute. Please try again shortly."}
+
+--- 42/42 checks passed ---
+          <- A: members Khaled-phone(host)(offline)
