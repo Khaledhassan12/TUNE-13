@@ -2,38 +2,32 @@
 
 ## English
 
-**Settings can check for updates now.** Settings → Updates → Check for Updates
-asks this project's GitHub for the newest release, says plainly whether there
-is one, and when there is, downloads it and hands it to Android's installer
-without opening a browser. The line under the row is the answer: a look in
-flight, a version ready, the newest already here, or a check that could not get
-through.
+**The profile screen carries his face now.** Settings → Kha Led Hassan opens
+it, and the card at the top is the portrait itself instead of the logo: fog
+around him, one colour grade across the whole frame, and light coming from one
+side.
 
-- The app still asks once each time it starts, and the arrow in Home's top bar
-  is the same news without a pop-up.
-- When a download stops, the card says why in plain words — the connection, the
-  server, or no room left — and offers Try Again.
-- Fixed: the update check could not see a version at all once releases became
-  this single rolling one, so nothing was ever offered. It reads the version
-  the release now carries beside the APK.
+- The photo fills the card at every screen height, so nothing letterboxes. The
+  corners and the shadow are the frame.
+- The FOREVER 13 print got a little relief, so the light catches it the way
+  print on cloth catches it.
+- The Kha Led Hassan row in Settings is unchanged, logo and all.
+- Nothing else in the app changed.
 
 **Install:** download the APK below and open it. Android asks once to allow
 installing from this source.
 
 ## العربية
 
-**الإعدادات بقت فيها «اتأكد من التحديثات».** من الإعدادات ← التحديثات ← اتأكد
-من التحديثات، التطبيق بيسأل جيت هب عن أحدث إصدار، ويقولك على طول فيه ولا لأ، ولو
-فيه بينزّله ويسلّمه لأندرويد يثبّته من غير ما يفتح متصفح. والسطر اللي تحت الخيار
-هو النتيجة: بيدوّر، أو نسخة جاهزة، أو عندك أحدث نسخة، أو معرفش يتأكد.
+**شاشة البروفايل بقت بصورته.** من الإعدادات ← Kha Led Hassan، والكارت اللي فوق
+بقى هو الصورة نفسها بدل اللوجو: ضباب حواليه، ولون واحد منسجم على الكادر كله،
+ونور جاي من ناحية واحدة.
 
-- التطبيق لسه بيسأل لوحده كل مرة يتفتح زي الأول، والسهم اللي فوق في الرئيسية نفس
-  الخبر من غير نافذة.
-- لو التنزيل وقف، الكارت بيقول السبب بكلام بسيط — الاتصال، أو السيرفر، أو مفيش
-  مساحة — وبيقولك جرّب تاني.
-- إصلاح: فحص التحديث مكانش شايف أي إصدار من ساعة ما الإصدارات بقت إصدار واحد
-  متجدد، فمكانش بيعرض تحديث خالص. دلوقتي بيقرا الإصدار اللي بقى مرفق مع ملف
-  التثبيت.
+- الصورة بتملا الكارت على أي طول شاشة، فمفيش أي فراغ حوالينها. الزوايا والظل هم
+  البرواز.
+- كتابة FOREVER 13 واخدة شوية بروز، فالنور بيمسكها زي ما بيمسك الطبعة على القماش.
+- صف Kha Led Hassan في الإعدادات زي ما هو، باللوجو بتاعه.
+- مفيش حاجة تانية اتغيرت في التطبيق.
 
 **التثبيت:** نزّل ملف APK اللي تحت وافتحه. أندرويد هيسألك أول مرة تسمح بالتثبيت
 من المصدر ده.
