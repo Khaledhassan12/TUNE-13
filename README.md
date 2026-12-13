@@ -179,6 +179,7 @@ TUNE-13/
 | **Your library, kept** | Backup to your own Google Drive, a local history, and stats about what you actually listen to. |
 | **Told to the world, if you want** | Last.fm and ListenBrainz scrobbling, Discord Rich Presence, Spotify playlists and Canvas, and Google Cast to a speaker or a TV. |
 | **A watch, a TV and a desktop** | The watch streams from the phone and keeps its own controls; the TV signs in with a QR code from your phone; the desktop app is the web player with the extension's work built in. |
+| **The developer, in the app** | The Kha Led Hassan row in Settings opens his own screen: his photo, the ways to reach him, and a button into the player. |
 | **21 languages** | Including Arabic - on an Arabic phone the app is called اللحن ١٣ - with Android's own per-app language picker. |
 
 ## Languages
