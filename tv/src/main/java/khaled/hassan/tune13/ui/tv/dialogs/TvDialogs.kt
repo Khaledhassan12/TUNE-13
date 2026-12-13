@@ -1212,9 +1212,39 @@ fun TvScrobbleDialog(onDismiss: () -> Unit) {
 fun TvAboutDialog(onDismiss: () -> Unit) {
     TvDialog(title = "TUNE 13", message = "Version ${BuildConfig.VERSION_NAME}", onDismissRequest = onDismiss) {
         TvAppMark(size = 77.dp, modifier = Modifier.padding(bottom = 21.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            TvListRow(title = "Kushagra Singh", value = "Creator", enabled = false, onClick = {})
-            TvListRow(title = "Nithyanantha", value = "TV App", enabled = false, onClick = {})
+        // Khaled leads: his name is the one this app is known by, so it is the
+        // first thing read here and the largest. The two credits the licence
+        // needs sit small underneath, grouped together, still readable.
+        Text(
+            text = "Khaled Hassan",
+            style = TvType.Title,
+            color = TvGlass.TextPrimary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            text = "Maintainer",
+            style = TvType.Caption,
+            color = TvGlass.TextSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = "Kushagra Singh - Original app",
+                style = TvType.Caption,
+                color = TvGlass.TextTertiary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                text = "Nithyanantha - TV app",
+                style = TvType.Caption,
+                color = TvGlass.TextTertiary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         Spacer(modifier = Modifier.height(14.dp))
         Text(
