@@ -5,7 +5,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -90,6 +92,20 @@ class UpdateVersionTest {
         ) { """{"versionName":"  "}""" }
 
         assertNull(version)
+    }
+
+    @Test
+    fun `the comparison answers the way a user reads it`() {
+        // The newest version already installed.
+        assertFalse(AppUpdateChecker.isNewer("1.12.0", "1.12.0"))
+        // A release older than what is on the phone.
+        assertFalse(AppUpdateChecker.isNewer("1.11.0", "1.12.0"))
+        // A newer release.
+        assertTrue(AppUpdateChecker.isNewer("1.12.1", "1.12.0"))
+        // Numbers compare as numbers: 1.10 is after 1.9, not before it.
+        assertTrue(AppUpdateChecker.isNewer("1.10.0", "1.9.0"))
+        // A test build gives way to the release with its own numbers.
+        assertTrue(AppUpdateChecker.isNewer("1.12.0", "1.12.0-beta2"))
     }
 
     @Test
