@@ -219,20 +219,35 @@ fun UpdateAvailableDialog(
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                         textAlign = TextAlign.Start,
                     )
+                    // Hoisted: the fade is drawn from a DrawScope, which cannot
+                    // read a composition local itself.
+                    val cardSurface = MaterialTheme.colorScheme.surface
+                    val notesScroll = rememberScrollState()
                     Box(
                         modifier = Modifier
                             .padding(top = 4.dp)
-                            .heightIn(max = NOTES_MAX_HEIGHT)
-                            .verticalScroll(rememberScrollState()),
+                            .heightIn(max = NOTES_MAX_HEIGHT),
                     ) {
-                        // RichText's Material3 Text leans on LocalContentColor,
-                        // which nothing here provides — this card is a plain
-                        // Column.background(...), not a Surface, so without
-                        // this the notes render at LocalContentColor's black
-                        // default regardless of theme.
-                        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                            RichText(style = RichTextStyle.Default) {
-                                Markdown(notes)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                // Capped and scrollable with nothing to say so
+                                // reads as clipped text: the cut lands mid-sentence
+                                // right above the actions. The shade at the edge
+                                // is the app's own cue for that, the same one the
+                                // update sheet in Joseph uses.
+                                .scrollEdges(notesScroll, colour = cardSurface)
+                                .verticalScroll(notesScroll),
+                        ) {
+                            // RichText's Material3 Text leans on LocalContentColor,
+                            // which nothing here provides — this card is a plain
+                            // Column.background(...), not a Surface, so without
+                            // this the notes render at LocalContentColor's black
+                            // default regardless of theme.
+                            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                                RichText(style = RichTextStyle.Default) {
+                                    Markdown(notes)
+                                }
                             }
                         }
                     }
