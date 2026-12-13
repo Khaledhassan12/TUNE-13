@@ -48,11 +48,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -76,6 +73,7 @@ private const val CONTACT_PHONE = "+201119523317"
 private const val WHATSAPP_URL = "https://wa.me/201119523317"
 private const val FACEBOOK_URL = "https://www.facebook.com/Khaledabdulsadiq12"
 private const val GITHUB_URL = "https://github.com/Khaledhassan12"
+private const val HERO_PHOTO = "file:///android_asset/profile_hero.jpg"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,7 +96,6 @@ fun KhaLedHassanScreen(
     }
 
     val pageBackground = MaterialTheme.colorScheme.background
-    val edgeShade = pageBackground.copy(alpha = 0.86f)
     val heroHeight = (configuration.screenHeightDp.dp * 0.48f).coerceIn(290.dp, 490.dp)
 
     Column(
@@ -113,57 +110,22 @@ fun KhaLedHassanScreen(
         Spacer(Modifier.height(8.dp))
 
         ProfileReveal(delayMillis = 0, reduceAnimations = reduceAnimations) {
-            Box(
+            // The card is the photo itself. It fills the frame at every screen
+            // height, so the corners are the frame and the shadow lifts it off
+            // the page. Cropping from the top keeps his face in frame on a
+            // short screen: what a tall screen gives up is the mist at the
+            // bottom, never the top of his head.
+            AsyncImage(
+                model = HERO_PHOTO,
+                contentDescription = "Khaled Hassan 13",
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(heroHeight),
-                contentAlignment = Alignment.Center,
-            ) {
-
-                AsyncImage(
-                    model = "file:///android_asset/button_logo.png",
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .blur(45.dp)
-                        .graphicsLayer { alpha = 0.34f },
-                )
-                AsyncImage(
-                    model = "file:///android_asset/button_logo.png",
-                    contentDescription = "Khaled Hassan 13",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 8.dp)
-                        .shadow(22.dp, RoundedCornerShape(26.dp), clip = false)
-                        .clip(RoundedCornerShape(26.dp)),
-                )
-
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(edgeShade, Color.Transparent, Color.Transparent, edgeShade),
-                            ),
-                        ),
-                )
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    pageBackground.copy(alpha = 0.10f),
-                                    Color.Transparent,
-                                    Color.Transparent,
-                                    pageBackground.copy(alpha = 0.82f),
-                                ),
-                            ),
-                        ),
-                )
-            }
+                    .height(heroHeight)
+                    .shadow(22.dp, RoundedCornerShape(26.dp), clip = false)
+                    .clip(RoundedCornerShape(26.dp)),
+            )
         }
 
         Spacer(Modifier.height(8.dp))
