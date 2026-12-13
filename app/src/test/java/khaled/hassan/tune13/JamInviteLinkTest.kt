@@ -23,7 +23,20 @@ class JamInviteLinkTest {
     fun `parses and normalizes a public invite`() {
         assertEquals(
             "A1B2C3",
+            JamInviteLink.parse("https://khaledhassan12.github.io/invite/?c=a1b2c3"),
+        )
+        // The path form shared before the query change still opens the app.
+        assertEquals(
+            "A1B2C3",
             JamInviteLink.parse("https://khaledhassan12.github.io/invite/a1b2c3"),
+        )
+        assertEquals(
+            "A1B2C3",
+            JamInviteLink.parse("https://khaledhassan12.github.io/invite?c=A1B2C3"),
+        )
+        assertEquals(
+            "A1B2C3",
+            JamInviteLink.parse("https://khaledhassan12.github.io/invite/?c=A1B2C3&from=share"),
         )
     }
 
@@ -59,7 +72,7 @@ class JamInviteLinkTest {
     @Test
     fun `builds the canonical share URL`() {
         assertEquals(
-            "https://khaledhassan12.github.io/invite/ABC123",
+            "https://khaledhassan12.github.io/invite/?c=ABC123",
             JamInviteLink.url("abc123"),
         )
     }
@@ -75,11 +88,11 @@ class JamInviteLinkTest {
             JamInviteLink.url("abc123", "https://my-party.onrender.com/"),
         )
         assertEquals(
-            "https://khaledhassan12.github.io/invite/ABC123",
+            "https://khaledhassan12.github.io/invite/?c=ABC123",
             JamInviteLink.url("abc123", ""),
         )
         assertEquals(
-            "https://khaledhassan12.github.io/invite/ABC123",
+            "https://khaledhassan12.github.io/invite/?c=ABC123",
             JamInviteLink.url("abc123", null),
         )
     }
@@ -145,7 +158,7 @@ class JamInviteLinkTest {
         } else {
             JamInviteLink.url(code, activePartyHost)
         }
-        assertEquals("https://khaledhassan12.github.io/invite/JAM001", link)
+        assertEquals("https://khaledhassan12.github.io/invite/?c=JAM001", link)
     }
 
     @Test
@@ -158,7 +171,7 @@ class JamInviteLinkTest {
             JamInviteLink.url(code, customHost)
         }
         assertEquals("https://custom.jam.example.com/invite/JAM002", link)
-        assertNotEquals("https://khaledhassan12.github.io/invite/JAM002", link)
+        assertNotEquals("https://khaledhassan12.github.io/invite/?c=JAM002", link)
     }
 
     @Test

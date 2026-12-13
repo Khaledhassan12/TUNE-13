@@ -1,7 +1,8 @@
 /**
- * Party invites (JamInviteLink.kt): `https://khaledhassan12.github.io/invite/<CODE>`,
- * optionally `?server=<custom server>`, and `tune13://party/<CODE>`. On the
- * web the first is a route of this app (`/invite/:code`).
+ * Party invites (JamInviteLink.kt): `https://khaledhassan12.github.io/invite/?c=<CODE>`,
+ * optionally `&server=<custom server>`, and `tune13://party/<CODE>`. The code
+ * used to ride in the path (`/invite/<CODE>`); those links are still read. On
+ * the web the public link is a page on the static site, not a route of this app.
  */
 
 export const INVITE_ORIGIN = 'https://khaledhassan12.github.io';
@@ -37,7 +38,12 @@ export function parseInvite(value: string): { code: string; serverUrl: string | 
     return code ? { code, serverUrl: server } : null;
   }
   const match = url.pathname.match(/^\/invite\/([A-Za-z0-9]{6})$/);
-  if ((url.protocol === 'https:' || url.protocol === 'http:') && match) return { code: match[1]!.toUpperCase(), serverUrl: server };
+  const fromQuery =
+    url.pathname === '/invite/' || url.pathname === '/invite'
+      ? cleanCode(url.searchParams.get('c') ?? '')
+      : null;
+  const code = match ? match[1]!.toUpperCase() : fromQuery;
+  if ((url.protocol === 'https:' || url.protocol === 'http:') && code) return { code, serverUrl: server };
   return null;
 }
 
@@ -45,5 +51,9 @@ export function parseInvite(value: string): { code: string; serverUrl: string | 
 export function inviteUrl(code: string, customServer: string | null): string {
   const base = customServer?.trim().replace(/\/+$/, '');
   const origin = base && base.toLowerCase() !== INVITE_ORIGIN ? base : INVITE_ORIGIN;
-  return `${origin}/invite/${code.toUpperCase()}`;
+  // The public site serves the code from the query, so the link answers 200.
+  // A custom server serves its own invite page from the path, so that shape stays.
+  return origin === INVITE_ORIGIN
+    ? `${origin}/invite/?c=${code.toUpperCase()}`
+    : `${origin}/invite/${code.toUpperCase()}`;
 }

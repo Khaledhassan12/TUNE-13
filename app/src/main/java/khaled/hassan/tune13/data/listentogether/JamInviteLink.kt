@@ -57,7 +57,8 @@ object JamInviteLink {
     /**
      * Parses an incoming invite:
      * 1. tune13://party/<CODE>?server=<SERVER>
-     * 2. https://khaledhassan12.github.io/invite/<CODE>?server=<SERVER>
+     * 2. https://khaledhassan12.github.io/invite/?c=<CODE>&server=<SERVER> (and the older
+     *    /invite/<CODE> path form)
      * 3. the same shape on the host invites used before the rename
      */
     fun parseInvite(value: String?): ParsedJamInvite? {
@@ -75,11 +76,19 @@ object JamInviteLink {
             return ParsedJamInvite(code = code, serverUrl = server)
         }
 
-        // 2. Official web domain: https://khaledhassan12.github.io/invite/<CODE>
-        //    (and the pre-rename host, for links already shared)
+        // 2. Official web domain: https://khaledhassan12.github.io/invite/?c=<CODE>
+        //    (and the pre-rename host, for links already shared). The code in the
+        //    path, /invite/<CODE>, is the shape shared before the query form and
+        //    is still read.
         if (scheme == "https" && (host == HOST || host == LEGACY_HOST)) {
-            val match = INVITE_PATH.matchEntire(uri.path.orEmpty()) ?: return null
-            val code = match.groupValues[1].uppercase()
+            val path = uri.path.orEmpty()
+            val fromPath = INVITE_PATH.matchEntire(path)?.groupValues?.get(1)?.uppercase()
+            val fromQuery = if (path == INVITE_FILE || path == INVITE_DIR) {
+                extractQueryParam(query, "c")?.let { cleanCode(it) }
+            } else {
+                null
+            }
+            val code = fromPath ?: fromQuery ?: return null
             return ParsedJamInvite(code = code, serverUrl = server)
         }
 
@@ -91,7 +100,7 @@ object JamInviteLink {
         return if (!base.isNullOrBlank() && !base.equals(ORIGIN, ignoreCase = true)) {
             "$base/invite/${code.uppercase()}"
         } else {
-            "$ORIGIN/invite/${code.uppercase()}"
+            JamInvite.url(code)
         }
     }
 
@@ -134,5 +143,9 @@ object JamInviteLink {
     }
 
     private val INVITE_PATH = Regex("""/invite/([A-Za-z0-9]{${ListenTogether.CODE_LENGTH}})""")
+
+    /** The paths that serve the invite page itself, where the code is in the query. */
+    private val INVITE_DIR = "/invite/"
+    private val INVITE_FILE = "/invite"
 }
 

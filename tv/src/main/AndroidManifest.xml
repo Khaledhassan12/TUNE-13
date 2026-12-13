@@ -259,6 +259,19 @@
                     android:host="khaledhassan12.github.io"
                     android:pathPattern="/invite/......" />
             </intent-filter>
+            <!-- The current invite link carries the code in the query of the invite
+                 page itself (/invite/?c=CODE), which the six-character path pattern
+                 above cannot match. Same host, same /invite/ path, so the same
+                 assetlinks association covers it. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="khaledhassan12.github.io"
+                    android:pathPrefix="/invite/" />
+            </intent-filter>
 
             <!-- Invites shared before the rename. Not autoVerify: that domain is
                  not ours and can never verify for this app. -->

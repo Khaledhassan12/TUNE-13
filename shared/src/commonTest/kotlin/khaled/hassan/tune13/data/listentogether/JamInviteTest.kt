@@ -61,4 +61,22 @@ class JamInviteTest {
     fun `a built url round-trips`() {
         assertEquals("ZZ99QQ", JamInvite.parse(JamInvite.url("zz99qq")))
     }
+
+    @Test
+    fun `the shared url carries the code in the query of a real file`() {
+        assertEquals("https://khaledhassan12.github.io/invite/?c=ZZ99QQ", JamInvite.url("zz99qq"))
+    }
+
+    @Test
+    fun `reads the code from the query, and the path form shared earlier`() {
+        assertEquals("ABC123", JamInvite.parse("${JamInvite.ORIGIN}/invite/?c=ABC123"))
+        assertEquals("ABC123", JamInvite.parse("${JamInvite.ORIGIN}/invite/?c=abc123"))
+        assertEquals("ABC123", JamInvite.parse("${JamInvite.ORIGIN}/invite?c=ABC123"))
+        assertEquals("ABC123", JamInvite.parse("${JamInvite.ORIGIN}/invite/?c=ABC123&server=https%3A%2F%2Fjam.example.com"))
+        assertEquals("ABC123", JamInvite.parse("${JamInvite.ORIGIN.uppercase()}/INVITE/?C=ABC123"))
+        assertEquals("ABC123", JamInvite.parse("${JamInvite.ORIGIN}/invite/ABC123"))
+        assertNull(JamInvite.parse("${JamInvite.ORIGIN}/invite/?c=ABC12"))
+        assertNull(JamInvite.parse("${JamInvite.ORIGIN}/invite/?c=TOO-LONG"))
+        assertNull(JamInvite.parse("${JamInvite.ORIGIN}/invite/"))
+    }
 }
