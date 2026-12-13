@@ -208,6 +208,8 @@ The APK lives on the [latest release](https://github.com/Khaledhassan12/TUNE-13/
 
 Android will ask you to allow installing from this app the first time. The build is signed, so an update installs over the one before it and keeps your library.
 
+After that, Settings → Updates → **Check for Updates** asks GitHub for a newer build, downloads it inside the app and hands it to Android's installer — no browser, no hunting for the release page. The app also checks once each time it starts.
+
 ## Build from source
 
 You need JDK 17+ and the Android SDK (platform 37):

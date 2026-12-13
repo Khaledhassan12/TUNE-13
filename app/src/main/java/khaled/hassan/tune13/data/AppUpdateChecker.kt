@@ -7,6 +7,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import khaled.hassan.tune13.BuildConfig
+import khaled.hassan.tune13.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,12 +19,21 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.Request
 import java.io.File
+import java.io.IOException
 
 /**
  * TUNE 13 ships as a sideloaded APK off its GitHub Releases rather than through
- * a store, so there's nothing to push an update notice on its own — this
- * polls the repo's "latest release" once per launch and compares its tag
- * against the running build.
+ * a store, so there's nothing to push an update notice on its own — this asks
+ * the repo for its newest release once per launch, and again whenever the
+ * user taps Settings' "Check for Updates", and compares what it says against
+ * the running build.
+ *
+ * Where the version comes from is worth knowing before reading the parse: the
+ * release is a single rolling one, tagged `release-latest`, so the tag says
+ * nothing about which version it holds. The workflow writes the version into
+ * a `version.json` asset beside the APK and that is what is read; a
+ * version-shaped tag, then a version in the release's title, are the
+ * fallbacks for a release put up by hand without it.
  *
  * The update itself is also handled here: the release's `.apk` asset is
  * downloaded into the app's cache and handed to the system package installer,
@@ -78,10 +88,48 @@ object AppUpdateChecker {
     private const val LATEST_RELEASE_URL =
         "https://api.github.com/repos/Khaledhassan12/TUNE-13/releases/latest"
 
+    /** Where "Open Releases Page" goes when a release carries no page of its own. */
+    private const val RELEASES_PAGE = "https://github.com/Khaledhassan12/TUNE-13/releases"
+
+    /**
+     * The version this release carries, written by the release workflow beside
+     * the APK. A rolling `release-latest` tag cannot answer "which version is
+     * this", so without this file there is nothing to compare against.
+     */
+    private const val VERSION_ASSET = "version.json"
+
+    /** A version number inside a piece of text, so "v1.12.0" reads as 1.12.0
+     *  and "release-latest" reads as nothing at all. */
+    private val VERSION_IN_TEXT = Regex("""\d+\.\d+(?:\.\d+)*""")
+
     private val json = Json { ignoreUnknownKeys = true }
 
     private val _available = MutableStateFlow<UpdateInfo?>(null)
     val available = _available.asStateFlow()
+
+    /**
+     * How the last look ended, for Settings' one-line summary under its row.
+     * Separate from [available] because "nothing newer" and "could not ask"
+     * are different answers, and the row says which.
+     */
+    sealed interface Status {
+        /** Nothing has been asked in this run. */
+        data object Idle : Status
+        /** A look is in flight. */
+        data object Checking : Status
+        /** GitHub named something newer; it is in [available]. */
+        data class Newer(val version: String) : Status
+        /** GitHub answered, and the running build is the newest. */
+        data object UpToDate : Status
+        /** No usable answer: offline, rate limited, or a release with no version. */
+        data object Failed : Status
+    }
+
+    /** What one look found, for whoever asked for it. */
+    enum class Outcome { NEWER, UP_TO_DATE, FAILED }
+
+    private val _status = MutableStateFlow<Status>(Status.Idle)
+    val status = _status.asStateFlow()
 
     /** Where this update's APK download currently stands, for the dialog's progress row. */
     sealed interface DownloadState {
@@ -98,23 +146,104 @@ object AppUpdateChecker {
     @Volatile
     private var downloadCancelled = false
 
-    suspend fun check() = withContext(Dispatchers.IO) {
-        runCatching {
-            val request = Request.Builder().url(LATEST_RELEASE_URL).build()
-            val body = Http.client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) null else response.body?.string()
-            } ?: return@runCatching
-            val release = json.parseToJsonElement(body) as? JsonObject ?: return@runCatching
-            val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
-            val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
-            val apkUrl = apkAssetUrl(release)
-            val notes = release["body"]?.jsonPrimitive?.contentOrNull
-            val latest = tag.removePrefix("v")
+    /**
+     * One look for a newer release, and what it found.
+     *
+     * Called once at cold start and again whenever Settings' row is tapped; the
+     * caller decides what to show, so the launch check stays quiet about a
+     * failed look while the row can say it plainly.
+     *
+     * A look that finds nothing newer clears [available]: a version installed
+     * by hand must stop being offered by the app that now runs it.
+     */
+    suspend fun check(): Outcome = withContext(Dispatchers.IO) {
+        _status.value = Status.Checking
+        val outcome = runCatching {
+            val release = latestRelease()
+            val latest = versionOf(release) ?: error("The release carries no version")
             if (isNewer(latest, BuildConfig.VERSION_NAME)) {
-                _available.value = UpdateInfo(latest, url, apkUrl, notes)
+                _available.value = UpdateInfo(
+                    version = latest,
+                    releaseUrl = release["html_url"]?.jsonPrimitive?.contentOrNull ?: RELEASES_PAGE,
+                    apkUrl = apkAssetUrl(release),
+                    notes = release["body"]?.jsonPrimitive?.contentOrNull,
+                )
+                Outcome.NEWER
+            } else {
+                _available.value = null
+                Outcome.UP_TO_DATE
             }
+        }.getOrElse { Outcome.FAILED }
+        _status.value = when (outcome) {
+            Outcome.NEWER -> Status.Newer(_available.value?.version.orEmpty())
+            Outcome.UP_TO_DATE -> Status.UpToDate
+            Outcome.FAILED -> Status.Failed
         }
+        outcome
     }
+
+    /**
+     * GitHub's newest published release.
+     *
+     * Throws when there is no answer worth reading — offline, rate limited, a
+     * body that is not JSON — because "could not check" and "you are up to
+     * date" are different news and the row says which one it is.
+     */
+    private fun latestRelease(): JsonObject {
+        val request = Request.Builder()
+            .url(LATEST_RELEASE_URL)
+            .header("Accept", "application/vnd.github+json")
+            .build()
+        val body = Http.client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) error("GitHub answered ${response.code}")
+            response.body?.string() ?: error("Empty answer from GitHub")
+        }
+        return json.parseToJsonElement(body) as? JsonObject ?: error("Unreadable answer from GitHub")
+    }
+
+    /**
+     * The version a release carries, in the order it can be trusted: the
+     * version.json beside the APK, then a tag that is a version, then a version
+     * in the release's own title. Null when the release says nothing usable.
+     *
+     * [fetch] is the network read of the asset, passed in so the whole chain
+     * can be checked against recorded answers instead of GitHub.
+     */
+    internal fun versionOf(
+        release: JsonObject,
+        fetch: (String) -> String? = ::fetchText,
+    ): String? = versionInAsset(release, fetch)
+        ?: versionFromText(release["tag_name"]?.jsonPrimitive?.contentOrNull)
+        ?: versionFromText(release["name"]?.jsonPrimitive?.contentOrNull)
+
+    private fun versionInAsset(release: JsonObject, fetch: (String) -> String?): String? {
+        // The TV build compiles this same file, but it is not the app the
+        // release is about: the release carries no TV APK and no TV version,
+        // so it keeps the tag-and-title answer it had rather than reading the
+        // phone's number and offering an update it could not install. The two
+        // builds already tell themselves apart this way — see apkAssetUrl.
+        if (BuildConfig.UPDATE_APK_PREFIX.startsWith("Tune13TV")) return null
+        val url = release["assets"]?.jsonArray.orEmpty()
+            .mapNotNull { it as? JsonObject }
+            .firstOrNull { it["name"]?.jsonPrimitive?.contentOrNull == VERSION_ASSET }
+            ?.get("browser_download_url")?.jsonPrimitive?.contentOrNull
+            ?: return null
+        val body = fetch(url) ?: return null
+        val record = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull()
+            ?: return null
+        return record["versionName"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+    }
+
+    /** The version number inside [text], or null when it holds none. */
+    internal fun versionFromText(text: String?): String? =
+        text?.let { VERSION_IN_TEXT.find(it)?.value }
+
+    private fun fetchText(url: String): String? = runCatching {
+        val request = Request.Builder().url(url).build()
+        Http.client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) null else response.body?.string()
+        }
+    }.getOrNull()
 
     /**
      * Wipes any APK left over from a previous run. Called once at cold start
@@ -194,9 +323,21 @@ object AppUpdateChecker {
             _download.value = if (downloadCancelled) {
                 DownloadState.Idle
             } else {
-                DownloadState.Failed(error.message ?: "Download failed")
+                DownloadState.Failed(failureMessage(context, error))
             }
         }
+    }
+
+    /**
+     * Why a download stopped, in words someone can act on rather than the
+     * exception's own name: a dropped connection, a server that would not hand
+     * the file over, and a phone with no room left are three different fixes.
+     */
+    private fun failureMessage(context: Context, error: Throwable): String = when {
+        error is IOException && error.message.orEmpty().contains("ENOSPC", ignoreCase = true) ->
+            context.getString(R.string.update_download_failed_storage)
+        error is IOException -> context.getString(R.string.update_download_failed_network)
+        else -> context.getString(R.string.update_download_failed_server)
     }
 
     /** Stops an in-flight download; the next read loop sees this and bails. */

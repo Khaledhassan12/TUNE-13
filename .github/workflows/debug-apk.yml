@@ -180,9 +180,28 @@ jobs:
           # names the app asks for (a "file#label" argument only sets a label).
           cp app/src/main/assets/beat_this_final0_q8.onnx dist/model_beat_this_final0_q8.onnx
           cp app/src/main/assets/vocals_umxhq_int8.onnx dist/model_vocals_umxhq_int8.onnx
+
+          # The version this build is, beside the APK, because the tag never
+          # says it: every release is tagged release-latest, so the in-app
+          # "Check for Updates" has nothing to compare against without this
+          # file. Never fatal — a missing or unreadable version.json only
+          # costs the update check its best answer, and the APK and the two
+          # models still publish below.
+          VERSION_NAME="$(sed -n 's/^extra\["tune13VersionName"\] = "\([^"]*\)".*/\1/p' build.gradle.kts | head -1)"
+          if [ -n "$VERSION_NAME" ]; then
+            printf '{"versionName":"%s"}\n' "$VERSION_NAME" > dist/version.json
+            cat dist/version.json
+          else
+            echo "::warning::No tune13VersionName in build.gradle.kts — this release carries no version.json, so the in-app update check can only fall back to the tag and the release title."
+            rm -f dist/version.json
+          fi
+
+          VERSION_ASSETS=()
+          if [ -f dist/version.json ]; then VERSION_ASSETS+=(dist/version.json); fi
           gh release create release-latest dist/TUNE-13-release.apk \
             dist/model_beat_this_final0_q8.onnx \
             dist/model_vocals_umxhq_int8.onnx \
+            "${VERSION_ASSETS[@]}" \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
             --title "TUNE 13 — latest release" \

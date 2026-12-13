@@ -155,6 +155,7 @@ import khaled.hassan.tune13.ui.components.thumbnailBorder
 import khaled.hassan.tune13.ui.performance.resolvePerformanceRefreshRate
 import khaled.hassan.tune13.ui.performance.supportedPerformanceRefreshRates
 import khaled.hassan.tune13.data.model.Account
+import khaled.hassan.tune13.data.AppUpdateChecker
 import khaled.hassan.tune13.data.LocalMediaRepository
 import khaled.hassan.tune13.data.NerdStats
 import khaled.hassan.tune13.data.scrobbling.LastFM
@@ -230,6 +231,12 @@ fun SettingsScreen(
     onOpenChoice: (SettingsChoiceKind) -> Unit = {},
     /** Opens the developer profile page from its dedicated Settings row. */
     onOpenKhaLedHassan: () -> Unit = {},
+    /**
+     * Asks GitHub for a newer release and shows the answer where the ask came
+     * from: the row's own line under it, and the update card when there is
+     * something to install.
+     */
+    onCheckUpdates: () -> Unit = {},
 ) {
     val context = LocalContext.current
 
@@ -438,6 +445,9 @@ fun SettingsScreen(
     val searching = section == null && searchQuery.isNotBlank()
     fun shows(category: SettingsCategory) = section == category || searching
     val watchAvailable = remember { WatchInstaller.available(context) }
+    // What the last look at GitHub ended with, so the row below can say it
+    // without asking again.
+    val updateStatus by AppUpdateChecker.status.collectAsStateWithLifecycle()
 
     // What is left after a keystroke is a different list, and the offset the
     // last one was scrolled to means nothing in it.
@@ -1954,6 +1964,29 @@ fun SettingsScreen(
                     title = appLanguageTitle,
                     subtitle = stringResource(languageDisplayNameRes(selectedLanguage)),
                     onClick = onAppLanguage,
+                )
+            }
+        }
+
+        // The way to a newer build without waiting for the next launch: the
+        // same news the launch check brings, asked for on purpose. The line
+        // under the row is the answer — a look in flight, a version waiting, a
+        // look that did not get through, or the newest already here.
+        if (section == null) SearchableSettingsGroup(search, header = stringResource(R.string.updates)) {
+            val checkUpdatesTitle = stringResource(R.string.check_for_updates)
+            row(checkUpdatesTitle, "update", "version", "new", "upgrade", "github") {
+                SettingsRow(
+                    icon = SfIcons.Cached,
+                    title = checkUpdatesTitle,
+                    subtitle = when (val looked = updateStatus) {
+                        AppUpdateChecker.Status.Idle -> stringResource(R.string.update_status_idle)
+                        AppUpdateChecker.Status.Checking -> stringResource(R.string.update_status_checking)
+                        is AppUpdateChecker.Status.Newer ->
+                            stringResource(R.string.update_status_ready, looked.version)
+                        AppUpdateChecker.Status.UpToDate -> stringResource(R.string.update_status_up_to_date)
+                        AppUpdateChecker.Status.Failed -> stringResource(R.string.update_status_failed)
+                    },
+                    onClick = onCheckUpdates,
                 )
             }
         }

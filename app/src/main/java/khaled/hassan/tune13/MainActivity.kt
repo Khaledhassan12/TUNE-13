@@ -910,6 +910,11 @@ private fun Tune13App(
     // doesn't bring it back — only a fresh launch does.
     var updateDialogShown by rememberSaveable { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
+    // Settings' Check for Updates answers where it was asked: the update card
+    // when there is something to install, and one of these two when there is
+    // not. Neither is worth remembering across a rotation.
+    var showUpToDateAlert by remember { mutableStateOf(false) }
+    var showUpdateCheckFailed by remember { mutableStateOf(false) }
     val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
 
     /**
@@ -2987,6 +2992,8 @@ private fun Tune13App(
         BackHandler(enabled = replayDrawable && replayStory != null && !showReplayShare) { replayStory = null }
         BackHandler(enabled = replayDrawable && showReplayShare) { showReplayShare = false }
         BackHandler(enabled = showUpdateDialog) { showUpdateDialog = false }
+        BackHandler(enabled = showUpToDateAlert) { showUpToDateAlert = false }
+        BackHandler(enabled = showUpdateCheckFailed) { showUpdateCheckFailed = false }
         BackHandler(enabled = showListenBrainzLogin) { showListenBrainzLogin = false }
         BackHandler(enabled = showLastfmLogin) { showLastfmLogin = false }
         BackHandler(enabled = discordDialog != null) { discordDialog = null }
@@ -3325,6 +3332,21 @@ private fun Tune13App(
                                 onAppLanguage = { showAppLanguage = true },
                                 onEditSignatureApi = { editingSignatureApi = true },
                                 onOpenKhaLedHassan = { navigator.push(AppRoute.KhaLedHassan) },
+                                onCheckUpdates = {
+                                    scope.launch {
+                                        when (AppUpdateChecker.check()) {
+                                            // The card is the answer, the same one
+                                            // the launch check brings — shown even
+                                            // if this session already dismissed it.
+                                            AppUpdateChecker.Outcome.NEWER -> {
+                                                updateDialogShown = true
+                                                showUpdateDialog = true
+                                            }
+                                            AppUpdateChecker.Outcome.UP_TO_DATE -> showUpToDateAlert = true
+                                            AppUpdateChecker.Outcome.FAILED -> showUpdateCheckFailed = true
+                                        }
+                                    }
+                                },
                                 onConfirmBitPerfect = { confirmBitPerfect = it },
                                 onConfirmFixedVolume = { confirmFixedVolume = true },
                                 contentPadding = listPadding,
@@ -5816,6 +5838,25 @@ private fun Tune13App(
                     },
                 )
             }
+        }
+
+        // ---- Check for Updates: the two answers that have nothing to install ----
+        if (showUpToDateAlert) {
+            InfoAlert(
+                hazeState = hazeState,
+                title = stringResource(R.string.update_up_to_date_title),
+                description = stringResource(R.string.update_up_to_date_body, BuildConfig.VERSION_NAME),
+                onDismiss = { showUpToDateAlert = false },
+            )
+        }
+
+        if (showUpdateCheckFailed) {
+            InfoAlert(
+                hazeState = hazeState,
+                title = stringResource(R.string.update_check_failed_title),
+                description = stringResource(R.string.update_check_failed_body),
+                onDismiss = { showUpdateCheckFailed = false },
+            )
         }
 
         if (showLyricsSources) {
