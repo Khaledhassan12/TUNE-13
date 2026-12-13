@@ -3,7 +3,7 @@
 ## English
 
 **Party invites now open on this project's own address.** The link you share is
-`https://khaledhassan12.github.io/invite/<CODE>`, and the page a friend without
+`https://khaledhassan12.github.io/invite/?c=<CODE>`, and the page a friend without
 the app lands on says Tune 13. If they do have the app, tapping the link opens
 it directly.
 
@@ -21,7 +21,7 @@ installing from this source.
 ## العربية
 
 **روابط الحفلات بقت على عنوان المشروع نفسه.** الرابط اللي بتشاركه بقى
-`https://khaledhassan12.github.io/invite/<CODE>`، والصفحة اللي صاحبك بيشوفها لو
+`https://khaledhassan12.github.io/invite/?c=<CODE>`، والصفحة اللي صاحبك بيشوفها لو
 معندوش التطبيق مكتوب عليها Tune 13، ولو التطبيق متثبت عنده الضغط على الرابط
 بيفتحه على طول.
 
