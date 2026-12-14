@@ -2108,6 +2108,30 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_DISCORD_INFO_DISMISSED, value).apply()
     }
 
+    /**
+     * "Remind Me Later" on the update popup, remembered across launches.
+     *
+     * The popup is a once-per-launch nudge, so a dismissal that lived only in
+     * memory came back on the next cold start and the button read as broken.
+     * [UPDATE_SNOOZE_HOURS] is the whole policy: 24 keeps that one version quiet
+     * for a day, and 0 means quiet until a newer version appears, because then
+     * the stored version alone decides.
+     */
+    fun snoozeUpdate(version: String) {
+        prefs.edit()
+            .putString(KEY_UPDATE_SNOOZE_VERSION, version)
+            .putLong(KEY_UPDATE_SNOOZED_AT, System.currentTimeMillis())
+            .apply()
+    }
+
+    /** True while the launch popup should stay shut for [version]. */
+    fun isUpdateSnoozed(version: String): Boolean {
+        if (prefs.getString(KEY_UPDATE_SNOOZE_VERSION, null) != version) return false
+        if (UPDATE_SNOOZE_HOURS <= 0L) return true
+        val snoozedAt = prefs.getLong(KEY_UPDATE_SNOOZED_AT, 0L)
+        return System.currentTimeMillis() - snoozedAt < UPDATE_SNOOZE_HOURS * 60L * 60L * 1000L
+    }
+
     fun setReplayGenres(value: Boolean) {
         replayGenres.value = value
         prefs.edit().putBoolean(KEY_REPLAY_GENRES, value).apply()
@@ -2545,6 +2569,15 @@ object AppSettings {
     private const val KEY_DISCORD_BUTTON_2_TEXT = "discord_button_2_text"
     private const val KEY_DISCORD_BUTTON_2_VISIBLE = "discord_button_2_visible"
     private const val KEY_DISCORD_INFO_DISMISSED = "discord_info_dismissed"
+    private const val KEY_UPDATE_SNOOZE_VERSION = "update_snooze_version"
+    private const val KEY_UPDATE_SNOOZED_AT = "update_snoozed_at"
+
+    /**
+     * How long "Remind Me Later" keeps the launch popup shut for one version.
+     * Change this single value to change the policy: 0 means "until a newer
+     * version appears".
+     */
+    private const val UPDATE_SNOOZE_HOURS = 24L
     private const val KEY_LAST_VERSION_CODE = "last_version_code"
 }
 

@@ -925,7 +925,10 @@ private fun Tune13App(
     val updateNotice = updateAvailable
 
     LaunchedEffect(updateNotice) {
-        if (updateNotice != null && !updateDialogShown) {
+        // A version he already waved away stays away until the snooze runs out
+        // (or until a newer version appears), so Remind Me Later is a promise
+        // rather than a button that only closes a sheet.
+        if (updateNotice != null && !updateDialogShown && !AppSettings.isUpdateSnoozed(updateNotice.version)) {
             updateDialogShown = true
             showUpdateDialog = true
         }
@@ -5815,7 +5818,12 @@ private fun Tune13App(
                     // A download in progress keeps running behind the closed
                     // sheet — only the sheet itself goes away. The top bar's
                     // update icon reopens it onto whatever state it reached.
-                    onDismiss = { showUpdateDialog = false },
+                    // Closing the sheet is the dismissal: the scrim and Remind
+                    // Me Later are the same answer, and both are remembered.
+                    onDismiss = {
+                        showUpdateDialog = false
+                        AppSettings.snoozeUpdate(update.version)
+                    },
                     onDownload = {
                         if (update.apkUrl != null) {
                             scope.launch { AppUpdateChecker.downloadApk(context) }
