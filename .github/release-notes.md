@@ -2,32 +2,33 @@
 
 ## English
 
-**The profile screen carries his face now.** Settings → Kha Led Hassan opens
-it, and the card at the top is the portrait itself instead of the logo: fog
-around him, one colour grade across the whole frame, and light coming from one
-side.
+**The update popup tells the truth now.** Two things were wrong with it, and both
+were the app ignoring what the screen was saying.
 
-- The photo fills the card at every screen height, so nothing letterboxes. The
-  corners and the shadow are the frame.
-- The FOREVER 13 print got a little relief, so the light catches it the way
-  print on cloth catches it.
-- The Kha Led Hassan row in Settings is unchanged, logo and all.
-- Nothing else in the app changed.
+- The release notes are longer than the box they sit in, and the box scrolls, but
+  nothing said so: a release that stopped mid-sentence looked like it had run
+  out. The last line now fades into the card while there is more to read, and the
+  fade goes when you reach the end.
+- Remind Me Later means it now. The app remembers the version you waved away and
+  when, so the popup stays shut for a day instead of opening again on the next
+  launch. A newer version, or the next day, brings it back.
+- The popup itself is unchanged: same card, same two buttons, same timing.
 
 **Install:** download the APK below and open it. Android asks once to allow
 installing from this source.
 
 ## العربية
 
-**شاشة البروفايل بقت بصورته.** من الإعدادات ← Kha Led Hassan، والكارت اللي فوق
-بقى هو الصورة نفسها بدل اللوجو: ضباب حواليه، ولون واحد منسجم على الكادر كله،
-ونور جاي من ناحية واحدة.
+**نافذة التحديث بقت بتقول الحقيقة.** كان فيها حاجتين غلط، والاتنين كانوا إن
+التطبيق بيتجاهل اللي على الشاشة.
 
-- الصورة بتملا الكارت على أي طول شاشة، فمفيش أي فراغ حوالينها. الزوايا والظل هم
-  البرواز.
-- كتابة FOREVER 13 واخدة شوية بروز، فالنور بيمسكها زي ما بيمسك الطبعة على القماش.
-- صف Kha Led Hassan في الإعدادات زي ما هو، باللوجو بتاعه.
-- مفيش حاجة تانية اتغيرت في التطبيق.
+- الملاحظات أطول من الصندوق اللي هي فيه، والصندوق بيتزحلق، بس مكانش فيه حاجة
+  بتقول كده: أي إصدار بيقطع في نص الجملة كان شكله خلص. دلوقتي آخر سطر بيدوب في
+  الكارت طول ما فيه كلام تاني، والتدويبة بتروح لما توصل لآخر الكلام.
+- «فكرني بعدين» بقى بجد. التطبيق بيفتكر النسخة اللي بعدتها وامتى، فالنافذة تفضل
+  مقفولة يوم كامل بدل ما تفتح تاني مع كل فتحة. لو نزلت نسخة أحدث، أو عدّى اليوم،
+  بترجع.
+- النافذة نفسها زي ما هي: نفس الكارت، نفس الزرارين، نفس التوقيت.
 
 **التثبيت:** نزّل ملف APK اللي تحت وافتحه. أندرويد هيسألك أول مرة تسمح بالتثبيت
 من المصدر ده.
