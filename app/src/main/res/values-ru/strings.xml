@@ -1693,4 +1693,20 @@
     <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
     <string name="start_tune_13">Start TUNE 13</string>
     <string name="your_channel">Your channel</string>
+
+    <string name="sign_in_notice_title">Прежде чем перейти к Google</string>
+    <string name="sign_in_notice_why">TUNE 13 входит через собственную страницу Google. Вот что это значит:</string>
+    <string name="sign_in_notice_https">accounts.google.com открывается по HTTPS, и то, что вы вводите, не попадает в TUNE 13.</string>
+    <string name="sign_in_notice_session">Сохраняется одна сессия YouTube Music: она зашифрована ключом этого телефона и не попадает в резервные копии.</string>
+    <string name="sign_in_notice_private">Gmail, Диск, Фото и пароль остаются недоступны.</string>
+    <string name="sign_in_notice_continue">Перейти к Google</string>
+    <string name="sign_in_notice_not_now">Не сейчас</string>
+    <string name="sign_in_page_footer">TUNE 13 не видит, что вы здесь вводите. Это страница Google, а не приложения.</string>
+    <string name="sign_in_domain_off_google">Это не страница Google</string>
+    <string name="confirm_channel_signed_in">Вход в Google выполнен</string>
+    <string name="confirm_channel_title">Использовать этот канал?</string>
+    <string name="confirm_channel_use">Использовать этот канал</string>
+    <string name="confirm_channel_choose_another">Выбрать другой канал</string>
+    <string name="confirm_channel_note">Сессия сохраняется зашифрованной на этом телефоне, и выйти из неё можно в Настройках.</string>
+    <string name="sign_out_google_note">Выход здесь не завершает сеанс в Google.</string>
 </resources>

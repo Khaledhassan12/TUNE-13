@@ -1635,4 +1635,20 @@
     <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
     <string name="start_tune_13">Start TUNE 13</string>
     <string name="your_channel">Your channel</string>
+
+    <string name="sign_in_notice_title">去 Google 之前</string>
+    <string name="sign_in_notice_why">TUNE 13 透過 Google 自己嘅頁面登入。即係話：</string>
+    <string name="sign_in_notice_https">accounts.google.com 用 HTTPS 開啟，你輸入嘅內容唔會入到 TUNE 13。</string>
+    <string name="sign_in_notice_session">只會保留一個 YouTube Music 工作階段，用手機嘅金鑰儲存區加密，唔會加入備份。</string>
+    <string name="sign_in_notice_private">Gmail、雲端硬碟、相片同你嘅密碼都掂唔到。</string>
+    <string name="sign_in_notice_continue">繼續去 Google</string>
+    <string name="sign_in_notice_not_now">暫時唔好</string>
+    <string name="sign_in_page_footer">TUNE 13 睇唔到你喺度輸入嘅內容。呢個係 Google 嘅頁面，唔係應用程式嘅。</string>
+    <string name="sign_in_domain_off_google">唔係 Google 頁面</string>
+    <string name="confirm_channel_signed_in">已登入 Google</string>
+    <string name="confirm_channel_title">用呢個頻道？</string>
+    <string name="confirm_channel_use">用呢個頻道</string>
+    <string name="confirm_channel_choose_another">揀其他頻道</string>
+    <string name="confirm_channel_note">工作階段會加密儲存喺呢部手機，你可以喺設定度登出。</string>
+    <string name="sign_out_google_note">喺度登出唔會登出 Google。</string>
 </resources>

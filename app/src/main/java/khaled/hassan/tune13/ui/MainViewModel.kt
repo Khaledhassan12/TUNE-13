@@ -44,6 +44,7 @@ import khaled.hassan.tune13.data.innertube.Innertube
 import khaled.hassan.tune13.data.innertube.PlaybackTracker
 import khaled.hassan.tune13.data.innertube.StreamResolver
 import khaled.hassan.tune13.auth.CapturedSession
+import khaled.hassan.tune13.auth.SignInCandidate
 import khaled.hassan.tune13.auth.WebSessionMode
 import khaled.hassan.tune13.auth.BrowserSession
 import khaled.hassan.tune13.data.model.Account
@@ -3506,23 +3507,53 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * login now pointed at a different channel.
      *
      * One path for both because they differ in exactly one thing: whether the
-     * cookie is new. What follows — adopt the identity the captured page
-     * reported, remember it, and refetch everything that belongs to a listener
-     * — is the same work either way.
+     * cookie is new. The identity the captured page reported is taken as it
+     * stands, with nobody asked: this is the path for a caller with no screen
+     * to ask on, and for the channel a listener has already chosen inside
+     * YouTube Music itself.
      */
     fun onWebSession(
         session: CapturedSession,
         mode: WebSessionMode,
         onComplete: (Boolean) -> Unit = {},
     ) {
+        prepareWebSession(session, mode) { candidate ->
+            if (candidate == null) {
+                onComplete(false)
+                return@prepareWebSession
+            }
+            val channel = candidate.channels.firstOrNull { it.key == candidate.selectedKey }
+                ?: candidate.channels.firstOrNull()
+            if (channel == null) {
+                onComplete(false)
+                return@prepareWebSession
+            }
+            commitWebSession(candidate, channel, onComplete)
+        }
+    }
+
+    /**
+     * Takes the session out of the page and checks it, writing nothing down.
+     *
+     * The page can say which identity it is showing and nothing more: one
+     * Google login can act as several channels, and which of them to keep is
+     * the listener's decision, made on a screen built to ask it. Nothing
+     * reaches the encrypted store until [commitWebSession] is told to, and
+     * [cancelWebSession] puts request signing back if they change their mind.
+     */
+    fun prepareWebSession(
+        session: CapturedSession,
+        mode: WebSessionMode,
+        onReady: (SignInCandidate?) -> Unit,
+    ) {
         if (!session.loggedIn) {
-            onComplete(false)
+            onReady(null)
             return
         }
         val oldAccountId = _activeAccountId.value
         val oldProfileId = _activeProfileId.value
         viewModelScope.launch {
-            // Validate the exact cookie/profile pair before writing any of it.
+            // Validate the exact cookie/profile pair before offering any of it.
             // The old implementation persisted first and unconditionally set
             // signedIn=true; a half-finished channel chooser therefore became
             // a durable broken "Personal" account.
@@ -3547,7 +3578,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             if (account == null) {
                 restoreActiveSession(oldAccountId, oldProfileId)
-                onComplete(false)
+                onReady(null)
                 return@launch
             }
 
@@ -3563,20 +3594,80 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             if (accountId == null) {
                 restoreActiveSession(oldAccountId, oldProfileId)
-                onComplete(false)
+                onReady(null)
                 return@launch
             }
-            val previous = authStore.sessions.firstOrNull { it.accountId == accountId }
-            val selectedProfileId = profileId(session.pageId, session.dataSyncId, account.name)
+
+            // The list the confirmation screen offers. Its own failure is not
+            // the sign-in's: an account whose channels cannot be listed still
+            // has the one the page in front of the listener is showing.
+            val listed = withTimeoutOrNull(10_000L) {
+                YtMusicRepository.accountChannels().getOrNull()
+            }.orEmpty()
+            val capturedKey = session.pageId ?: session.dataSyncId ?: account.name
+            val channels = if (listed.any { it.key == capturedKey }) {
+                listed
+            } else {
+                listOf(
+                    AccountChannel(
+                        name = account.name,
+                        subtitle = account.email,
+                        thumbnailUrl = account.thumbnailUrl,
+                        pageId = session.pageId,
+                        dataSyncId = session.dataSyncId,
+                        activeOnWeb = true,
+                    ),
+                ) + listed
+            }
+            val selectedKey = if (channels.any { it.key == capturedKey }) {
+                capturedKey
+            } else {
+                channels.firstOrNull { it.activeOnWeb }?.key ?: channels.first().key
+            }
+            onReady(
+                SignInCandidate(
+                    accountId = accountId,
+                    cookie = session.cookie,
+                    account = account,
+                    channels = channels,
+                    selectedKey = selectedKey,
+                    authUser = session.authUser,
+                ),
+            )
+        }
+    }
+
+    /** Puts request signing back on the account that was active before a candidate. */
+    fun cancelWebSession() {
+        restoreActiveSession(_activeAccountId.value, _activeProfileId.value)
+    }
+
+    /**
+     * Keeps the checked session, as [channel].
+     *
+     * Everything from here down is what a sign-in has always done once the
+     * identity was settled: adopt it, remember it, and refetch everything that
+     * belongs to a listener.
+     */
+    fun commitWebSession(
+        candidate: SignInCandidate,
+        channel: AccountChannel,
+        onComplete: (Boolean) -> Unit = {},
+    ) {
+        viewModelScope.launch {
+            Innertube.selectChannel(channel.pageId, channel.dataSyncId, candidate.authUser)
+
+            val previous = authStore.sessions.firstOrNull { it.accountId == candidate.accountId }
+            val selectedProfileId = profileId(channel.pageId, channel.dataSyncId, channel.name)
             val profile = YouTubeProfile(
                 profileId = selectedProfileId,
-                name = account.name,
-                handle = account.email,
-                avatar = account.thumbnailUrl,
-                pageId = session.pageId,
-                dataSyncId = session.dataSyncId,
-                authUser = session.authUser,
-                isBrandAccount = session.pageId != null,
+                name = channel.name,
+                handle = channel.subtitle.ifBlank { candidate.account.email },
+                avatar = channel.thumbnailUrl ?: candidate.account.thumbnailUrl,
+                pageId = channel.pageId,
+                dataSyncId = channel.dataSyncId,
+                authUser = candidate.authUser,
+                isBrandAccount = channel.pageId != null,
             )
             val hasRealIdentity = profile.pageId != null || profile.dataSyncId != null
             val profiles = previous?.profiles.orEmpty().filterNot { known ->
@@ -3584,10 +3675,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     (hasRealIdentity && known.profileId.startsWith("profile:"))
             } + profile
             val stored = GoogleAccountSession(
-                accountId = accountId,
-                cookie = session.cookie,
-                name = account.name,
-                email = account.email,
+                accountId = candidate.accountId,
+                cookie = candidate.cookie,
+                name = candidate.account.name,
+                email = candidate.account.email,
                 profiles = profiles,
                 activeProfileId = profile.profileId,
             )
@@ -3595,13 +3686,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val wasSignedIn = _signedIn.value
             if (wasSignedIn) cacheCurrentListener()
             authStore.upsertSession(stored)
-            authStore.cookie = session.cookie // legacy compatibility only
+            authStore.cookie = candidate.cookie // legacy compatibility only
             _googleAccounts.value = authStore.sessions
-            _activeAccountId.value = accountId
+            _activeAccountId.value = candidate.accountId
             _activeProfileId.value = profile.profileId
             _selectedChannelKey.value = profile.profileId
-            _selectedChannelName.value = account.name
-            _account.value = account
+            _selectedChannelName.value = profile.name
+            // The header names the channel that was kept, not whichever one
+            // the page happened to be showing when it was read.
+            _account.value = candidate.account.copy(
+                name = profile.name,
+                thumbnailUrl = profile.avatar ?: candidate.account.thumbnailUrl,
+            )
             _channels.value = emptyList()
             _signedIn.value = true
 

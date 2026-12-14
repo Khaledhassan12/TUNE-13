@@ -1,10 +1,16 @@
 package khaled.hassan.tune13.auth
 
 import android.annotation.SuppressLint
+import android.graphics.Bitmap
 import android.webkit.CookieManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,7 +18,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import khaled.hassan.tune13.data.DebugLog as Log
 import kotlinx.serialization.json.Json
@@ -73,11 +84,19 @@ fun YtMusicLoginScreen(
     onPageReady: (Boolean) -> Unit = {},
     /** For a host that needs the WebView set up differently — the TV app, for its remote. */
     configureWebView: (WebView) -> Unit = {},
+    /** The address of every page the browser moves to, as it moves. */
+    onUrlChanged: (String?) -> Unit = {},
 ) {
     var webView by remember { mutableStateOf<WebView?>(null) }
+    // The first frame a WebView paints is white, and on a dark app that flash
+    // is the brightest thing in the whole flow. Painting the view in the app's
+    // own background leaves nothing to flash through.
+    val pageColor = MaterialTheme.colorScheme.background.toArgb()
+    var loading by remember { mutableStateOf(true) }
     val currentOnCaptured by rememberUpdatedState(onCaptured)
     val currentOnUnavailable by rememberUpdatedState(onCaptureUnavailable)
     val currentOnPageReady by rememberUpdatedState(onPageReady)
+    val currentOnUrlChanged by rememberUpdatedState(onUrlChanged)
 
     LaunchedEffect(captureRequest) {
         if (captureRequest == 0) return@LaunchedEffect
@@ -86,39 +105,71 @@ fun YtMusicLoginScreen(
         else captureFrom(view, currentOnCaptured, currentOnUnavailable)
     }
 
-    AndroidView(
-        modifier = modifier.fillMaxSize(),
-        factory = { context ->
-            if (mode == WebSessionMode.SIGN_IN) {
-                BrowserSession.clearGoogleCookies()
-            } else initialCookie?.let(BrowserSession::installGoogleCookies)
-            WebView(context).apply {
+    Box(modifier.fillMaxSize()) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { context ->
                 if (mode == WebSessionMode.SIGN_IN) {
-                    clearCache(true)
-                    clearHistory()
-                    clearFormData()
-                }
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                webChromeClient = QuietWebChromeClient()
-                configureWebView(this)
-
-                webViewClient = object : WebViewClient() {
-                    override fun onPageFinished(view: WebView?, url: String?) {
-                        // Reaching the Music origin only enables confirmation.
-                        // A multi-channel login can still be waiting for the
-                        // listener to choose an identity on this very page.
-                        // Capturing automatically here is the race that used to
-                        // create a fake "Personal" profile and close too soon.
-                        currentOnPageReady(url?.startsWith(MUSIC_ORIGIN) == true)
+                    BrowserSession.clearGoogleCookies()
+                } else initialCookie?.let(BrowserSession::installGoogleCookies)
+                WebView(context).apply {
+                    if (mode == WebSessionMode.SIGN_IN) {
+                        clearCache(true)
+                        clearHistory()
+                        clearFormData()
                     }
-                }
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    webChromeClient = QuietWebChromeClient()
+                    configureWebView(this)
 
-                webView = this
-                loadUrl(if (mode == WebSessionMode.SIGN_IN) LOGIN_URL else "$MUSIC_ORIGIN/")
-            }
-        },
-    )
+                    webViewClient = object : WebViewClient() {
+                        override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                            loading = true
+                            currentOnUrlChanged(url)
+                        }
+
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            loading = false
+                            currentOnUrlChanged(url)
+                            // Reaching the Music origin only enables confirmation.
+                            // A multi-channel login can still be waiting for the
+                            // listener to choose an identity on this very page.
+                            // Capturing automatically here is the race that used to
+                            // create a fake "Personal" profile and close too soon.
+                            currentOnPageReady(url?.startsWith(MUSIC_ORIGIN) == true)
+                        }
+
+                        // A step inside the login can change the address without
+                        // loading a new document, and the bar above the page has
+                        // to follow it there as well.
+                        override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+                            currentOnUrlChanged(url)
+                        }
+                    }
+
+                    webView = this
+                    loadUrl(if (mode == WebSessionMode.SIGN_IN) LOGIN_URL else "$MUSIC_ORIGIN/")
+                }
+            },
+            update = { it.setBackgroundColor(pageColor) },
+        )
+
+        // Thin, at the very top of the page, and only while a document is on
+        // its way: a login that looks frozen for two seconds reads as broken.
+        if (loading) {
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .align(Alignment.TopCenter),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = Color.Transparent,
+                strokeCap = StrokeCap.Round,
+                gapSize = 0.dp,
+            )
+        }
+    }
 }
 
 /**

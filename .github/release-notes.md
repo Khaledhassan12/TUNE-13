@@ -2,33 +2,45 @@
 
 ## English
 
-**The update popup tells the truth now.** Two things were wrong with it, and both
-were the app ignoring what the screen was saying.
+**Signing in with Google is explained now.** Three things were missing around
+it, and the first one was missing on the page itself.
 
-- The release notes are longer than the box they sit in, and the box scrolls, but
-  nothing said so: a release that stopped mid-sentence looked like it had run
-  out. The last line now fades into the card while there is more to read, and the
-  fade goes when you reach the end.
-- Remind Me Later means it now. The app remembers the version you waved away and
-  when, so the popup stays shut for a day instead of opening again on the next
-  launch. A newer version, or the next day, brings it back.
-- The popup itself is unchanged: same card, same two buttons, same timing.
+- Before Google opens, a sheet says what is about to happen: that this is
+  Google's own page, that nothing you type there is typed into Tune 13, that one
+  YouTube Music session is kept on the phone and locked with the phone's own
+  key, and that Gmail, Drive, Photos and your password are out of reach.
+  "Continue to Google" goes on. "Not now" closes it.
+- While the page is open, its address sits in the top bar, reading
+  accounts.google.com. If the page ever leaves Google, the address turns amber
+  and shows where it really is, and a line under the page says Tune 13 cannot
+  see what you type there. The page no longer flashes white before it loads.
+- After signing in, the channel is confirmed on a screen of its own: your Google
+  account and its picture, then every channel that account can be used as,
+  Personal and Brand, each with a radio. Nothing is saved until you tap "Use
+  this channel".
+- In Settings, under Sign out, a line says signing out here does not sign you
+  out of Google, with a link to the page where that is done.
 
 **Install:** download the APK below and open it. Android asks once to allow
 installing from this source.
 
 ## العربية
 
-**نافذة التحديث بقت بتقول الحقيقة.** كان فيها حاجتين غلط، والاتنين كانوا إن
-التطبيق بيتجاهل اللي على الشاشة.
+**تسجيل الدخول بجوجل بقى مشروح.** كان ناقصه تلات حاجات، وأول واحدة كانت ناقصة
+في الصفحة نفسها.
 
-- الملاحظات أطول من الصندوق اللي هي فيه، والصندوق بيتزحلق، بس مكانش فيه حاجة
-  بتقول كده: أي إصدار بيقطع في نص الجملة كان شكله خلص. دلوقتي آخر سطر بيدوب في
-  الكارت طول ما فيه كلام تاني، والتدويبة بتروح لما توصل لآخر الكلام.
-- «فكرني بعدين» بقى بجد. التطبيق بيفتكر النسخة اللي بعدتها وامتى، فالنافذة تفضل
-  مقفولة يوم كامل بدل ما تفتح تاني مع كل فتحة. لو نزلت نسخة أحدث، أو عدّى اليوم،
-  بترجع.
-- النافذة نفسها زي ما هي: نفس الكارت، نفس الزرارين، نفس التوقيت.
+- قبل ما صفحة جوجل تفتح، بتطلع ورقة بتقول اللي هيحصل: إن دي صفحة جوجل نفسها،
+  وإن أي حاجة بتكتبها مش بتتكتب في TUNE 13، وإن جلسة واحدة لـ YouTube Music هي
+  اللي بتتحفظ على الموبايل ومقفولة بمفتاح الموبايل نفسه، وإن Gmail و Drive
+  والصور والباسورد بعيدين عن التطبيق. «كمّل على جوجل» تكمّل، و«مش دلوقتي» تقفل.
+- وانت في الصفحة، عنوانها بيظهر فوق في الشريط: accounts.google.com. ولو الصفحة
+  خرجت عن جوجل، العنوان بيلون أصفر ويوري المكان الحقيقي، وسطر تحت الصفحة بيقول
+  إن TUNE 13 مش شايف اللي بتكتبه هناك. والصفحة مابقتش تبيّن بياض قبل ما تحمّل.
+- بعد تسجيل الدخول، القناة بتتأكد في شاشة لوحدها: حساب جوجل وصورته، وبعدين كل
+  قناة الحساب ده يقدر يشتغل بيها، الشخصية والبراند، كل واحدة باختيار. ومفيش حاجة
+  بتتحفظ غير لما تدوس «استخدم القناة دي».
+- وفي الإعدادات، تحت تسجيل الخروج، سطر بيقول إن الخروج من هنا مش خروج من جوجل،
+  ومعاه لينك للمكان اللي بتعمل فيه ده.
 
 **التثبيت:** نزّل ملف APK اللي تحت وافتحه. أندرويد هيسألك أول مرة تسمح بالتثبيت
 من المصدر ده.

@@ -3,6 +3,7 @@ package khaled.hassan.tune13.ui.onboarding
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -105,9 +106,14 @@ fun OnboardingScreen(
 ) {
     var page by rememberSaveable { mutableIntStateOf(PAGE_NAME) }
     var name by rememberSaveable { mutableStateOf(initialName) }
+    // What signing in to Google means, said once per visit to the page and
+    // only after the listener has asked to sign in. Not saved across a
+    // rotation: the sheet is an answer to a tap, and a rotation is not one.
+    var signInNotice by remember { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
 
-    BackHandler(enabled = page == PAGE_CONNECT) { page = PAGE_NAME }
+    BackHandler(enabled = page == PAGE_CONNECT && !signInNotice) { page = PAGE_NAME }
+    BackHandler(enabled = signInNotice) { signInNotice = false }
     // "Sign in with Google" goes through the app's own sign-in WebView, raised
     // over this page; the account landing is what ends the welcome.
     LaunchedEffect(signedIn, page) {
@@ -179,11 +185,28 @@ fun OnboardingScreen(
                     )
                     else -> ConnectPage(
                         onBack = { page = PAGE_NAME },
-                        onSignIn = onSignIn,
+                        onSignIn = { signInNotice = true },
                         onSkip = onFinish,
                     )
                 }
             }
+        }
+
+        // Over the pages rather than in them: the mesh stays where it is
+        // behind the sheet, and dismissing it puts the listener back on the
+        // page they were reading instead of on a redrawn copy of it.
+        AnimatedVisibility(
+            visible = signInNotice,
+            enter = EnterTransition.None,
+            exit = fadeOut(tween(160)),
+        ) {
+            SignInNoticeSheet(
+                onContinue = {
+                    signInNotice = false
+                    onSignIn()
+                },
+                onDismiss = { signInNotice = false },
+            )
         }
     }
 }
@@ -365,7 +388,7 @@ private fun NameField(value: String, onValueChange: (String) -> Unit, onDone: ()
  * the pair reads as a choice rather than a button and an afterthought.
  */
 @Composable
-private fun PillButton(
+internal fun PillButton(
     label: String,
     onClick: () -> Unit,
     primary: Boolean,

@@ -1664,4 +1664,20 @@
     <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
     <string name="start_tune_13">Start TUNE 13</string>
     <string name="your_channel">Your channel</string>
+
+    <string name="sign_in_notice_title">Antes de ir para o Google</string>
+    <string name="sign_in_notice_why">O TUNE 13 entra pela própria página do Google. Veja o que isso significa:</string>
+    <string name="sign_in_notice_https">accounts.google.com abre por HTTPS, e nada do que você digita é digitado no TUNE 13.</string>
+    <string name="sign_in_notice_session">Uma sessão do YouTube Music é mantida, criptografada com o keystore deste telefone e fora dos backups.</string>
+    <string name="sign_in_notice_private">Gmail, Drive, Fotos e sua senha ficam fora de alcance.</string>
+    <string name="sign_in_notice_continue">Continuar para o Google</string>
+    <string name="sign_in_notice_not_now">Agora não</string>
+    <string name="sign_in_page_footer">O TUNE 13 não vê o que você digita aqui. Esta é a página do Google, não a do app.</string>
+    <string name="sign_in_domain_off_google">Não é uma página do Google</string>
+    <string name="confirm_channel_signed_in">Sessão iniciada no Google</string>
+    <string name="confirm_channel_title">Usar este canal?</string>
+    <string name="confirm_channel_use">Usar este canal</string>
+    <string name="confirm_channel_choose_another">Escolher outro canal</string>
+    <string name="confirm_channel_note">A sessão é salva criptografada neste telefone, e você pode sair dela nas Configurações.</string>
+    <string name="sign_out_google_note">Sair aqui não sai da sua conta do Google.</string>
 </resources>

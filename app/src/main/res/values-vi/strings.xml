@@ -1575,4 +1575,20 @@
     <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
     <string name="start_tune_13">Start TUNE 13</string>
     <string name="your_channel">Your channel</string>
+
+    <string name="sign_in_notice_title">Trước khi đến Google</string>
+    <string name="sign_in_notice_why">TUNE 13 đăng nhập qua chính trang của Google. Điều đó có nghĩa là:</string>
+    <string name="sign_in_notice_https">accounts.google.com mở qua HTTPS, và những gì bạn gõ không được ghi vào TUNE 13.</string>
+    <string name="sign_in_notice_session">Chỉ một phiên YouTube Music được giữ lại, mã hóa bằng kho khóa của điện thoại này và không nằm trong bản sao lưu.</string>
+    <string name="sign_in_notice_private">Gmail, Drive, Ảnh và mật khẩu của bạn nằm ngoài tầm với.</string>
+    <string name="sign_in_notice_continue">Tiếp tục đến Google</string>
+    <string name="sign_in_notice_not_now">Để sau</string>
+    <string name="sign_in_page_footer">TUNE 13 không thấy được những gì bạn gõ ở đây. Đây là trang của Google, không phải của ứng dụng.</string>
+    <string name="sign_in_domain_off_google">Không phải trang Google</string>
+    <string name="confirm_channel_signed_in">Đã đăng nhập Google</string>
+    <string name="confirm_channel_title">Dùng kênh này?</string>
+    <string name="confirm_channel_use">Dùng kênh này</string>
+    <string name="confirm_channel_choose_another">Chọn kênh khác</string>
+    <string name="confirm_channel_note">Phiên được lưu mã hóa trên điện thoại này, và bạn có thể đăng xuất trong Cài đặt.</string>
+    <string name="sign_out_google_note">Đăng xuất ở đây không đăng xuất khỏi Google.</string>
 </resources>

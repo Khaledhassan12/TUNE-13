@@ -1534,4 +1534,20 @@
     <string name="choose_in_youtube_music">Choose in YouTube Music</string>
     <string name="brand_channel">Brand channel</string>
     <string name="your_channel">Your channel</string>
+
+    <string name="sign_in_notice_title">Before you go to Google</string>
+    <string name="sign_in_notice_why">TUNE 13 signs in through Google’s own page. This is what that means.</string>
+    <string name="sign_in_notice_https">accounts.google.com opens over HTTPS, and nothing you type is typed into TUNE 13.</string>
+    <string name="sign_in_notice_session">One YouTube Music session is kept, encrypted with this phone’s keystore and left out of backups.</string>
+    <string name="sign_in_notice_private">Gmail, Drive, Photos and your password stay out of reach.</string>
+    <string name="sign_in_notice_continue">Continue to Google</string>
+    <string name="sign_in_notice_not_now">Not now</string>
+    <string name="sign_in_page_footer">TUNE 13 can’t see what you type here. This is Google’s page, not the app’s.</string>
+    <string name="sign_in_domain_off_google">Not a Google page</string>
+    <string name="confirm_channel_signed_in">Signed in to Google</string>
+    <string name="confirm_channel_title">Use this channel?</string>
+    <string name="confirm_channel_use">Use this channel</string>
+    <string name="confirm_channel_choose_another">Choose a different channel</string>
+    <string name="confirm_channel_note">The session is saved encrypted on this phone, and you can sign it out in Settings.</string>
+    <string name="sign_out_google_note">Signing out here does not sign out of Google.</string>
 </resources>

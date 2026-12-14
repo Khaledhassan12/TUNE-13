@@ -1508,4 +1508,20 @@
     <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
     <string name="start_tune_13">Start TUNE 13</string>
     <string name="your_channel">Your channel</string>
+
+    <string name="sign_in_notice_title">Google로 이동하기 전에</string>
+    <string name="sign_in_notice_why">TUNE 13은 Google 자체 페이지로 로그인합니다. 뜻은 이렇습니다.</string>
+    <string name="sign_in_notice_https">accounts.google.com은 HTTPS로 열리고, 입력한 내용은 TUNE 13에 저장되지 않습니다.</string>
+    <string name="sign_in_notice_session">YouTube Music 세션 하나만 보관하며, 이 휴대전화의 키스토어로 암호화하고 백업에서는 제외합니다.</string>
+    <string name="sign_in_notice_private">Gmail, Drive, 사진, 비밀번호에는 접근하지 않습니다.</string>
+    <string name="sign_in_notice_continue">Google로 계속</string>
+    <string name="sign_in_notice_not_now">나중에</string>
+    <string name="sign_in_page_footer">여기에 입력하는 내용은 TUNE 13이 볼 수 없습니다. 앱이 아니라 Google의 페이지입니다.</string>
+    <string name="sign_in_domain_off_google">Google 페이지가 아님</string>
+    <string name="confirm_channel_signed_in">Google에 로그인했습니다</string>
+    <string name="confirm_channel_title">이 채널을 사용할까요?</string>
+    <string name="confirm_channel_use">이 채널 사용</string>
+    <string name="confirm_channel_choose_another">다른 채널 선택</string>
+    <string name="confirm_channel_note">세션은 이 휴대전화에 암호화되어 저장되며, 설정에서 로그아웃할 수 있습니다.</string>
+    <string name="sign_out_google_note">여기서 로그아웃해도 Google에서 로그아웃되지는 않습니다.</string>
 </resources>

@@ -1659,4 +1659,20 @@
     <string name="show_best_part_subtitle">A button on the artwork that skips to the part of the song people replay most</string>
     <string name="start_tune_13">Start TUNE 13</string>
     <string name="your_channel">Your channel</string>
+
+    <string name="sign_in_notice_title">Google पर जाने से पहले</string>
+    <string name="sign_in_notice_why">TUNE 13, Google के अपने पेज से साइन इन करता है। इसका मतलब यह है:</string>
+    <string name="sign_in_notice_https">accounts.google.com HTTPS पर खुलता है, और आप जो टाइप करते हैं वह TUNE 13 में नहीं जाता।</string>
+    <string name="sign_in_notice_session">YouTube Music का एक सत्र रखा जाता है, इस फ़ोन की कीस्टोर से एन्क्रिप्ट करके और बैकअप से बाहर।</string>
+    <string name="sign_in_notice_private">Gmail, Drive, Photos और आपका पासवर्ड पहुँच से बाहर रहते हैं।</string>
+    <string name="sign_in_notice_continue">Google पर जारी रखें</string>
+    <string name="sign_in_notice_not_now">अभी नहीं</string>
+    <string name="sign_in_page_footer">TUNE 13 यह नहीं देख सकता कि आप यहाँ क्या टाइप करते हैं। यह Google का पेज है, ऐप का नहीं।</string>
+    <string name="sign_in_domain_off_google">यह Google का पेज नहीं है</string>
+    <string name="confirm_channel_signed_in">Google में साइन इन हो गया</string>
+    <string name="confirm_channel_title">यह चैनल इस्तेमाल करें?</string>
+    <string name="confirm_channel_use">यह चैनल इस्तेमाल करें</string>
+    <string name="confirm_channel_choose_another">दूसरा चैनल चुनें</string>
+    <string name="confirm_channel_note">सत्र इस फ़ोन पर एन्क्रिप्ट करके सहेजा जाता है, और आप इसे Settings में साइन आउट कर सकते हैं।</string>
+    <string name="sign_out_google_note">यहाँ साइन आउट करने से Google से साइन आउट नहीं होगा।</string>
 </resources>

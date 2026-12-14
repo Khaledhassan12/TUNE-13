@@ -1574,4 +1574,20 @@
     <string name="replay_year_summary_minutes">دقايق الاستماع</string>
     <string name="replay_year_mute">كتم صوت القصة</string>
     <string name="replay_year_unmute">تشغيل صوت القصة</string>
+
+    <string name="sign_in_notice_title">قبل ما تروح على جوجل</string>
+    <string name="sign_in_notice_why">تسجيل الدخول في TUNE 13 بيتم من صفحة جوجل نفسها. وده معناه:</string>
+    <string name="sign_in_notice_https">accounts.google.com بيفتح عن طريق اتصال مشفر، ومفيش أي حاجة بتكتبها بتتكتب جوه TUNE 13.</string>
+    <string name="sign_in_notice_session">جلسة واحدة لـ YouTube Music هي اللي بتتحفظ، مشفرة بمفتاح الموبايل وبرة النسخ الاحتياطي.</string>
+    <string name="sign_in_notice_private">Gmail و Drive والصور والباسورد بعيدين عن التطبيق.</string>
+    <string name="sign_in_notice_continue">كمّل على جوجل</string>
+    <string name="sign_in_notice_not_now">مش دلوقتي</string>
+    <string name="sign_in_page_footer">TUNE 13 مش بيشوف اللي بتكتبه هنا. دي صفحة جوجل، مش صفحة التطبيق.</string>
+    <string name="sign_in_domain_off_google">دي مش صفحة جوجل</string>
+    <string name="confirm_channel_signed_in">تم تسجيل الدخول في جوجل</string>
+    <string name="confirm_channel_title">تستخدم القناة دي؟</string>
+    <string name="confirm_channel_use">استخدم القناة دي</string>
+    <string name="confirm_channel_choose_another">اختار قناة تانية</string>
+    <string name="confirm_channel_note">الجلسة بتتحفظ مشفرة على الموبايل ده، وتقدر تسجل خروج منها من الإعدادات.</string>
+    <string name="sign_out_google_note">تسجيل الخروج من هنا مش بيسجل خروج من جوجل.</string>
 </resources>

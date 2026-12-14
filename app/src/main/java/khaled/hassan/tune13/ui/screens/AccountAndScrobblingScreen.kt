@@ -2,6 +2,7 @@ package khaled.hassan.tune13.ui.screens
 
 import khaled.hassan.tune13.ui.icons.SfIcons
 import khaled.hassan.tune13.auth.clearSpotifyWebSession
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.HorizontalDivider
 import khaled.hassan.tune13.sharedui.resources.Res
@@ -24,7 +25,10 @@ import khaled.hassan.tune13.ui.components.IosSwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.res.stringResource
@@ -47,6 +51,7 @@ fun AccountAndScrobblingScreen(
     onOpenLastfmLogin: () -> Unit,
     onOpenDiscord: () -> Unit,
     onOpenSpotify: () -> Unit,
+    onOpenGoogleAccount: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -114,6 +119,7 @@ fun AccountAndScrobblingScreen(
                 )
                 FullWidthDivider()
                 DestructiveRow(label = stringResource(R.string.sign_out), onClick = onSignOut)
+                SignOutGoogleNote(onOpenGoogleAccount = onOpenGoogleAccount)
             }
         }
 
@@ -345,3 +351,41 @@ fun AccountAndScrobblingScreen(
 private fun FullWidthDivider() {
     HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
 }
+
+/**
+ * The line under Sign out that stops it being read as "and leave Google".
+ *
+ * Signing out forgets the session the app holds and nothing else: the login
+ * itself lives in Google's browser, and the account it belongs to is managed
+ * there. Saying so here is cheaper than the listener finding out the next time
+ * a sign-in does not ask for a password, and the link is where that is fixed.
+ */
+@Composable
+private fun SignOutGoogleNote(onOpenGoogleAccount: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = stringResource(R.string.sign_out_google_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = GOOGLE_ACCOUNT_HOST,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .clip(MaterialTheme.shapes.small)
+                .clickable(onClick = onOpenGoogleAccount)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+        )
+    }
+}
+
+/** Where a Google login is managed, shown as the host it is rather than as a link. */
+internal const val GOOGLE_ACCOUNT_URL = "https://myaccount.google.com"
+private const val GOOGLE_ACCOUNT_HOST = "myaccount.google.com"
