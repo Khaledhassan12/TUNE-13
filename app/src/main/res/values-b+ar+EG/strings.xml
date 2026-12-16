@@ -327,15 +327,11 @@
     <string name="download_addon_needs_lossless_output">%1$s بيشغّل المزيكا بس مع سماعات سلك أو USB أو LDAC. التنزيلات هتتخطّاه لحد ما توصل سماعة مناسبة، وبننزّل أغانيك من المصادر التانية.</string>
     <string name="lyrics_offset">توقيت الكلمات</string>
     <string name="automix_overview">ملخص Automix</string>
-    <string name="auto_quick_picks">اختيارات سريعة</string>
-    <string name="auto_recents">الأخيرة</string>
     <string name="auto_liked">الأغاني اللي عجبتك</string>
     <string name="auto_login_title">سجّل دخولك على YouTube من موبايلك</string>
     <string name="auto_login_subtitle">افتح TUNE 13 على موبايلك عشان تسجّل الدخول</string>
     <string name="auto_empty_recents_title">مفيش أغاني اتسمعت مؤخرًا</string>
     <string name="auto_empty_recents_subtitle">الأغاني اللي هتسمعها هتظهر هنا</string>
-    <string name="auto_empty_quick_picks_title">مفيش اقتراحات</string>
-    <string name="auto_empty_quick_picks_subtitle">اتأكد من اتصالك بالإنترنت وجرّب تاني</string>
     <string name="auto_empty_playlists_title">مفيش قوائم تشغيل متاحة</string>
     <string name="auto_empty_playlists_subtitle">اتأكد من اتصالك بالإنترنت وجرّب تاني</string>
     <string name="auto_empty_liked_title">مفيش أغاني عجبتك لسه</string>
