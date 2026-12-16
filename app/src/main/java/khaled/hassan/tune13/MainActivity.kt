@@ -4632,420 +4632,59 @@ private fun Tune13App(
         // a ⋮ or the player's ⋯, and the one a held row lifts into. Every
         // callback below is the same in each; only the frame differs.
         val songMenuBody: @Composable (Song) -> Unit = { heldSong ->
-            // Set by whoever opened it — see [menuFromPlayer]. It cannot be
-            // read off the player's own visibility any more, because on a
-            // tablet the player is visible whatever the menu was opened from.
-            val fromPlayer = menuFromPlayer
-            val fromQueue = menuFromQueue
-            // A row from search results, recents or a feed rarely knows which
-            // album or artist page it belongs to, which left the menu with no
-            // way to get there. Ask as the menu opens, the way the player
-            // backfills its own track — the player's copy is already kept in
-            // sync above, so it is left alone here.
-            val needsLinks = (!fromPlayer || fromQueue) && heldSong.localUri == null &&
-                heldSong.videoId.isNotBlank() &&
-                (heldSong.albumId == null || heldSong.artistId == null)
-            var menuLinks by remember(heldSong.videoId) { mutableStateOf<Song?>(null) }
-            var menuLinksLoading by remember(heldSong.videoId) { mutableStateOf(needsLinks) }
-            LaunchedEffect(heldSong.videoId, needsLinks) {
-                if (!needsLinks) return@LaunchedEffect
-                menuLinksLoading = true
-                menuLinks = YtMusicRepository.trackLinks(heldSong.videoId).getOrNull()
-                menuLinksLoading = false
-            }
-            val song = menuLinks?.takeIf { needsLinks && it.videoId == heldSong.videoId }?.let { extra ->
-                heldSong.copy(
-                    artistId = heldSong.artistId ?: extra.artistId,
-                    // A row from a feed states the lead but not the rest of the
-                    // byline; the watch-queue entry is the only place the other
-                    // credited channels are. Keep whichever list is complete
-                    // enough to be worth showing, not just whichever is non-empty.
-                    artists = if (heldSong.artists.size >= extra.artists.size) {
-                        heldSong.artists
-                    } else {
-                        extra.artists
-                    },
-                    // A feed row can also leave the byline blank while its
-                    // watch entry has it, and the sheet's header draws it.
-                    artist = heldSong.artist.ifBlank { extra.artist },
-                    albumId = heldSong.albumId ?: extra.albumId,
-                    albumName = heldSong.albumName ?: extra.albumName,
-                )
-            } ?: heldSong
-            val share: () -> Unit = {
-                val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "text/plain"
-                    putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${song.videoId}")
-                }
-                context.startActivity(Intent.createChooser(sendIntent, song.title))
-                songActions = null
-            }
-            // Navigating has to take the player down with the sheet, or the
-            // page it opens lands behind a still-covering player.
-            // The track's cover stands in for an album's, but never for an
-            // artist's picture — that page loads its own.
-            val openPage: (String, String, String, BrowseType) -> Unit = { id, title, sub, type ->
-                songActions = null
-                dismissPlayer()
-                val art = song.thumbnailUrl.takeUnless { type == BrowseType.ARTIST }
-                viewModel.openDetail(id, title, sub, art, type)
-            }
-            // Video vs audio, moved here from the player's own controls: it is
-            // the same kind of choice as Revert to original / Upgrade
-            // quality just above it — which recording is playing — so it now
-            // sits in the same list rather than as a control of its own.
-            //
-            // Mirrors what the pill used to compute, keyed to this sheet's
-            // own [song] rather than a `nowPlaying` lambda parameter: an
-            // in-flight optimistic swap is still read off [optimisticVersionSong]
-            // so a menu opened mid-switch describes the version actually
-            // becoming current, not the one about to be left.
-            val versionEffectiveSong = optimisticVersionSong?.takeIf {
-                it.videoId == convertedAudioId || it.videoId == convertedVideoId || it.videoId == keepVideoId ||
-                    it.videoId == YtMusicRepository.cachedAudioVersion(song.videoId)?.videoId ||
-                    it.videoId == YtMusicRepository.cachedVideoVersion(song.videoId)?.videoId
-            } ?: song
-            fun versionAlignmentPending(targetId: String): Boolean =
-                AppSettings.smartVersionAlignment.value &&
-                    VersionAudioAligner.getCachedOffsetMs(song.videoId, targetId) == null &&
-                    YtMusicRepository.versionTimeMap(song.videoId, targetId) == null
-            val menuIsAudioVersion = if (optimisticVersionSong != null) {
-                !optimisticVersionSong!!.isVideo
-            } else {
-                !song.isVideo && convertedVideoId != song.videoId
-            }
-            // Offered for the playing track wherever its menu is opened,
-            // whether or not the other version has been found yet: the
-            // switch looks it up, and says so when there isn't one.
-            val onToggleVersion: (() -> Unit)? = if (
-                controller?.currentMediaItem?.mediaId == song.videoId
-            ) {
-                toggle@{
-                    songActions = null
-                    // A party plays one cut for everyone in it — see
-                    // [PlaybackService.smoothSwapCurrentTrackVersion].
-                    if (partyState.inParty) {
-                        showQueueNotice(versionContext.getString(R.string.version_switch_in_party))
-                        return@toggle
-                    }
-                    if (switchingAudioVersion) return@toggle
-                    val c = controller
-                    val original = convertedFromVideo
-                    val originalAudio = convertedFromAudio
-                    when {
-                        c == null -> Unit
-                        original != null && (
-                            convertedAudioId == song.videoId ||
-                                convertedAudioId == versionEffectiveSong.videoId ||
-                                convertedAudioId == optimisticVersionSong?.videoId
-                            ) -> {
-                            keepVideoId = original.videoId
-                            convertedFromVideo = null
-                            convertedAudioId = null
-                            if (!versionAlignmentPending(original.videoId)) optimisticVersionSong = original
-                            c.swapToVersion(original)
-                        }
-                        originalAudio != null && (
-                            convertedVideoId == song.videoId ||
-                                convertedVideoId == versionEffectiveSong.videoId ||
-                                convertedVideoId == optimisticVersionSong?.videoId
-                            ) -> {
-                            convertedFromAudio = null
-                            convertedVideoId = null
-                            if (!versionAlignmentPending(originalAudio.videoId)) optimisticVersionSong = originalAudio
-                            c.swapToVersion(originalAudio)
-                        }
-                        versionEffectiveSong.isVideo || song.isVideo -> {
-                            val cached = YtMusicRepository.cachedAudioVersion(song.videoId)
-                                ?: YtMusicRepository.cachedAudioVersion(versionEffectiveSong.videoId)
-                            if (cached != null && cached.videoId != song.videoId &&
-                                !versionAlignmentPending(cached.videoId)
-                            ) {
-                                optimisticVersionSong = cached.copy(
-                                    isVideoOrigin = true,
-                                    queueTier = song.queueTier,
-                                    queueEntryId = song.queueEntryId,
-                                    radioName = song.radioName,
-                                    playbackSource = song.playbackSource,
-                                    playbackSourceType = song.playbackSourceType,
-                                    playbackSourceId = song.playbackSourceId,
-                                )
-                            }
-                            scope.launch { switchToMusicOnly(song, pauseWhileResolving = false) }
-                        }
-                        else -> {
-                            val cached = YtMusicRepository.cachedVideoVersion(song.videoId)
-                                ?: YtMusicRepository.cachedVideoVersion(versionEffectiveSong.videoId)
-                            if (cached != null && cached.videoId != song.videoId &&
-                                !versionAlignmentPending(cached.videoId)
-                            ) {
-                                optimisticVersionSong = cached.copy(
-                                    queueTier = song.queueTier,
-                                    queueEntryId = song.queueEntryId,
-                                    radioName = song.radioName,
-                                    playbackSource = song.playbackSource,
-                                    playbackSourceType = song.playbackSourceType,
-                                    playbackSourceId = song.playbackSourceId,
-                                )
-                            }
-                            scope.launch { switchToVideo(song, pauseWhileResolving = false) }
-                        }
-                    }
-                }
-            } else {
-                null
-            }
-            // The library toggle needs tokens only YouTube can mint, and the
-            // rating it comes back with is more authoritative than anything
-            // the library feed knew — so the menu asks as it opens.
-            LaunchedEffect(song.videoId) { viewModel.loadSongMenu(song.videoId) }
-            // "Remove from this playlist" is only a sentence on a playlist
-            // page the account can actually edit, and only for a row that
-            // carries the per-entry id a removal is expressed in.
-            val editable = viewModel.editablePlaylist(detail?.browseId)
-                ?.takeIf { !fromPlayer && song.setVideoId != null }
-            // Asked of the cache's index off the main thread as the menu opens,
-            // so "Remove from cache" is only offered for a track it holds.
-            // Re-asked when the cache changes, which is what drops the row
-            // once the track has gone.
-            val automixOn by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
-            val cacheVersion by AudioCache.contentsChanged.collectAsStateWithLifecycle()
-            val inCache by produceState(false, song.videoId, cacheVersion) {
-                value = song.localUri == null &&
-                    withContext(Dispatchers.IO) { AudioCache.holds(song.videoId) }
-            }
-            SongActionsMenu(
-                song = song,
-                fromQueue = fromQueue,
-                signedIn = signedIn,
-                likeStatus = likeStatusOf(song),
-                onPlayNext = { playNext(song); songActions = null },
-                onAddToQueue = { addToQueue(song); songActions = null },
-                onStartRadio = { startRadio(song); songActions = null },
-                // Stays open: the row it replaces itself with is the
-                // progress, and closing the sheet would hide the only
-                // answer to "did that work?".
-                // From the Cached songs folder, the cache's own copy is the
-                // download — the same as the row's download button there.
-                onDownload = {
-                    if (!fromPlayer && detail?.browseId == CACHE_FOLDER_BROWSE_ID) {
-                        downloadFromCache(listOf(song))
-                    } else {
-                        downloadSong(song)
-                    }
-                },
-                // The other direction: a device file going up to the
-                // server. Closed first, unlike a download — progress and
-                // the summary notice live outside the sheet.
-                onUploadToWebDav =
-                    if (khaled.hassan.tune13.data.webdav.WebDavConfig.isConfigured(webdavUrl) &&
-                        khaled.hassan.tune13.data.webdav.WebDavUploads.isUploadable(song)
-                    ) {
-                        {
-                            songActions = null
-                            uploadToWebDav(listOf(song))
-                        }
-                    } else {
-                        null
-                    },
-                // The sheet stays up for a rating: it shows the new state
-                // in place, and people often thumb a song and then queue it.
-                onToggleLike = { toggleLikeOf(song) },
-                onToggleDislike = {
-                    val previousStatus = viewModel.toggleDislike(song.videoId)
-                    if (
-                        previousStatus != null &&
-                        shouldSkipAfterDislike(
-                            previousStatus = previousStatus,
-                            targetVideoId = song.videoId,
-                            currentVideoId = player.song?.videoId,
-                        )
-                    ) {
-                        controller?.seekToNextMediaItem()
-                    }
-                },
-                onAddToPlaylist = {
-                    songActions = null
-                    if (song.localUri != null && (song.videoId.startsWith("content://") || song.videoId.startsWith("file://"))) {
-                        offlinePlaylistTarget = song
-                    } else {
-                        viewModel.loadPlaylists()
-                        playlistTarget = song
-                    }
-                },
-                onRemoveFromPlaylist = editable?.let {
-                    {
-                        songActions = null
-                        viewModel.removeFromPlaylist(it.browseId, song)
-                    }
-                } ?: detail?.browseId
-                    ?.takeIf { !fromPlayer && song.localUri != null && OfflinePlaylists.isOfflinePlaylist(it) }
-                    ?.let { id ->
-                        {
-                            songActions = null
-                            OfflinePlaylists.remove(id, song)
-                        }
-                    } ?: detail?.browseId
-                    ?.takeIf { id -> !fromPlayer && localPlaylists.any { it.browseId == id } }
-                    ?.let { id ->
-                        {
-                            songActions = null
-                            khaled.hassan.tune13.data.spotify.LocalPlaylistStore.removeSong(id, song)
-                            viewModel.reloadLocalDetail(id)
-                        }
-                    },
-                onRemoveFromCache = if (inCache) {
-                    {
-                        songActions = null
-                        removeFromCache(listOf(song))
-                    }
-                } else {
-                    null
-                },
-                onRemoveFromHistory = song.feedbackToken?.takeIf { menuFromHistory }?.let { token ->
-                    {
-                        songActions = null
-                        viewModel.removeFromHistory(token, onFailure = {
-                            Toast.makeText(context, R.string.remove_from_history_failed, Toast.LENGTH_SHORT).show()
-                        })
-                    }
-                },
-                onOpenAlbum = { id ->
-                    openPage(
-                        id,
-                        song.albumName ?: song.title,
-                        song.artist,
-                        BrowseType.ALBUM,
-                    )
-                },
-                onOpenArtist = { credited ->
-                    // One credit has one page; a collaboration has one per
-                    // name, and the menu row alone cannot say which was meant.
-                    // Hand the whole list to a picker rather than opening the
-                    // lead and leaving the rest unreachable.
-                    if (credited.size > 1) {
-                        songActions = null
-                        artistPickerTarget = song
-                    } else {
-                        credited.firstOrNull()?.let { only ->
-                            only.browseId?.let { id ->
-                                openPage(id, only.name, context.getString(R.string.artist), BrowseType.ARTIST)
-                            }
-                        }
-                    }
-                },
-                // The player backfills its own track; any other row is
-                // looked up as the menu opens — see `needsLinks` above.
-                resolvingLinks = if (fromPlayer && !fromQueue) linksLoading else needsLinks && menuLinksLoading,
-                showSleepTimer = fromPlayer && !fromQueue,
-                // Offered for every playing track with a YouTube upload
-                // behind it, not only for one an upgrade visibly swapped:
-                // a source ranked above YouTube can be playing its own
-                // idea of the song from the first second, and a wrong
-                // match sounds like a wrong match whether or not anything
-                // announced itself. See [Song.hasYouTubeOriginal].
-                onRollbackToOriginal = if (fromPlayer &&
-                    song.hasYouTubeOriginal() &&
-                    // Nothing to revert *from*: the listener is hearing a
-                    // file they saved, not a stream anything chose.
-                    song.localUri == null &&
-                    // Already there, and the menu says so with the row
-                    // below instead.
-                    song.videoId !in pinnedToOriginal &&
-                    // And the same for a track that got back here without
-                    // the listener asking: an upgrade that failed to prove
-                    // itself is reverted automatically and pins nothing, so
-                    // this row was being offered for a track already on
-                    // YouTube's own stream, where it does nothing.
-                    !playingYouTubesOwn(song.videoId, controller) &&
-                    controller?.currentMediaItem?.mediaId == song.videoId
-                ) {
-                    {
-                        controller?.revertToOriginal()
-                        songActions = null
-                    }
-                } else {
-                    null
-                },
-                // The way back, and for a pinned track the only one: it is
-                // held off the automatic search on purpose, so nothing but
-                // this will ever offer it a better copy again. Also shown
-                // for a track whose upgrade failed and was reverted, which
-                // is likewise sitting on YouTube's own stream with nothing
-                // due to look at it again — [QualityUpgrade.refuseUpgrades]
-                // takes a broken track off the automatic path for the rest
-                // of the session, and `askByHand` is what clears that.
-                onUpgradeQuality = if (fromPlayer &&
-                    (
-                        song.videoId in pinnedToOriginal ||
-                            playingYouTubesOwn(song.videoId, controller)
-                        ) &&
-                    // A track playing off a file the listener saved is not
-                    // playing a stream anything could upgrade — the pin on
-                    // it is only waiting for the day it is streamed again.
-                    song.localUri == null &&
-                    controller?.currentMediaItem?.mediaId == song.videoId
-                ) {
-                    {
-                        controller.upgradeQuality()
-                        songActions = null
-                    }
-                } else {
-                    null
-                },
-                upgradeQualityInProgress = fromPlayer && song.videoId in qualityUpgradesInFlight,
-                onToggleAudioVersion = onToggleVersion,
-                isAudioVersion = menuIsAudioVersion,
-                audioVersionMissing = song.videoId in missingVersions,
-                // Hidden outright when there's no real YouTube id behind
-                // this row to build a link from — SongActionsMenu already
-                // drops it for a local file via `isOffline`, this catches
-                // the rest.
-                onShare = share.takeIf { song.videoId.isNotBlank() },
-                onCopyLog = if (fromPlayer && !fromQueue) {
-                    {
-                        songActions = null
-                        scope.launch {
-                            val text = TrackLog.forTrack(song, NerdStats.current.value)
-                            clipboard.setText(AnnotatedString(text))
-                            // The line count, not just "copied": it is the
-                            // one thing the system's own paste confirmation
-                            // doesn't say, and an empty log is a real
-                            // outcome worth seeing rather than a silent one.
-                            Toast.makeText(
-                                context,
-                                context.resources.getQuantityString(
-                                    R.plurals.log_copied_line_count,
-                                    text.lineSequence().count(),
-                                    text.lineSequence().count(),
-                                ),
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        }
-                    }
-                } else {
-                    null
-                },
-                onLyricsOffset = if (fromPlayer && !fromQueue) {
-                    {
-                        songActions = null
-                        showLyricsOffset = true
-                    }
-                } else {
-                    null
-                },
-                // The popup lives in the player, so the menu only has to close
-                // and ask for it; it lays the next transition out on its own.
-                onAutomixOverview = if (fromPlayer && !fromQueue && automixOn) {
-                    {
-                        songActions = null
-                        MixViewRequest.open = true
-                    }
-                } else {
-                    null
-                },
+            SongActionsMenuHost(
+                heldSong = heldSong,
+                menuFromPlayer = menuFromPlayer,
+                menuFromQueue = menuFromQueue,
+                menuFromHistory = menuFromHistory,
+                linksLoading = linksLoading,
+                optimisticVersionSong = optimisticVersionSong,
+                convertedAudioId = convertedAudioId,
+                convertedVideoId = convertedVideoId,
+                keepVideoId = keepVideoId,
+                convertedFromVideo = convertedFromVideo,
+                convertedFromAudio = convertedFromAudio,
+                switchingAudioVersion = switchingAudioVersion,
+                controller = controller,
+                playerSongId = player.song?.videoId,
+                partyInParty = partyState.inParty,
+                versionContext = versionContext,
+                context = context,
+                scope = scope,
+                viewModel = viewModel,
+                detail = detail,
+                webdavUrl = webdavUrl,
+                pinnedToOriginal = pinnedToOriginal,
+                qualityUpgradesInFlight = qualityUpgradesInFlight,
+                missingVersions = missingVersions,
+                localPlaylists = localPlaylists,
+                likeStatusOf = likeStatusOf,
+                toggleLikeOf = toggleLikeOf,
+                playNext = playNext,
+                addToQueue = addToQueue,
+                startRadio = startRadio,
+                downloadFromCache = downloadFromCache,
+                downloadSong = downloadSong,
+                uploadToWebDav = { songs -> uploadToWebDav(songs) },
+                removeFromCache = removeFromCache,
+                clipboard = clipboard,
+                switchToMusicOnly = { song, pause -> switchToMusicOnly(song, pause) },
+                switchToVideo = { song, pause -> switchToVideo(song, pause) },
+                onSongActionsChange = { songActions = it },
+                onPlaylistTargetChange = { playlistTarget = it },
+                onOfflinePlaylistTargetChange = { offlinePlaylistTarget = it },
+                onArtistPickerTargetChange = { artistPickerTarget = it },
+                onShowLyricsOffsetChange = { showLyricsOffset = it },
+                onOptimisticVersionSongChange = { optimisticVersionSong = it },
+                onConvertedFromVideoChange = { convertedFromVideo = it },
+                onConvertedAudioIdChange = { convertedAudioId = it },
+                onConvertedFromAudioChange = { convertedFromAudio = it },
+                onConvertedVideoIdChange = { convertedVideoId = it },
+                onKeepVideoIdChange = { keepVideoId = it },
+                dismissPlayer = dismissPlayer,
             )
         }
+
         // ---- Now Playing ----
         if (playerRaised) {
             PlayerSheetHost(
@@ -6687,6 +6326,474 @@ private fun homeSectionsFor(
         add(HomeSectionPref(HomeLayout.FIND_YOUR_MOOD, moodsTitle))
     }
 }.distinctBy { it.key }
+
+/** Builds the long-press track menu once for its held and anchored surfaces. */
+@Composable
+private fun SongActionsMenuHost(
+    heldSong: Song,
+    menuFromPlayer: Boolean,
+    menuFromQueue: Boolean,
+    menuFromHistory: Boolean,
+    linksLoading: Boolean,
+    optimisticVersionSong: Song?,
+    convertedAudioId: String?,
+    convertedVideoId: String?,
+    keepVideoId: String?,
+    convertedFromVideo: Song?,
+    convertedFromAudio: Song?,
+    switchingAudioVersion: Boolean,
+    controller: MediaController?,
+    playerSongId: String?,
+    partyInParty: Boolean,
+    versionContext: Context,
+    context: Context,
+    scope: kotlinx.coroutines.CoroutineScope,
+    viewModel: MainViewModel,
+    detail: khaled.hassan.tune13.data.model.DetailPage?,
+    webdavUrl: String,
+    pinnedToOriginal: Set<String>,
+    qualityUpgradesInFlight: Set<String>,
+    missingVersions: List<String>,
+    localPlaylists: List<khaled.hassan.tune13.data.spotify.LocalPlaylist>,
+    likeStatusOf: (Song) -> LikeStatus,
+    toggleLikeOf: (Song) -> Unit,
+    playNext: (Song) -> Unit,
+    addToQueue: (Song) -> Unit,
+    startRadio: (Song) -> Unit,
+    downloadFromCache: (List<Song>) -> Unit,
+    downloadSong: (Song) -> Unit,
+    uploadToWebDav: (List<Song>) -> Unit,
+    removeFromCache: (List<Song>) -> Unit,
+    clipboard: androidx.compose.ui.platform.ClipboardManager,
+    switchToMusicOnly: suspend (Song, Boolean) -> Unit,
+    switchToVideo: suspend (Song, Boolean) -> Unit,
+    onSongActionsChange: (Song?) -> Unit,
+    onPlaylistTargetChange: (Song?) -> Unit,
+    onOfflinePlaylistTargetChange: (Song?) -> Unit,
+    onArtistPickerTargetChange: (Song?) -> Unit,
+    onShowLyricsOffsetChange: (Boolean) -> Unit,
+    onOptimisticVersionSongChange: (Song?) -> Unit,
+    onConvertedFromVideoChange: (Song?) -> Unit,
+    onConvertedAudioIdChange: (String?) -> Unit,
+    onConvertedFromAudioChange: (Song?) -> Unit,
+    onConvertedVideoIdChange: (String?) -> Unit,
+    onKeepVideoIdChange: (String?) -> Unit,
+    dismissPlayer: () -> Unit,
+) {
+    // Set by whoever opened it — see [menuFromPlayer]. It cannot be
+    // read off the player's own visibility any more, because on a
+    // tablet the player is visible whatever the menu was opened from.
+    val fromPlayer = menuFromPlayer
+    val fromQueue = menuFromQueue
+    // A row from search results, recents or a feed rarely knows which
+    // album or artist page it belongs to, which left the menu with no
+    // way to get there. Ask as the menu opens, the way the player
+    // backfills its own track — the player's copy is already kept in
+    // sync above, so it is left alone here.
+    val needsLinks = (!fromPlayer || fromQueue) && heldSong.localUri == null &&
+        heldSong.videoId.isNotBlank() &&
+        (heldSong.albumId == null || heldSong.artistId == null)
+    var menuLinks by remember(heldSong.videoId) { mutableStateOf<Song?>(null) }
+    var menuLinksLoading by remember(heldSong.videoId) { mutableStateOf(needsLinks) }
+    LaunchedEffect(heldSong.videoId, needsLinks) {
+        if (!needsLinks) return@LaunchedEffect
+        menuLinksLoading = true
+        menuLinks = YtMusicRepository.trackLinks(heldSong.videoId).getOrNull()
+        menuLinksLoading = false
+    }
+    val song = menuLinks?.takeIf { needsLinks && it.videoId == heldSong.videoId }?.let { extra ->
+        heldSong.copy(
+            artistId = heldSong.artistId ?: extra.artistId,
+            // A row from a feed states the lead but not the rest of the
+            // byline; the watch-queue entry is the only place the other
+            // credited channels are. Keep whichever list is complete
+            // enough to be worth showing, not just whichever is non-empty.
+            artists = if (heldSong.artists.size >= extra.artists.size) {
+                heldSong.artists
+            } else {
+                extra.artists
+            },
+            // A feed row can also leave the byline blank while its
+            // watch entry has it, and the sheet's header draws it.
+            artist = heldSong.artist.ifBlank { extra.artist },
+            albumId = heldSong.albumId ?: extra.albumId,
+            albumName = heldSong.albumName ?: extra.albumName,
+        )
+    } ?: heldSong
+    val share: () -> Unit = {
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, "https://music.youtube.com/watch?v=${song.videoId}")
+        }
+        context.startActivity(Intent.createChooser(sendIntent, song.title))
+        onSongActionsChange(null)
+    }
+    // Navigating has to take the player down with the sheet, or the
+    // page it opens lands behind a still-covering player.
+    // The track's cover stands in for an album's, but never for an
+    // artist's picture — that page loads its own.
+    val openPage: (String, String, String, BrowseType) -> Unit = { id, title, sub, type ->
+        onSongActionsChange(null)
+        dismissPlayer()
+        val art = song.thumbnailUrl.takeUnless { type == BrowseType.ARTIST }
+        viewModel.openDetail(id, title, sub, art, type)
+    }
+    // Video vs audio, moved here from the player's own controls: it is
+    // the same kind of choice as Revert to original / Upgrade
+    // quality just above it — which recording is playing — so it now
+    // sits in the same list rather than as a control of its own.
+    //
+    // Mirrors what the pill used to compute, keyed to this sheet's
+    // own [song] rather than a `nowPlaying` lambda parameter: an
+    // in-flight optimistic swap is still read off [optimisticVersionSong]
+    // so a menu opened mid-switch describes the version actually
+    // becoming current, not the one about to be left.
+    val versionEffectiveSong = optimisticVersionSong?.takeIf {
+        it.videoId == convertedAudioId || it.videoId == convertedVideoId || it.videoId == keepVideoId ||
+            it.videoId == YtMusicRepository.cachedAudioVersion(song.videoId)?.videoId ||
+            it.videoId == YtMusicRepository.cachedVideoVersion(song.videoId)?.videoId
+    } ?: song
+    fun versionAlignmentPending(targetId: String): Boolean =
+        AppSettings.smartVersionAlignment.value &&
+            VersionAudioAligner.getCachedOffsetMs(song.videoId, targetId) == null &&
+            YtMusicRepository.versionTimeMap(song.videoId, targetId) == null
+    val menuIsAudioVersion = if (optimisticVersionSong != null) {
+        !optimisticVersionSong!!.isVideo
+    } else {
+        !song.isVideo && convertedVideoId != song.videoId
+    }
+    // Offered for the playing track wherever its menu is opened,
+    // whether or not the other version has been found yet: the
+    // switch looks it up, and says so when there isn't one.
+    val onToggleVersion: (() -> Unit)? = if (
+        controller?.currentMediaItem?.mediaId == song.videoId
+    ) {
+        toggle@{
+            onSongActionsChange(null)
+            // A party plays one cut for everyone in it — see
+            // [PlaybackService.smoothSwapCurrentTrackVersion].
+            if (partyInParty) {
+                showQueueNotice(versionContext.getString(R.string.version_switch_in_party))
+                return@toggle
+            }
+            if (switchingAudioVersion) return@toggle
+            val c = controller
+            val original = convertedFromVideo
+            val originalAudio = convertedFromAudio
+            when {
+                c == null -> Unit
+                original != null && (
+                    convertedAudioId == song.videoId ||
+                        convertedAudioId == versionEffectiveSong.videoId ||
+                        convertedAudioId == optimisticVersionSong?.videoId
+                    ) -> {
+                    onKeepVideoIdChange(original.videoId)
+                    onConvertedFromVideoChange(null)
+                    onConvertedAudioIdChange(null)
+                    if (!versionAlignmentPending(original.videoId)) onOptimisticVersionSongChange(original)
+                    c.swapToVersion(original)
+                }
+                originalAudio != null && (
+                    convertedVideoId == song.videoId ||
+                        convertedVideoId == versionEffectiveSong.videoId ||
+                        convertedVideoId == optimisticVersionSong?.videoId
+                    ) -> {
+                    onConvertedFromAudioChange(null)
+                    onConvertedVideoIdChange(null)
+                    if (!versionAlignmentPending(originalAudio.videoId)) onOptimisticVersionSongChange(originalAudio)
+                    c.swapToVersion(originalAudio)
+                }
+                versionEffectiveSong.isVideo || song.isVideo -> {
+                    val cached = YtMusicRepository.cachedAudioVersion(song.videoId)
+                        ?: YtMusicRepository.cachedAudioVersion(versionEffectiveSong.videoId)
+                    if (cached != null && cached.videoId != song.videoId &&
+                        !versionAlignmentPending(cached.videoId)
+                    ) {
+                        onOptimisticVersionSongChange(cached.copy(
+                            isVideoOrigin = true,
+                            queueTier = song.queueTier,
+                            queueEntryId = song.queueEntryId,
+                            radioName = song.radioName,
+                            playbackSource = song.playbackSource,
+                            playbackSourceType = song.playbackSourceType,
+                            playbackSourceId = song.playbackSourceId,
+                        ))
+                    }
+                    scope.launch { switchToMusicOnly(song, false) }
+                }
+                else -> {
+                    val cached = YtMusicRepository.cachedVideoVersion(song.videoId)
+                        ?: YtMusicRepository.cachedVideoVersion(versionEffectiveSong.videoId)
+                    if (cached != null && cached.videoId != song.videoId &&
+                        !versionAlignmentPending(cached.videoId)
+                    ) {
+                        onOptimisticVersionSongChange(cached.copy(
+                            queueTier = song.queueTier,
+                            queueEntryId = song.queueEntryId,
+                            radioName = song.radioName,
+                            playbackSource = song.playbackSource,
+                            playbackSourceType = song.playbackSourceType,
+                            playbackSourceId = song.playbackSourceId,
+                        ))
+                    }
+                    scope.launch { switchToVideo(song, false) }
+                }
+            }
+        }
+    } else {
+        null
+    }
+    // The library toggle needs tokens only YouTube can mint, and the
+    // rating it comes back with is more authoritative than anything
+    // the library feed knew — so the menu asks as it opens.
+    LaunchedEffect(song.videoId) { viewModel.loadSongMenu(song.videoId) }
+    // "Remove from this playlist" is only a sentence on a playlist
+    // page the account can actually edit, and only for a row that
+    // carries the per-entry id a removal is expressed in.
+    val editable = viewModel.editablePlaylist(detail?.browseId)
+        ?.takeIf { !fromPlayer && song.setVideoId != null }
+    // Asked of the cache's index off the main thread as the menu opens,
+    // so "Remove from cache" is only offered for a track it holds.
+    // Re-asked when the cache changes, which is what drops the row
+    // once the track has gone.
+    val automixOn by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
+    val cacheVersion by AudioCache.contentsChanged.collectAsStateWithLifecycle()
+    val inCache by produceState(false, song.videoId, cacheVersion) {
+        value = song.localUri == null &&
+            withContext(Dispatchers.IO) { AudioCache.holds(song.videoId) }
+    }
+    SongActionsMenu(
+        song = song,
+        fromQueue = fromQueue,
+        signedIn = signedIn,
+        likeStatus = likeStatusOf(song),
+        onPlayNext = { playNext(song); onSongActionsChange(null) },
+        onAddToQueue = { addToQueue(song); onSongActionsChange(null) },
+        onStartRadio = { startRadio(song); onSongActionsChange(null) },
+        // Stays open: the row it replaces itself with is the
+        // progress, and closing the sheet would hide the only
+        // answer to "did that work?".
+        // From the Cached songs folder, the cache's own copy is the
+        // download — the same as the row's download button there.
+        onDownload = {
+            if (!fromPlayer && detail?.browseId == CACHE_FOLDER_BROWSE_ID) {
+                downloadFromCache(listOf(song))
+            } else {
+                downloadSong(song)
+            }
+        },
+        // The other direction: a device file going up to the
+        // server. Closed first, unlike a download — progress and
+        // the summary notice live outside the sheet.
+        onUploadToWebDav =
+            if (khaled.hassan.tune13.data.webdav.WebDavConfig.isConfigured(webdavUrl) &&
+                khaled.hassan.tune13.data.webdav.WebDavUploads.isUploadable(song)
+            ) {
+                {
+                    onSongActionsChange(null)
+                    uploadToWebDav(listOf(song))
+                }
+            } else {
+                null
+            },
+        // The sheet stays up for a rating: it shows the new state
+        // in place, and people often thumb a song and then queue it.
+        onToggleLike = { toggleLikeOf(song) },
+        onToggleDislike = {
+            val previousStatus = viewModel.toggleDislike(song.videoId)
+            if (
+                previousStatus != null &&
+                shouldSkipAfterDislike(
+                    previousStatus = previousStatus,
+                    targetVideoId = song.videoId,
+                    currentVideoId = playerSongId,
+                )
+            ) {
+                controller?.seekToNextMediaItem()
+            }
+        },
+        onAddToPlaylist = {
+            onSongActionsChange(null)
+            if (song.localUri != null && (song.videoId.startsWith("content://") || song.videoId.startsWith("file://"))) {
+                onOfflinePlaylistTargetChange(song)
+            } else {
+                viewModel.loadPlaylists()
+                onPlaylistTargetChange(song)
+            }
+        },
+        onRemoveFromPlaylist = editable?.let {
+            {
+                onSongActionsChange(null)
+                viewModel.removeFromPlaylist(it.browseId, song)
+            }
+        } ?: detail?.browseId
+            ?.takeIf { !fromPlayer && song.localUri != null && OfflinePlaylists.isOfflinePlaylist(it) }
+            ?.let { id ->
+                {
+                    onSongActionsChange(null)
+                    OfflinePlaylists.remove(id, song)
+                }
+            } ?: detail?.browseId
+            ?.takeIf { id -> !fromPlayer && localPlaylists.any { it.browseId == id } }
+            ?.let { id ->
+                {
+                    onSongActionsChange(null)
+                    khaled.hassan.tune13.data.spotify.LocalPlaylistStore.removeSong(id, song)
+                    viewModel.reloadLocalDetail(id)
+                }
+            },
+        onRemoveFromCache = if (inCache) {
+            {
+                onSongActionsChange(null)
+                removeFromCache(listOf(song))
+            }
+        } else {
+            null
+        },
+        onRemoveFromHistory = song.feedbackToken?.takeIf { menuFromHistory }?.let { token ->
+            {
+                onSongActionsChange(null)
+                viewModel.removeFromHistory(token, onFailure = {
+                    Toast.makeText(context, R.string.remove_from_history_failed, Toast.LENGTH_SHORT).show()
+                })
+            }
+        },
+        onOpenAlbum = { id ->
+            openPage(
+                id,
+                song.albumName ?: song.title,
+                song.artist,
+                BrowseType.ALBUM,
+            )
+        },
+        onOpenArtist = { credited ->
+            // One credit has one page; a collaboration has one per
+            // name, and the menu row alone cannot say which was meant.
+            // Hand the whole list to a picker rather than opening the
+            // lead and leaving the rest unreachable.
+            if (credited.size > 1) {
+                onSongActionsChange(null)
+                onArtistPickerTargetChange(song)
+            } else {
+                credited.firstOrNull()?.let { only ->
+                    only.browseId?.let { id ->
+                        openPage(id, only.name, context.getString(R.string.artist), BrowseType.ARTIST)
+                    }
+                }
+            }
+        },
+        // The player backfills its own track; any other row is
+        // looked up as the menu opens — see `needsLinks` above.
+        resolvingLinks = if (fromPlayer && !fromQueue) linksLoading else needsLinks && menuLinksLoading,
+        showSleepTimer = fromPlayer && !fromQueue,
+        // Offered for every playing track with a YouTube upload
+        // behind it, not only for one an upgrade visibly swapped:
+        // a source ranked above YouTube can be playing its own
+        // idea of the song from the first second, and a wrong
+        // match sounds like a wrong match whether or not anything
+        // announced itself. See [Song.hasYouTubeOriginal].
+        onRollbackToOriginal = if (fromPlayer &&
+            song.hasYouTubeOriginal() &&
+            // Nothing to revert *from*: the listener is hearing a
+            // file they saved, not a stream anything chose.
+            song.localUri == null &&
+            // Already there, and the menu says so with the row
+            // below instead.
+            song.videoId !in pinnedToOriginal &&
+            // And the same for a track that got back here without
+            // the listener asking: an upgrade that failed to prove
+            // itself is reverted automatically and pins nothing, so
+            // this row was being offered for a track already on
+            // YouTube's own stream, where it does nothing.
+            !playingYouTubesOwn(song.videoId, controller) &&
+            controller?.currentMediaItem?.mediaId == song.videoId
+        ) {
+            {
+                controller?.revertToOriginal()
+                onSongActionsChange(null)
+            }
+        } else {
+            null
+        },
+        // The way back, and for a pinned track the only one: it is
+        // held off the automatic search on purpose, so nothing but
+        // this will ever offer it a better copy again. Also shown
+        // for a track whose upgrade failed and was reverted, which
+        // is likewise sitting on YouTube's own stream with nothing
+        // due to look at it again — [QualityUpgrade.refuseUpgrades]
+        // takes a broken track off the automatic path for the rest
+        // of the session, and `askByHand` is what clears that.
+        onUpgradeQuality = if (fromPlayer &&
+            (
+                song.videoId in pinnedToOriginal ||
+                    playingYouTubesOwn(song.videoId, controller)
+                ) &&
+            // A track playing off a file the listener saved is not
+            // playing a stream anything could upgrade — the pin on
+            // it is only waiting for the day it is streamed again.
+            song.localUri == null &&
+            controller?.currentMediaItem?.mediaId == song.videoId
+        ) {
+            {
+                controller.upgradeQuality()
+                onSongActionsChange(null)
+            }
+        } else {
+            null
+        },
+        upgradeQualityInProgress = fromPlayer && song.videoId in qualityUpgradesInFlight,
+        onToggleAudioVersion = onToggleVersion,
+        isAudioVersion = menuIsAudioVersion,
+        audioVersionMissing = song.videoId in missingVersions,
+        // Hidden outright when there's no real YouTube id behind
+        // this row to build a link from — SongActionsMenu already
+        // drops it for a local file via `isOffline`, this catches
+        // the rest.
+        onShare = share.takeIf { song.videoId.isNotBlank() },
+        onCopyLog = if (fromPlayer && !fromQueue) {
+            {
+                onSongActionsChange(null)
+                scope.launch {
+                    val text = TrackLog.forTrack(song, NerdStats.current.value)
+                    clipboard.setText(AnnotatedString(text))
+                    // The line count, not just "copied": it is the
+                    // one thing the system's own paste confirmation
+                    // doesn't say, and an empty log is a real
+                    // outcome worth seeing rather than a silent one.
+                    Toast.makeText(
+                        context,
+                        context.resources.getQuantityString(
+                            R.plurals.log_copied_line_count,
+                            text.lineSequence().count(),
+                            text.lineSequence().count(),
+                        ),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
+        } else {
+            null
+        },
+        onLyricsOffset = if (fromPlayer && !fromQueue) {
+            {
+                onSongActionsChange(null)
+                onShowLyricsOffsetChange(true)
+            }
+        } else {
+            null
+        },
+        // The popup lives in the player, so the menu only has to close
+        // and ask for it; it lays the next transition out on its own.
+        onAutomixOverview = if (fromPlayer && !fromQueue && automixOn) {
+            {
+                onSongActionsChange(null)
+                MixViewRequest.open = true
+            }
+        } else {
+            null
+        },
+    )
+}
 
 /** The full-screen Google sign-in WebView and its channel confirmation. */
 @Composable
