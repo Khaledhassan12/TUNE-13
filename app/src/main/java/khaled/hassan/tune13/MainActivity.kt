@@ -5359,28 +5359,13 @@ private fun Tune13App(
         }
 
         // ---- Pick which credited artist to open ----
-        // The track menu has one "Open artist" row; a collaboration's byline
-        // carries a page per name, so the menu hands the whole song over and
-        // the card offers each name and face. Picking navigates the way the
-        // menu's own row does, with the player taken down first.
         artistPickerTarget?.let { target ->
-            ArtistPickerDialog(
-                song = target,
-                artists = target.openableArtists(),
+            ArtistPickerHost(
+                target = target,
+                context = context,
+                viewModel = viewModel,
                 onDismiss = { artistPickerTarget = null },
-                onPick = { artist ->
-                    artistPickerTarget = null
-                    artist.browseId?.let { id ->
-                        dismissPlayer()
-                        viewModel.openDetail(
-                            browseId = id,
-                            title = artist.name,
-                            subtitle = context.getString(R.string.artist),
-                            thumbnailUrl = null,
-                            type = BrowseType.ARTIST,
-                        )
-                    }
-                },
+                dismissPlayer = { dismissPlayer() },
             )
         }
 
@@ -7004,6 +6989,35 @@ private fun UpdateAvailableAction(version: String, onClick: () -> Unit) {
  * Its own composable rather than inline in [BitChordApp], which sits at the
  * JVM's 64 KB method-size limit.
  */
+/** The collaboration picker opened from the track menu. */
+@Composable
+private fun ArtistPickerHost(
+    target: Song,
+    context: Context,
+    viewModel: MainViewModel,
+    onDismiss: () -> Unit,
+    dismissPlayer: () -> Unit,
+) {
+    ArtistPickerDialog(
+        song = target,
+        artists = target.openableArtists(),
+        onDismiss = onDismiss,
+        onPick = { artist ->
+            onDismiss()
+            artist.browseId?.let { id ->
+                dismissPlayer()
+                viewModel.openDetail(
+                    browseId = id,
+                    title = artist.name,
+                    subtitle = context.getString(R.string.artist),
+                    thumbnailUrl = null,
+                    type = BrowseType.ARTIST,
+                )
+            }
+        },
+    )
+}
+
 @Composable
 private fun LastfmSignInHost(hazeState: HazeState, onClose: () -> Unit) {
     val context = LocalContext.current
