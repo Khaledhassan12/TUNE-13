@@ -427,7 +427,7 @@
     <string name="integrate_spotify_canvas">ตั้งค่า Spotify Canvas</string>
     <string name="lastfm_login">เข้าสู่ระบบ Last.fm</string>
     <string name="lastfm_login_description">ลงชื่อเข้าใช้บัญชี Last.fm ของคุณเพื่อเปิดใช้งานการสโครบเบิล</string>
-    <string name="lastfm_waiting_for_approval">อนุญาต BitChord ในหน้า Last.fm แล้วกลับมาที่นี่ ส่วนที่เหลือจะเสร็จเอง</string>
+    <string name="lastfm_waiting_for_approval">อนุญาต TUNE 13 ในหน้า Last.fm แล้วกลับมาที่นี่ ส่วนที่เหลือจะเสร็จเอง</string>
     <string name="lastfm_continue_in_browser">ไปที่ Last.fm</string>
     <string name="lastfm_open_again">เปิด Last.fm อีกครั้ง</string>
     <string name="lastfm_sign_in_expired">การลงชื่อเข้าใช้นี้หมดอายุแล้ว แตะ ไปที่ Last.fm เพื่อลองอีกครั้ง</string>
@@ -830,7 +830,7 @@
     <string name="listen_together_leave">ออกจากปาร์ตี้</string>
     <string name="auto_party_leave_confirm">แตะอีกครั้งเพื่อออก</string>
     <string name="auto_local_permission_title">อนุญาตให้เข้าถึงเพลงในโทรศัพท์</string>
-    <string name="auto_local_permission_subtitle">เปิด BitChord ในโทรศัพท์เพื่ออนุญาต</string>
+    <string name="auto_local_permission_subtitle">เปิด TUNE 13 ในโทรศัพท์เพื่ออนุญาต</string>
     <string name="auto_party_ended">ปาร์ตี้จบแล้ว</string>
     <string name="listen_together_leave_subtitle">คนอื่นยังฟังต่อไป</string>
     <string name="listen_together_reconnecting">กำลังเชื่อมต่ออีกครั้ง…</string>

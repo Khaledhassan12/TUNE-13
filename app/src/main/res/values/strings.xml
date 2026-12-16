@@ -683,7 +683,7 @@
     <string name="integrate_spotify_canvas">Set up Spotify Canvas</string>
     <string name="lastfm_login">Last.fm login</string>
     <string name="lastfm_login_description">Sign in with your Last.fm account to enable scrobbling.</string>
-    <string name="lastfm_waiting_for_approval">Allow BitChord on the Last.fm page, then come back here. This finishes on its own.</string>
+    <string name="lastfm_waiting_for_approval">Allow TUNE 13 on the Last.fm page, then come back here. This finishes on its own.</string>
     <string name="lastfm_continue_in_browser">Continue to Last.fm</string>
     <string name="lastfm_open_again">Open Last.fm again</string>
     <string name="lastfm_sign_in_expired">That sign-in expired. Tap Continue to Last.fm to try again.</string>
@@ -1117,7 +1117,7 @@
     <string name="listen_together_leave">Leave the party</string>
     <string name="auto_party_leave_confirm">Tap again to leave</string>
     <string name="auto_local_permission_title">Allow access to music on your phone</string>
-    <string name="auto_local_permission_subtitle">Open BitChord on your phone to allow it</string>
+    <string name="auto_local_permission_subtitle">Open TUNE 13 on your phone to allow it</string>
     <string name="auto_party_ended">The party has ended</string>
     <string name="listen_together_leave_subtitle">The others carry on listening</string>
     <string name="listen_together_reconnecting">Reconnecting…</string>

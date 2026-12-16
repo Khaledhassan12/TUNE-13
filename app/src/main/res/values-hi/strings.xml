@@ -415,7 +415,7 @@
     <string name="integrate_spotify_canvas">Spotify Canvas सेट अप करें</string>
     <string name="lastfm_login">Last.fm लॉगिन</string>
     <string name="lastfm_login_description">स्क्रॉबलिंग चालू करने के लिए अपने Last.fm खाते से साइन इन करें।</string>
-    <string name="lastfm_waiting_for_approval">Last.fm पेज पर BitChord को अनुमति दें, फिर यहाँ वापस आएँ। बाकी अपने आप हो जाएगा।</string>
+    <string name="lastfm_waiting_for_approval">Last.fm पेज पर TUNE 13 को अनुमति दें, फिर यहाँ वापस आएँ। बाकी अपने आप हो जाएगा।</string>
     <string name="lastfm_continue_in_browser">Last.fm पर जारी रखें</string>
     <string name="lastfm_open_again">Last.fm फिर से खोलें</string>
     <string name="lastfm_sign_in_expired">यह साइन-इन समाप्त हो गया। फिर से कोशिश करने के लिए Last.fm पर जारी रखें पर टैप करें।</string>
@@ -804,7 +804,7 @@
     <string name="listen_together_leave">पार्टी छोड़ें</string>
     <string name="auto_party_leave_confirm">छोड़ने के लिए फिर से टैप करें</string>
     <string name="auto_local_permission_title">अपने फ़ोन के संगीत तक पहुँच दें</string>
-    <string name="auto_local_permission_subtitle">अनुमति देने के लिए फ़ोन पर BitChord खोलें</string>
+    <string name="auto_local_permission_subtitle">अनुमति देने के लिए फ़ोन पर TUNE 13 खोलें</string>
     <string name="auto_party_ended">पार्टी खत्म हो गई है</string>
     <string name="listen_together_leave_subtitle">बाकी लोग सुनते रहेंगे</string>
     <string name="listen_together_reconnecting">दोबारा जुड़ रहे हैं…</string>

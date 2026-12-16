@@ -401,7 +401,7 @@
     <string name="integrate_spotify_canvas">Spotify Canvasを設定</string>
     <string name="lastfm_login">Last.fmログイン</string>
     <string name="lastfm_login_description">Last.fmアカウントでログインするとスクロブリングが有効になります。</string>
-    <string name="lastfm_waiting_for_approval">Last.fm のページで BitChord を許可してから、ここに戻ってください。あとは自動で完了します。</string>
+    <string name="lastfm_waiting_for_approval">Last.fm のページで TUNE 13 を許可してから、ここに戻ってください。あとは自動で完了します。</string>
     <string name="lastfm_continue_in_browser">Last.fm で続ける</string>
     <string name="lastfm_open_again">Last.fm をもう一度開く</string>
     <string name="lastfm_sign_in_expired">このサインインは期限切れです。「Last.fm で続ける」をタップしてやり直してください。</string>
@@ -784,7 +784,7 @@
     <string name="listen_together_leave">パーティーを出る</string>
     <string name="auto_party_leave_confirm">もう一度タップして退出</string>
     <string name="auto_local_permission_title">スマートフォンの音楽へのアクセスを許可してください</string>
-    <string name="auto_local_permission_subtitle">スマートフォンで BitChord を開いて許可してください</string>
+    <string name="auto_local_permission_subtitle">スマートフォンで TUNE 13 を開いて許可してください</string>
     <string name="auto_party_ended">パーティーは終了しました</string>
     <string name="listen_together_leave_subtitle">ほかの人はそのまま聴き続けます</string>
     <string name="listen_together_reconnecting">再接続中…</string>

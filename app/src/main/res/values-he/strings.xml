@@ -380,7 +380,7 @@
     <string name="integrate_spotify_canvas">הגדר Spotify Canvas</string>
     <string name="lastfm_login">התחברות ל-Last.fm</string>
     <string name="lastfm_login_description">היכנס עם חשבון Last.fm שלך כדי להפעיל scrobbling.</string>
-    <string name="lastfm_waiting_for_approval">אשרו את BitChord בדף של Last.fm ואז חזרו לכאן. השאר יקרה אוטומטית.</string>
+    <string name="lastfm_waiting_for_approval">אשרו את TUNE 13 בדף של Last.fm ואז חזרו לכאן. השאר יקרה אוטומטית.</string>
     <string name="lastfm_continue_in_browser">המשך ל-Last.fm</string>
     <string name="lastfm_open_again">פתח שוב את Last.fm</string>
     <string name="lastfm_sign_in_expired">תוקף ההתחברות פג. הקישו על המשך ל-Last.fm כדי לנסות שוב.</string>
@@ -813,7 +813,7 @@
     <string name="listen_together_leave">יציאה מהמסיבה</string>
     <string name="auto_party_leave_confirm">יש להקיש שוב כדי לצאת</string>
     <string name="auto_local_permission_title">יש לאפשר גישה למוזיקה בטלפון</string>
-    <string name="auto_local_permission_subtitle">פתחו את BitChord בטלפון כדי לאפשר זאת</string>
+    <string name="auto_local_permission_subtitle">פתחו את TUNE 13 בטלפון כדי לאפשר זאת</string>
     <string name="auto_party_ended">המסיבה הסתיימה</string>
     <string name="listen_together_leave_subtitle">האחרים ממשיכים להאזין</string>
     <string name="listen_together_reconnecting">מתחבר מחדש…</string>

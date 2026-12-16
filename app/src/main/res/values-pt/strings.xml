@@ -381,7 +381,7 @@
     <string name="integrate_spotify_canvas">Configurar o Spotify Canvas</string>
     <string name="lastfm_login">Login no Last.fm</string>
     <string name="lastfm_login_description">Faça login com sua conta do Last.fm para ativar o scrobbling.</string>
-    <string name="lastfm_waiting_for_approval">Autorize o BitChord na página do Last.fm e volte aqui. O resto acontece sozinho.</string>
+    <string name="lastfm_waiting_for_approval">Autorize o TUNE 13 na página do Last.fm e volte aqui. O resto acontece sozinho.</string>
     <string name="lastfm_continue_in_browser">Continuar no Last.fm</string>
     <string name="lastfm_open_again">Abrir o Last.fm novamente</string>
     <string name="lastfm_sign_in_expired">Este login expirou. Toque em Continuar no Last.fm para tentar de novo.</string>
@@ -809,7 +809,7 @@
     <string name="listen_together_leave">Sair da festa</string>
     <string name="auto_party_leave_confirm">Toque novamente para sair</string>
     <string name="auto_local_permission_title">Permita o acesso às músicas do telemóvel</string>
-    <string name="auto_local_permission_subtitle">Abra o BitChord no telemóvel para permitir</string>
+    <string name="auto_local_permission_subtitle">Abra o TUNE 13 no telemóvel para permitir</string>
     <string name="auto_party_ended">A festa terminou</string>
     <string name="listen_together_leave_subtitle">Os outros continuam ouvindo</string>
     <string name="listen_together_reconnecting">Reconectando…</string>

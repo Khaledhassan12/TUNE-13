@@ -401,7 +401,7 @@
     <string name="integrate_spotify_canvas">Siapkan Spotify Canvas</string>
     <string name="lastfm_login">Login Last.fm</string>
     <string name="lastfm_login_description">Masuk dengan akun Last.fm Anda untuk mengaktifkan scrobbling.</string>
-    <string name="lastfm_waiting_for_approval">Izinkan BitChord di halaman Last.fm, lalu kembali ke sini. Selanjutnya berjalan otomatis.</string>
+    <string name="lastfm_waiting_for_approval">Izinkan TUNE 13 di halaman Last.fm, lalu kembali ke sini. Selanjutnya berjalan otomatis.</string>
     <string name="lastfm_continue_in_browser">Lanjutkan ke Last.fm</string>
     <string name="lastfm_open_again">Buka Last.fm lagi</string>
     <string name="lastfm_sign_in_expired">Proses masuk ini kedaluwarsa. Ketuk Lanjutkan ke Last.fm untuk mencoba lagi.</string>
@@ -784,7 +784,7 @@
     <string name="listen_together_leave">Keluar dari pesta</string>
     <string name="auto_party_leave_confirm">Ketuk lagi untuk keluar</string>
     <string name="auto_local_permission_title">Izinkan akses ke musik di ponsel</string>
-    <string name="auto_local_permission_subtitle">Buka BitChord di ponsel untuk mengizinkannya</string>
+    <string name="auto_local_permission_subtitle">Buka TUNE 13 di ponsel untuk mengizinkannya</string>
     <string name="auto_party_ended">Pesta telah berakhir</string>
     <string name="listen_together_leave_subtitle">Yang lain tetap mendengarkan</string>
     <string name="listen_together_reconnecting">Menyambung ulang…</string>

@@ -442,7 +442,7 @@
     <string name="integrate_spotify_canvas">Spotify Canvas\'ı kur</string>
     <string name="lastfm_login">Last.fm girişi</string>
     <string name="lastfm_login_description">Scrobbling\'i etkinleştirmek için Last.fm hesabınızla giriş yapın.</string>
-    <string name="lastfm_waiting_for_approval">Last.fm sayfasında BitChord\'a izin verin, ardından buraya dönün. Gerisi kendiliğinden tamamlanır.</string>
+    <string name="lastfm_waiting_for_approval">Last.fm sayfasında TUNE 13\'a izin verin, ardından buraya dönün. Gerisi kendiliğinden tamamlanır.</string>
     <string name="lastfm_continue_in_browser">Last.fm\'e devam et</string>
     <string name="lastfm_open_again">Last.fm\'i yeniden aç</string>
     <string name="lastfm_sign_in_expired">Bu oturum açma işleminin süresi doldu. Yeniden denemek için Last.fm\'e devam et\'e dokunun.</string>
@@ -851,7 +851,7 @@
     <string name="listen_together_leave">Partiden ayrıl</string>
     <string name="auto_party_leave_confirm">Ayrılmak için tekrar dokunun</string>
     <string name="auto_local_permission_title">Telefonundaki müziklere erişime izin ver</string>
-    <string name="auto_local_permission_subtitle">İzin vermek için telefonunda BitChord’u aç</string>
+    <string name="auto_local_permission_subtitle">İzin vermek için telefonunda TUNE 13’u aç</string>
     <string name="auto_party_ended">Parti sona erdi</string>
     <string name="listen_together_leave_subtitle">Diğerleri dinlemeye devam eder</string>
     <string name="listen_together_reconnecting">Yeniden bağlanılıyor…</string>

@@ -1622,7 +1622,7 @@
     <string name="lastfm_continue_in_browser">كمّل على Last.fm</string>
     <string name="lastfm_open_again">افتح Last.fm تاني</string>
     <string name="lastfm_sign_in_expired">التسجيل ده انتهت صلاحيته. دوس «كمّل على Last.fm» عشان تحاول تاني.</string>
-    <string name="lastfm_waiting_for_approval">وافق على BitChord في صفحة Last.fm وارجع هنا. ده بيكمّل لوحده.</string>
+    <string name="lastfm_waiting_for_approval">وافق على TUNE 13 في صفحة Last.fm وارجع هنا. ده بيكمّل لوحده.</string>
     <string name="network">الشبكة</string>
     <string name="proxy">بروكسي</string>
     <string name="proxy_auth_failed">البروكسي رفض اسم المستخدم أو كلمة السر.</string>

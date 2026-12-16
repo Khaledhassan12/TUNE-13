@@ -401,7 +401,7 @@
     <string name="integrate_spotify_canvas">设置 Spotify Canvas</string>
     <string name="lastfm_login">Last.fm 登录</string>
     <string name="lastfm_login_description">使用你的 Last.fm 账号登录以启用 Scrobbling。</string>
-    <string name="lastfm_waiting_for_approval">请在 Last.fm 页面上授权 BitChord，然后返回此处。其余步骤会自动完成。</string>
+    <string name="lastfm_waiting_for_approval">请在 Last.fm 页面上授权 TUNE 13，然后返回此处。其余步骤会自动完成。</string>
     <string name="lastfm_continue_in_browser">前往 Last.fm</string>
     <string name="lastfm_open_again">重新打开 Last.fm</string>
     <string name="lastfm_sign_in_expired">此次登录已过期。请点按“前往 Last.fm”重试。</string>
@@ -784,7 +784,7 @@
     <string name="listen_together_leave">离开派对</string>
     <string name="auto_party_leave_confirm">再次点按即可退出</string>
     <string name="auto_local_permission_title">允许访问手机上的音乐</string>
-    <string name="auto_local_permission_subtitle">在手机上打开 BitChord 以允许访问</string>
+    <string name="auto_local_permission_subtitle">在手机上打开 TUNE 13 以允许访问</string>
     <string name="auto_party_ended">派对已结束</string>
     <string name="listen_together_leave_subtitle">其他人继续收听</string>
     <string name="listen_together_reconnecting">正在重新连接…</string>

@@ -448,7 +448,7 @@
     <string name="integrate_spotify_canvas">Thiết lập Spotify Canvas</string>
     <string name="lastfm_login">Đăng nhập Last.fm</string>
     <string name="lastfm_login_description">Đăng nhập bằng tài khoản Last.fm của bạn để bật tính năng scrobbling.</string>
-    <string name="lastfm_waiting_for_approval">Cho phép BitChord trên trang Last.fm rồi quay lại đây. Phần còn lại sẽ tự hoàn tất.</string>
+    <string name="lastfm_waiting_for_approval">Cho phép TUNE 13 trên trang Last.fm rồi quay lại đây. Phần còn lại sẽ tự hoàn tất.</string>
     <string name="lastfm_continue_in_browser">Tiếp tục đến Last.fm</string>
     <string name="lastfm_open_again">Mở lại Last.fm</string>
     <string name="lastfm_sign_in_expired">Phiên đăng nhập đã hết hạn. Nhấn Tiếp tục đến Last.fm để thử lại.</string>
@@ -1174,7 +1174,7 @@
     <string name="listen_together_leave">Rời bữa tiệc</string>
     <string name="auto_party_leave_confirm">Nhấn lại để rời đi</string>
     <string name="auto_local_permission_title">Cho phép truy cập nhạc trên điện thoại</string>
-    <string name="auto_local_permission_subtitle">Mở BitChord trên điện thoại để cho phép</string>
+    <string name="auto_local_permission_subtitle">Mở TUNE 13 trên điện thoại để cho phép</string>
     <string name="auto_party_ended">Bữa tiệc đã kết thúc</string>
 
     <string name="listen_together_leave_subtitle">The others carry on listening</string>
