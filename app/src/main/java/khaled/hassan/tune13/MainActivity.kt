@@ -7014,6 +7014,7 @@ private fun homeSectionsFor(
 }.distinctBy { it.key }
 
 /** The Now Playing sheet and its player-owned overlays. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PlayerSheetHost(
     playerSheetMotion: khaled.hassan.tune13.ui.player.PlayerSheetMotion,
