@@ -8,18 +8,26 @@ import android.provider.Settings
 import androidx.core.content.FileProvider
 import khaled.hassan.tune13.BuildConfig
 import khaled.hassan.tune13.R
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.Call
 import okhttp3.Request
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 
 /**
  * TUNE 13 ships as a sideloaded APK off its GitHub Releases rather than through
@@ -81,9 +89,25 @@ object AppUpdateChecker {
         val apkUrl: String?,
         /** The release's own Markdown body, shown as this update's "what's new". */
         val notes: String?,
+        val apkSha256: String? = null,
+        val apkSize: Long? = null,
     )
 
     private const val CACHE_SUBDIR = "updates"
+    private const val PARTIAL_SUFFIX = ".part"
+    private const val MAX_RETRIES = 5
+    private const val RETRY_BASE_DELAY_MS = 1_000L
+
+    /**
+     * Owns the download so it isn't tied to the activity's composition: leaving
+     * the app (or the window being recreated) no longer cancels it.
+     */
+    private val downloadScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var downloadJob: Job? = null
+
+    /** The request currently in flight, so a cancel can interrupt it mid-read. */
+    @Volatile
+    private var activeCall: Call? = null
 
     private const val LATEST_RELEASE_URL =
         "https://api.github.com/repos/Khaledhassan12/TUNE-13/releases/latest"
@@ -162,11 +186,14 @@ object AppUpdateChecker {
             val release = latestRelease()
             val latest = versionOf(release) ?: error("The release carries no version")
             if (isNewer(latest, BuildConfig.VERSION_NAME)) {
+                val apk = selectUpdateApk(release, Build.SUPPORTED_ABIS.toList(), BuildConfig.UPDATE_APK_PREFIX)
                 _available.value = UpdateInfo(
                     version = latest,
                     releaseUrl = release["html_url"]?.jsonPrimitive?.contentOrNull ?: RELEASES_PAGE,
-                    apkUrl = apkAssetUrl(release),
+                    apkUrl = apk?.url,
                     notes = release["body"]?.jsonPrimitive?.contentOrNull,
+                    apkSha256 = apk?.sha256,
+                    apkSize = apk?.size,
                 )
                 Outcome.NEWER
             } else {
@@ -252,7 +279,16 @@ object AppUpdateChecker {
      * out whether a leftover file is still good.
      */
     suspend fun clearCache(context: Context) = withContext(Dispatchers.IO) {
-        File(context.cacheDir, CACHE_SUBDIR).listFiles()?.forEach { it.delete() }
+        // The download now outlives the activity, so this can run in a process
+        // that is still downloading, or already holds a finished APK that the
+        // dialog offers as "Install Now": leave both alone.
+        if (downloadJob?.isActive == true || _download.value is DownloadState.Ready) return@withContext
+        // A half-finished `.part` file is kept on purpose: it is what lets an
+        // interrupted download pick up where it stopped instead of starting over
+        // (a leftover for an older version is removed by the next [downloadApk]).
+        File(context.cacheDir, CACHE_SUBDIR).listFiles()?.forEach {
+            if (!it.name.endsWith(PARTIAL_SUFFIX)) it.delete()
+        }
     }
 
     /**
@@ -274,10 +310,31 @@ object AppUpdateChecker {
         selectUpdateApk(release, Build.SUPPORTED_ABIS.toList(), BuildConfig.UPDATE_APK_PREFIX)?.url
 
     /**
+     * Starts the download on the checker's own scope, so it keeps going when
+     * the activity is closed or recreated. Does nothing if one is already
+     * running.
+     */
+    fun startDownload(context: Context) {
+        if (downloadJob?.isActive == true) return
+        val appContext = context.applicationContext
+        // A cancelled download is no longer "active" but may still be winding
+        // down; let it finish first, or it would see downloadCancelled reset by
+        // this one and keep writing into the same `.part` file.
+        val previous = downloadJob
+        downloadJob = downloadScope.launch {
+            previous?.join()
+            downloadApk(appContext)
+        }
+    }
+
+    /**
      * Streams the current update's APK into the app cache, reporting progress
-     * through [download]. A finished file survives a cancelled dialog: until
-     * the state is reset, "Install Now" comes straight back without a second
-     * download.
+     * through [download]. The bytes land in a `.part` file that is kept if the
+     * transfer breaks (dropped connection, app killed): the next attempt asks
+     * the server for the rest with an HTTP Range request. Network errors and
+     * transient server answers are retried a few times with a growing delay.
+     * A finished file survives a cancelled dialog: until the state is reset,
+     * "Install Now" comes straight back without a second download.
      */
     suspend fun downloadApk(context: Context): Unit = withContext(Dispatchers.IO) {
         val info = _available.value ?: return@withContext
@@ -285,47 +342,107 @@ object AppUpdateChecker {
         downloadCancelled = false
         _download.value = DownloadState.Downloading(0f)
 
-        runCatching {
-            val dir = File(context.cacheDir, CACHE_SUBDIR).apply { mkdirs() }
-            // Drop anything left over from an earlier attempt.
-            dir.listFiles()?.forEach { it.delete() }
-            val target = File(dir, "tune13-${info.version}.apk")
+        val dir = File(context.cacheDir, CACHE_SUBDIR).apply { mkdirs() }
+        val target = File(dir, "tune13-${info.version}.apk")
+        val partial = File(dir, target.name + PARTIAL_SUFFIX)
+        dir.listFiles()?.forEach { if (it != partial) it.delete() }
 
-            val request = Request.Builder().url(url).build()
-            Http.client.newCall(request).execute().use { response ->
+        var attempt = 0
+        while (true) {
+            try {
+                if (!transfer(url, partial)) {
+                    _download.value = DownloadState.Idle
+                    return@withContext
+                }
+                val failure = verifyDownload(info.apkSize, info.apkSha256, partial)
+                if (failure != null) {
+                    partial.delete()
+                    _download.value = DownloadState.Failed(failure)
+                    return@withContext
+                }
+                if (!partial.renameTo(target)) throw IOException("Couldn't save the downloaded update")
+                _download.value = DownloadState.Ready(target)
+                return@withContext
+            } catch (e: CancellationException) {
+                _download.value = DownloadState.Idle
+                throw e
+            } catch (e: IOException) {
+                if (downloadCancelled) {
+                    _download.value = DownloadState.Idle
+                    return@withContext
+                }
+                if (++attempt > MAX_RETRIES) {
+                    _download.value = DownloadState.Failed(failureMessage(context, e))
+                    return@withContext
+                }
+                delay(RETRY_BASE_DELAY_MS shl (attempt - 1))
+            } catch (e: Exception) {
+                _download.value = if (downloadCancelled) {
+                    DownloadState.Idle
+                } else {
+                    DownloadState.Failed(failureMessage(context, e))
+                }
+                return@withContext
+            }
+        }
+    }
+
+    private fun isTransient(code: Int) = code == 408 || code == 425 || code == 429 || code >= 500
+
+    internal fun transfer(url: String, partial: File): Boolean {
+        val have = partial.length()
+        val request = Request.Builder().url(url)
+            .header("Accept-Encoding", "identity")
+            .apply { if (have > 0) header("Range", "bytes=$have-") }
+            .build()
+        val call = Http.client.newCall(request)
+        activeCall = call
+        try {
+            if (downloadCancelled) return false
+            call.execute().use { response ->
+                if (response.code == 416) {
+                    val size = response.header("Content-Range")?.substringAfter("/")?.toLongOrNull()
+                    if (size == have) return true
+                    partial.delete()
+                    throw IOException("Download restarted")
+                }
+                if (isTransient(response.code)) throw IOException("Download failed: HTTP ${response.code}")
                 check(response.isSuccessful) { "Download failed: HTTP ${response.code}" }
-                val body = response.body ?: error("Empty download body")
-                val total = body.contentLength().takeIf { it > 0 }
-
+                val body = response.body ?: throw IOException("Empty download body")
+                val resumed = response.code == 206 && have > 0
+                if (resumed) {
+                    val start = response.header("Content-Range")
+                        ?.removePrefix("bytes ")?.substringBefore("-")?.toLongOrNull()
+                    if (start != have) {
+                        partial.delete()
+                        throw IOException("Server resumed from the wrong place")
+                    }
+                }
+                val offset = if (resumed) have else 0L
+                val remaining = body.contentLength().takeIf { it > 0 }
+                val total = remaining?.let { it + offset }
+                var written = offset
                 body.byteStream().use { input ->
-                    target.outputStream().use { output ->
+                    java.io.FileOutputStream(partial, resumed).use { output ->
                         val buffer = ByteArray(64 * 1024)
-                        var readTotal = 0L
                         while (true) {
-                            if (downloadCancelled) {
-                                _download.value = DownloadState.Idle
-                                return@withContext
-                            }
+                            if (downloadCancelled) return false
                             val read = input.read(buffer)
                             if (read == -1) break
                             output.write(buffer, 0, read)
-                            readTotal += read
+                            written += read
                             total?.let {
-                                _download.value =
-                                    DownloadState.Downloading((readTotal.toFloat() / it).coerceIn(0f, 1f))
+                                _download.value = DownloadState.Downloading((written.toFloat() / it).coerceIn(0f, 1f))
                             }
                         }
                     }
                 }
+                if (total != null && written != total) throw IOException("Connection closed early")
             }
-            _download.value = DownloadState.Ready(target)
-        }.onFailure { error ->
-            _download.value = if (downloadCancelled) {
-                DownloadState.Idle
-            } else {
-                DownloadState.Failed(failureMessage(context, error))
-            }
+        } finally {
+            activeCall = null
         }
+        return true
     }
 
     /**
@@ -343,6 +460,33 @@ object AppUpdateChecker {
     /** Stops an in-flight download; the next read loop sees this and bails. */
     fun cancelDownload() {
         downloadCancelled = true
+        activeCall?.cancel()
+        downloadJob?.cancel()
+    }
+
+    /**
+     * Checks a finished download against the size and SHA-256 GitHub published
+     * for the asset. Returns what is wrong with it, or null if it is fine (or
+     * the release published nothing to check against).
+     */
+    internal fun verifyDownload(expectedSize: Long?, expectedSha256: String?, file: File): String? {
+        if (expectedSize != null && file.length() != expectedSize) {
+            return "Downloaded APK size does not match the release"
+        }
+        if (expectedSha256 != null) {
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read == -1) break
+                    digest.update(buffer, 0, read)
+                }
+            }
+            val actual = digest.digest().joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
+            if (!expectedSha256.equals(actual, ignoreCase = true)) return "Downloaded APK failed its SHA-256 check"
+        }
+        return null
     }
 
     /** Back to square one after a failure, so the dialog offers Download again. */

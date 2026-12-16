@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds app/libs/onnxruntime-android-<version>-automix.aar: the official
 # onnxruntime-android AAR with its libonnxruntime.so replaced by one built from
-# the same tag with only the operators Automix's two models use.
+# the same tag with only the operators BitChord's models use: Automix's two and
+# Karaoke's stem separator.
 #
 # Why: the published AAR's libonnxruntime.so is ~28 MB per ABI, because it
 # carries every ONNX operator plus the WebGPU, NNAPI and XNNPACK execution
@@ -17,7 +18,7 @@
 # session creation (BeatTracker/VocalTracker then retry at BASIC optimisation,
 # whose graph holds only the model's own operators).
 #
-# Changing either model means regenerating required_operators.config with
+# Changing any model means regenerating required_operators.config with
 # opconfig.py (beside this script) and rerunning this.
 #
 # Runs on Linux, e.g. WSL:

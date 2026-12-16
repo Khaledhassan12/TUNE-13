@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import khaled.hassan.tune13.ui.player.PlayerSettings
 import khaled.hassan.tune13.ui.player.rememberArtworkColors
+import khaled.hassan.tune13.ui.haptics.HapticsSettings
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.max
@@ -128,7 +129,9 @@ fun ReplayYearButton(badge: ReplayYearBadge, height: Dp, modifier: Modifier = Mo
             .clip(RoundedCornerShape(height / 2))
             .background(fill)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                if (HapticsSettings.enabled) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
                 badge.onOpen()
             }
             .semantics { contentDescription = badge.contentDescription }

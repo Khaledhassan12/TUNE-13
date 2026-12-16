@@ -3,6 +3,7 @@ package khaled.hassan.tune13.data.sources
 import khaled.hassan.tune13.data.TrackLog
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.data.settings.AppSettings
+import khaled.hassan.tune13.data.proxy.ProxyRouter
 import khaled.hassan.tune13.data.sources.addon.AddonAuth
 import khaled.hassan.tune13.data.sources.addon.AddonClient
 import khaled.hassan.tune13.data.sources.addon.AddonException
@@ -425,6 +426,11 @@ class AddonSource(
         // extractor and fails as an unreadable container. The addon told us
         // what it is; the player only needed to be passed it on.
         answer.transport?.let { StreamContainer.declare(url, it) }
+
+        // The URL is usually a CDN, not the addon's own host. Remember it so
+        // the playback and download fetches follow the same proxy decision as
+        // the request that produced it.
+        ProxyRouter.rememberStreamHost(config.id, url)
 
         return SourceStream(
             url = url,

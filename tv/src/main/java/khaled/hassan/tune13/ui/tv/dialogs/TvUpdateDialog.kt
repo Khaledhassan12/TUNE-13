@@ -98,7 +98,7 @@ private fun TvUpdateControls(state: DownloadState, notes: String?, onDismiss: ()
             DownloadState.Idle -> {
                 TvDialogButton(
                     text = "Download and Install",
-                    onClick = { downloadScope.launch { AppUpdateChecker.downloadApk(context) } },
+                    onClick = { AppUpdateChecker.startDownload(context) },
                     initialFocus = true,
                 )
                 Spacer(modifier = Modifier.height(6.dp))
@@ -130,7 +130,7 @@ private fun TvUpdateControls(state: DownloadState, notes: String?, onDismiss: ()
             is DownloadState.Failed -> {
                 TvDialogButton(
                     text = "Try Again",
-                    onClick = { downloadScope.launch { AppUpdateChecker.downloadApk(context) } },
+                    onClick = { AppUpdateChecker.startDownload(context) },
                     initialFocus = true,
                 )
                 Spacer(modifier = Modifier.height(6.dp))

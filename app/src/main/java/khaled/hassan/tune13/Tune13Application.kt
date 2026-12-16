@@ -20,6 +20,7 @@ import khaled.hassan.tune13.auth.AuthStore
 import khaled.hassan.tune13.data.DebugLog
 import khaled.hassan.tune13.data.YouTubeThumbnailFallback
 import khaled.hassan.tune13.data.lyrics.LyricsTranslation
+import khaled.hassan.tune13.data.Http
 import androidx.appcompat.app.AppCompatDelegate
 import khaled.hassan.tune13.ui.player.AndroidPlayerHost
 import khaled.hassan.tune13.ui.player.PlayerPlatform
@@ -260,7 +261,12 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
      * identifying agent. Anything else falls through to Coil's own fetchers.
      */
     private val coilHttpClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
+        // Artwork follows the same proxy route as the music it illustrates.
+        // The transport client, since WebDAV covers carry their credential
+        // per request (WebDavCoilAuth); and a dispatcher of its own, as
+        // before, so a screen of artwork never queues audio requests.
+        Http.transportClient.newBuilder()
+            .dispatcher(okhttp3.Dispatcher())
             .addInterceptor { chain ->
                 chain.proceed(
                     chain.request().newBuilder()

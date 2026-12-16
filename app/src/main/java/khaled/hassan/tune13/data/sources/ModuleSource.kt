@@ -7,6 +7,7 @@ import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.data.sources.module.ModuleManager
 import khaled.hassan.tune13.data.sources.module.ModuleSearchResult
 import khaled.hassan.tune13.data.sources.module.SpineModule
+import khaled.hassan.tune13.data.proxy.ProxyRouter
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -43,7 +44,7 @@ class ModuleSource(
      * what keeps the QuickJS engines alive between a search and the stream
      * call for a result it returned.
      */
-    private val manager = ModuleManager()
+    private val manager = ModuleManager(config.id)
 
     // ── Health ────────────────────────────────────────────────────────────
 
@@ -284,6 +285,7 @@ class ModuleSource(
                 )
                 return@withContext null
             }
+            ProxyRouter.rememberStreamHost(config.id, url)
             SourceStream(url = url, format = format)
         }
 
