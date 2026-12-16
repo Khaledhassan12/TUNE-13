@@ -256,6 +256,7 @@ private fun Bundle.artistsFromBundle(): List<ArtistRef> {
     }
 }
 
+private const val EXTRA_IS_PODCAST = "tune13.isPodcast"
 private const val ARTISTS_NAMES = "artistNames"
 private const val ARTISTS_IDS = "artistIds"
 
@@ -742,7 +743,7 @@ internal const val EXTRA_LOCAL_PATH = "tune13.localPath"
  * to the live queue and matching code.
  */
 private const val EXTRA_DURATION = "tune13.durationText"
-private const val EXTRA_EXPLICIT = "tune13.explicit"
+internal const val EXTRA_EXPLICIT = "tune13.explicit"
 
 /**
  * @see Song.sourceQuality — carried so an addon row rebuilt from the queue

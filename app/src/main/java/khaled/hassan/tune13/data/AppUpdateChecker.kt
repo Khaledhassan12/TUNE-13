@@ -337,20 +337,73 @@ object AppUpdateChecker {
         downloadCancelled = false
         _download.value = DownloadState.Downloading(0f)
 
-        runCatching {
-            val dir = File(context.cacheDir, CACHE_SUBDIR).apply { mkdirs() }
-            // Drop anything left over from an earlier attempt.
-            dir.listFiles()?.forEach { it.delete() }
-            val target = File(dir, "tune13-${info.version}.apk")
+        val dir = File(context.cacheDir, CACHE_SUBDIR).apply { mkdirs() }
+        val target = File(dir, "tune13-${info.version}.apk")
+        val partial = File(dir, target.name + PARTIAL_SUFFIX)
+        dir.listFiles()?.forEach { if (it != partial) it.delete() }
 
-            val request = Request.Builder().url(url).build()
-            Http.client.newCall(request).execute().use { response ->
+        var attempt = 0
+        while (true) {
+            try {
+                if (!transfer(url, partial)) {
+                    _download.value = DownloadState.Idle
+                    return@withContext
+                }
+                val failure = verifyDownload(info.apkSize, info.apkSha256, partial)
+                if (failure != null) {
+                    partial.delete()
+                    _download.value = DownloadState.Failed(failure)
+                    return@withContext
+                }
+                if (!partial.renameTo(target)) throw IOException("Couldn't save the downloaded update")
+                _download.value = DownloadState.Ready(target)
+                return@withContext
+            } catch (e: CancellationException) {
+                _download.value = DownloadState.Idle
+                throw e
+            } catch (e: IOException) {
+                if (downloadCancelled) {
+                    _download.value = DownloadState.Idle
+                    return@withContext
+                }
+                if (++attempt > MAX_RETRIES) {
+                    _download.value = DownloadState.Failed(failureMessage(context, e))
+                    return@withContext
+                }
+                delay(RETRY_BASE_DELAY_MS shl (attempt - 1))
+            } catch (e: Exception) {
+                _download.value = if (downloadCancelled) {
+                    DownloadState.Idle
+                } else {
+                    DownloadState.Failed(failureMessage(context, e))
+                }
+                return@withContext
+            }
+        }
+    }
+
+    private fun isTransient(code: Int) = code == 408 || code == 425 || code == 429 || code >= 500
+
+    internal fun transfer(url: String, partial: File): Boolean {
+        val have = partial.length()
+        val request = Request.Builder().url(url)
+            .header("Accept-Encoding", "identity")
+            .apply { if (have > 0) header("Range", "bytes=$have-") }
+            .build()
+        val call = Http.client.newCall(request)
+        activeCall = call
+        try {
+            if (downloadCancelled) return false
+            call.execute().use { response ->
+                if (response.code == 416) {
+                    val size = response.header("Content-Range")?.substringAfter("/")?.toLongOrNull()
+                    if (size == have) return true
+                    partial.delete()
+                    throw IOException("Download restarted")
+                }
+                if (isTransient(response.code)) throw IOException("Download failed: HTTP ${response.code}")
                 check(response.isSuccessful) { "Download failed: HTTP ${response.code}" }
                 val body = response.body ?: throw IOException("Empty download body")
-
-                // 206 continues the partial file, but only if it starts where
-                // we left off; a plain 200 means the server ignored the Range
-                // header and is sending everything again.
                 val resumed = response.code == 206 && have > 0
                 if (resumed) {
                     val start = response.header("Content-Range")
@@ -363,37 +416,26 @@ object AppUpdateChecker {
                 val offset = if (resumed) have else 0L
                 val remaining = body.contentLength().takeIf { it > 0 }
                 val total = remaining?.let { it + offset }
-
                 var written = offset
                 body.byteStream().use { input ->
                     java.io.FileOutputStream(partial, resumed).use { output ->
                         val buffer = ByteArray(64 * 1024)
-                        var readTotal = 0L
                         while (true) {
-                            if (downloadCancelled) {
-                                _download.value = DownloadState.Idle
-                                return@withContext
-                            }
+                            if (downloadCancelled) return false
                             val read = input.read(buffer)
                             if (read == -1) break
                             output.write(buffer, 0, read)
-                            readTotal += read
+                            written += read
                             total?.let {
-                                _download.value =
-                                    DownloadState.Downloading((written.toFloat() / it).coerceIn(0f, 1f))
+                                _download.value = DownloadState.Downloading((written.toFloat() / it).coerceIn(0f, 1f))
                             }
                         }
                     }
                 }
                 if (total != null && written != total) throw IOException("Connection closed early")
             }
-            _download.value = DownloadState.Ready(target)
-        }.onFailure { error ->
-            _download.value = if (downloadCancelled) {
-                DownloadState.Idle
-            } else {
-                DownloadState.Failed(failureMessage(context, error))
-            }
+        } finally {
+            activeCall = null
         }
         return true
     }

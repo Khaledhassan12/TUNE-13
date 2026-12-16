@@ -4,9 +4,6 @@ import khaled.hassan.tune13.data.model.PlaybackSourceType
 import khaled.hassan.tune13.data.model.QueueTier
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.data.model.ArtistRef
-import khaled.hassan.tune13.data.model.PlaybackSourceType
-import khaled.hassan.tune13.data.model.QueueTier
-import khaled.hassan.tune13.data.model.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test

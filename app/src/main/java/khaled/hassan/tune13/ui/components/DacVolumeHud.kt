@@ -59,8 +59,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.playback.audio.bitperfect.DacVolume
-import khaled.hassan.tune13.data.settings.AppSettings
-import khaled.hassan.tune13.playback.audio.bitperfect.DacVolume
 import khaled.hassan.tune13.ui.haptics.HapticsSettings
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi

@@ -166,94 +166,11 @@ import khaled.hassan.tune13.ui.player.prefetchAutoMixArtwork
 import khaled.hassan.tune13.widget.MediaWidget
 import khaled.hassan.tune13.widget.MediaWidgetSnapshot
 import khaled.hassan.tune13.wear.WearBridge
-import khaled.hassan.tune13.playback.audio.DspChain
-import khaled.hassan.tune13.playback.cast.CastController
-import khaled.hassan.tune13.playback.cast.CastPlayback
-import khaled.hassan.tune13.playback.cast.CastSink
-import khaled.hassan.tune13.playback.cast.RemoteSpeaker
-import khaled.hassan.tune13.playback.cast.Speakers
-import khaled.hassan.tune13.playback.cast.CastStream
-import khaled.hassan.tune13.playback.audio.PrecisionAudioSink
-import khaled.hassan.tune13.playback.dsd.DsdExtractorsFactory
-import khaled.hassan.tune13.playback.audio.DirectAudioProbe
-import khaled.hassan.tune13.playback.audio.OutputNegotiator
-import khaled.hassan.tune13.playback.audio.PcmEncoding
-import khaled.hassan.tune13.playback.audio.SourceDescriptor
-import khaled.hassan.tune13.playback.audio.bitperfect.AndroidIdleReleaseScheduler
-import khaled.hassan.tune13.playback.audio.bitperfect.BitPerfectAudioSink
-import khaled.hassan.tune13.playback.audio.bitperfect.BitPerfectOutput
-import khaled.hassan.tune13.playback.audio.bitperfect.BitPerfectRoutingSink
-import khaled.hassan.tune13.playback.audio.bitperfect.DacVolume
-import khaled.hassan.tune13.playback.audio.bitperfect.usb.UsbDirectDevices
-import khaled.hassan.tune13.playback.audio.bluetooth.BluetoothAudioTracker
-import khaled.hassan.tune13.playback.audio.bluetooth.BluetoothTelemetry
-import khaled.hassan.tune13.MainActivity
-import khaled.hassan.tune13.data.listentogether.ListenTogether
-import khaled.hassan.tune13.data.listentogether.partyQueueIndexOf
-import khaled.hassan.tune13.data.listentogether.partyUpcomingAfter
-import khaled.hassan.tune13.R
-import khaled.hassan.tune13.data.LocalMediaRepository
-import khaled.hassan.tune13.data.OfflinePlaylists
-import khaled.hassan.tune13.data.canvas.CanvasRepository
-import khaled.hassan.tune13.data.innertube.InnertubeParser
-import khaled.hassan.tune13.data.YtMusicRepository
-import khaled.hassan.tune13.data.lyrics.EmbeddedLyrics
-import khaled.hassan.tune13.data.lyrics.LyricLine
-import khaled.hassan.tune13.data.lyrics.LyricsRepository
-import khaled.hassan.tune13.data.lyrics.LyricsSource
-import khaled.hassan.tune13.data.model.NOTIFICATION_ART_PX
-import khaled.hassan.tune13.data.model.PlaybackSourceType
-import khaled.hassan.tune13.data.model.QueueEntryIdentity
-import khaled.hassan.tune13.data.model.SearchFilter
-import khaled.hassan.tune13.data.model.SearchResult
-import khaled.hassan.tune13.data.model.BrowseItem
 import khaled.hassan.tune13.data.model.BrowseType
-import khaled.hassan.tune13.data.model.ShelfItem
-import khaled.hassan.tune13.data.model.artworkAt
-import khaled.hassan.tune13.data.model.QueueTier
-import khaled.hassan.tune13.data.sources.SourceRegistry
-import khaled.hassan.tune13.download.Downloads
-import khaled.hassan.tune13.data.Http
-import khaled.hassan.tune13.auth.SignedIn
-import khaled.hassan.tune13.data.LikeState
-import khaled.hassan.tune13.data.NerdStats
-import khaled.hassan.tune13.data.TrackLog
-import khaled.hassan.tune13.data.discord.DiscordRPC
-import khaled.hassan.tune13.data.discord.discordAudioQualityLine
-import khaled.hassan.tune13.data.innertube.PlaybackTracker
-import khaled.hassan.tune13.data.stats.ListeningRecorder
-import khaled.hassan.tune13.data.innertube.PlayerClient
-import khaled.hassan.tune13.data.innertube.StreamResolver
-import khaled.hassan.tune13.data.model.LikeStatus
-import khaled.hassan.tune13.data.model.Song
-import khaled.hassan.tune13.data.model.isUnresolvedSpotify
-import khaled.hassan.tune13.data.remote.RemoteArtworkStore
-import khaled.hassan.tune13.data.scrobbling.LastFM
-import khaled.hassan.tune13.data.scrobbling.ListenBrainzManager
 import khaled.hassan.tune13.data.scrobbling.ResonanceManager
-import khaled.hassan.tune13.data.scrobbling.ScrobbleRetry
-import khaled.hassan.tune13.data.scrobbling.ScrobbleManager
-import khaled.hassan.tune13.data.settings.AppSettings
-import khaled.hassan.tune13.data.settings.AudioQuality
-import khaled.hassan.tune13.data.settings.BitPerfectMode
-import khaled.hassan.tune13.data.settings.permits
-import khaled.hassan.tune13.data.settings.EqualizerMode
-import khaled.hassan.tune13.data.settings.OutputPcmMode
-import khaled.hassan.tune13.data.sources.SourceKind
-import khaled.hassan.tune13.data.sources.SourceResolver
-import khaled.hassan.tune13.data.sources.SourceStream
-import khaled.hassan.tune13.data.sources.StreamFormat
-import khaled.hassan.tune13.data.sources.TrackMatcher
-import khaled.hassan.tune13.playback.smart.AutomixAnalysisSource
-import khaled.hassan.tune13.playback.smart.VersionAudioAligner
 import khaled.hassan.tune13.ui.player.KaraokeStatus
 import khaled.hassan.tune13.ui.haptics.Haptic
 import khaled.hassan.tune13.ui.haptics.hapticsFor
-import khaled.hassan.tune13.ui.player.discardBlockedAutoMixAmbient
-import khaled.hassan.tune13.ui.player.prefetchAutoMixArtwork
-import khaled.hassan.tune13.widget.MediaWidget
-import khaled.hassan.tune13.widget.MediaWidgetSnapshot
-import khaled.hassan.tune13.wear.WearBridge
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -265,7 +182,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -329,6 +245,8 @@ const val ACTION_TOGGLE_SHUFFLE = "khaled.hassan.tune13.action.TOGGLE_SHUFFLE"
 
 /** Session actions exposed to Android Auto for the track that is playing. */
 const val ACTION_START_STATION = "khaled.hassan.tune13.action.START_STATION"
+const val ACTION_PARTY_START = "khaled.hassan.tune13.action.PARTY_START"
+const val ACTION_PARTY_LEAVE = "khaled.hassan.tune13.action.PARTY_LEAVE"
 const val ACTION_REVERT_TO_ORIGINAL = "khaled.hassan.tune13.action.REVERT_TO_ORIGINAL"
 const val ACTION_SWAP_TO_VERSION = "khaled.hassan.tune13.action.SWAP_TO_VERSION"
 
@@ -565,6 +483,7 @@ class PlaybackService : MediaLibraryService() {
         source: QueueSource,
         continuation: String? = null,
         cookie: String? = khaled.hassan.tune13.data.innertube.Innertube.cookie,
+        withShuffle: Boolean = false,
     ): List<MediaItem> {
         if (songs.isEmpty()) return emptyList()
         val context = AutoBrowseContext(YtMusicRepository.SongPage(songs, continuation), cookie, source)
@@ -627,7 +546,7 @@ class PlaybackService : MediaLibraryService() {
     private val likedMutex = Mutex()
     private val LIKED_CACHE_TTL_MS = 60_000L
 
-    private suspend fun cachedLikedSongs(): List<Song> = likedMutex.withLock {
+    private suspend fun cachedLikedSongs(): List<Song>? = likedMutex.withLock {
         val cookie = khaled.hassan.tune13.data.innertube.Innertube.cookie
         if (cookie == null) {
             cachedLiked = null
@@ -679,11 +598,13 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private var cachedHome: Pair<Long, khaled.hassan.tune13.data.model.HomeFeed>? = null
+    private var cachedHomeCookie: String? = null
     private val homeMutex = Mutex()
     private val HOME_CACHE_TTL_MS = 60_000L
     private val HOME_NETWORK_TIMEOUT_MS = 2_500L
 
     private suspend fun cachedHomeFeed(): khaled.hassan.tune13.data.model.HomeFeed? = homeMutex.withLock {
+        val cookie = khaled.hassan.tune13.data.innertube.Innertube.cookie
         cachedHome?.let { (at, feed) ->
             if (SystemClock.elapsedRealtime() - at < HOME_CACHE_TTL_MS && cachedHomeCookie == cookie) return feed
         }
@@ -723,7 +644,7 @@ class PlaybackService : MediaLibraryService() {
         null
     }
 
-    private suspend fun cachedPlaylistCards(): List<ShelfItem> = playlistsMutex.withLock {
+    private suspend fun cachedPlaylistCards(): List<ShelfItem>? = playlistsMutex.withLock {
         val cookie = khaled.hassan.tune13.data.innertube.Innertube.cookie
         if (cookie == null) {
             cachedPlaylistCards = null
@@ -929,6 +850,63 @@ class PlaybackService : MediaLibraryService() {
 
     private fun spareLoudness(): LoudnessProcessor =
         if (activeFilter === transitionFilterA) loudnessB else loudnessA
+
+
+    /** Karaoke's stage on the session player, by the same role as [activeLoudness]. */
+    private fun activeKaraoke(): KaraokeProcessor =
+        if (activeFilter === transitionFilterA) karaokeA else karaokeB
+
+    private fun syncKaraoke() {
+        val exoPlayer = player ?: return
+        val on = AppSettings.karaokeEnabled.value
+        val active = activeKaraoke()
+        val spare = if (active === karaokeA) karaokeB else karaokeA
+        spare.enabled = false
+        spare.setSources(null, null)
+        active.enabled = on
+        if (!on) {
+            active.setSources(null, null)
+            karaokeTrack = null
+            karaokeSongId = null
+            karaokeMasks.stop()
+            return
+        }
+        val item = exoPlayer.currentMediaItem
+        if (karaokeSongId == null) karaokeSongId = item?.mediaId
+        active.levels = AppSettings.karaokeMix.value.stemLevels()
+        val (current, upcoming) = karaokeMasks.follow(item?.karaokeItem(exoPlayer.duration), null)
+        karaokeTrack = current
+        active.setSources(current, upcoming)
+    }
+
+    private var karaokeSongId: String? = null
+
+    private fun khaled.hassan.tune13.ui.player.KaraokeMix.stemLevels(): FloatArray =
+        FloatArray(khaled.hassan.tune13.playback.karaoke.StemSeparator.STEMS).also {
+            it[khaled.hassan.tune13.playback.karaoke.StemSeparator.DRUMS] = drums
+            it[khaled.hassan.tune13.playback.karaoke.StemSeparator.BASS] = bass
+            it[khaled.hassan.tune13.playback.karaoke.StemSeparator.OTHER] = other
+            it[khaled.hassan.tune13.playback.karaoke.StemSeparator.VOCALS] = vocals
+        }
+
+    private fun MediaItem.karaokeItem(durationMs: Long): KaraokeMasks.Item? {
+        val uri = localConfiguration?.uri ?: return null
+        val seconds = durationMs.takeIf { it != C.TIME_UNSET && it > 0 }?.div(1000.0) ?: 0.0
+        return KaraokeMasks.Item(mediaId, uri, seconds)
+    }
+
+    private fun publishKaraoke() {
+        val exoPlayer = player ?: return
+        val track = karaokeTrack
+        track?.playheadAt(exoPlayer.currentPosition / 1000.0)
+        karaokeSilentTicks = if (exoPlayer.isPlaying && !activeKaraoke().running) karaokeSilentTicks + 1 else 0
+        AppSettings.karaokeStatus.value = when {
+            track?.failed == true -> KaraokeStatus.Failed
+            karaokeSilentTicks > 2 -> KaraokeStatus.NotOnThisOutput
+            track?.ready == true && !karaokeMasks.awaitingModel -> KaraokeStatus.Singing
+            else -> KaraokeStatus.Preparing
+        }
+    }
 
     /** Automix's DSP analyzer — see [khaled.hassan.tune13.playback.smart.TrackAnalyzer]. */
     private val trackAnalyzer = khaled.hassan.tune13.playback.smart.TrackAnalyzer(this, AudioCache)
@@ -10674,19 +10652,16 @@ class PlaybackService : MediaLibraryService() {
                             val id = parentId.substringAfter(':')
                             val browseId = if (parentId.startsWith("playlist:")) "VL$id" else id
                             val cookie = khaled.hassan.tune13.data.innertube.Innertube.cookie
-                            val songPage = withTimeoutOrNull(2500L) {
-                                YtMusicRepository.browseSongs(browseId).getOrNull()
-                                    ?: if (browseId != id) YtMusicRepository.browseSongs(id).getOrNull() else null
-                            }
-                            if (songPage == null) emptyList() else {
-                                songPage.songs.forEach { songCache[it.videoId] = it }
+                            val (songPage, artistName) = browsePage(id, browseId)
+                            val rows = songPage?.let {
+                                it.songs.forEach { song -> songCache[song.videoId] = song }
                                 val source = QueueSource(
                                     artistName ?: it.header?.title ?: getString(R.string.playlists),
                                     PlaybackSourceType.BROWSE,
                                     browseId,
                                 )
-                                autoBrowseItems(it.songs, source, it.continuation, cookie, withShuffle = true).let { rows ->
-                                    if (artistName == null) rows else rows.map { row ->
+                                autoBrowseItems(it.songs, source, it.continuation, cookie, withShuffle = true).let { browseRows ->
+                                    if (artistName == null) browseRows else browseRows.map { row ->
                                         // The Shuffle row leads, so a song row's index comes from its id.
                                         val index = parseAutoBrowseRowId(row.mediaId)?.index
                                         index?.let { i -> row.onArtistPage(it.songs[i], artistName) } ?: row
@@ -11084,13 +11059,37 @@ class PlaybackService : MediaLibraryService() {
             val row = requireNotNull(parseAutoBrowseRowId(mediaId)) { "Invalid browse id" }
             val context = synchronized(autoBrowseContexts) { autoBrowseContexts[row.token] }
             if (context == null) throw ExpiredBrowseContextException()
-            if (context.cookie != null) {
-                require(context.cookie == khaled.hassan.tune13.data.innertube.Innertube.cookie) {
-                    "Account changed; reopen the folder"
-                }
+            if (context.cookie != null && context.cookie != khaled.hassan.tune13.data.innertube.Innertube.cookie) {
+                throw ExpiredBrowseContextException()
             }
-            val index = parts[2].toIntOrNull()
-            require(index != null && index in context.page.songs.indices) { "Invalid browse index" }
+            val index = row.index
+            require(index in context.page.songs.indices) { "Invalid browse index" }
+            return context to index
+        }
+
+        /** Reopen a stale browse row or shuffle tile against the current account. */
+        private suspend fun refreshedRow(session: MediaSession, controller: MediaSession.ControllerInfo, mediaId: String): MediaItem? {
+            val library = session as? MediaLibrarySession ?: return null
+            val shuffle = parseAutoShuffleId(mediaId)
+            val row = parseAutoBrowseRowId(mediaId)
+            val rows = (shuffle?.second ?: row?.parentId)?.let { parent ->
+                runCatching { onGetChildren(library, controller, parent, 0, Int.MAX_VALUE, null).await().value }.getOrNull()
+            }.orEmpty()
+            if (shuffle != null) return rows.firstOrNull { parseAutoShuffleId(it.mediaId) != null }
+            val videoId = row?.videoId ?: return null
+            return rows.firstOrNull { parseAutoBrowseRowId(it.mediaId)?.videoId == videoId }
+                ?: songCache[videoId]?.toMediaItem()
+        }
+
+        /** The Shuffle tile's list and the random song it starts from. */
+        private fun autoShuffleSelection(mediaId: String): Pair<AutoBrowseContext, Int> {
+            val token = requireNotNull(parseAutoShuffleId(mediaId)) { "Invalid shuffle id" }.first
+            val context = synchronized(autoBrowseContexts) { autoBrowseContexts[token] }
+                ?: throw ExpiredBrowseContextException()
+            if (context.cookie != null && context.cookie != khaled.hassan.tune13.data.innertube.Innertube.identity) {
+                throw ExpiredBrowseContextException()
+            }
+            val index = shuffleStartIndex(context.page.songs) ?: throw NothingToPlayException()
             return context to index
         }
 

@@ -2,9 +2,7 @@ package khaled.hassan.tune13.ui.screens
 
 import khaled.hassan.tune13.ui.icons.SfIcons
 import khaled.hassan.tune13.wear.WatchInstaller
-import khaled.hassan.tune13.ui.icons.BitChordIcons
-import khaled.hassan.tune13.ui.icons.SfIcons
-import khaled.hassan.tune13.wear.WatchInstaller
+import khaled.hassan.tune13.ui.icons.Tune13Icons
 import android.content.Context
 import androidx.annotation.StringRes
 import android.content.Intent
@@ -163,35 +161,6 @@ import khaled.hassan.tune13.data.AppUpdateChecker
 import khaled.hassan.tune13.data.LocalMediaRepository
 import khaled.hassan.tune13.data.NerdStats
 import khaled.hassan.tune13.data.scrobbling.LastFM
-import khaled.hassan.tune13.data.listentogether.ListenTogether
-import khaled.hassan.tune13.data.settings.AppSettings
-import khaled.hassan.tune13.data.settings.OutputPcmMode
-import khaled.hassan.tune13.data.settings.BitPerfectMode
-import khaled.hassan.tune13.playback.AudioOutputStatus
-import khaled.hassan.tune13.playback.audio.bitperfect.BitPerfectOutput
-import khaled.hassan.tune13.data.settings.AutomixPerformanceMode
-import khaled.hassan.tune13.playback.smart.AutomixModels
-import khaled.hassan.tune13.R
-import khaled.hassan.tune13.data.sources.DeviceCodecs
-import khaled.hassan.tune13.data.settings.AudioQuality
-import khaled.hassan.tune13.data.settings.DownloadQuality
-import khaled.hassan.tune13.data.settings.ThemeMode
-import khaled.hassan.tune13.data.settings.AppFont
-import khaled.hassan.tune13.data.settings.PlayerTheme
-import khaled.hassan.tune13.data.stats.Backup
-import khaled.hassan.tune13.playback.AudioCache
-import khaled.hassan.tune13.ui.player.fullBleedArtworkAvailable
-import khaled.hassan.tune13.ui.components.PillSegmentedControl
-import khaled.hassan.tune13.ui.components.isGlassSupported
-import khaled.hassan.tune13.ui.components.languageDisplayNameRes
-import khaled.hassan.tune13.ui.components.MessageState
-import khaled.hassan.tune13.ui.components.SearchField
-import khaled.hassan.tune13.ui.components.thumbnailBorder
-import khaled.hassan.tune13.ui.performance.resolvePerformanceRefreshRate
-import khaled.hassan.tune13.ui.performance.supportedPerformanceRefreshRates
-import khaled.hassan.tune13.data.model.Account
-import khaled.hassan.tune13.data.LocalMediaRepository
-import khaled.hassan.tune13.data.NerdStats
 import khaled.hassan.tune13.data.listentogether.ListenTogether
 import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.data.settings.OutputPcmMode
@@ -1096,7 +1065,7 @@ fun SettingsScreen(
             val autoPlayOnBluetoothConnectionTitle = stringResource(R.string.auto_play_on_bluetooth_connection)
             row(autoPlayOnBluetoothConnectionTitle, "bluetooth", "auto", "play") {
                 SettingsRow(
-                    icon = BitChordIcons.BluetoothBroadcast,
+                    icon = Tune13Icons.BluetoothBroadcast,
                     title = autoPlayOnBluetoothConnectionTitle,
                     subtitle = stringResource(R.string.auto_play_on_bluetooth_connection_subtitle),
                     trailing = {

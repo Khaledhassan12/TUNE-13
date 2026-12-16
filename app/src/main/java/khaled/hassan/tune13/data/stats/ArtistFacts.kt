@@ -357,6 +357,7 @@ object ArtistFacts {
 
     private const val TAG = "Tune13Artists"
     private const val FILE_NAME = "artist_facts.json"
+    private const val SEARCH_LIMIT = 5
     private const val USER_AGENT = "Tune 13/${BuildConfig.VERSION_NAME}"
     private const val MAX_NAME_LENGTH = 120
     private const val MAX_GENRES_PER_ARTIST = 2

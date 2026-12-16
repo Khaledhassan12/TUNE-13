@@ -3,8 +3,6 @@ package khaled.hassan.tune13.data.settings
 import khaled.hassan.tune13.data.webdav.update
 import khaled.hassan.tune13.ui.components.VideoThumbnails
 import khaled.hassan.tune13.data.model.HomeLayout
-import khaled.hassan.tune13.data.webdav.update
-import khaled.hassan.tune13.ui.components.VideoThumbnails
 import khaled.hassan.tune13.ui.haptics.HapticsSettings
 import android.content.Context
 import android.content.SharedPreferences
@@ -23,21 +21,10 @@ import khaled.hassan.tune13.playback.AutoMixVisualFeed
 import khaled.hassan.tune13.playback.EqLayout
 import khaled.hassan.tune13.playback.EqualizerPreset
 import khaled.hassan.tune13.ui.player.AutoMixArtworkPreferences
-import khaled.hassan.tune13.BuildConfig
-import khaled.hassan.tune13.auth.AuthStore
 import khaled.hassan.tune13.data.Http
-import khaled.hassan.tune13.data.scrobbling.ScrobbleRetry
-import khaled.hassan.tune13.data.canvas.SpotifyToken
-import khaled.hassan.tune13.data.innertube.StreamResolver
 import khaled.hassan.tune13.data.proxy.ProxyConfig
 import khaled.hassan.tune13.data.proxy.ProxyProtocol
 import khaled.hassan.tune13.data.proxy.ProxyRouter
-import khaled.hassan.tune13.data.lyrics.LyricsSource
-import khaled.hassan.tune13.data.sources.SourceKind
-import khaled.hassan.tune13.playback.AutoMixVisualFeed
-import khaled.hassan.tune13.playback.EqLayout
-import khaled.hassan.tune13.playback.EqualizerPreset
-import khaled.hassan.tune13.ui.player.AutoMixArtworkPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.Json
@@ -607,6 +594,9 @@ object AppSettings {
 
     /** Home's Find Your Mood shelf. Explore's moods are a page the listener opened, so they stay. */
     val hideHomeMoods = MutableStateFlow(false)
+
+    /** The listener's own order and visibility for Home's rows. An empty layout restores defaults. */
+    val homeLayout = MutableStateFlow(HomeLayout.Default)
 
     /** Music videos are square wherever they show — see [khaled.hassan.tune13.ui.components.VideoThumbnails]. */
     val squareVideoThumbnails = MutableStateFlow(false)

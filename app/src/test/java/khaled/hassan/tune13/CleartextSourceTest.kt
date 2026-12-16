@@ -2,9 +2,7 @@ package khaled.hassan.tune13
 
 import khaled.hassan.tune13.data.sources.addon.cleartextAddonRefusal
 import khaled.hassan.tune13.data.webdav.WebDavConfig
-import khaled.hassan.tune13.data.sources.addon.cleartextAddonRefusal
 import khaled.hassan.tune13.data.sources.isLocalNetworkHost
-import khaled.hassan.tune13.data.webdav.WebDavConfig
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull

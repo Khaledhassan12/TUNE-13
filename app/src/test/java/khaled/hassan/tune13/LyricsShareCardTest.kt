@@ -3,8 +3,6 @@ package khaled.hassan.tune13
 import khaled.hassan.tune13.ui.player.SHARE_CARD_CHAR_BUDGET
 import khaled.hassan.tune13.ui.player.fitsOnCard
 import khaled.hassan.tune13.ui.player.LyricsShareLine
-import khaled.hassan.tune13.ui.player.SHARE_CARD_CHAR_BUDGET
-import khaled.hassan.tune13.ui.player.fitsOnCard
 import khaled.hassan.tune13.ui.player.isRtl
 import khaled.hassan.tune13.ui.player.shareTimeline
 import org.junit.Assert.assertEquals

@@ -20,11 +20,7 @@ import khaled.hassan.tune13.auth.AuthStore
 import khaled.hassan.tune13.data.DebugLog
 import khaled.hassan.tune13.data.YouTubeThumbnailFallback
 import khaled.hassan.tune13.data.lyrics.LyricsTranslation
-import khaled.hassan.tune13.auth.AuthStore
-import khaled.hassan.tune13.data.DebugLog
 import khaled.hassan.tune13.data.Http
-import khaled.hassan.tune13.data.YouTubeThumbnailFallback
-import khaled.hassan.tune13.data.lyrics.LyricsTranslation
 import androidx.appcompat.app.AppCompatDelegate
 import khaled.hassan.tune13.ui.player.AndroidPlayerHost
 import khaled.hassan.tune13.ui.player.PlayerPlatform

@@ -10,12 +10,7 @@ import khaled.hassan.tune13.BuildConfig
 import khaled.hassan.tune13.auth.EncryptedPrefs
 import khaled.hassan.tune13.data.DebugLog as Log
 import khaled.hassan.tune13.data.settings.AppSettings
-import khaled.hassan.tune13.BitChordApplication
-import khaled.hassan.tune13.BuildConfig
-import khaled.hassan.tune13.auth.EncryptedPrefs
 import khaled.hassan.tune13.data.Http
-import khaled.hassan.tune13.data.DebugLog as Log
-import khaled.hassan.tune13.data.settings.AppSettings
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp

@@ -1,7 +1,6 @@
 package khaled.hassan.tune13.ui.components
 
 import khaled.hassan.tune13.R
-import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.scrobbling.ResonanceManager
 
 import androidx.compose.foundation.background

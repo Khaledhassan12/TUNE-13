@@ -12,7 +12,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import khaled.hassan.tune13.playback.audio.LosslessOutput
-import khaled.hassan.tune13.playback.audio.LosslessOutput
 import khaled.hassan.tune13.playback.audio.bluetooth.CodecSettings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -81,19 +80,7 @@ import khaled.hassan.tune13.data.sources.SourceHealth
 import khaled.hassan.tune13.data.sources.SourceKind
 import khaled.hassan.tune13.data.sources.SourceRegistry
 import khaled.hassan.tune13.ui.components.AddonEditorAlert
-import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.proxy.ProxyMode
-import khaled.hassan.tune13.data.settings.AppSettings
-import khaled.hassan.tune13.data.settings.permits
-import khaled.hassan.tune13.data.smb.SmbRepository
-import khaled.hassan.tune13.data.webdav.WebDavRepository
-import khaled.hassan.tune13.data.settings.AudioQuality
-import khaled.hassan.tune13.data.sources.AddonSource
-import khaled.hassan.tune13.data.sources.SourceConfig
-import khaled.hassan.tune13.data.sources.SourceHealth
-import khaled.hassan.tune13.data.sources.SourceKind
-import khaled.hassan.tune13.data.sources.SourceRegistry
-import khaled.hassan.tune13.ui.components.AddonEditorAlert
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

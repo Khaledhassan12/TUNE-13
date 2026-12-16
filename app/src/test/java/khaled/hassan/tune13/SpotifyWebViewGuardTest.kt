@@ -2,7 +2,6 @@ package khaled.hassan.tune13
 
 import khaled.hassan.tune13.data.canvas.isAllowedSpotifyWebUrl
 import khaled.hassan.tune13.auth.chromeVersionOf
-import khaled.hassan.tune13.data.canvas.isAllowedSpotifyWebUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

@@ -37,10 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.model.Account
 import khaled.hassan.tune13.data.settings.AppSettings
-import khaled.hassan.tune13.R
-import khaled.hassan.tune13.data.model.Account
 import khaled.hassan.tune13.data.scrobbling.ResonanceManager
-import khaled.hassan.tune13.data.settings.AppSettings
 import kotlin.math.roundToInt
 
 @Composable
