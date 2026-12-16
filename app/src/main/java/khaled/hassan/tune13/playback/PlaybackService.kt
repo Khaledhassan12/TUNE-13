@@ -482,7 +482,7 @@ class PlaybackService : MediaLibraryService() {
         songs: List<Song>,
         source: QueueSource,
         continuation: String? = null,
-        cookie: String? = khaled.hassan.tune13.data.innertube.Innertube.cookie,
+        cookie: String? = khaled.hassan.tune13.data.innertube.Innertube.identity,
         withShuffle: Boolean = false,
     ): List<MediaItem> {
         if (songs.isEmpty()) return emptyList()
@@ -547,7 +547,7 @@ class PlaybackService : MediaLibraryService() {
     private val LIKED_CACHE_TTL_MS = 60_000L
 
     private suspend fun cachedLikedSongs(): List<Song>? = likedMutex.withLock {
-        val cookie = khaled.hassan.tune13.data.innertube.Innertube.cookie
+        val cookie = khaled.hassan.tune13.data.innertube.Innertube.identity
         if (cookie == null) {
             cachedLiked = null
             cachedLikedPage = null
@@ -604,7 +604,7 @@ class PlaybackService : MediaLibraryService() {
     private val HOME_NETWORK_TIMEOUT_MS = 2_500L
 
     private suspend fun cachedHomeFeed(): khaled.hassan.tune13.data.model.HomeFeed? = homeMutex.withLock {
-        val cookie = khaled.hassan.tune13.data.innertube.Innertube.cookie
+        val cookie = khaled.hassan.tune13.data.innertube.Innertube.identity
         cachedHome?.let { (at, feed) ->
             if (SystemClock.elapsedRealtime() - at < HOME_CACHE_TTL_MS && cachedHomeCookie == cookie) return feed
         }
@@ -645,7 +645,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private suspend fun cachedPlaylistCards(): List<ShelfItem>? = playlistsMutex.withLock {
-        val cookie = khaled.hassan.tune13.data.innertube.Innertube.cookie
+        val cookie = khaled.hassan.tune13.data.innertube.Innertube.identity
         if (cookie == null) {
             cachedPlaylistCards = null
             cachedPlaylistCookie = null
@@ -669,11 +669,11 @@ class PlaybackService : MediaLibraryService() {
     private fun snapshotRecents(): List<Song> = cachedRecents?.second.orEmpty()
     private fun snapshotQuickPicks(): List<Song> = cachedQuickPicks?.second.orEmpty()
     private fun snapshotLiked(): List<Song> {
-        val cookie = khaled.hassan.tune13.data.innertube.Innertube.cookie
+        val cookie = khaled.hassan.tune13.data.innertube.Innertube.identity
         return if (cookie != null && cookie == cachedLikedCookie) cachedLiked?.second.orEmpty() else emptyList()
     }
     private fun snapshotPlaylistCards(): List<ShelfItem> {
-        val cookie = khaled.hassan.tune13.data.innertube.Innertube.cookie
+        val cookie = khaled.hassan.tune13.data.innertube.Innertube.identity
         return if (cookie != null && cookie == cachedPlaylistCookie) cachedPlaylistCards?.second.orEmpty() else emptyList()
     }
     private fun snapshotHome(): khaled.hassan.tune13.data.model.HomeFeed? = cachedHome?.second
@@ -1682,7 +1682,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
 
-        if (khaled.hassan.tune13.data.innertube.Innertube.cookie == null) {
+        if (khaled.hassan.tune13.data.innertube.Innertube.identity == null) {
             khaled.hassan.tune13.data.innertube.Innertube.cookie = khaled.hassan.tune13.auth.AuthStore(this).cookie
         }
 
@@ -10512,8 +10512,8 @@ class PlaybackService : MediaLibraryService() {
                     if (songs.isNotEmpty()) autoBrowseItems(songs, QueueSource(getString(R.string.shelf_quick_picks), PlaybackSourceType.BROWSE, parentId)) else listOf(loadFailedItem(parentId))
                 }
                 MEDIA_LIKED_ID -> {
-                    if (khaled.hassan.tune13.data.innertube.Innertube.cookie == null) {
-                        listOf(createLoginPromptItem())
+                    if (khaled.hassan.tune13.data.innertube.Innertube.identity == null) {
+                        listOf(createLoginPromptItem()).also { promptSignIn() }
                     } else {
                         val snapshot = snapshotLiked()
                         // Read before a refresh starts: it holds likedMutex for its whole
@@ -10528,19 +10528,13 @@ class PlaybackService : MediaLibraryService() {
                             }
                             snapshot
                         } else {
-                            cachedLikedSongs()
-                        }
-                        songs.forEach { songCache[it.videoId] = it }
-                        if (songs.isNotEmpty()) {
-                            likedMutex.withLock {
-                                val page = cachedLikedPage
-                                if (cachedLikedCookie != khaled.hassan.tune13.data.innertube.Innertube.cookie) emptyList()
-                                else autoBrowseItems(
-                                    page?.songs ?: songs,
-                                    QueueSource(getString(R.string.auto_liked), PlaybackSourceType.BROWSE, YtMusicRepository.LIKED_MUSIC),
-                                    page?.continuation,
-                                    cachedLikedCookie,
-                                )
+                            val asked = khaled.hassan.tune13.data.innertube.Innertube.identity
+                            (cachedLikedSongs() ?: if (
+                                asked != khaled.hassan.tune13.data.innertube.Innertube.identity &&
+                                khaled.hassan.tune13.data.innertube.Innertube.identity != null
+                            ) cachedLikedSongs() else null).also {
+                                page = cachedLikedPage
+                                pageCookie = cachedLikedCookie
                             }
                         }
                         songs?.forEach { songCache[it.videoId] = it }
@@ -10549,14 +10543,17 @@ class PlaybackService : MediaLibraryService() {
                         } else if (songs == null) {
                             listOf(loadFailedItem(parentId))
                         } else if (songs.isNotEmpty()) {
-                            if (pageCookie != khaled.hassan.tune13.data.innertube.Innertube.identity) listOf(unavailableItem(parentId))
-                            else autoBrowseItems(
-                                page?.songs ?: songs,
-                                QueueSource(getString(R.string.auto_liked), PlaybackSourceType.BROWSE, YtMusicRepository.LIKED_MUSIC),
-                                page?.continuation,
-                                pageCookie,
-                                withShuffle = true,
-                            )
+                            if (pageCookie != khaled.hassan.tune13.data.innertube.Innertube.identity) {
+                                listOf(unavailableItem(parentId))
+                            } else {
+                                autoBrowseItems(
+                                    page?.songs ?: songs,
+                                    QueueSource(getString(R.string.auto_liked), PlaybackSourceType.BROWSE, YtMusicRepository.LIKED_MUSIC),
+                                    page?.continuation,
+                                    pageCookie,
+                                    withShuffle = true,
+                                )
+                            }
                         } else {
                             listOf(
                                 createInfoItem(
@@ -10580,7 +10577,7 @@ class PlaybackService : MediaLibraryService() {
                     )
                 }
                 MEDIA_PLAYLISTS_ID -> {
-                    if (khaled.hassan.tune13.data.innertube.Innertube.cookie == null) {
+                    if (khaled.hassan.tune13.data.innertube.Innertube.identity == null) {
                         listOf(createLoginPromptItem())
                     } else {
                         val snapshot = snapshotPlaylistCards()
@@ -10651,7 +10648,7 @@ class PlaybackService : MediaLibraryService() {
                         parentId.startsWith("playlist:") || parentId.startsWith("browse:") -> {
                             val id = parentId.substringAfter(':')
                             val browseId = if (parentId.startsWith("playlist:")) "VL$id" else id
-                            val cookie = khaled.hassan.tune13.data.innertube.Innertube.cookie
+                            val cookie = khaled.hassan.tune13.data.innertube.Innertube.identity
                             val (songPage, artistName) = browsePage(id, browseId)
                             val rows = songPage?.let {
                                 it.songs.forEach { song -> songCache[song.videoId] = song }
@@ -10979,7 +10976,7 @@ class PlaybackService : MediaLibraryService() {
                 require(!context.page.songs[index].isUnresolvedSpotify) { "Selected track is unavailable" }
                 val bounded = withContext(Dispatchers.Main) {
                     if (context.cookie != null) {
-                        check(context.cookie == khaled.hassan.tune13.data.innertube.Innertube.cookie) {
+                        check(context.cookie == khaled.hassan.tune13.data.innertube.Innertube.identity) {
                             "Account changed; reopen the folder"
                         }
                     }
@@ -11059,7 +11056,7 @@ class PlaybackService : MediaLibraryService() {
             val row = requireNotNull(parseAutoBrowseRowId(mediaId)) { "Invalid browse id" }
             val context = synchronized(autoBrowseContexts) { autoBrowseContexts[row.token] }
             if (context == null) throw ExpiredBrowseContextException()
-            if (context.cookie != null && context.cookie != khaled.hassan.tune13.data.innertube.Innertube.cookie) {
+            if (context.cookie != null && context.cookie != khaled.hassan.tune13.data.innertube.Innertube.identity) {
                 throw ExpiredBrowseContextException()
             }
             val index = row.index

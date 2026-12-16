@@ -89,6 +89,8 @@ object AppUpdateChecker {
         val apkUrl: String?,
         /** The release's own Markdown body, shown as this update's "what's new". */
         val notes: String?,
+        val apkSha256: String? = null,
+        val apkSize: Long? = null,
     )
 
     private const val CACHE_SUBDIR = "updates"
@@ -184,11 +186,14 @@ object AppUpdateChecker {
             val release = latestRelease()
             val latest = versionOf(release) ?: error("The release carries no version")
             if (isNewer(latest, BuildConfig.VERSION_NAME)) {
+                val apk = selectUpdateApk(release, Build.SUPPORTED_ABIS.toList(), BuildConfig.UPDATE_APK_PREFIX)
                 _available.value = UpdateInfo(
                     version = latest,
                     releaseUrl = release["html_url"]?.jsonPrimitive?.contentOrNull ?: RELEASES_PAGE,
-                    apkUrl = apkAssetUrl(release),
+                    apkUrl = apk?.url,
                     notes = release["body"]?.jsonPrimitive?.contentOrNull,
+                    apkSha256 = apk?.sha256,
+                    apkSize = apk?.size,
                 )
                 Outcome.NEWER
             } else {
