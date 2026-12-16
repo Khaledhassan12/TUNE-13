@@ -70,6 +70,16 @@ import khaled.hassan.tune13.playback.audio.LosslessOutput
 import khaled.hassan.tune13.playback.audio.bitperfect.BitPerfectOutput
 import khaled.hassan.tune13.playback.dsd.DsdFilter
 import khaled.hassan.tune13.playback.dsd.DsdFormat
+import khaled.hassan.tune13.R
+import khaled.hassan.tune13.data.NerdStats
+import khaled.hassan.tune13.data.settings.AppSettings
+import khaled.hassan.tune13.playback.AudioOutputStatus
+import khaled.hassan.tune13.playback.AudioRouting
+import khaled.hassan.tune13.playback.audio.LosslessOutput
+import khaled.hassan.tune13.playback.audio.bluetooth.CodecSettings
+import khaled.hassan.tune13.playback.audio.bitperfect.BitPerfectOutput
+import khaled.hassan.tune13.playback.dsd.DsdFilter
+import khaled.hassan.tune13.playback.dsd.DsdFormat
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.isActive
 import java.util.Locale
@@ -180,6 +190,9 @@ fun AudioPipelineDialog(
 ) {
     val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
     val outputStatus by AudioOutputStatus.current.collectAsStateWithLifecycle()
+    // Read from the lossless gate's own tracker, which follows every codec
+    // update; the output status is only refreshed when playback reroutes.
+    val losslessOutput by LosslessOutput.state.collectAsStateWithLifecycle()
     val bitPerfect by BitPerfectOutput.status.collectAsStateWithLifecycle()
 
     val eqEnabled by AppSettings.equalizerEnabled.collectAsStateWithLifecycle()
@@ -554,6 +567,10 @@ fun AudioPipelineDialog(
                         bt.sampleRateHz?.let { PipelineRow("Codec Sample Rate", rateText(it)) }
                         PipelineRow("Codec Bitrate", bt.bitrateLabel)
                         bt.mode?.let { PipelineRow("Codec Mode", it) }
+                        val better = losslessOutput.betterBluetoothCodec
+                        if (better != null && bt.hasNamedCodec) {
+                            CodecUpgradeNote(current = bt.codecName, better = better)
+                        }
                     } else {
                         PipelineRow("Codec", "System Managed")
                     }
@@ -951,6 +968,45 @@ internal fun PipelineDoneAction(label: String, onClick: () -> Unit) {
                 fontWeight = FontWeight.W600,
             ),
             color = Color.White,
+        )
+    }
+}
+
+/**
+ * The headphones offer [better] but the phone chose [current] — they picked it
+ * themselves when they connected. Tapping opens Developer options, the only
+ * place the codec can be switched.
+ */
+@Composable
+private fun CodecUpgradeNote(current: String, better: String) {
+    val context = LocalContext.current
+    val developerOptions = remember { CodecSettings.developerOptionsEnabled(context) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 4.dp)
+            .clickable { CodecSettings.open(context) },
+    ) {
+        Text(
+            text = stringResource(R.string.bt_codec_upgrade_title, better),
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 12.5.sp,
+                lineHeight = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF64B5F6),
+            ),
+        )
+        Text(
+            text = stringResource(
+                if (developerOptions) R.string.bt_codec_upgrade_detail else R.string.bt_codec_upgrade_detail_enable,
+                better,
+                current,
+            ),
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                color = Color.White.copy(alpha = 0.72f),
+            ),
         )
     }
 }

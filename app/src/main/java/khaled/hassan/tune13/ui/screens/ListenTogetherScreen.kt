@@ -94,6 +94,12 @@ import khaled.hassan.tune13.data.listentogether.PartyActivity
 import khaled.hassan.tune13.data.listentogether.PartyMember
 import khaled.hassan.tune13.data.listentogether.ServerConnectionState
 import khaled.hassan.tune13.data.listentogether.ServerUrlError
+import khaled.hassan.tune13.R
+import khaled.hassan.tune13.data.listentogether.ListenTogether
+import khaled.hassan.tune13.data.listentogether.PartyActivity
+import khaled.hassan.tune13.data.listentogether.PartyMember
+import khaled.hassan.tune13.data.listentogether.ServerConnectionState
+import khaled.hassan.tune13.data.listentogether.ServerUrlError
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -188,14 +194,7 @@ fun ListenTogetherScreen(
     }
 
     /** The invite URL for a code, pointing at whichever server holds the party. */
-    val inviteLinkFor: (String) -> String = { partyCode ->
-        val host = ListenTogether.activePartyServerBase()
-        if (host == null || host == ListenTogether.defaultServer) {
-            JamInviteLink.url(partyCode, null)
-        } else {
-            JamInviteLink.url(partyCode, host)
-        }
-    }
+    val inviteLinkFor: (String) -> String = ListenTogether::inviteLink
 
     /** The system chooser, with the link and the spoken-aloud code together. */
     val shareInvite: () -> Unit = {

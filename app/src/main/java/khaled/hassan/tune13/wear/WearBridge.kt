@@ -40,6 +40,16 @@ import khaled.hassan.tune13.playback.ACTION_TOGGLE_SHUFFLE
 import khaled.hassan.tune13.playback.PlaybackService
 import khaled.hassan.tune13.ui.player.artworkMeshColors
 import khaled.hassan.tune13.widget.MediaWidgetSnapshot
+import khaled.hassan.tune13.data.model.NOTIFICATION_ART_PX
+import khaled.hassan.tune13.data.model.ROW_ART_PX
+import khaled.hassan.tune13.data.model.artworkAt
+import khaled.hassan.tune13.data.settings.AppSettings
+import khaled.hassan.tune13.playback.ACTION_TOGGLE_FAVORITE
+import khaled.hassan.tune13.playback.ACTION_TOGGLE_SHUFFLE
+import khaled.hassan.tune13.playback.CarArtwork
+import khaled.hassan.tune13.playback.PlaybackService
+import khaled.hassan.tune13.ui.player.artworkMeshColors
+import khaled.hassan.tune13.widget.MediaWidgetSnapshot
 import android.net.Uri
 import androidx.media3.common.C
 import androidx.media3.datasource.DataSource
@@ -504,6 +514,7 @@ object WearBridge {
                 map.putIntegerArrayList(P.KEY_COLORS, cover.colors)
             }
         }
+        map.putBoolean(P.KEY_HAPTIC_FEEDBACK, AppSettings.hapticFeedbackEnabled.value)
         map.putBoolean(P.KEY_WATCH_SPEAKER, speaker?.active == true)
         val watchVolume = speaker?.watchVolume
         if (watchVolume != null) {
@@ -724,7 +735,7 @@ class WearCommandService : WearableListenerService() {
                         index = i,
                         title = metadata.title?.toString().orEmpty(),
                         artist = metadata.artist?.toString().orEmpty(),
-                        artworkUrl = metadata.artworkUri?.toString(),
+                        artworkUrl = metadata.artworkUri?.toString()?.let(CarArtwork::original),
                     )
                 }
                 val mediaId = controller.currentMediaItem?.mediaId

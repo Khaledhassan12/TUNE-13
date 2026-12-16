@@ -70,6 +70,19 @@ import khaled.hassan.tune13.playback.SleepTimer
 import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.ui.components.thumbnailBorder
 import khaled.hassan.tune13.ui.theme.ArtworkPalette
+import khaled.hassan.tune13.data.model.ArtistRef
+import khaled.hassan.tune13.data.model.LikeStatus
+import khaled.hassan.tune13.data.model.ROW_ART_PX
+import khaled.hassan.tune13.data.model.Song
+import khaled.hassan.tune13.data.model.artworkAt
+import khaled.hassan.tune13.data.model.openableArtists
+import khaled.hassan.tune13.data.webdav.WebDavUploads
+import khaled.hassan.tune13.download.DownloadState
+import khaled.hassan.tune13.download.Downloads
+import khaled.hassan.tune13.playback.SleepTimer
+import khaled.hassan.tune13.data.settings.AppSettings
+import khaled.hassan.tune13.ui.components.thumbnailBorder
+import khaled.hassan.tune13.ui.theme.ArtworkPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -120,7 +133,12 @@ fun SongActionsMenu(
     onToggleDislike: () -> Unit,
     onAddToPlaylist: () -> Unit,
     onOpenAlbum: (String) -> Unit,
-    onOpenArtist: (String) -> Unit,
+    /**
+     * Every credited artist whose own page can be opened, in byline order —
+     * see [openableArtists]. The host decides whether one artist opens
+     * straight away or a collaboration gets a picker.
+     */
+    onOpenArtist: (List<ArtistRef>) -> Unit,
     modifier: Modifier = Modifier,
     onRemoveFromPlaylist: (() -> Unit)? = null,
     /**
@@ -240,6 +258,19 @@ fun SongActionsMenu(
             }
         }
 
+        // Remove from history — only shown when opened from the History screen
+        // and the track has a feedback token. Sits at the top of the action
+        // list, directly below the quick actions and above Convert to video.
+        onRemoveFromHistory?.let {
+            if (startsGroup()) IosMenuSeparator()
+            ActionRow(
+                icon = SfIcons.History,
+                label = stringResource(R.string.remove_from_history),
+                accent = palette.accent,
+                onClick = it,
+            )
+        }
+
         // Leads the list whenever it's available: which recording is playing
         // is the one question that has to be answered before any of the rows
         // below mean anything — there is no point rating, queueing or
@@ -347,14 +378,6 @@ fun SongActionsMenu(
             )
         }
         WebDavUploadRow(song, palette, isOffline, onUploadToWebDav)
-        onRemoveFromHistory?.let {
-            ActionRow(
-                icon = SfIcons.History,
-                label = stringResource(R.string.remove_from_history),
-                accent = palette.accent,
-                onClick = it,
-            )
-        }
 
         if (startsGroup()) IosMenuSeparator()
         // Names where each one leads under it, as a menu's "Go to" does.
@@ -369,16 +392,18 @@ fun SongActionsMenu(
                 description = song.albumName,
             ) { onOpenAlbum(id) }
         }
-        when (val id = song.artistId) {
-            null -> if (resolvingLinks) {
+        val creditedArtists = song.openableArtists()
+        if (creditedArtists.isEmpty()) {
+            if (resolvingLinks) {
                 LoadingActionRow(SfIcons.Artist, stringResource(R.string.open_artist), palette)
             }
-            else -> ActionRow(
+        } else {
+            ActionRow(
                 SfIcons.Artist,
                 stringResource(R.string.open_artist),
                 accent = palette.accent,
                 description = song.artist.takeIf { it.isNotBlank() },
-            ) { onOpenArtist(id) }
+            ) { onOpenArtist(creditedArtists) }
         }
         ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
             showingSongInfo = true

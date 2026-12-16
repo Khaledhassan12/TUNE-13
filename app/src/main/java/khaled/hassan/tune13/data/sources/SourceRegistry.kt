@@ -16,6 +16,24 @@ import khaled.hassan.tune13.data.sources.addon.DetectedFormat
 import khaled.hassan.tune13.data.sources.addon.SourceFormats
 import khaled.hassan.tune13.data.settings.AudioQuality
 import khaled.hassan.tune13.playback.audio.LosslessOutput
+import khaled.hassan.tune13.auth.EncryptedPrefs
+import khaled.hassan.tune13.data.Http
+import khaled.hassan.tune13.data.TrackLog
+import khaled.hassan.tune13.data.proxy.ProxyConfig
+import khaled.hassan.tune13.data.proxy.ProxyRouter
+import khaled.hassan.tune13.data.proxy.SourceProxy
+import khaled.hassan.tune13.data.proxy.SourceRoute
+import khaled.hassan.tune13.data.settings.AppSettings
+import khaled.hassan.tune13.data.settings.permits
+import khaled.hassan.tune13.data.sources.addon.AddonAuth
+import khaled.hassan.tune13.data.sources.addon.AddonClient
+import khaled.hassan.tune13.data.sources.addon.AddonException
+import khaled.hassan.tune13.data.sources.addon.AddonQualityOption
+import khaled.hassan.tune13.data.sources.addon.AddonUrlCodec
+import khaled.hassan.tune13.data.sources.addon.DetectedFormat
+import khaled.hassan.tune13.data.sources.addon.SourceFormats
+import khaled.hassan.tune13.data.settings.AudioQuality
+import khaled.hassan.tune13.playback.audio.LosslessOutput
 import kotlinx.coroutines.flow.MutableStateFlow
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import kotlinx.serialization.SerialName
@@ -39,6 +57,13 @@ data class SourceConfig(
     /** What the user called it. Blank falls back to the server's host, or the kind's own label. */
     val label: String = "",
     val baseUrl: String = "",
+    /**
+     * This source's own proxy decision. INHERIT follows the app-wide setting,
+     * DIRECT is an explicit bypass, and CUSTOM names an endpoint. Stored in
+     * this encrypted file, so a custom proxy's credentials are encrypted with
+     * the rest of the source configuration.
+     */
+    val proxy: SourceProxy = SourceProxy(),
     /** JioSaavn is opt-in because catalogue matches can select the wrong recording. */
     val enabled: Boolean = kind != SourceKind.JIOSAAVN,
     /**
@@ -407,7 +432,14 @@ object SourceRegistry {
      * and not just the one with a text field.
      */
     private fun SourceConfig.tidied(): SourceConfig =
-        if (kind == SourceKind.ADDON) copy(baseUrl = AddonClient.normalizeBase(baseUrl)) else this
+        if (kind == SourceKind.ADDON) {
+            copy(
+                baseUrl = AddonClient.normalizeBase(baseUrl),
+                proxy = proxy.normalized(),
+            )
+        } else {
+            copy(proxy = proxy.normalized())
+        }
 
     fun remove(configId: String) {
         val target = config(configId) ?: return
@@ -460,6 +492,19 @@ object SourceRegistry {
 
     private fun publish(next: List<SourceConfig>, persist: Boolean = true) {
         configs.value = next
+        val proxyRoutes = next
+            .filter { it.kind.isUserAdded && it.baseUrl.isNotBlank() }
+            .mapNotNull { config ->
+                ProxyRouter.hostOf(config.baseUrl)?.let { host ->
+                    SourceRoute(
+                        sourceId = config.id,
+                        host = host,
+                        mode = config.proxy.mode,
+                        config = config.proxy.customConfig() ?: ProxyConfig(),
+                    )
+                }
+            }
+        if (ProxyRouter.setSourceRoutes(proxyRoutes)) Http.evictConnections()
         // Rebuilt against the previous map so that an untouched source keeps
         // the instance it already had, rather than being replaced by an
         // identical-but-cold one every time an unrelated row is toggled.
@@ -563,7 +608,7 @@ object SourceRegistry {
      * so a malformed entry still compares equal to itself.
      */
     private fun canonicalUrl(raw: String): String {
-        val trimmed = raw.trim().trimEnd('/')
+        val trimmed = AddonUrlCodec.resolve(raw).trim().trimEnd('/')
         val parsed = trimmed.toHttpUrlOrNull() ?: return trimmed
         val path = parsed.encodedPath.trimEnd('/')
         val query = parsed.encodedQuery?.let { "?$it" }.orEmpty()

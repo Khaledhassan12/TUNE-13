@@ -2,6 +2,8 @@ package khaled.hassan.tune13.data.jiosaavn
 
 import android.util.Base64
 import khaled.hassan.tune13.data.TrackLog
+import khaled.hassan.tune13.data.Http
+import khaled.hassan.tune13.data.TrackLog
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpTimeout
@@ -130,6 +132,9 @@ object JioSaavnService {
     // Note: Tune 13 uses OkHttp engine for ktor
     private val client by lazy {
         HttpClient(OkHttp) {
+            // Share the app's client (and therefore its proxy selector) rather
+            // than opening a second, unproxied connection pool.
+            engine { preconfigured = Http.transportClient }
             install(ContentNegotiation) { json(json) }
             install(HttpTimeout) {
                 requestTimeoutMillis = 6_000
