@@ -1582,7 +1582,7 @@
     <string name="sign_in_notice_private">Gmail و Drive والصور والباسورد بعيدين عن التطبيق.</string>
     <string name="sign_in_notice_continue">كمّل على جوجل</string>
     <string name="sign_in_notice_not_now">مش دلوقتي</string>
-    <string name="sign_in_page_footer">TUNE 13 مش بيشوف اللي بتكتبه هنا. دي صفحة جوجل، مش صفحة التطبيق.</string>
+    <string name="sign_in_page_footer">دي صفحة جوجل، مش صفحة التطبيق. TUNE 13 بيحفظ جلستك عشان تفضل مسجل دخول، بس مش بيقرا اللي بتكتبه هنا.</string>
     <string name="sign_in_domain_off_google">دي مش صفحة جوجل</string>
     <string name="confirm_channel_signed_in">تم تسجيل الدخول في جوجل</string>
     <string name="confirm_channel_title">تستخدم القناة دي؟</string>

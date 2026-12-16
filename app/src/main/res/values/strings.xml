@@ -1584,7 +1584,7 @@
     <string name="sign_in_notice_private">Gmail, Drive, Photos and your password stay out of reach.</string>
     <string name="sign_in_notice_continue">Continue to Google</string>
     <string name="sign_in_notice_not_now">Not now</string>
-    <string name="sign_in_page_footer">TUNE 13 can’t see what you type here. This is Google’s page, not the app’s.</string>
+    <string name="sign_in_page_footer">This is Google’s page, not the app’s. TUNE 13 keeps your session so you stay signed in; it doesn’t read what you type here.</string>
     <string name="sign_in_domain_off_google">Not a Google page</string>
     <string name="confirm_channel_signed_in">Signed in to Google</string>
     <string name="confirm_channel_title">Use this channel?</string>
