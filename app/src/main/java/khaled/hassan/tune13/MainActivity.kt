@@ -5367,245 +5367,33 @@ private fun Tune13App(
         // the whole release — the queue rows above all.
         // One body for every frame alike — see songMenuBody.
         val browseMenuBody: @Composable (BrowseTarget) -> Unit = { target ->
-            // Every row here closes the menu first: the tracks may still have to
-            // be fetched, and leaving the sheet up over a request nothing on it
-            // reports on reads as a tap that didn't land.
-            val act: ((List<Song>) -> Unit) -> () -> Unit = { action ->
-                {
-                    browseActions = null
-                    withBrowseSongs(target, action)
-                }
-            }
-            // Whose playlist this is, asked here rather than carried in by
-            // whatever opened the sheet.
-            //
-            // Only the playlist's own page states it (see
-            // InnertubeParser.parsePlaylistOwned), so a card has to send for the
-            // answer and the sheet is already up by the time it lands — hence
-            // read as state rather than settled once when the target was built.
-            // Rename and Delete are absent until the answer says they apply, so
-            // the sheet's worst moment is a beat without them on the user's own
-            // playlist, rather than offering to delete a stranger's.
-            LaunchedEffect(target.browseId) {
-                viewModel.resolvePlaylistOwnership(target.browseId)
-            }
-            // Spelt out here rather than left to MainViewModel.editablePlaylist,
-            // which is the same rule over the same two lists: that reads them as
-            // plain values, which is right for a click handler and invisible to
-            // Compose. Both are read from collected state so this sheet actually
-            // recomposes when the answer arrives.
-            val ownedPlaylists by viewModel.playlistOwned.collectAsStateWithLifecycle()
-            val playlist = target.browseId
-                ?.takeIf { signedIn && ownedPlaylists[it] == true }
-                ?.let { id -> playlists.firstOrNull { it.browseId == id } }
-            val remote = target.browseId?.startsWith("local:") == false
-            // Spotify playlists saved on this device ("local:playlist:sp_local_…")
-            // carry real YouTube video ids, so they download like a remote
-            // playlist — but they have no YouTube Music page, so Share stays
-            // on [remote] alone. The device-folder ids ("local:downloads",
-            // "local:all", …) are neither.
-            val downloadable = remote ||
-                target.browseId?.startsWith("local:playlist:sp_local_") == true
-            val pinnedPlaylists by AppSettings.pinnedPlaylists.collectAsStateWithLifecycle()
-            // Device playlists and directories have nowhere on the Library
-            // page to be pinned to that would still mean anything off-device.
-            val pinnableId = target.browseId?.takeIf {
-                target.type == BrowseType.PLAYLIST &&
-                    !it.startsWith(OfflinePlaylists.PREFIX) && !it.startsWith(LocalGroups.PREFIX)
-            }
-            // One of the offline player's own playlists, which are the user's
-            // to rename and delete — all but Liked, which is the app's.
-            val offlineEditable = OfflinePlaylists.get(target.browseId)?.takeUnless { it.isLiked }
-            // A playlist imported onto this device (signed out, or YouTube
-            // refused it) is the user's to rename and delete as well.
-            val importEditable = localPlaylists.firstOrNull { it.browseId == target.browseId }
-            BrowseActionsMenu(
-                // The live answer, not the one the target was built with.
-                target = target.copy(
-                    playlist = playlist ?: offlineEditable?.let {
-                        UserPlaylist(playlistId = it.id, title = it.title, subtitle = "", thumbnailUrl = null)
-                    } ?: importEditable?.let {
-                        UserPlaylist(playlistId = it.id, title = it.title, subtitle = "", thumbnailUrl = null)
-                    },
-                ),
-                onRenameInSheet = {
-                    browseRenameInSheet = true
-                    browseMenuOrigin = null
-                },
-                startRenaming = browseRenameInSheet,
-                onPlayNext = act(playSongsNext),
-                onAddToQueue = act(addSongsToQueue),
-                onPlay = act { songs ->
-                    QueueShuffle.disableForNextQueue()
-                    play(songs, 0)
-                }.takeIf { target.fromCard },
-                onShuffle = act { songs ->
-                    // As on a release page: shuffle goes on before the queue
-                    // is built, so it is built shuffled rather than played
-                    // out of order.
-                    QueueShuffle.enableForNextQueue()
-                    play(songs, songs.indices.random())
-                }.takeIf { target.fromCard },
-                onAddToPlaylists = if (target.type == BrowseType.ALBUM && target.browseId != null && signedIn) {
-                    {
-                        browseActions = null
-                        viewModel.loadPlaylists()
-                        withBrowseSongs(target) { songs ->
-                            if (songs.isNotEmpty()) albumPlaylistTarget = target.copy(songs = songs)
-                        }
-                    }
-                } else {
-                    null
-                },
-                onOpen = target.browseId
-                    ?.takeIf { target.fromCard }
-                    ?.let { id ->
-                        {
-                            browseActions = null
-                            viewModel.openDetail(
-                                browseId = id,
-                                title = target.title,
-                                subtitle = target.subtitle,
-                                thumbnailUrl = target.thumbnailUrl,
-                                type = target.type,
-                            )
-                        }
-                    },
-                // The one place a whole release is asked for, from a card and
-                // from the release's own page alike — its header spends that
-                // spot on the search now. Nothing on this device needs
-                // fetching to be on it, so a local page is the exception.
-                // What the target carries that the tracks don't is the
-                // release's own name and cover, which is exactly what the
-                // record wants.
-                onDownloadAll = act { songs ->
-                    startDownload(
-                        songs,
-                        target.browseId
-                            ?.takeIf { target.type != BrowseType.ARTIST }
-                            ?.let { id ->
-                                DownloadTarget(
-                                    id = id,
-                                    title = target.title,
-                                    subtitle = target.subtitle,
-                                    thumbnailUrl = target.thumbnailUrl,
-                                    playlist = target.type == BrowseType.PLAYLIST,
-                                )
-                            },
-                    )
-                }.takeIf { downloadable },
-                // The same link a share off YouTube Music's own overflow
-                // gives — built from the browse id rather than fetched,
-                // since nothing about it depends on the tracks or the
-                // account. Left off an artist card (Share there is a
-                // channel link, not a release, and nobody asked for it)
-                // and off anything with no real browse id behind it.
-                onShare = target.browseId
-                    ?.takeIf { remote && (target.type == BrowseType.ALBUM || target.type == BrowseType.PLAYLIST) }
-                    ?.let { id ->
-                        {
-                            val url = if (target.type == BrowseType.PLAYLIST) {
-                                "https://music.youtube.com/playlist?list=${id.removePrefix("VL")}"
-                            } else {
-                                "https://music.youtube.com/browse/$id"
-                            }
-                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, url)
-                            }
-                            context.startActivity(Intent.createChooser(sendIntent, target.title))
-                            browseActions = null
-                        }
-                    },
-                isPinned = pinnableId != null && pinnableId in pinnedPlaylists,
-                onTogglePin = pinnableId?.let { id ->
-                    {
-                        val nowPinned = AppSettings.togglePinnedPlaylist(id)
-                        if (!nowPinned && id !in pinnedPlaylists) {
-                            Toast.makeText(
-                                context,
-                                context.getString(
-                                    R.string.pinned_playlist_limit,
-                                    AppSettings.MAX_PINNED_PLAYLISTS,
-                                ),
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        }
-                        browseActions = null
-                    }
-                },
-                onRename = playlist?.let { p ->
-                    { name: String ->
-                        browseActions = null
-                        viewModel.renamePlaylist(p, name)
-                    }
-                } ?: offlineEditable?.let { p ->
-                    { name: String ->
-                        browseActions = null
-                        OfflinePlaylists.rename(p.browseId, name)
-                        viewModel.retitleDetail(p.browseId, name.trim())
-                    }
-                } ?: importEditable?.let { p ->
-                    { name: String ->
-                        browseActions = null
-                        khaled.hassan.tune13.data.spotify.LocalPlaylistStore.renamePlaylist(p.browseId, name.trim())
-                        viewModel.retitleDetail(p.browseId, name.trim())
-                    }
-                },
-                onReorder = playlist?.let { p ->
-                    {
-                        browseActions = null
-                        // Rearranged on the playlist's own page: open it first
-                        // when the menu was raised from anywhere else.
-                        if (detail?.browseId != p.browseId) {
-                            viewModel.openDetail(
-                                browseId = p.browseId,
-                                title = p.title,
-                                subtitle = p.subtitle,
-                                thumbnailUrl = p.thumbnailUrl,
-                                type = BrowseType.PLAYLIST,
-                            )
-                        }
-                        detailSearching = false
-                        reorderTarget = p
-                        reorderEntries = UiState.Loading
-                        reorderSaving = false
-                        viewModel.loadPlaylistEntries(p) { result ->
-                            if (reorderTarget != p) return@loadPlaylistEntries
-                            reorderEntries = result.fold(
-                                onSuccess = { UiState.Success(it) },
-                                onFailure = { UiState.Error(context.getString(R.string.failed)) },
-                            )
-                        }
-                    }
-                },
-                onDelete = playlist?.let { p ->
-                    {
-                        browseActions = null
-                        viewModel.deletePlaylist(p)
-                    }
-                } ?: offlineEditable?.let { p ->
-                    {
-                        browseActions = null
-                        // Its page has nothing left to show; take it away too.
-                        if (detail?.browseId == p.browseId) viewModel.closeDetail()
-                        OfflinePlaylists.delete(p.browseId)
-                    }
-                } ?: importEditable?.let { p ->
-                    {
-                        browseActions = null
-                        if (detail?.browseId == p.browseId) viewModel.closeDetail()
-                        khaled.hassan.tune13.data.spotify.LocalPlaylistStore.deletePlaylist(p.browseId)
-                    }
-                },
-                onDeleteDownload = target.downloadId?.let { id ->
-                    {
-                        browseActions = null
-                        scope.launch { Downloads.deleteCollection(context, id) }
-                    }
-                },
+            BrowseActionsMenuHost(
+                target = target,
+                viewModel = viewModel,
+                signedIn = signedIn,
+                playlists = playlists,
+                localPlaylists = localPlaylists,
+                withBrowseSongs = withBrowseSongs,
+                playSongsNext = playSongsNext,
+                addSongsToQueue = addSongsToQueue,
+                play = play,
+                startDownload = startDownload,
+                browseRenameInSheet = browseRenameInSheet,
+                onBrowseActionsChange = { browseActions = it },
+                onBrowseRenameInSheetChange = { browseRenameInSheet = it },
+                onBrowseMenuOriginChange = { browseMenuOrigin = it },
+                onAlbumPlaylistTargetChange = { albumPlaylistTarget = it },
+                detail = detail,
+                onDetailSearchingChange = { detailSearching = it },
+                reorderTarget = reorderTarget,
+                onReorderTargetChange = { reorderTarget = it },
+                onReorderEntriesChange = { reorderEntries = it },
+                onReorderSavingChange = { reorderSaving = it },
+                context = context,
+                scope = scope,
             )
         }
+
         // In a recompose scope of its own, as the track menu's is.
         Isolated {
             // Rename is a text field and a keyboard, which have no place on a menu
@@ -7013,6 +6801,273 @@ private fun homeSectionsFor(
         add(HomeSectionPref(HomeLayout.FIND_YOUR_MOOD, moodsTitle))
     }
 }.distinctBy { it.key }
+
+/** Builds the collection menu body shared by its held, anchored, and rename frames. */
+@Composable
+private fun BrowseActionsMenuHost(
+    target: BrowseTarget,
+    viewModel: MainViewModel,
+    signedIn: Boolean,
+    playlists: List<UserPlaylist>,
+    localPlaylists: List<khaled.hassan.tune13.data.spotify.LocalPlaylist>,
+    withBrowseSongs: (BrowseTarget, (List<Song>) -> Unit) -> Unit,
+    playSongsNext: (List<Song>) -> Unit,
+    addSongsToQueue: (List<Song>) -> Unit,
+    play: (List<Song>, Int) -> Unit,
+    startDownload: (List<Song>, DownloadTarget?) -> Unit,
+    browseRenameInSheet: Boolean,
+    onBrowseActionsChange: (BrowseTarget?) -> Unit,
+    onBrowseRenameInSheetChange: (Boolean) -> Unit,
+    onBrowseMenuOriginChange: (HeldItem?) -> Unit,
+    onAlbumPlaylistTargetChange: (BrowseTarget?) -> Unit,
+    detail: BrowseTarget?,
+    onDetailSearchingChange: (Boolean) -> Unit,
+    reorderTarget: UserPlaylist?,
+    onReorderTargetChange: (UserPlaylist?) -> Unit,
+    onReorderEntriesChange: (UiState<List<Song>>) -> Unit,
+    onReorderSavingChange: (Boolean) -> Unit,
+    context: Context,
+    scope: kotlinx.coroutines.CoroutineScope,
+) {
+    // Every row here closes the menu first: the tracks may still have to
+    // be fetched, and leaving the sheet up over a request nothing on it
+    // reports on reads as a tap that didn't land.
+    val act: ((List<Song>) -> Unit) -> () -> Unit = { action ->
+        {
+            onBrowseActionsChange(null)
+            withBrowseSongs(target, action)
+        }
+    }
+    // Whose playlist this is, asked here rather than carried in by
+    // whatever opened the sheet.
+    //
+    // Only the playlist's own page states it (see
+    // InnertubeParser.parsePlaylistOwned), so a card has to send for the
+    // answer and the sheet is already up by the time it lands — hence
+    // read as state rather than settled once when the target was built.
+    // Rename and Delete are absent until the answer says they apply, so
+    // the sheet's worst moment is a beat without them on the user's own
+    // playlist, rather than offering to delete a stranger's.
+    LaunchedEffect(target.browseId) {
+        viewModel.resolvePlaylistOwnership(target.browseId)
+    }
+    // Spelt out here rather than left to MainViewModel.editablePlaylist,
+    // which is the same rule over the same two lists: that reads them as
+    // plain values, which is right for a click handler and invisible to
+    // Compose. Both are read from collected state so this sheet actually
+    // recomposes when the answer arrives.
+    val ownedPlaylists by viewModel.playlistOwned.collectAsStateWithLifecycle()
+    val playlist = target.browseId
+        ?.takeIf { signedIn && ownedPlaylists[it] == true }
+        ?.let { id -> playlists.firstOrNull { it.browseId == id } }
+    val remote = target.browseId?.startsWith("local:") == false
+    // Spotify playlists saved on this device ("local:playlist:sp_local_…")
+    // carry real YouTube video ids, so they download like a remote
+    // playlist — but they have no YouTube Music page, so Share stays
+    // on [remote] alone. The device-folder ids ("local:downloads",
+    // "local:all", …) are neither.
+    val downloadable = remote ||
+        target.browseId?.startsWith("local:playlist:sp_local_") == true
+    val pinnedPlaylists by AppSettings.pinnedPlaylists.collectAsStateWithLifecycle()
+    // Device playlists and directories have nowhere on the Library
+    // page to be pinned to that would still mean anything off-device.
+    val pinnableId = target.browseId?.takeIf {
+        target.type == BrowseType.PLAYLIST &&
+            !it.startsWith(OfflinePlaylists.PREFIX) && !it.startsWith(LocalGroups.PREFIX)
+    }
+    // One of the offline player's own playlists, which are the user's
+    // to rename and delete — all but Liked, which is the app's.
+    val offlineEditable = OfflinePlaylists.get(target.browseId)?.takeUnless { it.isLiked }
+    // A playlist imported onto this device (signed out, or YouTube
+    // refused it) is the user's to rename and delete as well.
+    val importEditable = localPlaylists.firstOrNull { it.browseId == target.browseId }
+    BrowseActionsMenu(
+        // The live answer, not the one the target was built with.
+        target = target.copy(
+            playlist = playlist ?: offlineEditable?.let {
+                UserPlaylist(playlistId = it.id, title = it.title, subtitle = "", thumbnailUrl = null)
+            } ?: importEditable?.let {
+                UserPlaylist(playlistId = it.id, title = it.title, subtitle = "", thumbnailUrl = null)
+            },
+        ),
+        onRenameInSheet = {
+            onBrowseRenameInSheetChange(true)
+            onBrowseMenuOriginChange(null)
+        },
+        startRenaming = browseRenameInSheet,
+        onPlayNext = act(playSongsNext),
+        onAddToQueue = act(addSongsToQueue),
+        onPlay = act { songs ->
+            QueueShuffle.disableForNextQueue()
+            play(songs, 0)
+        }.takeIf { target.fromCard },
+        onShuffle = act { songs ->
+            // As on a release page: shuffle goes on before the queue
+            // is built, so it is built shuffled rather than played
+            // out of order.
+            QueueShuffle.enableForNextQueue()
+            play(songs, songs.indices.random())
+        }.takeIf { target.fromCard },
+        onAddToPlaylists = if (target.type == BrowseType.ALBUM && target.browseId != null && signedIn) {
+            {
+                onBrowseActionsChange(null)
+                viewModel.loadPlaylists()
+                withBrowseSongs(target) { songs ->
+                    if (songs.isNotEmpty()) onAlbumPlaylistTargetChange(target.copy(songs = songs))
+                }
+            }
+        } else {
+            null
+        },
+        onOpen = target.browseId
+            ?.takeIf { target.fromCard }
+            ?.let { id ->
+                {
+                    onBrowseActionsChange(null)
+                    viewModel.openDetail(
+                        browseId = id,
+                        title = target.title,
+                        subtitle = target.subtitle,
+                        thumbnailUrl = target.thumbnailUrl,
+                        type = target.type,
+                    )
+                }
+            },
+        // The one place a whole release is asked for, from a card and
+        // from the release's own page alike — its header spends that
+        // spot on the search now. Nothing on this device needs
+        // fetching to be on it, so a local page is the exception.
+        // What the target carries that the tracks don't is the
+        // release's own name and cover, which is exactly what the
+        // record wants.
+        onDownloadAll = act { songs ->
+            startDownload(
+                songs,
+                target.browseId
+                    ?.takeIf { target.type != BrowseType.ARTIST }
+                    ?.let { id ->
+                        DownloadTarget(
+                            id = id,
+                            title = target.title,
+                            subtitle = target.subtitle,
+                            thumbnailUrl = target.thumbnailUrl,
+                            playlist = target.type == BrowseType.PLAYLIST,
+                        )
+                    },
+            )
+        }.takeIf { downloadable },
+        // The same link a share off YouTube Music's own overflow
+        // gives — built from the browse id rather than fetched,
+        // since nothing about it depends on the tracks or the
+        // account. Left off an artist card (Share there is a
+        // channel link, not a release, and nobody asked for it)
+        // and off anything with no real browse id behind it.
+        onShare = target.browseId
+            ?.takeIf { remote && (target.type == BrowseType.ALBUM || target.type == BrowseType.PLAYLIST) }
+            ?.let { id ->
+                {
+                    val url = if (target.type == BrowseType.PLAYLIST) {
+                        "https://music.youtube.com/playlist?list=${id.removePrefix("VL")}"
+                    } else {
+                        "https://music.youtube.com/browse/$id"
+                    }
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, url)
+                    }
+                    context.startActivity(Intent.createChooser(sendIntent, target.title))
+                    onBrowseActionsChange(null)
+                }
+            },
+        isPinned = pinnableId != null && pinnableId in pinnedPlaylists,
+        onTogglePin = pinnableId?.let { id ->
+            {
+                val nowPinned = AppSettings.togglePinnedPlaylist(id)
+                if (!nowPinned && id !in pinnedPlaylists) {
+                    Toast.makeText(
+                        context,
+                        context.getString(
+                            R.string.pinned_playlist_limit,
+                            AppSettings.MAX_PINNED_PLAYLISTS,
+                        ),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+                onBrowseActionsChange(null)
+            }
+        },
+        onRename = playlist?.let { p ->
+            { name: String ->
+                onBrowseActionsChange(null)
+                viewModel.renamePlaylist(p, name)
+            }
+        } ?: offlineEditable?.let { p ->
+            { name: String ->
+                onBrowseActionsChange(null)
+                OfflinePlaylists.rename(p.browseId, name)
+                viewModel.retitleDetail(p.browseId, name.trim())
+            }
+        } ?: importEditable?.let { p ->
+            { name: String ->
+                onBrowseActionsChange(null)
+                khaled.hassan.tune13.data.spotify.LocalPlaylistStore.renamePlaylist(p.browseId, name.trim())
+                viewModel.retitleDetail(p.browseId, name.trim())
+            }
+        },
+        onReorder = playlist?.let { p ->
+            {
+                onBrowseActionsChange(null)
+                // Rearranged on the playlist's own page: open it first
+                // when the menu was raised from anywhere else.
+                if (detail?.browseId != p.browseId) {
+                    viewModel.openDetail(
+                        browseId = p.browseId,
+                        title = p.title,
+                        subtitle = p.subtitle,
+                        thumbnailUrl = p.thumbnailUrl,
+                        type = BrowseType.PLAYLIST,
+                    )
+                }
+                onDetailSearchingChange(false)
+                onReorderTargetChange(p)
+                onReorderEntriesChange(UiState.Loading)
+                onReorderSavingChange(false)
+                viewModel.loadPlaylistEntries(p) { result ->
+                    if (reorderTarget != p) return@loadPlaylistEntries
+                    onReorderEntriesChange(result.fold(
+                        onSuccess = { UiState.Success(it) },
+                        onFailure = { UiState.Error(context.getString(R.string.failed)) },
+                    ))
+                }
+            }
+        },
+        onDelete = playlist?.let { p ->
+            {
+                onBrowseActionsChange(null)
+                viewModel.deletePlaylist(p)
+            }
+        } ?: offlineEditable?.let { p ->
+            {
+                onBrowseActionsChange(null)
+                // Its page has nothing left to show; take it away too.
+                if (detail?.browseId == p.browseId) viewModel.closeDetail()
+                OfflinePlaylists.delete(p.browseId)
+            }
+        } ?: importEditable?.let { p ->
+            {
+                onBrowseActionsChange(null)
+                if (detail?.browseId == p.browseId) viewModel.closeDetail()
+                khaled.hassan.tune13.data.spotify.LocalPlaylistStore.deletePlaylist(p.browseId)
+            }
+        },
+        onDeleteDownload = target.downloadId?.let { id ->
+            {
+                onBrowseActionsChange(null)
+                scope.launch { Downloads.deleteCollection(context, id) }
+            }
+        },
+    )
+}
 
 /** The Now Playing sheet and its player-owned overlays. */
 @OptIn(ExperimentalMaterial3Api::class)
