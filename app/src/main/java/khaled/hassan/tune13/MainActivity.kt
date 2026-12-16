@@ -5471,130 +5471,16 @@ private fun Tune13App(
 
         // ---- Google sign-in (full screen WebView) ----
         webSession?.let { mode ->
-            var captureRequest by remember(mode) { mutableIntStateOf(0) }
-            var captureFailed by remember(mode) { mutableStateOf(false) }
-            var pageReady by remember(mode) { mutableStateOf(false) }
-            // The address of the page the browser is on, as the bar above it
-            // reports it. Null until the first page has been asked for.
-            var host by remember(mode) { mutableStateOf<SignInHost?>(null) }
-            // The checked session, waiting to be told which channel to keep.
-            // Null while the browser is what the listener is looking at.
-            var candidate by remember(mode) { mutableStateOf<SignInCandidate?>(null) }
-            var savingChannel by remember(mode) { mutableStateOf(false) }
-            // Armed again every time they go back to the page, so the channel
-            // they switch to there is the one that gets read next.
-            var armed by remember(mode) { mutableStateOf(true) }
-
-            fun backToPage() {
-                candidate = null
-                armed = true
-                viewModel.cancelWebSession()
-            }
-
-            BackHandler {
-                if (candidate != null) backToPage() else webSession = null
-            }
-            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                Box(Modifier.fillMaxSize()) {
-                    Column(Modifier.fillMaxSize()) {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .statusBarsPadding()
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            IconButton(onClick = {
-                                if (candidate != null) backToPage() else webSession = null
-                            }) {
-                                Icon(
-                                    Icons.Rounded.Close,
-                                    contentDescription = stringResource(R.string.close),
-                                    tint = MaterialTheme.colorScheme.onBackground,
-                                )
-                            }
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    text = when (mode) {
-                                        WebSessionMode.SIGN_IN -> stringResource(R.string.sign_in_youtube_music)
-                                        WebSessionMode.SWITCH_CHANNEL -> stringResource(R.string.choose_profile)
-                                    },
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                )
-                                if (pageReady && captureFailed) {
-                                    Text(
-                                        text = stringResource(R.string.profile_unavailable),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 2,
-                                    )
-                                }
-                            }
-                            // Where the listener actually is, for as long as
-                            // they are anywhere near a password field.
-                            SignInDomainChip(host)
-                        }
-                        YtMusicLoginScreen(
-                            mode = mode,
-                            initialCookie = if (mode == WebSessionMode.SWITCH_CHANNEL) {
-                                googleAccounts.firstOrNull { it.accountId == activeAccountId }?.cookie
-                            } else null,
-                            captureRequest = captureRequest,
-                            onUrlChanged = { host = signInHostOf(it) },
-                            onPageReady = { ready ->
-                                pageReady = ready
-                                // A signed-in page with nothing being asked yet
-                                // is read once, and the confirmation screen
-                                // takes it from there. Reading it repeatedly
-                                // would reopen that screen over the page the
-                                // listener is trying to switch channels on.
-                                if (ready && armed && candidate == null) {
-                                    armed = false
-                                    captureFailed = false
-                                    captureRequest++
-                                }
-                            },
-                            onCaptureUnavailable = { captureFailed = true },
-                            onCaptured = { session ->
-                                viewModel.prepareWebSession(session, mode) { ready ->
-                                    if (ready == null) captureFailed = true else candidate = ready
-                                }
-                            },
-                        )
-                        // Google's own step only. On YouTube Music the
-                        // listener is back in the app's world and the line
-                        // would be describing nothing in front of them.
-                        if (host?.accountsPage == true) SignInPageFooter()
-                    }
-
-                    candidate?.let { pending ->
-                        SignInConfirmScreen(
-                            candidate = pending,
-                            saving = savingChannel,
-                            onUseChannel = { channel ->
-                                savingChannel = true
-                                viewModel.commitWebSession(pending, channel) { accepted ->
-                                    savingChannel = false
-                                    if (accepted) {
-                                        candidate = null
-                                        webSession = null
-                                        if (mode == WebSessionMode.SIGN_IN) {
-                                            navigator.clear()
-                                            selectedTab = TAB_LIBRARY
-                                        }
-                                    } else {
-                                        candidate = null
-                                        armed = true
-                                        captureFailed = true
-                                    }
-                                }
-                            },
-                            onChooseAnother = { backToPage() },
-                        )
-                    }
-                }
-            }
+            GoogleSignInWebViewHost(
+                mode = mode,
+                googleAccounts = googleAccounts,
+                activeAccountId = activeAccountId,
+                viewModel = viewModel,
+                navigator = navigator,
+                selectedTab = selectedTab,
+                onSelectedTabChange = { selectedTab = it },
+                onWebSessionChange = { webSession = it },
+            )
         }
 
         // ---- Update available (once per launch; held until the welcome is done) ----
@@ -6801,6 +6687,144 @@ private fun homeSectionsFor(
         add(HomeSectionPref(HomeLayout.FIND_YOUR_MOOD, moodsTitle))
     }
 }.distinctBy { it.key }
+
+/** The full-screen Google sign-in WebView and its channel confirmation. */
+@Composable
+private fun GoogleSignInWebViewHost(
+    mode: WebSessionMode,
+    googleAccounts: List<khaled.hassan.tune13.auth.GoogleAccountSession>,
+    activeAccountId: String?,
+    viewModel: MainViewModel,
+    navigator: khaled.hassan.tune13.ui.navigation.AppNavigator,
+    selectedTab: Int,
+    onSelectedTabChange: (Int) -> Unit,
+    onWebSessionChange: (WebSessionMode?) -> Unit,
+) {
+    var captureRequest by remember(mode) { mutableIntStateOf(0) }
+    var captureFailed by remember(mode) { mutableStateOf(false) }
+    var pageReady by remember(mode) { mutableStateOf(false) }
+    // The address of the page the browser is on, as the bar above it
+    // reports it. Null until the first page has been asked for.
+    var host by remember(mode) { mutableStateOf<SignInHost?>(null) }
+    // The checked session, waiting to be told which channel to keep.
+    // Null while the browser is what the listener is looking at.
+    var candidate by remember(mode) { mutableStateOf<SignInCandidate?>(null) }
+    var savingChannel by remember(mode) { mutableStateOf(false) }
+    // Armed again every time they go back to the page, so the channel
+    // they switch to there is the one that gets read next.
+    var armed by remember(mode) { mutableStateOf(true) }
+
+    fun backToPage() {
+        candidate = null
+        armed = true
+        viewModel.cancelWebSession()
+    }
+
+    BackHandler {
+        if (candidate != null) backToPage() else onWebSessionChange(null)
+    }
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = {
+                        if (candidate != null) backToPage() else onWebSessionChange(null)
+                    }) {
+                        Icon(
+                            Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.close),
+                            tint = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = when (mode) {
+                                WebSessionMode.SIGN_IN -> stringResource(R.string.sign_in_youtube_music)
+                                WebSessionMode.SWITCH_CHANNEL -> stringResource(R.string.choose_profile)
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        if (pageReady && captureFailed) {
+                            Text(
+                                text = stringResource(R.string.profile_unavailable),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                            )
+                        }
+                    }
+                    // Where the listener actually is, for as long as
+                    // they are anywhere near a password field.
+                    SignInDomainChip(host)
+                }
+                YtMusicLoginScreen(
+                    mode = mode,
+                    initialCookie = if (mode == WebSessionMode.SWITCH_CHANNEL) {
+                        googleAccounts.firstOrNull { it.accountId == activeAccountId }?.cookie
+                    } else null,
+                    captureRequest = captureRequest,
+                    onUrlChanged = { host = signInHostOf(it) },
+                    onPageReady = { ready ->
+                        pageReady = ready
+                        // A signed-in page with nothing being asked yet
+                        // is read once, and the confirmation screen
+                        // takes it from there. Reading it repeatedly
+                        // would reopen that screen over the page the
+                        // listener is trying to switch channels on.
+                        if (ready && armed && candidate == null) {
+                            armed = false
+                            captureFailed = false
+                            captureRequest++
+                        }
+                    },
+                    onCaptureUnavailable = { captureFailed = true },
+                    onCaptured = { session ->
+                        viewModel.prepareWebSession(session, mode) { ready ->
+                            if (ready == null) captureFailed = true else candidate = ready
+                        }
+                    },
+                )
+                // Google's own step only. On YouTube Music the
+                // listener is back in the app's world and the line
+                // would be describing nothing in front of them.
+                if (host?.accountsPage == true) SignInPageFooter()
+            }
+
+            candidate?.let { pending ->
+                SignInConfirmScreen(
+                    candidate = pending,
+                    saving = savingChannel,
+                    onUseChannel = { channel ->
+                        savingChannel = true
+                        viewModel.commitWebSession(pending, channel) { accepted ->
+                            savingChannel = false
+                            if (accepted) {
+                                candidate = null
+                                onWebSessionChange(null)
+                                if (mode == WebSessionMode.SIGN_IN) {
+                                    navigator.clear()
+                                    onSelectedTabChange(TAB_LIBRARY)
+                                }
+                            } else {
+                                candidate = null
+                                armed = true
+                                captureFailed = true
+                            }
+                        }
+                    },
+                    onChooseAnother = { backToPage() },
+                )
+            }
+        }
+    }
+}
 
 /** Builds the collection menu body shared by its held, anchored, and rename frames. */
 @Composable
