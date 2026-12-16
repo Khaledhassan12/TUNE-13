@@ -6820,7 +6820,7 @@ private fun BrowseActionsMenuHost(
     onBrowseRenameInSheetChange: (Boolean) -> Unit,
     onBrowseMenuOriginChange: (HeldItem?) -> Unit,
     onAlbumPlaylistTargetChange: (BrowseTarget?) -> Unit,
-    detail: BrowseTarget?,
+    detail: khaled.hassan.tune13.data.model.DetailPage?,
     onDetailSearchingChange: (Boolean) -> Unit,
     reorderTarget: UserPlaylist?,
     onReorderTargetChange: (UserPlaylist?) -> Unit,
