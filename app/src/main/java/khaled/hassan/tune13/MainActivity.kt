@@ -5297,126 +5297,20 @@ private fun Tune13App(
             )
         }
 
-        if (showListenBrainzLogin) {
-            var tokenInput by remember { mutableStateOf(listenBrainzToken) }
-            ListenBrainzTokenAlert(
-                hazeState = hazeState,
-                tokenInput = tokenInput,
-                onTokenInputChange = { tokenInput = it },
-                onSave = {
-                    AppSettings.setListenBrainzToken(tokenInput.trim())
-                    showListenBrainzLogin = false
-                },
-                onDismiss = { showListenBrainzLogin = false },
-            )
-        }
-
-        if (showResonanceLogin) {
-            ResonanceLoginDialog(
-                hazeState = hazeState,
-                onClose = { showResonanceLogin = false },
-            )
-        }
-
-        if (showLastfmLogin) {
-            LastfmSignInHost(hazeState = hazeState, onClose = { showLastfmLogin = false })
-        }
-
-        if (showWebDavEditor) {
-            BackHandler { showWebDavEditor = false }
-            ServerEditorHost(
-                hazeState = hazeState,
-                title = stringResource(R.string.webdav),
-                description = stringResource(R.string.webdav_description),
-                fields = listOf(
-                    FieldConfig(
-                        initial = AppSettings.webdavUrl.value,
-                        placeholder = stringResource(R.string.webdav_server_url_hint),
-                        keyboardType = KeyboardType.Uri,
-                    ),
-                    FieldConfig(
-                        initial = AppSettings.webdavUsername.value,
-                        placeholder = stringResource(R.string.username),
-                    ),
-                    FieldConfig(
-                        initial = AppSettings.webdavPassword.value,
-                        placeholder = stringResource(R.string.password),
-                        keyboardType = KeyboardType.Password,
-                        isPassword = true,
-                    ),
-                ),
-                canSubmit = { it[0].isNotBlank() },
-                testFailedRes = R.string.webdav_test_failed,
-                onTest = { (url, username, password) ->
-                    khaled.hassan.tune13.data.webdav.WebDavRepository.testConnection(
-                        url.trim(),
-                        username.trim(),
-                        password,
-                    )
-                },
-                onSave = { (url, username, password) ->
-                    AppSettings.setWebDavUrl(url.trim())
-                    AppSettings.setWebDavUsername(username.trim())
-                    AppSettings.setWebDavPassword(password)
-                    showWebDavEditor = false
-                },
-                onDismiss = { showWebDavEditor = false },
-            )
-        }
-
-        if (showSmbEditor) {
-            BackHandler { showSmbEditor = false }
-            ServerEditorHost(
-                hazeState = hazeState,
-                title = stringResource(R.string.smb),
-                description = stringResource(R.string.smb_description),
-                fields = listOf(
-                    FieldConfig(
-                        initial = AppSettings.smbHost.value,
-                        placeholder = stringResource(R.string.smb_server_hint),
-                        keyboardType = KeyboardType.Uri,
-                    ),
-                    FieldConfig(
-                        initial = AppSettings.smbShare.value,
-                        placeholder = stringResource(R.string.smb_share_hint),
-                    ),
-                    FieldConfig(
-                        initial = AppSettings.smbBasePath.value,
-                        placeholder = stringResource(R.string.smb_folder_hint),
-                    ),
-                    FieldConfig(
-                        initial = AppSettings.smbUsername.value,
-                        placeholder = stringResource(R.string.username),
-                    ),
-                    FieldConfig(
-                        initial = AppSettings.smbPassword.value,
-                        placeholder = stringResource(R.string.password),
-                        keyboardType = KeyboardType.Password,
-                        isPassword = true,
-                    ),
-                ),
-                canSubmit = { it[0].isNotBlank() && it[1].isNotBlank() },
-                testFailedRes = R.string.smb_test_failed,
-                onTest = { (host, share, folder, username, password) ->
-                    khaled.hassan.tune13.data.smb.SmbRepository.testConnection(
-                        host.trim(),
-                        share.trim(),
-                        folder.trim(),
-                        username.trim(),
-                        password,
-                    )
-                },
-                onSave = { (host, share, folder, username, password) ->
-                    AppSettings.setSmbHost(host.trim())
-                    AppSettings.setSmbShare(share.trim())
-                    AppSettings.setSmbBasePath(folder.trim())
-                    AppSettings.setSmbUsername(username.trim())
-                    AppSettings.setSmbPassword(password)
-                    showSmbEditor = false
-                },
-                onDismiss = { showSmbEditor = false },
-            )
-        }
+        SignInAndStorageHost(
+            hazeState = hazeState,
+            showListenBrainzLogin = showListenBrainzLogin,
+            listenBrainzToken = listenBrainzToken,
+            showResonanceLogin = showResonanceLogin,
+            showLastfmLogin = showLastfmLogin,
+            showWebDavEditor = showWebDavEditor,
+            showSmbEditor = showSmbEditor,
+            onShowListenBrainzLoginChange = { showListenBrainzLogin = it },
+            onShowResonanceLoginChange = { showResonanceLogin = it },
+            onShowLastfmLoginChange = { showLastfmLogin = it },
+            onShowWebDavEditorChange = { showWebDavEditor = it },
+            onShowSmbEditorChange = { showSmbEditor = it },
+        )
 
         // A clash mid-upload, answered here so the scrim covers the tab bar
         // and mini player like every other alert. Backing out is a skip —
@@ -5680,6 +5574,151 @@ private fun Tune13App(
             )
         }
 
+    }
+}
+
+/**
+ * The settings' own sheets: ListenBrainz's token, Resonance's and Last.fm's
+ * sign-ins, and the WebDAV and SMB server forms.
+ *
+ * Its own composable rather than inline in [Tune13App], which sits at the
+ * JVM's 64 KB method-size limit — the same reason [UpdateDialogHost] and
+ * [LastfmSignInHost] are out here.
+ */
+@Composable
+private fun SignInAndStorageHost(
+    hazeState: HazeState,
+    showListenBrainzLogin: Boolean,
+    listenBrainzToken: String,
+    showResonanceLogin: Boolean,
+    showLastfmLogin: Boolean,
+    showWebDavEditor: Boolean,
+    showSmbEditor: Boolean,
+    onShowListenBrainzLoginChange: (Boolean) -> Unit,
+    onShowResonanceLoginChange: (Boolean) -> Unit,
+    onShowLastfmLoginChange: (Boolean) -> Unit,
+    onShowWebDavEditorChange: (Boolean) -> Unit,
+    onShowSmbEditorChange: (Boolean) -> Unit,
+) {
+    if (showListenBrainzLogin) {
+        var tokenInput by remember { mutableStateOf(listenBrainzToken) }
+        ListenBrainzTokenAlert(
+            hazeState = hazeState,
+            tokenInput = tokenInput,
+            onTokenInputChange = { tokenInput = it },
+            onSave = {
+                AppSettings.setListenBrainzToken(tokenInput.trim())
+                onShowListenBrainzLoginChange(false)
+            },
+            onDismiss = { onShowListenBrainzLoginChange(false) },
+        )
+    }
+
+    if (showResonanceLogin) {
+        ResonanceLoginDialog(
+            hazeState = hazeState,
+            onClose = { onShowResonanceLoginChange(false) },
+        )
+    }
+
+    if (showLastfmLogin) {
+        LastfmSignInHost(hazeState = hazeState, onClose = { onShowLastfmLoginChange(false) })
+    }
+
+    if (showWebDavEditor) {
+        BackHandler { onShowWebDavEditorChange(false) }
+        ServerEditorHost(
+            hazeState = hazeState,
+            title = stringResource(R.string.webdav),
+            description = stringResource(R.string.webdav_description),
+            fields = listOf(
+                FieldConfig(
+                    initial = AppSettings.webdavUrl.value,
+                    placeholder = stringResource(R.string.webdav_server_url_hint),
+                    keyboardType = KeyboardType.Uri,
+                ),
+                FieldConfig(
+                    initial = AppSettings.webdavUsername.value,
+                    placeholder = stringResource(R.string.username),
+                ),
+                FieldConfig(
+                    initial = AppSettings.webdavPassword.value,
+                    placeholder = stringResource(R.string.password),
+                    keyboardType = KeyboardType.Password,
+                    isPassword = true,
+                ),
+            ),
+            canSubmit = { it[0].isNotBlank() },
+            testFailedRes = R.string.webdav_test_failed,
+            onTest = { (url, username, password) ->
+                khaled.hassan.tune13.data.webdav.WebDavRepository.testConnection(
+                    url.trim(),
+                    username.trim(),
+                    password,
+                )
+            },
+            onSave = { (url, username, password) ->
+                AppSettings.setWebDavUrl(url.trim())
+                AppSettings.setWebDavUsername(username.trim())
+                AppSettings.setWebDavPassword(password)
+                onShowWebDavEditorChange(false)
+            },
+            onDismiss = { onShowWebDavEditorChange(false) },
+        )
+    }
+
+    if (showSmbEditor) {
+        BackHandler { onShowSmbEditorChange(false) }
+        ServerEditorHost(
+            hazeState = hazeState,
+            title = stringResource(R.string.smb),
+            description = stringResource(R.string.smb_description),
+            fields = listOf(
+                FieldConfig(
+                    initial = AppSettings.smbHost.value,
+                    placeholder = stringResource(R.string.smb_server_hint),
+                    keyboardType = KeyboardType.Uri,
+                ),
+                FieldConfig(
+                    initial = AppSettings.smbShare.value,
+                    placeholder = stringResource(R.string.smb_share_hint),
+                ),
+                FieldConfig(
+                    initial = AppSettings.smbBasePath.value,
+                    placeholder = stringResource(R.string.smb_folder_hint),
+                ),
+                FieldConfig(
+                    initial = AppSettings.smbUsername.value,
+                    placeholder = stringResource(R.string.username),
+                ),
+                FieldConfig(
+                    initial = AppSettings.smbPassword.value,
+                    placeholder = stringResource(R.string.password),
+                    keyboardType = KeyboardType.Password,
+                    isPassword = true,
+                ),
+            ),
+            canSubmit = { it[0].isNotBlank() && it[1].isNotBlank() },
+            testFailedRes = R.string.smb_test_failed,
+            onTest = { (host, share, folder, username, password) ->
+                khaled.hassan.tune13.data.smb.SmbRepository.testConnection(
+                    host.trim(),
+                    share.trim(),
+                    folder.trim(),
+                    username.trim(),
+                    password,
+                )
+            },
+            onSave = { (host, share, folder, username, password) ->
+                AppSettings.setSmbHost(host.trim())
+                AppSettings.setSmbShare(share.trim())
+                AppSettings.setSmbBasePath(folder.trim())
+                AppSettings.setSmbUsername(username.trim())
+                AppSettings.setSmbPassword(password)
+                onShowSmbEditorChange(false)
+            },
+            onDismiss = { onShowSmbEditorChange(false) },
+        )
     }
 }
 
