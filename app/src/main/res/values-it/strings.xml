@@ -1753,6 +1753,35 @@
     <string name="auto_play_on_bluetooth_connection">Riproduzione automatica alla connessione Bluetooth</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">Riprende la riproduzione quando si collegano cuffie o un altoparlante Bluetooth, a meno che tu non l\'abbia messa in pausa</string>
+    <string name="connect_track_not_portable">Questo brano non può essere riprodotto su %1$s</string>
+    <string name="connect_now_playing_here">In riproduzione qui, da %1$s</string>
+    <string name="connect_pair_title">Associare con %1$s?</string>
+    <string name="connect_pair_body">Controlla che anche %1$s mostri questo codice. I dispositivi associati sulla tua rete possono controllare la riproduzione e copiare i componenti aggiuntivi.</string>
+    <string name="connect_pair_accept">Associa</string>
+    <string name="connect_pair_decline">Non ora</string>
+    <string name="connect_playing_on">In riproduzione su %1$s</string>
+    <string name="connect_to_pc">Connetti al PC</string>
+    <string name="connect_off">Disattivato</string>
+    <string name="connect_subtitle">Riproduci su Tune 13 per desktop tramite Wi-Fi, hotspot o USB</string>
+    <string name="connect_visible_subtitle">Consente a Tune 13 su un PC di questa rete di trovare questo telefono. Solo i PC associati possono controllarlo.</string>
+    <string name="connect_how_to_pair">Sul PC apri Tune 13 → Devices → Pair a phone, poi accetta il codice qui.</string>
+    <string name="connect_connected_to">Connesso a %1$s</string>
+    <string name="connect_paired_count">%1$d associati</string>
+    <string name="connect_visible">Visibile al tuo PC</string>
+    <string name="connect_this_phone">Nome</string>
+    <string name="connect_your_pcs">I tuoi PC</string>
+    <string name="connect_no_pcs">Nessun PC associato</string>
+    <string name="connect_peer_connected">Connesso</string>
+    <string name="connect_peer_playing">In riproduzione: %1$s</string>
+    <string name="connect_peer_away">Non su questa rete</string>
+    <string name="connect_forget">Dimentica</string>
+    <string name="connect_addons_on">Componenti aggiuntivi su %1$s</string>
+    <string name="connect_addon_add">Aggiungi</string>
+    <string name="connect_addon_added_short">Aggiunto</string>
+    <string name="connect_addon_added">%1$s aggiunto</string>
+    <string name="connect_addon_already">%1$s è già presente</string>
+    <string name="connect_addon_failed">Impossibile aggiungere %1$s</string>
+    <string name="connect_footer">Funziona sulla stessa rete Wi-Fi o Ethernet, sull’hotspot di questo telefono e tramite tethering USB. Un PC associato si riconnette da solo, anche dopo un riavvio o un cambio di indirizzo IP.</string>
 
     <string name="disable_artist_video">Disattiva il video in loop dell\'artista</string>
 

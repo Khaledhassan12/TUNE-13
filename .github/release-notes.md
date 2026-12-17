@@ -2,50 +2,50 @@
 
 ## English
 
-**Signing in with Google is explained now.** Three things were missing around
-it, and the first one was missing on the page itself.
+**Your music can play on your computer now.** The phone and a PC on the same
+network find each other, and either one can be the speaker.
 
-- Before Google opens, a sheet says what is about to happen: that this is
-  Google's own page, that nothing you type there is typed into Tune 13, that one
-  YouTube Music session is kept on the phone and locked with the phone's own
-  key, and that Gmail, Drive, Photos and your password are out of reach.
-  "Continue to Google" goes on. "Not now" closes it.
-- While the page is open, its address sits in the top bar, reading
-  accounts.google.com. If the page ever leaves Google, the address turns amber
-  and shows where it really is, and a line under the page says Tune 13 cannot
-  see what you type there. The page no longer flashes white before it loads.
-- After signing in, the channel is confirmed on a screen of its own: your Google
-  account and its picture, then every channel that account can be used as,
-  Personal and Brand, each with a radio. Nothing is saved until you tap "Use
-  this channel".
-- In Settings, under Sign out, a line says signing out here does not sign you
-  out of Google, with a link to the page where that is done.
+1. In Settings, under your account, there is a new row: Connect to PC. Turn it
+   on and the phone becomes visible to the PC app on the same Wi-Fi, on the
+   phone's hotspot, or over USB. Nothing connects until you accept the code.
+2. Pairing is one code: the PC shows six digits, the phone shows the same six,
+   and you tap Pair. After that the two remember each other.
+3. The audio output sheet lists your PC by its name now, beside the watch and
+   the cast devices. Tap it and the song keeps playing, on the computer; tap
+   the phone and it comes back, from the same second.
+4. While the PC is the speaker it can control what is playing, and anything it
+   carries in its own list of addons can be added here with one tap.
+5. A paired PC comes back by itself after a restart or a change of address. You
+   can rename the phone, forget a PC, or switch the whole thing off from the
+   same screen.
 
 **Install:** download the APK below and open it. Android asks once to allow
 installing from this source.
 
 ## العربية
 
-**تسجيل الدخول بجوجل بقى مشروح.** كان ناقصه تلات حاجات، وأول واحدة كانت ناقصة
-في الصفحة نفسها.
+**مزيكتك بقت تشتغل على الكمبيوتر.** الموبايل والكمبيوتر اللي على نفس الشبكة
+بيلاقوا بعض، وأي واحد فيهم يقدر يبقى هو السماعة.
 
-- قبل ما صفحة جوجل تفتح، بتطلع ورقة بتقول اللي هيحصل: إن دي صفحة جوجل نفسها،
-  وإن أي حاجة بتكتبها مش بتتكتب في TUNE 13، وإن جلسة واحدة لـ YouTube Music هي
-  اللي بتتحفظ على الموبايل ومقفولة بمفتاح الموبايل نفسه، وإن Gmail و Drive
-  والصور والباسورد بعيدين عن التطبيق. «كمّل على جوجل» تكمّل، و«مش دلوقتي» تقفل.
-- وانت في الصفحة، عنوانها بيظهر فوق في الشريط: accounts.google.com. ولو الصفحة
-  خرجت عن جوجل، العنوان بيلون أصفر ويوري المكان الحقيقي، وسطر تحت الصفحة بيقول
-  إن TUNE 13 مش شايف اللي بتكتبه هناك. والصفحة مابقتش تبيّن بياض قبل ما تحمّل.
-- بعد تسجيل الدخول، القناة بتتأكد في شاشة لوحدها: حساب جوجل وصورته، وبعدين كل
-  قناة الحساب ده يقدر يشتغل بيها، الشخصية والبراند، كل واحدة باختيار. ومفيش حاجة
-  بتتحفظ غير لما تدوس «استخدم القناة دي».
-- وفي الإعدادات، تحت تسجيل الخروج، سطر بيقول إن الخروج من هنا مش خروج من جوجل،
-  ومعاه لينك للمكان اللي بتعمل فيه ده.
+1. في الإعدادات، تحت حسابك، فيه سطر جديد: الاتصال بالكمبيوتر. شغّله والموبايل
+   يبقى ظاهر لتطبيق الكمبيوتر على نفس الواي فاي، أو على هوت سبوت الموبايل، أو
+   عن طريق USB. ومفيش حاجة بتتصل غير لما توافق على الكود.
+2. الربط كود واحد: الكمبيوتر بيوري ست أرقام، والموبايل بيوري نفس الست، وتدوس
+   «اربط». وبعدها الاتنين بيفضلوا فاكرين بعض.
+3. ورقة مخارج الصوت بقت بتوري الكمبيوتر باسمه، جنب الساعة وأجهزة الكاست. تدوس
+   عليه والأغنية تكمّل على الكمبيوتر، وتدوس على الموبايل ترجع تاني من نفس
+   الثانية.
+4. وطول ما الكمبيوتر هو السماعة، يقدر يتحكم في اللي شغّال، وأي إضافة من قائمة
+   الإضافات اللي عنده تتحط هنا بضغطة.
+5. الكمبيوتر المربوط بيرجع لوحده بعد إعادة التشغيل أو لو العنوان اتغير. وتقدر
+   تغيّر اسم الموبايل، أو تنسى كمبيوتر، أو تقفل الحكاية كلها من نفس الشاشة.
 
 **التثبيت:** نزّل ملف APK اللي تحت وافتحه. أندرويد هيسألك أول مرة تسمح بالتثبيت
 من المصدر ده.
 
 ---
+
+**Khaled Banzema Productions**
 
 **Credits.** Tune 13 is a derivative of BitChord by Kushagra Singh, and the TV
 app is by Nithyanantha. Both are under the GNU GPL v3, and the copyright notices

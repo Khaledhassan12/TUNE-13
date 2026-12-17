@@ -1814,6 +1814,35 @@
     <string name="auto_play_on_bluetooth_connection">Bluetooth कनेक्ट होने पर ऑटो-प्ले</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">Bluetooth हेडफ़ोन या स्पीकर कनेक्ट होने पर प्लेबैक फिर से शुरू करता है, जब तक आपने इसे खुद रोका न हो</string>
+    <string name="connect_track_not_portable">यह ट्रैक %1$s पर नहीं चल सकता</string>
+    <string name="connect_now_playing_here">%1$s से यहाँ चल रहा है</string>
+    <string name="connect_pair_title">%1$s के साथ पेयर करें?</string>
+    <string name="connect_pair_body">जाँचें कि %1$s पर भी यही कोड दिख रहा है। आपके नेटवर्क पर पेयर किए गए डिवाइस प्लेबैक कंट्रोल कर सकते हैं और ऐड-ऑन कॉपी कर सकते हैं।</string>
+    <string name="connect_pair_accept">पेयर करें</string>
+    <string name="connect_pair_decline">अभी नहीं</string>
+    <string name="connect_playing_on">%1$s पर चल रहा है</string>
+    <string name="connect_to_pc">PC से कनेक्ट करें</string>
+    <string name="connect_off">बंद</string>
+    <string name="connect_subtitle">Wi-Fi, हॉटस्पॉट या USB से डेस्कटॉप के Tune 13 पर चलाएँ</string>
+    <string name="connect_visible_subtitle">इससे इस नेटवर्क के किसी PC पर मौजूद Tune 13 इस फ़ोन को ढूँढ सकता है। सिर्फ़ पेयर किए गए PC ही इसे कंट्रोल कर सकते हैं।</string>
+    <string name="connect_how_to_pair">अपने PC पर Tune 13 → Devices → Pair a phone खोलें, फिर यहाँ कोड स्वीकार करें।</string>
+    <string name="connect_connected_to">%1$s से कनेक्ट है</string>
+    <string name="connect_paired_count">%1$d पेयर किए गए</string>
+    <string name="connect_visible">आपके PC को दिखाई देगा</string>
+    <string name="connect_this_phone">नाम</string>
+    <string name="connect_your_pcs">आपके PC</string>
+    <string name="connect_no_pcs">अभी कोई PC पेयर नहीं है</string>
+    <string name="connect_peer_connected">कनेक्टेड</string>
+    <string name="connect_peer_playing">%1$s चल रहा है</string>
+    <string name="connect_peer_away">इस नेटवर्क पर नहीं है</string>
+    <string name="connect_forget">भूल जाएँ</string>
+    <string name="connect_addons_on">%1$s पर मौजूद ऐड-ऑन</string>
+    <string name="connect_addon_add">जोड़ें</string>
+    <string name="connect_addon_added_short">जोड़ा गया</string>
+    <string name="connect_addon_added">%1$s जोड़ा गया</string>
+    <string name="connect_addon_already">%1$s पहले से यहाँ है</string>
+    <string name="connect_addon_failed">%1$s नहीं जोड़ा जा सका</string>
+    <string name="connect_footer">यह उसी Wi-Fi या Ethernet नेटवर्क पर, इस फ़ोन के हॉटस्पॉट पर और USB टेदरिंग से काम करता है। पेयर किया गया PC रीस्टार्ट या IP पता बदलने के बाद भी अपने-आप दोबारा कनेक्ट हो जाता है।</string>
 
     <string name="disable_artist_video">कलाकार का लूपिंग वीडियो बंद करें</string>
 

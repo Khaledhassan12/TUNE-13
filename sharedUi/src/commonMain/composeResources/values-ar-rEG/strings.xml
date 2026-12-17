@@ -24,6 +24,8 @@
     <string name="cast_row_subtitle">أجهزة Chromecast وسماعات Google Cast</string>
     <string name="watch_output">الساعة</string>
     <string name="watch_output_subtitle">شغّل على سماعة ساعتك أو سماعات الرأس</string>
+    <string name="connect_output_playing_there">بيشغّل %1$s هناك</string>
+    <string name="connect_output_subtitle">Tune 13 للكمبيوتر · نفس الشبكة</string>
     <string name="channel_count">%1$d قناة</string>
     <string name="choose_lyrics_provider">اختار مصدر الكلمات</string>
     <string name="clear">مسح</string>
