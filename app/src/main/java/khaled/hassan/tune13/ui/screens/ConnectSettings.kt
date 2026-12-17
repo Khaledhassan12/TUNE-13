@@ -100,6 +100,7 @@ fun ConnectScreen(contentPadding: PaddingValues, modifier: Modifier = Modifier) 
                         value = editing,
                         onValueChange = { editingName = it.take(60) },
                         placeholder = stringResource(R.string.connect_this_phone),
+                        container = MaterialTheme.colorScheme.surface,
                     )
                     TextButton(onClick = {
                         LanConnect.rename(editing.takeIf { it.isNotBlank() })
