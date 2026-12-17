@@ -45,6 +45,8 @@ installing from this source.
 
 ---
 
+**Khaled Banzema Productions**
+
 **Credits.** Tune 13 is a derivative of BitChord by Kushagra Singh, and the TV
 app is by Nithyanantha. Both are under the GNU GPL v3, and the copyright notices
 in the source files are theirs and are kept.
