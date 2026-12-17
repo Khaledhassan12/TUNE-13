@@ -1594,7 +1594,7 @@
     <string name="auto_play_on_bluetooth_connection_subtitle">بيرجّع التشغيل لما سماعة البلوتوث أو السبيكر يتوصل، إلا لو إنت اللي وقّفت التشغيل</string>
     <string name="connect_track_not_portable">الأغنية دي مش بتشتغل على %1$s</string>
     <string name="connect_now_playing_here">بيشتغل هنا، من %1$s</string>
-    <string name="connect_pair_title">تربط مع %1$s؟</string>
+    <string name="connect_pair_title">نربط مع %1$s؟</string>
     <string name="connect_pair_body">اتأكد إن %1$s بيوري نفس الكود ده. الأجهزة المربوطة على شبكتك تقدر تتحكم في التشغيل وتنقل الإضافات.</string>
     <string name="connect_pair_accept">اربط</string>
     <string name="connect_pair_decline">مش دلوقتي</string>
@@ -1602,7 +1602,7 @@
     <string name="connect_to_pc">الاتصال بالكمبيوتر</string>
     <string name="connect_off">مقفول</string>
     <string name="connect_connected_to">متصل بـ %1$s</string>
-    <string name="connect_paired_count">%1$d مربوط</string>
+    <string name="connect_paired_count">%1$d جهاز مربوط</string>
     <string name="connect_visible">ظاهر للكمبيوتر</string>
     <string name="connect_this_phone">الاسم</string>
     <string name="connect_your_pcs">أجهزة الكمبيوتر بتاعتك</string>
