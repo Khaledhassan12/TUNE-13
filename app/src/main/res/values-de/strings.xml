@@ -1814,6 +1814,32 @@
     <string name="auto_play_on_bluetooth_connection">Automatisch abspielen bei Bluetooth-Verbindung</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">Setzt die Wiedergabe fort, wenn sich Bluetooth-Kopfhörer oder ein Lautsprecher verbinden – außer du hast selbst pausiert</string>
+    <string name="connect_track_not_portable">Dieser Titel kann auf %1$s nicht abgespielt werden</string>
+    <string name="connect_now_playing_here">Wiedergabe hier, von %1$s</string>
+    <string name="connect_pair_title">Mit %1$s koppeln?</string>
+    <string name="connect_pair_body">Prüfe, ob %1$s diesen Code ebenfalls anzeigt. Gekoppelte Geräte in deinem Netzwerk können die Wiedergabe steuern und Add-ons kopieren.</string>
+    <string name="connect_pair_accept">Koppeln</string>
+    <string name="connect_pair_decline">Nicht jetzt</string>
+    <string name="connect_playing_on">Wiedergabe auf %1$s</string>
+    <string name="connect_to_pc">Mit PC verbinden</string>
+    <string name="connect_off">Aus</string>
+    <string name="connect_connected_to">Verbunden mit %1$s</string>
+    <string name="connect_paired_count">%1$d gekoppelt</string>
+    <string name="connect_visible">Für deinen PC sichtbar</string>
+    <string name="connect_this_phone">Name</string>
+    <string name="connect_your_pcs">Deine PCs</string>
+    <string name="connect_no_pcs">Noch keine PCs gekoppelt</string>
+    <string name="connect_peer_connected">Verbunden</string>
+    <string name="connect_peer_playing">Spielt %1$s</string>
+    <string name="connect_peer_away">Nicht in diesem Netzwerk</string>
+    <string name="connect_forget">Entfernen</string>
+    <string name="connect_addons_on">Add-ons auf %1$s</string>
+    <string name="connect_addon_add">Hinzufügen</string>
+    <string name="connect_addon_added_short">Hinzugefügt</string>
+    <string name="connect_addon_added">%1$s hinzugefügt</string>
+    <string name="connect_addon_already">%1$s ist bereits vorhanden</string>
+    <string name="connect_addon_failed">%1$s konnte nicht hinzugefügt werden</string>
+    <string name="connect_footer">Funktioniert im selben WLAN- oder Ethernet-Netzwerk, über den Hotspot dieses Telefons und per USB-Tethering. Ein gekoppelter PC verbindet sich von selbst wieder, auch nach einem Neustart oder einem Wechsel der IP-Adresse.</string>
 
     <string name="disable_artist_video">Loop-Video des Künstlers deaktivieren</string>
 

@@ -1796,6 +1796,32 @@
     <string name="auto_play_on_bluetooth_connection">เล่นอัตโนมัติเมื่อเชื่อมต่อบลูทูธ</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">เล่นต่อเมื่อหูฟังหรือลำโพงบลูทูธเชื่อมต่อ เว้นแต่คุณหยุดชั่วคราวเอง</string>
+    <string name="connect_track_not_portable">เล่นเพลงนี้บน %1$s ไม่ได้</string>
+    <string name="connect_now_playing_here">กำลังเล่นที่นี่ จาก %1$s</string>
+    <string name="connect_pair_title">จับคู่กับ %1$s ไหม</string>
+    <string name="connect_pair_body">ตรวจสอบว่า %1$s แสดงรหัสเดียวกันนี้ อุปกรณ์ที่จับคู่ในเครือข่ายของคุณควบคุมการเล่นและคัดลอกส่วนเสริมได้</string>
+    <string name="connect_pair_accept">จับคู่</string>
+    <string name="connect_pair_decline">ไว้ก่อน</string>
+    <string name="connect_playing_on">กำลังเล่นบน %1$s</string>
+    <string name="connect_to_pc">เชื่อมต่อกับ PC</string>
+    <string name="connect_off">ปิด</string>
+    <string name="connect_connected_to">เชื่อมต่อกับ %1$s แล้ว</string>
+    <string name="connect_paired_count">จับคู่แล้ว %1$d เครื่อง</string>
+    <string name="connect_visible">ให้ PC มองเห็น</string>
+    <string name="connect_this_phone">ชื่อ</string>
+    <string name="connect_your_pcs">PC ของคุณ</string>
+    <string name="connect_no_pcs">ยังไม่มี PC ที่จับคู่</string>
+    <string name="connect_peer_connected">เชื่อมต่อแล้ว</string>
+    <string name="connect_peer_playing">กำลังเล่น %1$s</string>
+    <string name="connect_peer_away">ไม่ได้อยู่ในเครือข่ายนี้</string>
+    <string name="connect_forget">ลืม</string>
+    <string name="connect_addons_on">ส่วนเสริมบน %1$s</string>
+    <string name="connect_addon_add">เพิ่ม</string>
+    <string name="connect_addon_added_short">เพิ่มแล้ว</string>
+    <string name="connect_addon_added">เพิ่ม %1$s แล้ว</string>
+    <string name="connect_addon_already">มี %1$s อยู่แล้ว</string>
+    <string name="connect_addon_failed">เพิ่ม %1$s ไม่ได้</string>
+    <string name="connect_footer">ใช้งานได้บนเครือข่าย Wi-Fi หรือ Ethernet เดียวกัน บนฮอตสปอตของโทรศัพท์เครื่องนี้ และผ่านการแชร์อินเทอร์เน็ตทาง USB PC ที่จับคู่แล้วจะเชื่อมต่อใหม่เอง แม้หลังรีสตาร์ตหรือเปลี่ยนที่อยู่ IP</string>
 
     <string name="disable_artist_video">ปิดวิดีโอวนซ้ำของศิลปิน</string>
 

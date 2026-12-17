@@ -185,6 +185,7 @@ import khaled.hassan.tune13.ui.screens.EqualizerPresetPage
 import khaled.hassan.tune13.ui.screens.SettingsChoicePage
 import khaled.hassan.tune13.ui.components.SpotifyImportAlert
 import khaled.hassan.tune13.ui.screens.WearOsScreen
+import khaled.hassan.tune13.ui.screens.ConnectScreen
 import khaled.hassan.tune13.ui.screens.DriveBackupScreen
 import khaled.hassan.tune13.ui.screens.DriveDevicesScreen
 import khaled.hassan.tune13.ui.screens.DriveBackupAlerts
@@ -3338,6 +3339,8 @@ private fun Tune13App(
                             )
                         } else if (pageRoute == AppRoute.WearOs) {
                             WearOsScreen(contentPadding = listPadding)
+                        } else if (pageRoute == AppRoute.Connect) {
+                            ConnectScreen(contentPadding = listPadding)
                         } else if (pageRoute == AppRoute.DriveBackup) {
                             DriveBackupScreen(
                                 contentPadding = listPadding,
@@ -3413,6 +3416,7 @@ private fun Tune13App(
                                 onSources = { navigator.push(AppRoute.Sources) },
                                 onListenTogether = { navigator.push(AppRoute.ListenTogether) },
                                 onWearOs = { navigator.push(AppRoute.WearOs) },
+                                onConnect = { navigator.push(AppRoute.Connect) },
                                 onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
                                 onAppLanguage = { showAppLanguage = true },
                                 onEditSignatureApi = { editingSignatureApi = true },
@@ -4136,6 +4140,7 @@ private fun Tune13App(
                         AppRoute.Sources -> stringResource(R.string.sources)
                         AppRoute.ListenTogether -> stringResource(R.string.listen_together)
                         AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
+                        AppRoute.Connect -> stringResource(R.string.connect_to_pc)
                         AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
                         AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)
                         AppRoute.Equalizer -> stringResource(R.string.equalizer)
