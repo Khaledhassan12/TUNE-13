@@ -305,7 +305,7 @@ private fun ConnectRow(pc: ConnectOutputUi, onClick: () -> Unit) = RemoteRow(
     subtitle = when {
         pc.active -> stringResource(Res.string.audio_output_playing)
         pc.playing != null -> stringResource(Res.string.connect_output_playing_there, pc.playing)
-        else -> null
+        else -> stringResource(Res.string.connect_output_subtitle)
     },
     active = pc.active,
     onClick = onClick,

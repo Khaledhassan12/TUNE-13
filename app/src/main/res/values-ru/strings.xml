@@ -1857,6 +1857,9 @@
     <string name="connect_playing_on">Играет на %1$s</string>
     <string name="connect_to_pc">Подключиться к ПК</string>
     <string name="connect_off">Выкл.</string>
+    <string name="connect_subtitle">Воспроизведение в Tune 13 на компьютере по Wi-Fi, через точку доступа или USB</string>
+    <string name="connect_visible_subtitle">Позволяет Tune 13 на ПК в этой сети найти этот телефон. Управлять им могут только сопряжённые ПК.</string>
+    <string name="connect_how_to_pair">На ПК откройте Tune 13 → Devices → Pair a phone, затем примите код здесь.</string>
     <string name="connect_connected_to">Подключено к %1$s</string>
     <string name="connect_paired_count">Сопряжено: %1$d</string>
     <string name="connect_visible">Виден вашему ПК</string>

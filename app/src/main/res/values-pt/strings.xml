@@ -1828,6 +1828,9 @@
     <string name="connect_playing_on">Reproduzindo em %1$s</string>
     <string name="connect_to_pc">Conectar ao PC</string>
     <string name="connect_off">Desativado</string>
+    <string name="connect_subtitle">Reproduza no Tune 13 para computador por Wi-Fi, hotspot ou USB</string>
+    <string name="connect_visible_subtitle">Permite que o Tune 13 em um PC nesta rede encontre este celular. Só os PCs pareados podem controlá-lo.</string>
+    <string name="connect_how_to_pair">No PC, abra Tune 13 → Devices → Pair a phone e aceite o código aqui.</string>
     <string name="connect_connected_to">Conectado a %1$s</string>
     <string name="connect_paired_count">%1$d pareado(s)</string>
     <string name="connect_visible">Visível para o seu PC</string>

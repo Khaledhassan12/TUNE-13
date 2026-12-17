@@ -1799,6 +1799,9 @@
     <string name="connect_playing_on">Diputar di %1$s</string>
     <string name="connect_to_pc">Hubungkan ke PC</string>
     <string name="connect_off">Nonaktif</string>
+    <string name="connect_subtitle">Putar di Tune 13 desktop lewat Wi-Fi, hotspot, atau USB</string>
+    <string name="connect_visible_subtitle">Memungkinkan Tune 13 di PC pada jaringan ini menemukan ponsel ini. Hanya PC yang Anda sambungkan yang dapat mengontrolnya.</string>
+    <string name="connect_how_to_pair">Di PC, buka Tune 13 → Devices → Pair a phone, lalu terima kodenya di sini.</string>
     <string name="connect_connected_to">Terhubung ke %1$s</string>
     <string name="connect_paired_count">%1$d tersambung</string>
     <string name="connect_visible">Terlihat oleh PC Anda</string>

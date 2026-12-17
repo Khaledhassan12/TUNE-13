@@ -44,7 +44,7 @@ internal fun ConnectSettingsRow(onClick: () -> Unit) {
             !enabled -> stringResource(R.string.connect_off)
             peers.isNotEmpty() -> stringResource(R.string.connect_connected_to, peers.joinToString { it.name })
             paired.isNotEmpty() -> stringResource(R.string.connect_paired_count, paired.size)
-            else -> null
+            else -> stringResource(R.string.connect_subtitle)
         },
         onClick = onClick,
     )
@@ -82,6 +82,7 @@ fun ConnectScreen(contentPadding: PaddingValues, modifier: Modifier = Modifier) 
             SettingsRow(
                 icon = SfIcons.Wifi,
                 title = stringResource(R.string.connect_visible),
+                subtitle = stringResource(R.string.connect_visible_subtitle),
                 trailing = { IosSwitch(checked = enabled, onCheckedChange = LanConnect::setEnabled) },
                 onClick = { LanConnect.setEnabled(!enabled) },
             )
@@ -115,6 +116,7 @@ fun ConnectScreen(contentPadding: PaddingValues, modifier: Modifier = Modifier) 
                 SettingsRow(
                     icon = Icons.Rounded.Computer,
                     title = stringResource(R.string.connect_no_pcs),
+                    subtitle = stringResource(R.string.connect_how_to_pair),
                 )
             } else {
                 paired.forEachIndexed { index, device ->

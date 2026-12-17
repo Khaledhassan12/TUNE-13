@@ -1828,6 +1828,9 @@
     <string name="connect_playing_on">מתנגן ב-%1$s</string>
     <string name="connect_to_pc">התחברות למחשב</string>
     <string name="connect_off">כבוי</string>
+    <string name="connect_subtitle">ניגון ב-Tune 13 למחשב דרך Wi-Fi, נקודה חמה או USB</string>
+    <string name="connect_visible_subtitle">מאפשר ל-Tune 13 במחשב ברשת הזו למצוא את הטלפון. רק מחשבים ששויכו יכולים לשלוט בו.</string>
+    <string name="connect_how_to_pair">במחשב, פתחו Tune 13 → Devices → Pair a phone ואז אשרו כאן את הקוד.</string>
     <string name="connect_connected_to">מחובר ל-%1$s</string>
     <string name="connect_paired_count">%1$d משויכים</string>
     <string name="connect_visible">גלוי למחשב שלך</string>

@@ -1805,6 +1805,9 @@
     <string name="connect_playing_on">กำลังเล่นบน %1$s</string>
     <string name="connect_to_pc">เชื่อมต่อกับ PC</string>
     <string name="connect_off">ปิด</string>
+    <string name="connect_subtitle">เล่นบน Tune 13 บนเดสก์ท็อปผ่าน Wi-Fi ฮอตสปอต หรือ USB</string>
+    <string name="connect_visible_subtitle">ให้ Tune 13 บน PC ในเครือข่ายนี้ค้นหาโทรศัพท์เครื่องนี้ได้ เฉพาะ PC ที่คุณจับคู่เท่านั้นที่ควบคุมได้</string>
+    <string name="connect_how_to_pair">บน PC ให้เปิด Tune 13 → Devices → Pair a phone แล้วยอมรับรหัสที่นี่</string>
     <string name="connect_connected_to">เชื่อมต่อกับ %1$s แล้ว</string>
     <string name="connect_paired_count">จับคู่แล้ว %1$d เครื่อง</string>
     <string name="connect_visible">ให้ PC มองเห็น</string>

@@ -1601,6 +1601,9 @@
     <string name="connect_playing_on">بيشتغل على %1$s</string>
     <string name="connect_to_pc">الاتصال بالكمبيوتر</string>
     <string name="connect_off">مقفول</string>
+    <string name="connect_subtitle">شغّل على Tune 13 للكمبيوتر عن طريق الواي فاي أو الهوت سبوت أو USB</string>
+    <string name="connect_visible_subtitle">بيخلّي Tune 13 على أي كمبيوتر على الشبكة دي يلاقي الموبايل. والأجهزة اللي تربطها بس هي اللي تقدر تتحكم فيه.</string>
+    <string name="connect_how_to_pair">على الكمبيوتر، افتح Tune 13 ← الأجهزة ← اربط موبايل، وبعدين اقبل الكود هنا.</string>
     <string name="connect_connected_to">متصل بـ %1$s</string>
     <string name="connect_paired_count">%1$d جهاز مربوط</string>
     <string name="connect_visible">ظاهر للكمبيوتر</string>

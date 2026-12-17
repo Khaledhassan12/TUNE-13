@@ -1800,6 +1800,9 @@
     <string name="connect_playing_on">%1$sで再生中</string>
     <string name="connect_to_pc">PCに接続</string>
     <string name="connect_off">オフ</string>
+    <string name="connect_subtitle">Wi-Fi、テザリング、USB経由でデスクトップ版Tune 13で再生</string>
+    <string name="connect_visible_subtitle">このネットワーク上のPCのTune 13がこのスマートフォンを見つけられるようにします。操作できるのはペア設定したPCだけです。</string>
+    <string name="connect_how_to_pair">PCでTune 13を開き、Devices → Pair a phone を選んでから、ここでコードを承認してください。</string>
     <string name="connect_connected_to">%1$sに接続中</string>
     <string name="connect_paired_count">%1$d台ペア設定済み</string>
     <string name="connect_visible">PCに表示する</string>

@@ -1865,6 +1865,9 @@
     <string name="connect_playing_on">Odtwarzanie na %1$s</string>
     <string name="connect_to_pc">Połącz z komputerem</string>
     <string name="connect_off">Wyłączone</string>
+    <string name="connect_subtitle">Odtwarzaj w Tune 13 na komputerze przez Wi-Fi, hotspot lub USB</string>
+    <string name="connect_visible_subtitle">Pozwala aplikacji Tune 13 na komputerze w tej sieci znaleźć ten telefon. Sterować nim mogą tylko sparowane komputery.</string>
+    <string name="connect_how_to_pair">Na komputerze otwórz Tune 13 → Devices → Pair a phone, a następnie zaakceptuj tutaj kod.</string>
     <string name="connect_connected_to">Połączono z %1$s</string>
     <string name="connect_paired_count">Sparowane: %1$d</string>
     <string name="connect_visible">Widoczny dla komputera</string>

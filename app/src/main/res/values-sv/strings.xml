@@ -1574,6 +1574,9 @@
     <string name="connect_playing_on">Spelas på %1$s</string>
     <string name="connect_to_pc">Anslut till dator</string>
     <string name="connect_off">Av</string>
+    <string name="connect_subtitle">Spela på Tune 13 för dator via Wi-Fi, surfzon eller USB</string>
+    <string name="connect_visible_subtitle">Låter Tune 13 på en dator i det här nätverket hitta telefonen. Bara datorer som du parkopplar kan styra den.</string>
+    <string name="connect_how_to_pair">Öppna Tune 13 → Devices → Pair a phone på datorn och godkänn sedan koden här.</string>
     <string name="connect_connected_to">Ansluten till %1$s</string>
     <string name="connect_paired_count">%1$d parkopplade</string>
     <string name="connect_visible">Synlig för din dator</string>

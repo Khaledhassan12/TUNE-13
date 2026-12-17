@@ -1824,6 +1824,9 @@
     <string name="connect_playing_on">Lecture sur %1$s</string>
     <string name="connect_to_pc">Se connecter au PC</string>
     <string name="connect_off">Désactivé</string>
+    <string name="connect_subtitle">Écoutez sur Tune 13 pour ordinateur via Wi-Fi, point d’accès ou USB</string>
+    <string name="connect_visible_subtitle">Permet à Tune 13 sur un PC de ce réseau de trouver ce téléphone. Seuls les PC associés peuvent le contrôler.</string>
+    <string name="connect_how_to_pair">Sur votre PC, ouvrez Tune 13 → Devices → Pair a phone, puis acceptez le code ici.</string>
     <string name="connect_connected_to">Connecté à %1$s</string>
     <string name="connect_paired_count">%1$d associé(s)</string>
     <string name="connect_visible">Visible par votre PC</string>
