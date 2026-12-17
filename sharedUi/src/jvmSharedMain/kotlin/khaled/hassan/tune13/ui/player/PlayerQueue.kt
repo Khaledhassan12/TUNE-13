@@ -1062,12 +1062,7 @@ private fun QueueSourceHeading(
                 QueueHeadingText(
                     text = stringResource(Res.string.queue_continue_playing),
                     width = width,
-                    // The title's weight at the subtitle's size, so the two read as one block.
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = MaterialTheme.typography.bodyMedium.fontSize,
-                        lineHeight = MaterialTheme.typography.bodyMedium.lineHeight,
-                        letterSpacing = MaterialTheme.typography.bodyMedium.letterSpacing,
-                    ),
+                    style = MaterialTheme.typography.titleLarge,
                     color = Color.White,
                     reduceAnimation = reduceAnimation,
                     maxLines = 2,
