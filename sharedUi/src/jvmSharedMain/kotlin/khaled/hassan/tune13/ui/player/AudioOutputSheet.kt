@@ -22,8 +22,6 @@ import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Computer
-import androidx.compose.material.icons.rounded.Laptop
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Earbuds
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -94,7 +92,6 @@ internal fun AudioOutputSheet(
     val outputs = rememberAudioOutputs()
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
     val watch by PlayerPlatform.host.watchOutput.collectAsStateWithLifecycle()
-    val pcs by PlayerPlatform.host.connectOutputs.collectAsStateWithLifecycle()
     // A watch comes and goes; ask again each time the drawer opens.
     LaunchedEffect(Unit) { PlayerPlatform.host.refreshWatchOutput() }
 
@@ -126,10 +123,6 @@ internal fun AudioOutputSheet(
             // directly, since there is only ever the one.
             if (watch.available || watch.active) {
                 WatchRow(watch = watch, onClick = { PlayerPlatform.host.selectWatchOutput() })
-            }
-            // BitChord on a PC on this network, by the PC's own name.
-            pcs.forEach { pc ->
-                ConnectRow(pc = pc, onClick = { PlayerPlatform.host.selectConnectOutput(pc.id) })
             }
             if (cast.supported) CastRow(cast = cast, onClick = onOpenCast)
         }
@@ -289,38 +282,9 @@ private fun CastRow(cast: CastUi, onClick: () -> Unit) {
  * is what it is.
  */
 @Composable
-private fun WatchRow(watch: WatchOutputUi, onClick: () -> Unit) = RemoteRow(
-    icon = Icons.Rounded.Watch,
-    title = watch.name?.takeIf(String::isNotBlank) ?: stringResource(Res.string.watch_output),
-    subtitle = stringResource(if (watch.active) Res.string.audio_output_playing else Res.string.watch_output_subtitle),
-    active = watch.active,
-    onClick = onClick,
-)
-
-/** A PC running BitChord, by its own name, with what it is playing by itself when it is. */
-@Composable
-private fun ConnectRow(pc: ConnectOutputUi, onClick: () -> Unit) = RemoteRow(
-    icon = if (pc.form == "desktop") Icons.Rounded.Computer else Icons.Rounded.Laptop,
-    title = pc.name,
-    subtitle = when {
-        pc.active -> stringResource(Res.string.audio_output_playing)
-        pc.playing != null -> stringResource(Res.string.connect_output_playing_there, pc.playing)
-        else -> stringResource(Res.string.connect_output_subtitle)
-    },
-    active = pc.active,
-    onClick = onClick,
-)
-
-/** Another device as the speaker: the watch, a PC. */
-@Composable
-private fun RemoteRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    active: Boolean,
-    onClick: () -> Unit,
-) {
+private fun WatchRow(watch: WatchOutputUi, onClick: () -> Unit) {
     val haptics = rememberHaptics()
+    val active = watch.active
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -345,7 +309,7 @@ private fun RemoteRow(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                imageVector = icon,
+                imageVector = Icons.Rounded.Watch,
                 contentDescription = null,
                 tint = Color.White.copy(alpha = if (active) 1f else 0.7f),
                 modifier = Modifier.size(21.dp),
@@ -354,7 +318,7 @@ private fun RemoteRow(
         Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                text = title,
+                text = watch.name?.takeIf(String::isNotBlank) ?: stringResource(Res.string.watch_output),
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                 ),
@@ -364,7 +328,7 @@ private fun RemoteRow(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = subtitle,
+                text = stringResource(if (active) Res.string.audio_output_playing else Res.string.watch_output_subtitle),
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.White.copy(alpha = 0.55f),
                 maxLines = 1,
