@@ -68,6 +68,11 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
     @kotlin.OptIn(ExperimentalComposeUiApi::class)
     override fun onCreate() {
         super.onCreate()
+        // Ahead of every other start-up step, because it decides which launcher
+        // entry the phone shows: anyone still on a retired BitChord alias is moved
+        // to the current default, and a state with no entry at all is repaired.
+        // Cheap and idempotent — one PackageManager read on the common path.
+        AppIcon.migrateLegacy(this)
         // The player is drawn by the shared UI module; this is what it reads
         // underneath — settings, the Canvas decoder, outputs, the party.
         AndroidStreamHooks.installEarly()
