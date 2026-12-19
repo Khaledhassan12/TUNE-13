@@ -1684,6 +1684,15 @@
         <item quantity="other">artists</item>
     </plurals>
     <string name="replay_year_building">Building your year…</string>
+    <string name="replay_ring_hint_fresh">Twoja dopamina i adrenalina, %1$s</string>
+    <string name="replay_ring_unwatched">Replay %1$s: do obejrzenia %2$d z %3$d rozdziałów</string>
+    <string name="replay_ring_watched">Replay %1$s: wszystkie rozdziały obejrzane</string>
+    <plurals name="replay_ring_left">
+        <item quantity="one">Został %1$d rozdział</item>
+        <item quantity="few">Zostały %1$d rozdziały</item>
+        <item quantity="many">Zostało %1$d rozdziałów</item>
+        <item quantity="other">Zostało %1$d rozdziału</item>
+    </plurals>
     <string name="replay_year_busiest_minutes">%1$s minutes of music in one day</string>
     <string name="replay_year_busiest_song">Mostly %1$s</string>
     <string name="replay_year_busiest_start">Your biggest day was</string>

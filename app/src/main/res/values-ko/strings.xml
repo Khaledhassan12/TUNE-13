@@ -1479,6 +1479,12 @@
         <item quantity="other">artists</item>
     </plurals>
     <string name="replay_year_building">Building your year…</string>
+    <string name="replay_ring_hint_fresh">당신의 도파민과 아드레날린, %1$s</string>
+    <string name="replay_ring_unwatched">Replay %1$s, %3$d개 장 중 %2$d개 남음</string>
+    <string name="replay_ring_watched">Replay %1$s, 모든 장을 봤어요</string>
+    <plurals name="replay_ring_left">
+        <item quantity="other">%1$d개 장 남음</item>
+    </plurals>
     <string name="replay_year_busiest_minutes">%1$s minutes of music in one day</string>
     <string name="replay_year_busiest_song">Mostly %1$s</string>
     <string name="replay_year_busiest_start">Your biggest day was</string>

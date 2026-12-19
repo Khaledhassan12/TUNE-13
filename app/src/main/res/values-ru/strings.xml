@@ -1676,6 +1676,15 @@
         <item quantity="other">artists</item>
     </plurals>
     <string name="replay_year_building">Building your year…</string>
+    <string name="replay_ring_hint_fresh">Твой дофамин и адреналин, %1$s</string>
+    <string name="replay_ring_unwatched">Replay %1$s: осталось %2$d из %3$d глав</string>
+    <string name="replay_ring_watched">Replay %1$s: все главы просмотрены</string>
+    <plurals name="replay_ring_left">
+        <item quantity="one">Осталась %1$d глава</item>
+        <item quantity="few">Осталось %1$d главы</item>
+        <item quantity="many">Осталось %1$d глав</item>
+        <item quantity="other">Осталось %1$d главы</item>
+    </plurals>
     <string name="replay_year_busiest_minutes">%1$s minutes of music in one day</string>
     <string name="replay_year_busiest_song">Mostly %1$s</string>
     <string name="replay_year_busiest_start">Your biggest day was</string>

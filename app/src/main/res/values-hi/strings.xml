@@ -1642,6 +1642,13 @@
         <item quantity="other">artists</item>
     </plurals>
     <string name="replay_year_building">Building your year…</string>
+    <string name="replay_ring_hint_fresh">आपका डोपामिन और एड्रेनालिन, %1$s</string>
+    <string name="replay_ring_unwatched">Replay %1$s, %3$d में से %2$d अध्याय बाकी</string>
+    <string name="replay_ring_watched">Replay %1$s, सभी अध्याय देखे गए</string>
+    <plurals name="replay_ring_left">
+        <item quantity="one">%1$d अध्याय बाकी</item>
+        <item quantity="other">%1$d अध्याय बाकी</item>
+    </plurals>
     <string name="replay_year_busiest_minutes">%1$s minutes of music in one day</string>
     <string name="replay_year_busiest_song">Mostly %1$s</string>
     <string name="replay_year_busiest_start">Your biggest day was</string>

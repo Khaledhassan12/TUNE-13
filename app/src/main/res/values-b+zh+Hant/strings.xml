@@ -1618,6 +1618,12 @@
         <item quantity="other">artists</item>
     </plurals>
     <string name="replay_year_building">Building your year…</string>
+    <string name="replay_ring_hint_fresh">你的多巴胺和腎上腺素，%1$s</string>
+    <string name="replay_ring_unwatched">Replay %1$s，%3$d 章中還有 %2$d 章未看</string>
+    <string name="replay_ring_watched">Replay %1$s，全部章節已看完</string>
+    <plurals name="replay_ring_left">
+        <item quantity="other">還剩 %1$d 章</item>
+    </plurals>
     <string name="replay_year_busiest_minutes">%1$s minutes of music in one day</string>
     <string name="replay_year_busiest_song">Mostly %1$s</string>
     <string name="replay_year_busiest_start">Your biggest day was</string>

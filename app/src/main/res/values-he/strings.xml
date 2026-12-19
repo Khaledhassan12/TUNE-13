@@ -1647,6 +1647,15 @@
         <item quantity="other">artists</item>
     </plurals>
     <string name="replay_year_building">Building your year…</string>
+    <string name="replay_ring_hint_fresh">הדופמין והאדרנלין שלך, %1$s</string>
+    <string name="replay_ring_unwatched">Replay %1$s, %2$d מתוך %3$d פרקים נותרו</string>
+    <string name="replay_ring_watched">Replay %1$s, כל הפרקים נצפו</string>
+    <plurals name="replay_ring_left">
+        <item quantity="one">נותר %1$d פרק</item>
+        <item quantity="two">נותרו %1$d פרקים</item>
+        <item quantity="many">נותרו %1$d פרקים</item>
+        <item quantity="other">נותרו %1$d פרקים</item>
+    </plurals>
     <string name="replay_year_busiest_minutes">%1$s minutes of music in one day</string>
     <string name="replay_year_busiest_song">Mostly %1$s</string>
     <string name="replay_year_busiest_start">Your biggest day was</string>
