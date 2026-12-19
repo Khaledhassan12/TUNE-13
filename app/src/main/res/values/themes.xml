@@ -11,11 +11,11 @@
       Android Auto takes from each song's album artwork.
     -->
     <style name="Theme.BitChord.Car" parent="">
-        <item name="colorPrimary">@color/bitchord_red</item>
-        <item name="colorPrimaryDark">@color/bitchord_red</item>
-        <item name="colorAccent">@color/bitchord_red_light</item>
-        <item name="android:colorPrimary">@color/bitchord_red</item>
-        <item name="android:colorPrimaryDark">@color/bitchord_red</item>
-        <item name="android:colorAccent">@color/bitchord_red_light</item>
+        <item name="colorPrimary">@color/tune13_accent</item>
+        <item name="colorPrimaryDark">@color/tune13_accent</item>
+        <item name="colorAccent">@color/tune13_accent_light</item>
+        <item name="android:colorPrimary">@color/tune13_accent</item>
+        <item name="android:colorPrimaryDark">@color/tune13_accent</item>
+        <item name="android:colorAccent">@color/tune13_accent_light</item>
     </style>
 </resources>
