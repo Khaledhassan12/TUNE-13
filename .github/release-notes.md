@@ -2,15 +2,15 @@
 
 ## English
 
-🎵 The Replay is on the mark now: a ring around it shows how much of the year is still to watch, and a tap opens the story.
+💿 The Replay now lives on the app's mark: a ring around it shows how much of the year is left to watch, and it goes quiet once the whole year is watched.
 
-💬 A one-time hint says where it went. The REPLAY pill is gone from Home.
+🗑️ The old REPLAY button is gone.
 
 ## العربية
 
-🎵 الـ Replay بقى على العلامة: حلقة حواليها بتوريك فاضل كام من السنة، ودوس عليها تفتح القصص.
+💿 الـ Replay بقى على علامة التطبيق: حلقة حواليها بتوريك قد إيه فاضل من السنة تتفرج عليه، وبتسكت لما تتفرج على السنة كلها.
 
-💬 تلميح بيظهر مرة واحدة يقولك مكانها، والزرار القديم اتشال من الرئيسية.
+🗑️ زرار REPLAY القديم اتشال.
 
 ---
 
