@@ -4,50 +4,48 @@ package khaled.hassan.tune13.ui.replay.year
  * The year story's cards, grouped into the six chapters the ring on Home counts.
  *
  * The ring is 35 dp across and the year tells up to thirteen cards, so a
- * segment per card would be a dashed circle with nothing to read in it. A
- * chapter is a handful of cards told one after another, and its segment goes
- * quiet once the story has moved past the last of them.
+ * segment per card would be a dashed circle with nothing to read in it. Six
+ * chapters is the most that stays legible, and they are consecutive pairs in
+ * the order the story tells them, so the ring moves every second card at most.
+ *
+ * The one chapter with three cards is the artist chapter: genres, the artist
+ * reveal and the top artists sit next to each other in the story, and splitting
+ * them would put two cards of the same subject on opposite sides of the ring.
+ * Every other chapter is two.
  *
  * The order here is the order the story tells them, not a tidier one: a
- * segment that lights up out of turn would say the wrong thing about where
- * the person is. That is why [GENRES] sits with the numbers — the story puts
- * it before the artist reveal, and every chapter has to be one unbroken run of
- * cards for "moved past it" to mean anything.
+ * segment that lights up out of turn would say the wrong thing about where the
+ * person is, and a chapter has to be one unbroken run of cards for "reached
+ * the end of it" to mean anything.
  */
 enum class ReplayChapter {
-    /** Opener, minutes, busiest day, clock, genres: the year in figures. */
-    NUMBERS,
+    /** The opener and the minutes: how the year starts. */
+    OPENING,
 
-    /** The artist reveal and the top artists. */
-    ARTISTS,
+    /** The busiest day and the clock: when it was listened to. */
+    ROUTINE,
 
-    /** The song reveal, the top songs, and the albums they came from. */
+    /** Genres, the artist reveal and the top artists: who it was. */
+    ARTIST,
+
+    /** The song reveal and the top songs. */
     SONGS,
 
-    /** The year laid out month by month. */
-    MONTHS,
+    /** The albums, and the months they were played in. */
+    COLLECTION,
 
-    /** What was new this year. */
-    DISCOVERIES,
-
-    /** The card people send. */
-    SUMMARY;
+    /** What was new this year, and the card people send. */
+    WRAP_UP;
 
     /** The cards this chapter tells, in the order the story tells them. */
     val cards: List<YearSlide>
         get() = when (this) {
-            NUMBERS -> listOf(
-                YearSlide.OPENER,
-                YearSlide.MINUTES,
-                YearSlide.BUSIEST_DAY,
-                YearSlide.CLOCK,
-                YearSlide.GENRES,
-            )
-            ARTISTS -> listOf(YearSlide.ARTIST_REVEAL, YearSlide.TOP_ARTISTS)
-            SONGS -> listOf(YearSlide.SONG_REVEAL, YearSlide.TOP_SONGS, YearSlide.ALBUMS)
-            MONTHS -> listOf(YearSlide.MONTHS)
-            DISCOVERIES -> listOf(YearSlide.DISCOVERY)
-            SUMMARY -> listOf(YearSlide.SUMMARY)
+            OPENING -> listOf(YearSlide.OPENER, YearSlide.MINUTES)
+            ROUTINE -> listOf(YearSlide.BUSIEST_DAY, YearSlide.CLOCK)
+            ARTIST -> listOf(YearSlide.GENRES, YearSlide.ARTIST_REVEAL, YearSlide.TOP_ARTISTS)
+            SONGS -> listOf(YearSlide.SONG_REVEAL, YearSlide.TOP_SONGS)
+            COLLECTION -> listOf(YearSlide.ALBUMS, YearSlide.MONTHS)
+            WRAP_UP -> listOf(YearSlide.DISCOVERY, YearSlide.SUMMARY)
         }
 
     companion object {
@@ -61,6 +59,23 @@ enum class ReplayChapter {
         fun of(slides: List<YearSlide>): List<ReplayChapter> {
             val told = slides.toSet()
             return entries.filter { chapter -> chapter.cards.any { it in told } }
+        }
+
+        /**
+         * The chapters the story has watched by the time it is showing [index].
+         *
+         * A chapter counts as watched once the story has reached its last card.
+         * Waiting for the story to move *past* that card meant a chapter stayed
+         * lit while its final card was on screen, and a story left there marked
+         * nothing at all.
+         */
+        fun through(slides: List<YearSlide>, index: Int): List<ReplayChapter> {
+            if (slides.isEmpty()) return emptyList()
+            val at = index.coerceIn(0, slides.lastIndex)
+            return entries.filter { chapter ->
+                val last = slides.indexOfLast { it in chapter.cards }
+                last in 0..at
+            }
         }
 
         /** The chapter a card belongs to. */

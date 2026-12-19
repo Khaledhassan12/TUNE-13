@@ -1,4 +1,4 @@
-# TUNE 13 1.13.1
+# TUNE 13 1.13.2
 
 ## English
 
@@ -6,11 +6,15 @@
 
 🗑️ The old REPLAY button is gone.
 
+✅ A chapter's segment goes quiet as soon as you reach the end of that chapter's last card, and the header no longer shows the mark twice.
+
 ## العربية
 
 💿 الـ Replay بقى على علامة التطبيق: حلقة حواليها بتوريك قد إيه فاضل من السنة تتفرج عليه، وبتسكت لما تتفرج على السنة كلها.
 
 🗑️ زرار REPLAY القديم اتشال.
+
+✅ فصل السنة بيسكت أول ما توصل لآخر كارت فيه، والعلامة مابقتش تظهر مرتين في الهيدر.
 
 ---
 

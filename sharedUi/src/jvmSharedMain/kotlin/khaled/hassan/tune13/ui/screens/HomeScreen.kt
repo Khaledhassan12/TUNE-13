@@ -689,17 +689,20 @@ private fun HomeTitle(
             modifier = Modifier.padding(bottom = 14.dp - growth),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_logo),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier
-                    .height(logoHeight)
-                    .aspectRatio(LOGO_ASPECT),
-            )
+            // The ring draws the mark itself, so the plain one is only for the
+            // case where there is no year to tell. Drawing both put two marks
+            // side by side in the header.
             if (replayYear != null) {
-                Spacer(Modifier.width(14.dp))
                 ReplayRingButton(replayYear, markHeight = logoHeight)
+            } else {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_logo),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier
+                        .height(logoHeight)
+                        .aspectRatio(LOGO_ASPECT),
+                )
             }
         }
         // "Listen now" is hidden for now; the wordmark above stays.

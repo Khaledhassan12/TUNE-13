@@ -165,15 +165,13 @@ fun ReplayYearStories(
 
     val slide = slides[index.coerceIn(0, slides.lastIndex)]
 
-    // The ring on Home counts chapters, not cards. Everything before the one on
-    // screen has been told, so its segment goes quiet; the one on screen only
-    // goes quiet when the story finishes, so a story left halfway keeps its
-    // place on the ring.
-    val chapters = remember(slides) { ReplayChapter.of(slides) }
-    val chapter = remember(slide) { ReplayChapter.of(slide) }
-    LaunchedEffect(index, ready, chapter) {
+    // The ring on Home counts chapters, not cards, and it is told about each
+    // one the moment the story reaches that chapter's last card - not when the
+    // story moves past it, which left a chapter lit while its final card was on
+    // screen and left a story closed there with nothing marked at all.
+    LaunchedEffect(index, ready) {
         if (!ready) return@LaunchedEffect
-        chapters.takeWhile { it != chapter }.forEach(onChapterWatched)
+        ReplayChapter.through(slides, index).forEach(onChapterWatched)
     }
 
     LaunchedEffect(index, ready) {
