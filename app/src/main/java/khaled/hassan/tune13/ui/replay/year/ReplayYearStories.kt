@@ -165,10 +165,9 @@ fun ReplayYearStories(
 
     val slide = slides[index.coerceIn(0, slides.lastIndex)]
 
-    // The ring on Home counts chapters, not cards, and it is told about each
-    // one the moment the story reaches that chapter's last card - not when the
-    // story moves past it, which left a chapter lit while its final card was on
-    // screen and left a story closed there with nothing marked at all.
+    // The ring on Home counts chapters, not cards, and a chapter is seen the
+    // moment its first card is on screen - the way opening a status marks it
+    // seen. Nothing waits for playback or for the end of the chapter.
     LaunchedEffect(index, ready) {
         if (!ready) return@LaunchedEffect
         ReplayChapter.through(slides, index).forEach(onChapterWatched)

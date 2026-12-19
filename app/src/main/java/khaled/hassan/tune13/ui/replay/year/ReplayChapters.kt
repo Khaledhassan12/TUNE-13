@@ -62,19 +62,20 @@ enum class ReplayChapter {
         }
 
         /**
-         * The chapters the story has watched by the time it is showing [index].
+         * The chapters the story has shown by the time it is on [index].
          *
-         * A chapter counts as watched once the story has reached its last card.
-         * Waiting for the story to move *past* that card meant a chapter stayed
-         * lit while its final card was on screen, and a story left there marked
-         * nothing at all.
+         * A chapter counts as seen the moment its first card is on screen, the
+         * way opening a status marks it seen: no playback requirement, no need
+         * to reach the end of the chapter, no need to finish it. Swiping through
+         * marks each chapter as it appears, and leaving halfway keeps whatever
+         * was shown.
          */
         fun through(slides: List<YearSlide>, index: Int): List<ReplayChapter> {
             if (slides.isEmpty()) return emptyList()
             val at = index.coerceIn(0, slides.lastIndex)
             return entries.filter { chapter ->
-                val last = slides.indexOfLast { it in chapter.cards }
-                last in 0..at
+                val first = slides.indexOfFirst { it in chapter.cards }
+                first in 0..at
             }
         }
 

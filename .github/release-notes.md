@@ -1,4 +1,4 @@
-# TUNE 13 1.13.2
+# TUNE 13 1.13.3
 
 ## English
 
@@ -6,7 +6,7 @@
 
 🗑️ The old REPLAY button is gone.
 
-✅ A chapter's segment goes quiet as soon as you reach the end of that chapter's last card, and the header no longer shows the mark twice.
+✅ A chapter goes quiet as soon as it opens, like a status on WhatsApp: no need to finish it, and leaving halfway keeps what you saw. The header no longer shows the mark twice.
 
 ## العربية
 
@@ -14,7 +14,7 @@
 
 🗑️ زرار REPLAY القديم اتشال.
 
-✅ فصل السنة بيسكت أول ما توصل لآخر كارت فيه، والعلامة مابقتش تظهر مرتين في الهيدر.
+✅ فصل السنة بيسكت أول ما يتفتح، زي الستوري في واتساب: مش لازم تخلصه، ولو خرجت في النص اللي شفته بيتحفظ. والعلامة مابقتش تظهر مرتين في الهيدر.
 
 ---
 

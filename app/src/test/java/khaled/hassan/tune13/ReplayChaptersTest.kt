@@ -43,17 +43,20 @@ class ReplayChaptersTest {
     }
 
     @Test
-    fun `nothing is watched on the first card`() {
-        assertEquals(emptyList<ReplayChapter>(), ReplayChapter.through(full, 0))
+    fun `the first card marks its chapter`() {
+        assertEquals(listOf(ReplayChapter.OPENING), ReplayChapter.through(full, 0))
     }
 
     @Test
-    fun `the first segment goes quiet on the second card`() {
-        // The opening chapter is the opener and the minutes, so one card in and
-        // the ring has already moved.
-        assertEquals(emptyList<ReplayChapter>(), ReplayChapter.through(full, 0))
+    fun `a chapter is seen as soon as its first card is shown`() {
+        // The routine chapter opens on the busiest day, the third card.
         assertEquals(listOf(ReplayChapter.OPENING), ReplayChapter.through(full, 1))
-        assertEquals(listOf(ReplayChapter.OPENING), ReplayChapter.through(full, 2))
+        assertEquals(listOf(ReplayChapter.OPENING, ReplayChapter.ROUTINE), ReplayChapter.through(full, 2))
+        // The artist chapter opens on genres, the fifth card.
+        assertEquals(
+            listOf(ReplayChapter.OPENING, ReplayChapter.ROUTINE, ReplayChapter.ARTIST),
+            ReplayChapter.through(full, 4),
+        )
     }
 
     @Test
@@ -66,7 +69,13 @@ class ReplayChaptersTest {
     @Test
     fun `chapters come back in the order the story tells them`() {
         assertEquals(
-            listOf(ReplayChapter.OPENING, ReplayChapter.ROUTINE, ReplayChapter.ARTIST, ReplayChapter.SONGS),
+            listOf(
+                ReplayChapter.OPENING,
+                ReplayChapter.ROUTINE,
+                ReplayChapter.ARTIST,
+                ReplayChapter.SONGS,
+                ReplayChapter.COLLECTION,
+            ),
             ReplayChapter.through(full, 9),
         )
     }
@@ -88,8 +97,8 @@ class ReplayChaptersTest {
             listOf(ReplayChapter.OPENING, ReplayChapter.WRAP_UP),
             ReplayChapter.of(short),
         )
-        // The opener and minutes are the whole of the opening chapter here.
-        assertEquals(listOf(ReplayChapter.OPENING), ReplayChapter.through(short, 1))
+        // The opener opens the first chapter, and the summary the last.
+        assertEquals(listOf(ReplayChapter.OPENING), ReplayChapter.through(short, 0))
         assertTrue(ReplayChapter.through(short, 2).contains(ReplayChapter.WRAP_UP))
     }
 }
