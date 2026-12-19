@@ -170,8 +170,8 @@ fun HomeScreen(
     onMoodsShowAll: () -> Unit = {},
     /** Whether the Top Picks and mood artwork may animate — see [LocalArtworkMotion]. */
     artworkMotion: Boolean = true,
-    /** The Replay year story's button beside the wordmark, or null for none. See [ReplayYearButton]. */
-    replayYear: ReplayYearBadge? = null,
+    /** The Replay year story's entry beside the mark, or null for none. See [ReplayRingButton]. */
+    replayYear: ReplayRing? = null,
     /**
      * YouTube Music's chips across the top of Home (Energize, Workout,
      * Relax…). The row is only drawn when [onChipSelect] is set. While one is
@@ -672,17 +672,21 @@ fun CompactTrackRow(
 @Composable
 private fun HomeTitle(
     title: String,
-    replayYear: ReplayYearBadge? = null,
+    replayYear: ReplayRing? = null,
     modifier: Modifier = Modifier,
 ) {
     val style = MaterialTheme.typography.displayLarge
     val logoHeight = with(LocalDensity.current) { (style.fontSize * LOGO_TO_FONT).toDp() }
     Column(modifier = modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp)) {
-        // The wordmark, and the year story's button right after it when there
-        // is a year to tell. Sized off the wordmark so the two keep their
-        // proportion under the system font scale.
+        // The mark, and the year story's entry around it when there is a year
+        // to tell. Both are sized off the mark so they keep their proportion
+        // under the system font scale. The ring is drawn around the mark's art
+        // and is a little taller than the mark's own box, so the gap under the
+        // row gives that height back: the header stays exactly as tall as it
+        // was, and nothing is drawn outside the element's own bounds.
+        val growth = if (replayYear != null) replayRingGrowth(logoHeight) else 0.dp
         Row(
-            modifier = Modifier.padding(bottom = 14.dp),
+            modifier = Modifier.padding(bottom = 14.dp - growth),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -695,7 +699,7 @@ private fun HomeTitle(
             )
             if (replayYear != null) {
                 Spacer(Modifier.width(14.dp))
-                ReplayYearButton(replayYear, height = logoHeight * 0.68f)
+                ReplayRingButton(replayYear, markHeight = logoHeight)
             }
         }
         // "Listen now" is hidden for now; the wordmark above stays.

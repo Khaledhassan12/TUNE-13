@@ -1085,6 +1085,37 @@ object AppSettings {
      * each open of the encrypted store is a keystore round trip, and a second
      * one here was a measurable slice of cold start.
      */
+    /**
+     * The Replay chapters already watched, by year.
+     *
+     * The ring on Home counts these: a chapter goes quiet once the year story
+     * has moved past its last card. Kept per year, so a new year's Replay
+     * starts with nothing watched, and joined as names, so a chapter a later
+     * build no longer tells falls out quietly instead of leaving a segment
+     * that could never light up.
+     */
+    val replayChaptersWatched = MutableStateFlow<Map<Int, Set<String>>>(emptyMap())
+
+    fun markReplayChapterWatched(year: Int, chapter: String) {
+        if (!this::prefs.isInitialized) return
+        val watched = replayChaptersWatched.value
+        val forYear = watched[year].orEmpty()
+        if (chapter in forYear) return
+        val next = forYear + chapter
+        replayChaptersWatched.value = watched + (year to next)
+        prefs.edit().putString(KEY_REPLAY_CHAPTERS + year, next.joinToString(",")).apply()
+    }
+
+    private fun readReplayChapters() {
+        replayChaptersWatched.value = prefs.all
+            .filterKeys { it.startsWith(KEY_REPLAY_CHAPTERS) }
+            .mapNotNull { (key, value) ->
+                val year = key.removePrefix(KEY_REPLAY_CHAPTERS).toIntOrNull() ?: return@mapNotNull null
+                year to (value as? String).orEmpty().split(",").filter { it.isNotEmpty() }.toSet()
+            }
+            .toMap()
+    }
+
     fun init(context: Context, authStore: AuthStore) {
         prefs = context.getSharedPreferences("tune13_settings", Context.MODE_PRIVATE)
         this.authStore = authStore
@@ -1263,6 +1294,7 @@ object AppSettings {
         keepScreenOn.value = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
+        readReplayChapters()
         highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
         performanceRefreshRate.value = normalizePerformanceRefreshRate(
             prefs.getInt(KEY_PERFORMANCE_REFRESH_RATE, DEFAULT_PERFORMANCE_REFRESH_RATE),
@@ -2887,6 +2919,7 @@ object AppSettings {
      */
     private const val UPDATE_SNOOZE_HOURS = 24L
     private const val KEY_LAST_VERSION_CODE = "last_version_code"
+    private const val KEY_REPLAY_CHAPTERS = "replay_chapters_"
 }
 
 

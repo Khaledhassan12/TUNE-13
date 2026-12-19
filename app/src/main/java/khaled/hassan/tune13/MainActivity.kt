@@ -121,6 +121,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
@@ -2616,15 +2617,51 @@ private fun Tune13App(
     val replayYear = khaled.hassan.tune13.ui.replay.year.rememberReplayYear(
         active = selectedTab == TAB_HOME || yearStoryOpen,
     )
-    val replayYearDescription = replayYear?.let {
-        stringResource(R.string.replay_year_open, it.year.toString())
+    // The ring around the mark counts the year's chapters: one segment each,
+    // the watched ones first. Read as state so the ring goes quiet the moment
+    // the story closes, without waiting for Home to be rebuilt.
+    val replayChaptersWatched by AppSettings.replayChaptersWatched.collectAsStateWithLifecycle()
+    val replayChapters = remember(replayYear) {
+        replayYear?.let { khaled.hassan.tune13.ui.replay.year.ReplayChapter.of(it.slides) }.orEmpty()
     }
-    val replayYearBadge = remember(replayYear, replayYearDescription) {
+    val replayWatchedForYear = replayYear?.let { replayChaptersWatched[it.year] }.orEmpty()
+    val replayUnwatched = replayChapters.count { it.name !in replayWatchedForYear }
+    val replayRingDescription = replayYear?.let { year ->
+        if (replayUnwatched == 0) {
+            stringResource(R.string.replay_ring_watched, year.year.toString())
+        } else {
+            stringResource(
+                R.string.replay_ring_unwatched,
+                year.year.toString(),
+                replayUnwatched,
+                replayChapters.size,
+            )
+        }
+    }
+    // The line beside the mark says what is left, and says nothing once the
+    // whole year has been watched: nothing watched yet gets the year's own
+    // invitation, part-way through gets the count, and the end gets the ring
+    // on its own.
+    val replayRingHint = replayYear?.let { year ->
+        when {
+            replayUnwatched == 0 -> null
+            replayUnwatched == replayChapters.size ->
+                stringResource(R.string.replay_ring_hint_fresh, year.year.toString())
+            else -> pluralStringResource(
+                R.plurals.replay_ring_left,
+                replayUnwatched,
+                replayUnwatched,
+            )
+        }
+    }
+    val replayRing = remember(replayYear, replayUnwatched, replayRingDescription, replayRingHint) {
         replayYear?.let { year ->
-            khaled.hassan.tune13.ui.screens.ReplayYearBadge(
+            khaled.hassan.tune13.ui.screens.ReplayRing(
                 year = year.year,
-                artworkUrl = year.data.summary.songs.firstOrNull()?.song?.thumbnailUrl,
-                contentDescription = replayYearDescription.orEmpty(),
+                chapters = replayChapters.size,
+                unwatched = replayUnwatched,
+                contentDescription = replayRingDescription.orEmpty(),
+                hint = replayRingHint,
                 onOpen = { yearStoryOpen = true },
             )
         }
@@ -3740,7 +3777,7 @@ private fun Tune13App(
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                 // Nothing on Home is seen while the greeting covers it.
                                 artworkMotion = artworkMotion,
-                                replayYear = replayYearBadge,
+                                replayYear = replayRing,
                                 homeLayout = homeLayout,
                                 onTopPickLongPress = { pick ->
                                     pick.browseId?.let { browseId ->
@@ -4767,6 +4804,11 @@ private fun Tune13App(
             year = replayYear,
             open = yearStoryOpen,
             onClose = { yearStoryOpen = false },
+            // A chapter is watched once the story has moved past its last card,
+            // which the story itself reports as it goes.
+            onChapterWatched = { chapter ->
+                replayYear?.let { AppSettings.markReplayChapterWatched(it.year, chapter.name) }
+            },
         )
 
         // ---- Track menu ----

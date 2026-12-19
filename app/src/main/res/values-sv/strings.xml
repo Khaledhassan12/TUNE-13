@@ -1436,7 +1436,6 @@
     <string name="drive_backup_row_subtitle">Säkerhetskopiera och synka Replay mellan dina enheter</string>
     <string name="drive_over_cellular">Synka via mobildata</string>
     <string name="drive_over_cellular_subtitle">När det är av väntar automatiska synkningar på Wi-Fi</string>
-    <string name="replay_year_open">Öppna din Replay %1$s</string>
     <string name="replay_year_building">Sammanställer ditt år…</string>
     <string name="replay_year_opener_start">Ditt</string>
     <string name="replay_year_opener_end">i TUNE 13</string>

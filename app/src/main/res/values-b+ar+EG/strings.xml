@@ -1468,8 +1468,17 @@
     <string name="card_songs_format">%1$s أغنية</string>
     <string name="import_spotify">استيراد من Spotify</string>
     <string name="import_spotify_subtitle">من رابط قائمة تشغيل</string>
-    <string name="replay_year_open">افتح Replay بتاع %1$s</string>
     <string name="replay_year_building">بيجهّز ملخص السنة…</string>
+    <string name="replay_ring_hint_fresh">دوبامينك وأدرينالينك السنة دي</string>
+    <string name="replay_ring_unwatched">Replay %1$s، فاضل %2$d من %3$d فصول</string>
+    <string name="replay_ring_watched">Replay %1$s، كل الفصول اتفرجت</string>
+    <plurals name="replay_ring_left">
+        <item quantity="one">فاضل فصل واحد</item>
+        <item quantity="two">فاضل فصلين</item>
+        <item quantity="few">فاضل %1$d فصول</item>
+        <item quantity="many">فاضل %1$d فصل</item>
+        <item quantity="other">فاضل %1$d فصل</item>
+    </plurals>
     <string name="replay_year_opener_start">سنتك</string>
     <string name="replay_year_opener_end">على TUNE 13</string>
     <string name="replay_year_opener_detail">تعالى نفتكر اللي سمعته السنة دي.</string>

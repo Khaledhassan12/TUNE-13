@@ -1,16 +1,16 @@
-# TUNE 13 1.12.9
+# TUNE 13 1.13.0
 
 ## English
 
-🔤 English titles and labels read the right way round when the app is in Arabic: the Replay badge on Home and the Replay stories headline.
+🎵 The Replay is on the mark now: a ring around it shows how much of the year is still to watch, and a tap opens the story.
 
-🌍 Update notes now appear in the app's own language.
+💬 A one-time hint says where it went. The REPLAY pill is gone from Home.
 
 ## العربية
 
-🔤 العناوين والكلمات الإنجليزية بقت بتتقرأ في اتجاهها الصح والتطبيق عربي: شارة Replay في الرئيسية وعنوان قصص Replay.
+🎵 الـ Replay بقى على العلامة: حلقة حواليها بتوريك فاضل كام من السنة، ودوس عليها تفتح القصص.
 
-🌍 ملاحظات التحديث بقت تظهر بلغة التطبيق.
+💬 تلميح بيظهر مرة واحدة يقولك مكانها، والزرار القديم اتشال من الرئيسية.
 
 ---
 

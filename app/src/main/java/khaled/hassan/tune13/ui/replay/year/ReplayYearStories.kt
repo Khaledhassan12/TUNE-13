@@ -111,6 +111,8 @@ fun ReplayYearStories(
     onShare: (YearSlide) -> Unit,
     /** Holds everything while something (the share sheet) is up in front. */
     paused: Boolean = false,
+    /** A chapter the story has told through, for the ring on Home. */
+    onChapterWatched: (ReplayChapter) -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -163,6 +165,17 @@ fun ReplayYearStories(
 
     val slide = slides[index.coerceIn(0, slides.lastIndex)]
 
+    // The ring on Home counts chapters, not cards. Everything before the one on
+    // screen has been told, so its segment goes quiet; the one on screen only
+    // goes quiet when the story finishes, so a story left halfway keeps its
+    // place on the ring.
+    val chapters = remember(slides) { ReplayChapter.of(slides) }
+    val chapter = remember(slide) { ReplayChapter.of(slide) }
+    LaunchedEffect(index, ready, chapter) {
+        if (!ready) return@LaunchedEffect
+        chapters.takeWhile { it != chapter }.forEach(onChapterWatched)
+    }
+
     LaunchedEffect(index, ready) {
         if (!ready) return@LaunchedEffect
         player.play(clipOf(player, year.clips[slide], starts, slide))
@@ -201,9 +214,15 @@ fun ReplayYearStories(
         index = target
     }
 
+    /** The story is over: its last chapter counts as watched, then it closes. */
+    fun finish() {
+        onChapterWatched(ReplayChapter.of(slides.last()))
+        onClose()
+    }
+
     fun step(ahead: Boolean) {
         if (ahead && index == slides.lastIndex) {
-            onClose()
+            finish()
             return
         }
         goTo(index + if (ahead) 1 else -1)
@@ -214,7 +233,7 @@ fun ReplayYearStories(
         val remaining = ((1f - progress) * PAGE_MS).toInt().coerceAtLeast(0)
         animate(progress, 1f, animationSpec = tween(remaining, easing = LinearEasing)) { value, _ -> progress = value }
         // The last card waits out its time and then closes, as the Replay story does.
-        if (index == slides.lastIndex) onClose() else goTo(index + 1)
+        if (index == slides.lastIndex) finish() else goTo(index + 1)
     }
 
     val palette = paletteFor(year, slide)
