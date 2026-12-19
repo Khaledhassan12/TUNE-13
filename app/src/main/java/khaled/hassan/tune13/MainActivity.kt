@@ -2617,54 +2617,11 @@ private fun Tune13App(
     val replayYear = khaled.hassan.tune13.ui.replay.year.rememberReplayYear(
         active = selectedTab == TAB_HOME || yearStoryOpen,
     )
-    // The ring around the mark counts the year's chapters: one segment each,
-    // the watched ones first. Read as state so the ring goes quiet the moment
-    // the story closes, without waiting for Home to be rebuilt.
-    val replayChaptersWatched by AppSettings.replayChaptersWatched.collectAsStateWithLifecycle()
-    val replayChapters = remember(replayYear) {
-        replayYear?.let { khaled.hassan.tune13.ui.replay.year.ReplayChapter.of(it.slides) }.orEmpty()
-    }
-    val replayWatchedForYear = replayYear?.let { replayChaptersWatched[it.year] }.orEmpty()
-    val replayUnwatched = replayChapters.count { it.name !in replayWatchedForYear }
-    val replayRingDescription = replayYear?.let { year ->
-        if (replayUnwatched == 0) {
-            stringResource(R.string.replay_ring_watched, year.year.toString())
-        } else {
-            stringResource(
-                R.string.replay_ring_unwatched,
-                year.year.toString(),
-                replayUnwatched,
-                replayChapters.size,
-            )
-        }
-    }
-    // The line beside the mark says what is left, and says nothing once the
-    // whole year has been watched: nothing watched yet gets the year's own
-    // invitation, part-way through gets the count, and the end gets the ring
-    // on its own.
-    val replayRingHint = replayYear?.let { year ->
-        when {
-            replayUnwatched == 0 -> null
-            replayUnwatched == replayChapters.size ->
-                stringResource(R.string.replay_ring_hint_fresh, year.year.toString())
-            else -> pluralStringResource(
-                R.plurals.replay_ring_left,
-                replayUnwatched,
-                replayUnwatched,
-            )
-        }
-    }
-    val replayRing = remember(replayYear, replayUnwatched, replayRingDescription, replayRingHint) {
-        replayYear?.let { year ->
-            khaled.hassan.tune13.ui.screens.ReplayRing(
-                year = year.year,
-                chapters = replayChapters.size,
-                unwatched = replayUnwatched,
-                contentDescription = replayRingDescription.orEmpty(),
-                hint = replayRingHint,
-                onOpen = { yearStoryOpen = true },
-            )
-        }
+    // The ring around the mark: its chapters, how many are unwatched, what a
+    // screen reader hears and what the line beside it says. Worked out in its
+    // own composable, because this body is one JVM method with a size limit.
+    val replayRing = khaled.hassan.tune13.ui.replay.year.rememberReplayRing(replayYear) {
+        yearStoryOpen = true
     }
     // The story has its own soundtrack: whatever was playing stops for it, and
     // stays stopped after, rather than coming back in under the last card.
