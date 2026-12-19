@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -35,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.halilibo.richtext.markdown.Markdown
 import com.halilibo.richtext.ui.RichTextStyle
 import com.halilibo.richtext.ui.material3.RichText
+import khaled.hassan.tune13.data.ReleaseNotes
 import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.AppUpdateChecker
 import khaled.hassan.tune13.data.settings.AppSettings
@@ -204,8 +206,15 @@ fun UpdateAvailableDialog(
                 // The release's own notes, rendered as Markdown rather than
                 // dumped as raw text — GitHub release bodies lean on headings,
                 // bullet lists and bold for the changelog, and those are the
-                // whole point of reading this before installing.
-                if (!notes.isNullOrBlank()) {
+                // whole point of reading this before installing. The body holds
+                // one section per language; only the one matching the language
+                // the app is running in is shown.
+                val locale = LocalConfiguration.current.locales[0]
+                val shownNotes = remember(notes, locale) {
+                    ReleaseNotes.forLanguage(notes, locale.language)
+                }
+
+                if (!shownNotes.isNullOrBlank()) {
                     AlertRule(modifier = Modifier.padding(top = 12.dp))
                     Text(
                         text = stringResource(R.string.whats_new),
@@ -246,7 +255,7 @@ fun UpdateAvailableDialog(
                             // default regardless of theme.
                             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                                 RichText(style = RichTextStyle.Default) {
-                                    Markdown(notes)
+                                    Markdown(shownNotes)
                                 }
                             }
                         }
