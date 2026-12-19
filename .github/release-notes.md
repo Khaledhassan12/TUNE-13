@@ -2,24 +2,30 @@
 
 ## English
 
-**A small test build** 🧪 Nothing about how the app works has changed in this
-one. It is here so the update check can be tried on a phone: install it, then
-ask the app for updates, and it should find this build.
+**A new icon for the app** 🎨 The Tune 13 mark is now your app icon: two blades,
+in twelve versions you can pick from in Settings, from a bright violet to a
+quiet white and a plain mono one.
 
-If you are already on 1.12.6, this adds nothing new for you - it is the same
-app with a higher number, so the check has something newer to find. 🙂
+The old icons are gone. If you had one of them picked, the app moves you to the
+violet one by itself, so your home screen still has Tune 13 on it. The app's
+page on the web and the banner on the TV got the same mark. 🎬
+
+Nothing else changed in this build.
 
 **Install:** download the APK below and open it. Android asks once to allow
 installing from this source.
 
 ## العربية
 
-**إصدار تجريبي صغير** 🧪 مفيش أي حاجة اتغيرت في طريقة شغل التطبيق في الإصدار
-ده. هو هنا علشان تجرب «التحقق من التحديثات» على الموبايل: ثبّته، وبعدين اطلب
-من التطبيق التحديثات، ولازم يلاقي الإصدار ده.
+**أيقونة جديدة للتطبيق** 🎨 علامة اللحن ١٣ بقت أيقونة التطبيق على شاشتك:
+شفرتين، وفي ١٢ شكل تختار منهم من الإعدادات، من البنفسجي الفاتح لحد الأبيض
+الهادي وواحد أبيض وأسود.
 
-لو إنت أصلًا على 1.12.6، الإصدار ده مش بيضيف حاجة جديدة ليك — نفس التطبيق برقم
-أكبر، علشان التحقق يلاقي حاجة أحدث. 🙂
+الأيقونات القديمة اتشالت. ولو كنت مختار واحدة منهم، التطبيق بينقلك لوحده على
+البنفسجي، فأيقونة اللحن ١٣ تفضل على شاشتك. صفحة التطبيق على الويب وبانر
+التلفزيون خدوا نفس العلامة. 🎬
+
+مفيش حاجة تانية اتغيرت في الإصدار ده.
 
 **التثبيت:** نزّل ملف APK اللي تحت وافتحه. أندرويد هيسألك أول مرة تسمح بالتثبيت
 من المصدر ده.
