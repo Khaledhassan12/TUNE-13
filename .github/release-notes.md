@@ -1,10 +1,18 @@
-# TUNE 13 1.12.8
+# TUNE 13 1.12.9
 
-🎨 A new app icon: the two-blade mark, in twelve colours to pick from in Settings.
+## English
 
-🔄 The old icons are gone. Anyone still on one is moved to the violet one, so the app keeps its place on the home screen.
+🔤 English titles and labels read the right way round when the app is in Arabic: the Replay badge on Home and the Replay stories headline.
 
-🎬 The same mark is now on the app's web page and on the TV banner.
+🌍 Update notes now appear in the app's own language.
+
+## العربية
+
+🔤 العناوين والكلمات الإنجليزية بقت بتتقرأ في اتجاهها الصح والتطبيق عربي: شارة Replay في الرئيسية وعنوان قصص Replay.
+
+🌍 ملاحظات التحديث بقت تظهر بلغة التطبيق.
+
+---
 
 Thankfully The Developers: Kha Led Hassan / TAJ AI ASSISTANT
 
