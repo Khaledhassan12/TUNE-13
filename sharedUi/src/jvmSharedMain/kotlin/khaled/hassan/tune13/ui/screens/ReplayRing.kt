@@ -144,7 +144,7 @@ fun ReplayRingButton(ring: ReplayRing, markHeight: Dp, modifier: Modifier = Modi
 
 /** The whole element's height: the mark's art, the gap, and the stroke. */
 fun replayRingHeight(markHeight: Dp): Dp =
-    markHeight * MARK_SHARE_OF_BOX + 2 * (RING_GAP + RING_STROKE)
+    markHeight * MARK_SHARE_OF_BOX + (RING_GAP + RING_STROKE) * 2
 
 /** How much taller the ring is than the mark's own box, so a caller can absorb it. */
 fun replayRingGrowth(markHeight: Dp): Dp = replayRingHeight(markHeight) - markHeight
@@ -304,13 +304,6 @@ private fun backOut(x: Float): Float {
     return 1f + c3 * y * y * y + c1 * y * y
 }
 
-private val HINT_STYLE = TextStyle(
-    fontSize = 12.sp,
-    lineHeight = 15.sp,
-    fontWeight = FontWeight.Medium,
-    color = HINT_TEXT,
-)
-
 private const val GLYPH_STAGGER = 45f
 private const val GLYPH_MS = 380f
 
@@ -340,3 +333,11 @@ private val RING_QUIET = Color(0xFF78787F)
 private val HINT_FILL = Color(0xFF141418)
 private val HINT_BORDER = Color(0xFF383840)
 private val HINT_TEXT = Color(0xFFEEEEF2)
+
+/** The line's own type, so every piece of it measures the same. */
+private val HINT_STYLE = TextStyle(
+    fontSize = 12.sp,
+    lineHeight = 15.sp,
+    fontWeight = FontWeight.Medium,
+    color = HINT_TEXT,
+)
