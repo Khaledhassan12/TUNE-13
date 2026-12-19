@@ -170,7 +170,7 @@ fun HomeScreen(
     onMoodsShowAll: () -> Unit = {},
     /** Whether the Top Picks and mood artwork may animate — see [LocalArtworkMotion]. */
     artworkMotion: Boolean = true,
-    /** The Replay year story's entry beside the mark, or null for none. See [ReplayRingButton]. */
+    /** The Replay year story's entry beside the mark, or null for none. See [replayRing]. */
     replayYear: ReplayRing? = null,
     /**
      * YouTube Music's chips across the top of Home (Energize, Workout,
@@ -678,31 +678,27 @@ private fun HomeTitle(
     val style = MaterialTheme.typography.displayLarge
     val logoHeight = with(LocalDensity.current) { (style.fontSize * LOGO_TO_FONT).toDp() }
     Column(modifier = modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp)) {
-        // The mark, and the year story's entry around it when there is a year
-        // to tell. Both are sized off the mark so they keep their proportion
-        // under the system font scale. The ring is drawn around the mark's art
-        // and is a little taller than the mark's own box, so the gap under the
-        // row gives that height back: the header stays exactly as tall as it
-        // was, and nothing is drawn outside the element's own bounds.
-        val growth = if (replayYear != null) replayRingGrowth(logoHeight) else 0.dp
+        // The mark itself, exactly as it has always been: the same asset, the
+        // same height, the same place in the row. When there is a year to tell
+        // the ring is drawn around it and the mark becomes the entry; the mark
+        // is not redrawn, resized or moved.
         Row(
-            modifier = Modifier.padding(bottom = 14.dp - growth),
+            modifier = Modifier.padding(bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // The ring draws the mark itself, so the plain one is only for the
-            // case where there is no year to tell. Drawing both put two marks
-            // side by side in the header.
-            if (replayYear != null) {
-                ReplayRingButton(replayYear, markHeight = logoHeight)
-            } else {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_logo),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier
-                        .height(logoHeight)
-                        .aspectRatio(LOGO_ASPECT),
-                )
+            val ring = if (replayYear != null) Modifier.replayRing(replayYear, logoHeight) else Modifier
+            Icon(
+                painter = painterResource(Res.drawable.ic_logo),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier
+                    .height(logoHeight)
+                    .aspectRatio(LOGO_ASPECT)
+                    .then(ring),
+            )
+            replayYear?.hint?.let { text ->
+                Spacer(Modifier.width(9.dp))
+                ReplayRingHint(text)
             }
         }
         // "Listen now" is hidden for now; the wordmark above stays.

@@ -4,25 +4,18 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -32,12 +25,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -50,12 +45,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import khaled.hassan.tune13.sharedui.resources.Res
 import khaled.hassan.tune13.ui.player.PlayerSettings
-import khaled.hassan.tune13.sharedui.resources.ic_logo
 import khaled.hassan.tune13.ui.haptics.HapticsSettings
 import khaled.hassan.tune13.ui.text.TextDirectional
-import org.jetbrains.compose.resources.painterResource
 import kotlin.math.PI
 
 /**
@@ -77,133 +69,110 @@ class ReplayRing(
 )
 
 /**
- * The TUNE 13 mark as the Replay entry, with the year's chapters drawn around
- * it as a segmented ring.
+ * The ring around the header's mark.
  *
- * A chapter is a group of the story's cards, not a single card: the ring is 35
- * dp across and the year tells up to thirteen cards, so one segment per card
- * would be a dashed circle with nothing to read in it. Six chapters is the
- * most that stays legible at the real size, and a chapter goes quiet once the
- * story has moved past its last card.
+ * A modifier rather than a composable that draws its own mark: the mark is the
+ * asset the header already had, drawn by the header, at the size and in the
+ * place it has always had. This only draws the year's chapters around it and
+ * makes the mark the entry. Nothing about the mark itself is redrawn, resized
+ * or moved.
  *
  * ## Geometry
  *
- * The mark keeps the size it has in the header today: [markHeight] is the
- * icon's own box, 91% of which is the mark itself. The ring is drawn around
- * the mark's *art* with a 2 dp gap and a 1.5 dp stroke, so the whole element is
- * `markHeight * 0.91 + 2 * (2 + 1.5)` dp — about 35 dp at the header's 30.6 dp
- * mark. Nothing is drawn outside that box, so no parent can clip it.
+ * The ring is centred on the mark's own box, which is [markHeight] tall, and
+ * its radius is set from the mark's *art* — 91% of that box — plus a 2 dp gap
+ * and a 1.5 dp stroke. That makes it 35 dp across at the header's 30.6 dp mark,
+ * so it reaches 2.2 dp above and below the mark's box. That is the only thing
+ * it does outside its bounds, it lands in the header's own padding, and it is
+ * the price of a 1.5 dp stroke around a mark this size: any ring at all needs
+ * more height than the mark's box has, and shrinking the mark to make room is
+ * not allowed.
  */
 @Composable
-fun ReplayRingButton(ring: ReplayRing, markHeight: Dp, modifier: Modifier = Modifier) {
-    val element = replayRingHeight(markHeight)
+fun Modifier.replayRing(ring: ReplayRing, markHeight: Dp): Modifier {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val press by animateFloatAsState(if (pressed) 0.94f else 1f, tween(120), label = "replay-ring-press")
     val haptics = LocalHapticFeedback.current
+    val diameter = replayRingDiameter(markHeight)
 
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .graphicsLayer {
-                    scaleX = press
-                    scaleY = press
-                }
-                .size(element)
-                .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
-                    if (HapticsSettings.enabled) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    }
-                    ring.onOpen()
-                }
-                .semantics { contentDescription = ring.contentDescription },
-            contentAlignment = Alignment.Center,
-        ) {
-            ReplayRingArcs(
+    return this
+        .graphicsLayer {
+            scaleX = press
+            scaleY = press
+        }
+        .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
+            if (HapticsSettings.enabled) {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+            ring.onOpen()
+        }
+        .semantics { contentDescription = ring.contentDescription }
+        .drawBehind {
+            drawReplayRing(
                 chapters = ring.chapters,
                 unwatched = ring.unwatched,
-                modifier = Modifier.fillMaxSize(),
-            )
-            // The icon's own box, unchanged: its 730 x 484 canvas holds the mark
-            // at 91% of its height, which is the size the mark has today.
-            Icon(
-                painter = painterResource(Res.drawable.ic_logo),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier
-                    .height(markHeight)
-                    .aspectRatio(LOGO_VIEWPORT_ASPECT),
+                diameter = diameter.toPx(),
+                center = Offset(size.width / 2f, size.height / 2f),
             )
         }
-        ring.hint?.let { text ->
-            Spacer(Modifier.width(9.dp))
-            ReplayRingHint(text)
-        }
-    }
 }
 
-/** The whole element's height: the mark's art, the gap, and the stroke. */
-fun replayRingHeight(markHeight: Dp): Dp =
+/** How far across the ring is, for the mark's own box height. */
+fun replayRingDiameter(markHeight: Dp): Dp =
     markHeight * MARK_SHARE_OF_BOX + (RING_GAP + RING_STROKE) * 2
 
-/** How much taller the ring is than the mark's own box, so a caller can absorb it. */
-fun replayRingGrowth(markHeight: Dp): Dp = replayRingHeight(markHeight) - markHeight
-
-@Composable
-private fun ReplayRingArcs(chapters: Int, unwatched: Int, modifier: Modifier) {
-    Canvas(modifier) {
-        val segments = chapters.coerceIn(1, MAX_SEGMENTS)
-        val stroke = RING_STROKE.toPx()
-        val diameter = size.minDimension
-        val radius = (diameter - stroke) / 2f
-        // A 3 dp gap at the ring's own radius, as an angle.
-        val gap = (RING_SEGMENT_GAP.toPx() / (2f * PI.toFloat() * radius)) * 360f
-        val each = 360f / segments
-        val sweep = (each - gap).coerceAtLeast(1f)
-        val topLeft = Offset((size.width - diameter) / 2f + stroke / 2f, (size.height - diameter) / 2f + stroke / 2f)
-        val arcSize = Size(diameter - stroke, diameter - stroke)
-        // The mark's own gradient, top to bottom, so the ring belongs to it.
-        val lit = Brush.linearGradient(
-            colors = listOf(RING_VIOLET, RING_BLUE),
-            start = Offset(0f, 0f),
-            end = Offset(0f, size.height),
-        )
-        val watched = (chapters - unwatched).coerceIn(0, segments)
-        for (i in 0 until segments) {
-            val start = -90f + i * each + gap / 2f
-            if (i < watched) {
-                drawArc(
-                    color = RING_QUIET,
-                    startAngle = start,
-                    sweepAngle = sweep,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = stroke, cap = StrokeCap.Butt),
-                )
-            } else {
-                // The glow is the same arc, wider and faint, drawn under it: a
-                // second pass rather than a blur, which is not on every API.
-                drawArc(
-                    brush = lit,
-                    startAngle = start,
-                    sweepAngle = sweep,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    alpha = 0.18f,
-                    style = Stroke(width = stroke * 2.8f, cap = StrokeCap.Butt),
-                )
-                drawArc(
-                    brush = lit,
-                    startAngle = start,
-                    sweepAngle = sweep,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = stroke, cap = StrokeCap.Butt),
-                )
-            }
+private fun DrawScope.drawReplayRing(chapters: Int, unwatched: Int, diameter: Float, center: Offset) {
+    val segments = chapters.coerceIn(1, MAX_SEGMENTS)
+    val stroke = RING_STROKE.toPx()
+    val radius = (diameter - stroke) / 2f
+    // A 3 dp gap at the ring's own radius, as an angle.
+    val gap = (RING_SEGMENT_GAP.toPx() / (2f * PI.toFloat() * radius)) * 360f
+    val each = 360f / segments
+    val sweep = (each - gap).coerceAtLeast(1f)
+    val topLeft = Offset(center.x - radius, center.y - radius)
+    val arcSize = Size(radius * 2f, radius * 2f)
+    // The mark's own gradient, top to bottom, so the ring belongs to it.
+    val lit = Brush.linearGradient(
+        colors = listOf(RING_VIOLET, RING_BLUE),
+        start = Offset(0f, center.y - radius),
+        end = Offset(0f, center.y + radius),
+    )
+    val watched = (chapters - unwatched).coerceIn(0, segments)
+    for (i in 0 until segments) {
+        val start = -90f + i * each + gap / 2f
+        if (i < watched) {
+            drawArc(
+                color = RING_QUIET,
+                startAngle = start,
+                sweepAngle = sweep,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = stroke, cap = StrokeCap.Butt),
+            )
+        } else {
+            // The glow is the same arc, wider and faint, drawn under it: a
+            // second pass rather than a blur, which is not on every API.
+            drawArc(
+                brush = lit,
+                startAngle = start,
+                sweepAngle = sweep,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                alpha = 0.18f,
+                style = Stroke(width = stroke * 2.8f, cap = StrokeCap.Butt),
+            )
+            drawArc(
+                brush = lit,
+                startAngle = start,
+                sweepAngle = sweep,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = stroke, cap = StrokeCap.Butt),
+            )
         }
     }
 }
@@ -231,7 +200,7 @@ private fun ReplayRingArcs(chapters: Int, unwatched: Int, modifier: Modifier) {
  * "62'YALPER" in Arabic.
  */
 @Composable
-private fun ReplayRingHint(text: String) {
+fun ReplayRingHint(text: String) {
     val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val pieces = remember(text) { hintPieces(text) }
     val rollIn = remember(text) { Animatable(0f) }
