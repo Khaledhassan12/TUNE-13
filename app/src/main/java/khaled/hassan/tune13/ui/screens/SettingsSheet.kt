@@ -121,7 +121,9 @@ import androidx.compose.ui.input.pointer.positionChanged
 import kotlin.math.abs
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -549,14 +551,28 @@ fun SettingsScreen(
                     SettingsRow(
                         title = developerProfileTitle,
                         iconContent = {
+                            // The logo's canvas is a 3:2 banner with the mark
+                            // in the middle of it, so fitting that canvas into
+                            // the row's 22dp slot drew the mark at a third of
+                            // the slot and left the rest empty. The 1.45 scale
+                            // here was the fudge that tried to make up for it,
+                            // and it spilled the drawing past the slot.
+                            // button_logo_mark.png is the same mark cropped to
+                            // its own edges, so it fills the slot the way the
+                            // account row's avatar fills its own.
                             AsyncImage(
-                                model = "file:///android_asset/button_logo.png",
+                                model = "file:///android_asset/button_logo_mark.png",
                                 contentDescription = null,
                                 contentScale = ContentScale.Fit,
-                                modifier = Modifier
-                                    .size(ICON_SIZE)
-                                    .scale(1.45f)
-                                    .clip(CircleShape),
+                                // White on transparent: the right colour on the
+                                // dark page, and no colour at all on the light
+                                // one. Tinted to onBackground it follows the
+                                // theme the way the other rows' icons do.
+                                colorFilter = ColorFilter.tint(
+                                    MaterialTheme.colorScheme.onBackground,
+                                    BlendMode.SrcIn,
+                                ),
+                                modifier = Modifier.size(ICON_SIZE),
                             )
                         },
                         onClick = onOpenKhaLedHassan,

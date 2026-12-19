@@ -2,43 +2,30 @@
 
 ## English
 
-**Your music can play on your computer now.** The phone and a PC on the same
-network find each other, and either one can be the speaker.
+**The little logo beside your name sits right now.** In Settings, on the row
+with your name on it, the logo was drawn bigger than the space it sits in, so
+it spilled past the edges of its slot. It is now the mark alone, cropped to its
+own edges, so it fills the slot the way the other rows' icons fill theirs.
 
-1. In Settings, under your account, there is a new row: Connect to PC. Turn it
-   on and the phone becomes visible to the PC app on the same Wi-Fi, on the
-   phone's hotspot, or over USB. Nothing connects until you accept the code.
-2. Pairing is one code: the PC shows six digits, the phone shows the same six,
-   and you tap Pair. After that the two remember each other.
-3. The audio output sheet lists your PC by its name now, beside the watch and
-   the cast devices. Tap it and the song keeps playing, on the computer; tap
-   the phone and it comes back, from the same second.
-4. While the PC is the speaker it can control what is playing, and anything it
-   carries in its own list of addons can be added here with one tap.
-5. A paired PC comes back by itself after a restart or a change of address. You
-   can rename the phone, forget a PC, or switch the whole thing off from the
-   same screen.
+It also follows the page now: white on the dark page, dark on the light one, so
+it stays visible whichever theme you use.
+
+Nothing else changed in this build.
 
 **Install:** download the APK below and open it. Android asks once to allow
 installing from this source.
 
 ## العربية
 
-**مزيكتك بقت تشتغل على الكمبيوتر.** الموبايل والكمبيوتر اللي على نفس الشبكة
-بيلاقوا بعض، وأي واحد فيهم يقدر يبقى هو السماعة.
+**اللوجو الصغير اللي جنب اسمك بقى في مكانه صح.** في الإعدادات، على السطر اللي
+فيه اسمك، اللوجو كان مرسوم أكبر من المكان بتاعه، فكان بيطلع برة حدود الأيقونة.
+دلوقتي بقى العلامة لوحدها، مقصوصة على حدودها، فبيملا المكان زي أيقونات باقي
+السطور.
 
-1. في الإعدادات، تحت حسابك، فيه سطر جديد: الاتصال بالكمبيوتر. شغّله والموبايل
-   يبقى ظاهر لتطبيق الكمبيوتر على نفس الواي فاي، أو على هوت سبوت الموبايل، أو
-   عن طريق USB. ومفيش حاجة بتتصل غير لما توافق على الكود.
-2. الربط كود واحد: الكمبيوتر بيوري ست أرقام، والموبايل بيوري نفس الست، وتدوس
-   «اربط». وبعدها الاتنين بيفضلوا فاكرين بعض.
-3. ورقة مخارج الصوت بقت بتوري الكمبيوتر باسمه، جنب الساعة وأجهزة الكاست. تدوس
-   عليه والأغنية تكمّل على الكمبيوتر، وتدوس على الموبايل ترجع تاني من نفس
-   الثانية.
-4. وطول ما الكمبيوتر هو السماعة، يقدر يتحكم في اللي شغّال، وأي إضافة من قائمة
-   الإضافات اللي عنده تتحط هنا بضغطة.
-5. الكمبيوتر المربوط بيرجع لوحده بعد إعادة التشغيل أو لو العنوان اتغير. وتقدر
-   تغيّر اسم الموبايل، أو تنسى كمبيوتر، أو تقفل الحكاية كلها من نفس الشاشة.
+وبقى بيمشي مع الصفحة: أبيض على الصفحة الغامقة، وغامق على الفاتحة، فبيفضل باين
+مع أي ثيم بتستخدمه.
+
+مفيش حاجة تانية اتغيرت في الإصدار ده.
 
 **التثبيت:** نزّل ملف APK اللي تحت وافتحه. أندرويد هيسألك أول مرة تسمح بالتثبيت
 من المصدر ده.
