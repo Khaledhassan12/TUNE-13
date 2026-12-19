@@ -3,6 +3,7 @@ package khaled.hassan.tune13.ui.replay.year
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import khaled.hassan.tune13.ui.text.TextDirectional
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -232,23 +233,31 @@ fun KineticText(
     // Each word is its own text, carrying its side bearings into the gap, so the
     // gap is set well under a typed space to read as one.
     val gap = style.fontSize.value.dp * 0.16f
-    FlowRow(
-        modifier = modifier,
-        horizontalArrangement = if (center) Arrangement.spacedBy(gap, Alignment.CenterHorizontally) else Arrangement.spacedBy(gap),
-    ) {
-        words.forEachIndexed { index, (word, bold) ->
-            Text(
-                text = word,
-                style = style,
-                fontWeight = if (bold) FontWeight.W900 else FontWeight.W500,
-                color = if (bold) color else color.copy(alpha = 0.82f),
-                modifier = Modifier.enter(
-                    clock,
-                    start = start + index * stagger,
-                    fromY = 30.dp,
-                    fromRotation = if (index % 2 == 0) 7f else -5f,
-                ),
-            )
+    // One word per composable, so the order comes from the layout direction
+    // rather than from the sentence: an English headline on an Arabic screen
+    // would otherwise run right to left. TextDirectional follows the sentence's
+    // own first strong character, which also keeps an Arabic headline right to
+    // left inside the English UI.
+    val sentence = remember(runs) { runs.joinToString(" ") { it.text } }
+    TextDirectional(sentence) {
+        FlowRow(
+            modifier = modifier,
+            horizontalArrangement = if (center) Arrangement.spacedBy(gap, Alignment.CenterHorizontally) else Arrangement.spacedBy(gap),
+        ) {
+            words.forEachIndexed { index, (word, bold) ->
+                Text(
+                    text = word,
+                    style = style,
+                    fontWeight = if (bold) FontWeight.W900 else FontWeight.W500,
+                    color = if (bold) color else color.copy(alpha = 0.82f),
+                    modifier = Modifier.enter(
+                        clock,
+                        start = start + index * stagger,
+                        fromY = 30.dp,
+                        fromRotation = if (index % 2 == 0) 7f else -5f,
+                    ),
+                )
+            }
         }
     }
 }
