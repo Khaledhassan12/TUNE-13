@@ -209,6 +209,8 @@
     <string name="member_since">عضو من</string>
     <string name="import_spotify">استيراد من Spotify</string>
     <string name="import_spotify_subtitle">من رابط قائمة تشغيل</string>
+    <string name="import_playlist">استيراد قائمة تشغيل</string>
+    <string name="import_playlist_subtitle">من Spotify أو Apple Music أو Amazon Music</string>
     <string name="sign_in_with_google">تسجيل الدخول بحساب Google</string>
     <string name="top_picks_for_you">اختيارات مميزة ليك</string>
     <string name="top_pick_made_for_you">متظبط على ذوقك</string>
