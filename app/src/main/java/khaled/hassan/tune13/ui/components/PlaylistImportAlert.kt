@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -28,8 +29,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,6 +42,8 @@ import androidx.compose.ui.unit.sp
 import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.model.PlaylistPrivacy
 import khaled.hassan.tune13.data.model.Song
+import khaled.hassan.tune13.data.spotify.AmazonMusicImporter
+import khaled.hassan.tune13.data.spotify.AppleMusicImporter
 import khaled.hassan.tune13.data.spotify.SpotifyImportTrack
 import khaled.hassan.tune13.data.spotify.SpotifyImporter
 import dev.chrisbanes.haze.HazeState
@@ -58,18 +63,27 @@ private val IMPORT_LANGUAGES = listOf(
     "Manual / Other",
 )
 
+/** Where a playlist being imported comes from. */
+private enum class ImportSource { SPOTIFY, APPLE_MUSIC, AMAZON_MUSIC }
+
 /**
- * Paste a Spotify playlist link, match its songs on YouTube Music, keep the result.
+ * Bring a playlist in from Spotify, Apple Music or Amazon Music: read its songs, match them on
+ * YouTube Music, keep the result.
  *
- * The same frosted card as the addon editor, rather than a Material dialog.
- * The "who can see it" row exists only for [signedIn]: it is a YouTube Music
- * setting, and a playlist kept on this device has no audience to choose.
- * Songs that matched nothing are listed once the playlist is made, instead of
- * being dropped without a word.
+ * The same frosted card as the addon editor, rather than a Material dialog. The "who can see
+ * it" row exists only for [signedIn]: it is a YouTube Music setting, and a playlist kept on
+ * this device has no audience to choose. Songs that matched nothing are listed once the
+ * playlist is made, instead of being dropped without a word.
+ *
+ * The three services differ in what can be read from them, so the card asks for what each one
+ * actually gives up. Spotify and Apple Music publish a playlist page the app can read, so both
+ * take a link. Amazon publishes nothing, so it takes the playlist's track list, which the
+ * listener copies off the page in a browser — and the field says so rather than leaving a link
+ * box that would always fail.
  */
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
-fun SpotifyImportAlert(
+fun PlaylistImportAlert(
     hazeState: HazeState,
     signedIn: Boolean,
     /** Called once the songs are matched; [privacy] is meaningful only when signed in. */
@@ -78,7 +92,9 @@ fun SpotifyImportAlert(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var source by remember { mutableStateOf(ImportSource.SPOTIFY) }
     var link by remember { mutableStateOf("") }
+    var playlistName by remember { mutableStateOf("") }
     var privacy by remember { mutableStateOf(PlaylistPrivacy.PRIVATE) }
     var selectedLanguage by remember { mutableStateOf("No Preference") }
     var customLanguageInput by remember { mutableStateOf("") }
@@ -87,13 +103,33 @@ fun SpotifyImportAlert(
     var failed by remember { mutableStateOf(false) }
     var unmatched by remember { mutableStateOf<List<SpotifyImportTrack>?>(null) }
 
-    fun start() {
-        val id = SpotifyImporter.extractPlaylistId(link)
-        if (id == null) {
-            status = context.getString(R.string.spotify_import_invalid)
+    val amazon = source == ImportSource.AMAZON_MUSIC
+    val appleMusic = source == ImportSource.APPLE_MUSIC
+
+    /**
+     * Matches [tracks] on YouTube Music and hands the result on, from whichever stage got here.
+     * A service that read no songs at all is reported as an error rather than as an import of
+     * nothing; the songs that matched nothing are listed instead of being dropped.
+     */
+    suspend fun match(title: String, tracks: List<SpotifyImportTrack>, language: String?) {
+        try {
+            status = context.getString(R.string.spotify_import_matching, 0, tracks.size)
+            val (songs, missed) = SpotifyImporter.resolveToSongs(tracks, language) { done, total ->
+                status = context.getString(R.string.spotify_import_matching, done, total)
+            }
+            if (songs.isEmpty()) error(context.getString(R.string.spotify_import_none))
+            onImported(title, privacy, songs)
+            if (missed.isEmpty()) onDismiss() else unmatched = missed
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            status = context.getString(R.string.spotify_import_failed, e.message.orEmpty())
             failed = true
-            return
         }
+        working = false
+    }
+
+    fun start() {
         val effectiveLanguage = if (selectedLanguage == "Manual / Other") {
             customLanguageInput.trim().ifBlank { null }
         } else {
@@ -102,22 +138,65 @@ fun SpotifyImportAlert(
         working = true
         failed = false
         status = context.getString(R.string.spotify_import_fetching)
+
+        // Amazon's songs come from the text itself, so there is nothing to read first: they go
+        // straight to matching, and the name is the one the listener typed.
+        if (amazon) {
+            val tracks = AmazonMusicImporter.parseTracklist(link)
+            if (tracks.isEmpty()) {
+                working = false
+                failed = true
+                status = context.getString(
+                    if (AmazonMusicImporter.isAmazonMusicLink(link)) R.string.amazon_music_import_link_only
+                    else R.string.amazon_music_import_nothing,
+                )
+                return
+            }
+            val title = playlistName.trim().ifEmpty { context.getString(R.string.amazon_music_import_default_name) }
+            scope.launch { match(title, tracks, effectiveLanguage) }
+            return
+        }
+
+        val appleUrl = if (appleMusic) AppleMusicImporter.extractPlaylistUrl(link) else null
+        if (appleMusic && appleUrl == null) {
+            working = false
+            failed = true
+            status = context.getString(R.string.apple_music_import_invalid)
+            return
+        }
+        val spotifyId = if (appleMusic) null else SpotifyImporter.extractPlaylistId(link)
+        if (!appleMusic && spotifyId == null) {
+            working = false
+            failed = true
+            status = context.getString(R.string.spotify_import_invalid)
+            return
+        }
+
         scope.launch {
-            try {
-                val (name, tracks) = SpotifyImporter.fetchPlaylistTracks(id)
-                val (songs, missed) = SpotifyImporter.resolveToSongs(tracks, effectiveLanguage) { done, total ->
-                    status = context.getString(R.string.spotify_import_matching, done, total)
+            val (name, tracks) = try {
+                if (appleUrl != null) {
+                    status = context.getString(R.string.apple_music_import_fetching)
+                    val playlist = AppleMusicImporter.fetchAll(appleUrl) { read, total ->
+                        status = if (total != null) {
+                            context.getString(R.string.apple_music_import_reading, read, total)
+                        } else {
+                            context.getString(R.string.apple_music_import_reading_unknown, read)
+                        }
+                    }
+                    if (playlist.tracks.isEmpty()) error(context.getString(R.string.spotify_import_empty_playlist))
+                    playlist.title to playlist.tracks
+                } else {
+                    SpotifyImporter.fetchPlaylistTracks(spotifyId!!)
                 }
-                if (songs.isEmpty()) error(context.getString(R.string.spotify_import_none))
-                onImported(name, privacy, songs)
-                if (missed.isEmpty()) onDismiss() else unmatched = missed
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                working = false
                 status = context.getString(R.string.spotify_import_failed, e.message.orEmpty())
                 failed = true
+                return@launch
             }
-            working = false
+            match(name, tracks, effectiveLanguage)
         }
     }
 
@@ -125,13 +204,19 @@ fun SpotifyImportAlert(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 520.dp)
+                .heightIn(max = 560.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 19.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = stringResource(R.string.spotify_import_title),
+                text = stringResource(
+                    when (source) {
+                        ImportSource.SPOTIFY -> R.string.spotify_import_title
+                        ImportSource.APPLE_MUSIC -> R.string.apple_music_import_title
+                        ImportSource.AMAZON_MUSIC -> R.string.amazon_music_import_title
+                    },
+                ),
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.W600),
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
@@ -166,10 +251,13 @@ fun SpotifyImportAlert(
             } else {
                 Text(
                     text = status ?: stringResource(
-                        if (signedIn) R.string.spotify_import_description
-                        else R.string.spotify_import_description_local,
+                        when {
+                            amazon -> R.string.amazon_music_import_description
+                            signedIn -> R.string.spotify_import_description
+                            else -> R.string.spotify_import_description_local
+                        },
                     ),
-                    modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
+                    modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
                     color = when {
                         status == null -> MaterialTheme.colorScheme.onSurface
@@ -178,20 +266,85 @@ fun SpotifyImportAlert(
                     },
                     textAlign = TextAlign.Center,
                 )
-                PillTextField(
-                    value = link,
-                    onValueChange = {
-                        link = it
-                        if (failed) {
-                            status = null
-                            failed = false
+                FlowRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    ImportSource.entries.forEach { option ->
+                        val selected = option == source
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(percent = 50))
+                                .background(
+                                    if (selected) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.surfaceVariant,
+                                )
+                                .clickable(enabled = !working) {
+                                    source = option
+                                    link = ""
+                                    status = null
+                                    failed = false
+                                }
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    when (option) {
+                                        ImportSource.SPOTIFY -> R.string.import_source_spotify
+                                        ImportSource.APPLE_MUSIC -> R.string.import_source_apple_music
+                                        ImportSource.AMAZON_MUSIC -> R.string.import_source_amazon_music
+                                    },
+                                ),
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                                color = if (selected) MaterialTheme.colorScheme.onPrimary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
                         }
-                    },
-                    placeholder = stringResource(R.string.spotify_import_hint),
-                    enabled = !working,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { if (link.isNotBlank() && !working) start() }),
-                )
+                    }
+                }
+                if (amazon) {
+                    PillTextField(
+                        value = playlistName,
+                        onValueChange = { playlistName = it },
+                        placeholder = stringResource(R.string.amazon_music_import_name_hint),
+                        enabled = !working,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    TracklistField(
+                        value = link,
+                        onValueChange = {
+                            link = it
+                            if (failed) {
+                                status = null
+                                failed = false
+                            }
+                        },
+                        placeholder = stringResource(R.string.amazon_music_import_list_hint),
+                        enabled = !working,
+                    )
+                } else {
+                    PillTextField(
+                        value = link,
+                        onValueChange = {
+                            link = it
+                            if (failed) {
+                                status = null
+                                failed = false
+                            }
+                        },
+                        placeholder = stringResource(
+                            if (appleMusic) R.string.apple_music_import_hint else R.string.spotify_import_hint,
+                        ),
+                        enabled = !working,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { if (link.isNotBlank() && !working) start() }),
+                    )
+                }
                 Text(
                     text = stringResource(R.string.spotify_import_language_preference),
                     modifier = Modifier
@@ -296,5 +449,51 @@ fun SpotifyImportAlert(
                 enabled = !working,
             )
         }
+    }
+}
+
+/**
+ * The tall box a pasted track list goes in.
+ *
+ * [PillTextField] is a fixed 40dp single line, which is right for a link and wrong for the
+ * dozens of rows an Amazon Music playlist is pasted as: the text has to be visible enough to
+ * check before importing, and it scrolls inside the box instead of pushing the rest of the
+ * card off the screen.
+ */
+@Composable
+private fun TracklistField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    enabled: Boolean,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 96.dp, max = 180.dp)
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(11.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        if (value.isEmpty()) {
+            Text(
+                text = placeholder,
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            enabled = enabled,
+            textStyle = TextStyle(
+                fontSize = 13.sp,
+                lineHeight = 17.sp,
+                color = MaterialTheme.colorScheme.onBackground,
+            ),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+        )
     }
 }

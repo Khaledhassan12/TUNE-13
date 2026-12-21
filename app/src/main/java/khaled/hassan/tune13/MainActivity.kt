@@ -184,7 +184,7 @@ import khaled.hassan.tune13.ui.navigation.AppDestination
 import khaled.hassan.tune13.ui.navigation.AppRoute
 import khaled.hassan.tune13.ui.screens.EqualizerPresetPage
 import khaled.hassan.tune13.ui.screens.SettingsChoicePage
-import khaled.hassan.tune13.ui.components.SpotifyImportAlert
+import khaled.hassan.tune13.ui.components.PlaylistImportAlert
 import khaled.hassan.tune13.ui.screens.WearOsScreen
 import khaled.hassan.tune13.ui.screens.ConnectScreen
 import khaled.hassan.tune13.ui.screens.DriveBackupScreen
@@ -834,7 +834,7 @@ private fun Tune13App(
     // file on it, and for "New playlist" on Local Music's Playlists tab.
     var offlinePlaylistTarget by remember { mutableStateOf<Song?>(null) }
     var creatingOfflinePlaylist by remember { mutableStateOf(false) }
-    var showSpotifyImportDialog by remember { mutableStateOf(false) }
+    var showPlaylistImportDialog by remember { mutableStateOf(false) }
     // Which album or playlist the collection menu is open on, or null when it
     // is shut. One slot for every surface that can open it — the shelves on
     // three tabs, the search rows, the artist page's carousels, the release
@@ -4012,7 +4012,7 @@ private fun Tune13App(
                                 // does nothing; see [onBrowseLongPress].
                                 onShelfItemLongPress = onBrowseLongPress,
                                 onNewPlaylist = { creatingPlaylist = true },
-                                onImportSpotifyPlaylist = { showSpotifyImportDialog = true },
+                                onImportPlaylist = { showPlaylistImportDialog = true },
                                 onShowAll = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
                                 replay = {
                                     LibraryReplayEntry(
@@ -4978,9 +4978,9 @@ private fun Tune13App(
             )
         }
 
-        if (showSpotifyImportDialog) {
-            BackHandler { showSpotifyImportDialog = false }
-            SpotifyImportAlert(
+        if (showPlaylistImportDialog) {
+            BackHandler { showPlaylistImportDialog = false }
+            PlaylistImportAlert(
                 hazeState = hazeState,
                 signedIn = signedIn,
                 onImported = { title, privacy, songs ->
@@ -5002,7 +5002,7 @@ private fun Tune13App(
                         }
                     }
                 },
-                onDismiss = { showSpotifyImportDialog = false },
+                onDismiss = { showPlaylistImportDialog = false },
             )
         }
 
