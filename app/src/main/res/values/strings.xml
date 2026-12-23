@@ -1745,6 +1745,6 @@
     <string name="recognition_open_settings">Open settings</string>
     <string name="recognition_searching">Looking it up…</string>
     <string name="recognition_no_match_hint">Move closer to the music and try again.</string>
-    <string name="recognition_failed_hint">Couldn't look it up. Check your connection and try again.</string>
+    <string name="recognition_failed_hint">Couldn\'t look it up. Check your connection and try again.</string>
     <string name="recognition_cancel">Cancel</string>
 </resources>
