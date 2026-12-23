@@ -288,6 +288,13 @@ object AppSettings {
     val exportDownloads = MutableStateFlow(false)
 
     /**
+     * Skip the parts of a YouTube video that are not the music: sponsor
+     * reads, the intro, the outro. Off by default: it changes what plays
+     * without being asked, and it asks a public service about the song.
+     */
+    val sponsorBlock = MutableStateFlow(false)
+
+    /**
      * Check the playlists downloaded whole for newly added songs and download
      * them, in the background. Off by default: it spends data and storage
      * without being asked each time. See [khaled.hassan.tune13.download.PlaylistSync].
@@ -1226,6 +1233,7 @@ object AppSettings {
         downloadQuality.value = readDownloadQuality()
         wifiOnlyDownloads.value = prefs.getBoolean(KEY_WIFI_ONLY_DOWNLOADS, true)
         exportDownloads.value = prefs.getBoolean(KEY_EXPORT_DOWNLOADS, false)
+        sponsorBlock.value = prefs.getBoolean(KEY_SPONSOR_BLOCK, false)
         syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, false)
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
@@ -2247,6 +2255,11 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LOUDNESS_NORMALIZATION, value).apply()
     }
 
+    fun setSponsorBlock(value: Boolean) {
+        sponsorBlock.value = value
+        prefs.edit().putBoolean(KEY_SPONSOR_BLOCK, value).apply()
+    }
+
     fun setExportDownloads(value: Boolean) {
         exportDownloads.value = value
         prefs.edit().putBoolean(KEY_EXPORT_DOWNLOADS, value).apply()
@@ -2751,6 +2764,7 @@ object AppSettings {
     private const val KEY_QUALITY_DOWNLOAD = "audio_quality_download"
     private const val KEY_WIFI_ONLY_DOWNLOADS = "wifi_only_downloads"
     private const val KEY_EXPORT_DOWNLOADS = "export_downloads"
+    private const val KEY_SPONSOR_BLOCK = "sponsor_block"
     private const val KEY_SYNC_DOWNLOADED_PLAYLISTS = "sync_downloaded_playlists"
     private const val KEY_DOWNLOAD_LIKED_SONGS = "download_liked_songs"
     private const val KEY_CROSSFADE = "crossfade_seconds"

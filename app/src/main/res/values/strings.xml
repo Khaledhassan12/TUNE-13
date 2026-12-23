@@ -1733,4 +1733,6 @@
     <string name="connect_addon_already">%1$s is already here</string>
     <string name="connect_addon_failed">Couldn\'t add %1$s</string>
     <string name="connect_footer">Works on the same Wi-Fi or Ethernet network, on this phone\'s hotspot, and over USB tethering. A paired PC reconnects by itself, even after a restart or an IP address change.</string>
+    <string name="sponsor_block">SponsorBlock</string>
+    <string name="sponsor_block_subtitle">Skip the intro, the outro and the sponsor reads on YouTube</string>
 </resources>

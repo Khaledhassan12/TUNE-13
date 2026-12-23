@@ -1713,4 +1713,6 @@
     <string name="speed_dial_subtitle">بيعرض «اسمع تاني» من يوتيوب كشبكة فوق الرئيسية</string>
     <string name="swedish">السويدية</string>
     <string name="widget_open_bitchord">افتح TUNE 13</string>
+    <string name="sponsor_block">SponsorBlock</string>
+    <string name="sponsor_block_subtitle">بيتخطى المقدمة والخاتمة والإعلانات اللي في يوتيوب</string>
 </resources>
