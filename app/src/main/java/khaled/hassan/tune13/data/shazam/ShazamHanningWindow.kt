@@ -3,8 +3,7 @@ package khaled.hassan.tune13.data.shazam
 /**
  * The 2048 Hann-window multipliers SongRec's fingerprinter applies before its
  * 2048-point FFT, copied verbatim from `src/core/fingerprinting/hanning.rs` in
- * [SongRec](https://github.com/marin-m/SongRec) (GPL-3.0), which BitChord is
- * also licensed under.
+ * [SongRec](https://github.com/marin-m/SongRec) (GPL-3.0), as Tune 13 is.
  *
  * The table omits the leading and trailing zero of the full 2050-point
  * window, so index 0 is the first non-zero multiplier. Do not regenerate it
