@@ -289,10 +289,10 @@ object AppSettings {
 
     /**
      * Skip the parts of a YouTube video that are not the music: sponsor
-     * reads, the intro, the outro. Off by default: it changes what plays
-     * without being asked, and it asks a public service about the song.
+     * reads, the intro, the outro. On by default, with the switch in Settings
+     * for anyone who would rather hear the whole video.
      */
-    val sponsorBlock = MutableStateFlow(false)
+    val sponsorBlock = MutableStateFlow(true)
 
     /**
      * Check the playlists downloaded whole for newly added songs and download
@@ -1233,7 +1233,7 @@ object AppSettings {
         downloadQuality.value = readDownloadQuality()
         wifiOnlyDownloads.value = prefs.getBoolean(KEY_WIFI_ONLY_DOWNLOADS, true)
         exportDownloads.value = prefs.getBoolean(KEY_EXPORT_DOWNLOADS, false)
-        sponsorBlock.value = prefs.getBoolean(KEY_SPONSOR_BLOCK, false)
+        sponsorBlock.value = prefs.getBoolean(KEY_SPONSOR_BLOCK, true)
         syncDownloadedPlaylists.value = prefs.getBoolean(KEY_SYNC_DOWNLOADED_PLAYLISTS, false)
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)

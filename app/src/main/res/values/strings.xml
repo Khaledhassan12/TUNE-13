@@ -1735,4 +1735,16 @@
     <string name="connect_footer">Works on the same Wi-Fi or Ethernet network, on this phone\'s hotspot, and over USB tethering. A paired PC reconnects by itself, even after a restart or an IP address change.</string>
     <string name="sponsor_block" translatable="false">SponsorBlock</string>
     <string name="sponsor_block_subtitle" translatable="false">Skip the intro, the outro and the sponsor reads on YouTube</string>
+    <string name="recognition_title">Find a song</string>
+    <string name="recognition_listening">Listening…</string>
+    <string name="recognition_hint">Play, sing or hum</string>
+    <string name="recognition_microphone">Microphone</string>
+    <string name="recognition_permission_title">Let Tune 13 listen</string>
+    <string name="recognition_permission_body">Tune 13 listens for a few seconds, then looks the song up. Nothing is recorded or kept.</string>
+    <string name="recognition_enable_microphone">Allow the microphone</string>
+    <string name="recognition_open_settings">Open settings</string>
+    <string name="recognition_searching">Looking it up…</string>
+    <string name="recognition_no_match_hint">Move closer to the music and try again.</string>
+    <string name="recognition_failed_hint">Couldn't look it up. Check your connection and try again.</string>
+    <string name="recognition_cancel">Cancel</string>
 </resources>
