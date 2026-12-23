@@ -166,6 +166,7 @@
     <string name="saved_to_youtube_music">اتحفظت على YouTube Music</string>
     <string name="search">بحث</string>
     <string name="search_empty">دوّر على ملايين الأغاني على YouTube Music.</string>
+    <string name="mic_search">اعرف الأغنية اللي شغالة</string>
     <string name="search_hint">فنانين، أغاني، كلمات وأكتر</string>
     <string name="search_library_empty">دوّر على الأغاني في مجلد الموسيقى على جهازك.</string>
     <string name="search_library_hint">أغاني، فنانين وألبومات</string>

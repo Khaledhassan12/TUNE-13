@@ -77,6 +77,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
 import khaled.hassan.tune13.data.listentogether.ServerConnectionState
+import khaled.hassan.tune13.ui.components.SongRecognitionDialog
 import khaled.hassan.tune13.ui.haptics.Haptic
 import khaled.hassan.tune13.ui.haptics.rememberHaptics
 import androidx.compose.material3.DropdownMenu
@@ -4199,6 +4200,9 @@ private fun Tune13App(
                                     searchFocusRequested = false
                                 }
                             }
+                            // The microphone in the field opens the listening
+                            // sheet; a match comes back here as a search.
+                            var showSongRecognition by remember { mutableStateOf(false) }
                             SearchField(
                                 query = query,
                                 onQueryChange = viewModel::onQueryChange,
@@ -4213,7 +4217,23 @@ private fun Tune13App(
                                         SharedRes.string.search_hint
                                     },
                                 ),
+                                onOpenRecognition = { showSongRecognition = true },
                             )
+                            if (showSongRecognition) {
+                                SongRecognitionDialog(
+                                    onDismiss = { showSongRecognition = false },
+                                    onSearch = { heard ->
+                                        showSongRecognition = false
+                                        viewModel.onQueryChange(heard)
+                                        viewModel.submitSearch()
+                                    },
+                                    // The field's rectangle and Search's promoted
+                                    // card are not measured here, so a match
+                                    // hands over as a plain search.
+                                    searchFieldBounds = null,
+                                    topResultBounds = null,
+                                )
+                            }
                         }
                     } else null,
                     actions = {
