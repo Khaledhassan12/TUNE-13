@@ -22,7 +22,6 @@ import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Earbuds
@@ -323,6 +322,7 @@ private fun ConnectRow(pc: ConnectOutputUi, onClick: () -> Unit) = RemoteRow(
 )
 
 /** Another device as the speaker: the watch, a PC. */
+@Composable
 @Composable
 private fun NetworkSpeakerRow(speaker: NetworkSpeakerUi, onClick: () -> Unit) = RemoteRow(
     icon = Icons.Rounded.Speaker,
