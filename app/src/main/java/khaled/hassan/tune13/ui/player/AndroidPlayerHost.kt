@@ -31,6 +31,7 @@ import khaled.hassan.tune13.playback.AutoMixVisualFeed
 import khaled.hassan.tune13.playback.audio.bitperfect.BitPerfectOutput
 import khaled.hassan.tune13.playback.audio.bitperfect.DacVolume
 import khaled.hassan.tune13.playback.cast.CastController
+import khaled.hassan.tune13.playback.dlna.DlnaOutput
 import khaled.hassan.tune13.ui.components.backdrop.backdrops.SnapshotBackdrop
 import khaled.hassan.tune13.ui.components.backdrop.backdrops.rememberSnapshotBackdrop
 import khaled.hassan.tune13.ui.components.backdrop.backdrops.snapshotBackdropSource
@@ -181,9 +182,15 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         val cast by CastController.state.collectAsStateWithLifecycle()
         val watch by WearBridge.watchOutput.collectAsStateWithLifecycle()
         val pc by LanConnect.speakerPeer.collectAsStateWithLifecycle()
+        val dlna by DlnaOutput.state.collectAsStateWithLifecycle()
         // While a receiver is the speaker no output of this phone is the one
-        // playing, so none of them is lit; the Cast, watch or PC row is.
-        return if (cast.casting || watch.active || pc != null) outputs.map { it.copy(isActive = false) } else outputs
+        // playing, so none of them is lit; the Cast, watch, PC or network
+        // speaker row is.
+        return if (cast.casting || watch.active || pc != null || dlna.active) {
+            outputs.map { it.copy(isActive = false) }
+        } else {
+            outputs
+        }
     }
 
     @Composable
@@ -196,6 +203,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         AudioRouting.select(id)
         WearBridge.leaveWatchOutput()
         LanConnect.leavePeer(resumeHere = true)
+        DlnaOutput.leave(resumeHere = true)
     }
 
     override val connectOutputs: StateFlow<List<ConnectOutputUi>> by lazy {
@@ -212,7 +220,33 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         }.stateIn(scope, SharingStarted.Eagerly, emptyList())
     }
 
-    override fun selectConnectOutput(id: String) = LanConnect.selectPeer(id)
+    override fun selectConnectOutput(id: String) {
+        // One speaker at a time, as with the watch and the network speakers.
+        if (CastController.state.value.casting) CastController.disconnect(resumeHere = false)
+        WearBridge.leaveWatchOutput()
+        DlnaOutput.leave(resumeHere = false)
+        LanConnect.selectPeer(id)
+    }
+
+    override val networkSpeakers: StateFlow<List<NetworkSpeakerUi>> by lazy {
+        DlnaOutput.state
+            .map { state ->
+                state.devices.map { NetworkSpeakerUi(id = it.id, name = it.name, active = it.id == state.activeId) }
+            }
+            .stateIn(scope, SharingStarted.Eagerly, emptyList())
+    }
+
+    override fun refreshNetworkSpeakers() = DlnaOutput.refresh()
+
+    override fun selectNetworkSpeaker(id: String) {
+        // One speaker at a time: a Cast receiver lets go quietly, the PC and
+        // the watch hand the music back to the phone, and the renderer picks
+        // the queue up from there.
+        if (CastController.state.value.casting) CastController.disconnect(resumeHere = false)
+        LanConnect.leavePeer(resumeHere = false)
+        WearBridge.leaveWatchOutput()
+        DlnaOutput.select(id)
+    }
 
     override val watchOutput: StateFlow<WatchOutputUi> by lazy {
         WearBridge.watchOutput
@@ -227,6 +261,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         // watch picks the queue up from where the phone's player is.
         if (CastController.state.value.casting) CastController.disconnect(resumeHere = false)
         LanConnect.leavePeer(resumeHere = false)
+        DlnaOutput.leave(resumeHere = false)
         WearBridge.selectWatchOutput()
     }
 
@@ -359,6 +394,7 @@ private class CastAwareVolume(
         WearBridge.watchOutput,
         DacVolume.level,
         LanConnect.speakerVolume,
+        DlnaOutput.state,
     ) { values ->
         val phone = values[0] as Float
         val receiver = values[1] as Float
@@ -366,7 +402,9 @@ private class CastAwareVolume(
         val watch = values[3] as khaled.hassan.tune13.wear.WatchOutputState
         val dac = values[4] as Float?
         val pc = values[5] as Float?
+        val dlna = values[6] as khaled.hassan.tune13.playback.dlna.DlnaOutputState
         when {
+            dlna.active -> dlna.volume
             casting -> receiver
             pc != null -> pc
             watch.active -> watch.volume
@@ -381,6 +419,7 @@ private class CastAwareVolume(
     override fun set(level: Float) {
         when {
             CastController.state.value.casting -> CastController.setVolume(level)
+            DlnaOutput.state.value.active -> DlnaOutput.setVolume(level)
             LanConnect.speakerPeer.value != null -> LanConnect.setPeerVolume(level)
             WearBridge.watchOutput.value.active -> WearBridge.setWatchVolume(level)
             DacVolume.level.value != null -> DacVolume.set(level)

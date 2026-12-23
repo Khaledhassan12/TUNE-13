@@ -86,6 +86,7 @@ import khaled.hassan.tune13.playback.cast.CastPlayback
 import khaled.hassan.tune13.playback.cast.CastSink
 import khaled.hassan.tune13.playback.cast.RemoteSpeaker
 import khaled.hassan.tune13.playback.cast.Speakers
+import khaled.hassan.tune13.playback.dlna.DlnaOutput
 import khaled.hassan.tune13.playback.cast.CastStream
 import khaled.hassan.tune13.playback.audio.PrecisionAudioSink
 import khaled.hassan.tune13.playback.dsd.DsdExtractorsFactory
@@ -1056,7 +1057,21 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /** Every remote speaker, as the one the session player reports. */
-    private val speakers by lazy { Speakers(listOf(castPlayback, watchSpeaker)) }
+    /**
+     * A DLNA / UPnP renderer on the Wi-Fi as the speaker — the same model again,
+     * with the stream resolved here as for Cast. See [DlnaSpeaker][khaled.hassan.tune13.playback.dlna.DlnaSpeaker].
+     */
+    private val dlnaSpeaker by lazy {
+        DlnaOutput.createSpeaker(
+            scope = scope,
+            localPlayer = { player },
+            resolve = ::resolveForCast,
+            say = { message -> Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show() },
+            onChanged = { publishWidgetState() },
+        )
+    }
+
+    private val speakers by lazy { Speakers(listOf(castPlayback, watchSpeaker, dlnaSpeaker)) }
 
     /**
      * Binds playback to a Listen Together party, when there is one.
@@ -1197,6 +1212,11 @@ class PlaybackService : MediaLibraryService() {
     private var serviceLyricsFor: String? = null
     private var lastPublishedSubtitle: String? = null
     private var lyricsTickerJob: Job? = null
+    private var sponsorBlockJob: Job? = null
+    private var sponsorTickerJob: Job? = null
+    private var sponsorVideoId: String? = null
+    private var sponsorSegments: List<SkipSegment> = emptyList()
+    private val skippedSponsorKeys = HashSet<String>()
 
     /**
      * Everything the service books against the player it is currently on.
@@ -1287,9 +1307,11 @@ class PlaybackService : MediaLibraryService() {
             if (isPlaying) {
                 pushDiscordPresence(exoPlayer)
                 startLyricsTicker()
+                startSponsorTicker()
             } else {
                 clearDiscordPresence()
                 stopLyricsTicker()
+                stopSponsorTicker()
             }
         }
 
@@ -1425,7 +1447,11 @@ class PlaybackService : MediaLibraryService() {
             autoplaySeed = null
             loadAutoplayForCurrentTrack()
             loadLyricsForCurrentTrack()
-            if (exoPlayer.isPlaying) startLyricsTicker()
+            loadSponsorSegmentsForCurrentTrack()
+            if (exoPlayer.isPlaying) {
+                startLyricsTicker()
+                startSponsorTicker()
+            }
             refreshCustomLayouts()
         }
 
@@ -4992,7 +5018,11 @@ class PlaybackService : MediaLibraryService() {
         // onMediaItemTransition, and [adoptPlayer] calls this handler by hand.
         publishWidgetState()
         loadLyricsForCurrentTrack()
-        if (exoPlayer.isPlaying) startLyricsTicker()
+        loadSponsorSegmentsForCurrentTrack()
+        if (exoPlayer.isPlaying) {
+            startLyricsTicker()
+            startSponsorTicker()
+        }
     }
 
     /** The background hunt for a better copy of whatever is playing. */
@@ -9267,6 +9297,7 @@ class PlaybackService : MediaLibraryService() {
         queueUndoMutationSettled = null
         WearBridge.attachStreams(null)
         WearBridge.releaseSpeaker()
+        DlnaOutput.releaseSpeaker()
         // Let go of the receiver's player but leave its session alone: a
         // service that idles out while casting is not the listener choosing to
         // stop, and the next one picks the session up where it was.
@@ -9287,6 +9318,13 @@ class PlaybackService : MediaLibraryService() {
         publishWidgetState(playing = false)
         lyricsTickerJob?.cancel()
         lyricsTickerJob = null
+        sponsorTickerJob?.cancel()
+        sponsorTickerJob = null
+        sponsorBlockJob?.cancel()
+        sponsorBlockJob = null
+        sponsorSegments = emptyList()
+        sponsorVideoId = null
+        skippedSponsorKeys.clear()
         serviceLyricsJob?.cancel()
         serviceLyricsJob = null
         serviceLyrics = null
@@ -9453,6 +9491,78 @@ class PlaybackService : MediaLibraryService() {
         lyricsTickerJob?.cancel()
         lyricsTickerJob = null
         updateLyricSubtitle()
+    }
+
+    /**
+     * SponsorBlock for the track now playing: its segments fetched once per
+     * track, then the position checked against them as it plays. Nothing here
+     * runs while the setting is off, and a downloaded file is never asked about.
+     */
+    private fun loadSponsorSegmentsForCurrentTrack() {
+        val currentSong = player?.currentMediaItem?.toSong()
+        val videoId = currentSong?.videoId
+        if (!AppSettings.sponsorBlock.value ||
+            currentSong == null ||
+            !SponsorBlockClient.isEligibleVideoId(videoId, currentSong.localUri)
+        ) {
+            sponsorBlockJob?.cancel()
+            sponsorBlockJob = null
+            sponsorVideoId = null
+            sponsorSegments = emptyList()
+            skippedSponsorKeys.clear()
+            stopSponsorTicker()
+            return
+        }
+        if (videoId == sponsorVideoId && sponsorSegments.isNotEmpty()) return
+        sponsorVideoId = videoId
+        sponsorSegments = emptyList()
+        skippedSponsorKeys.clear()
+        sponsorBlockJob?.cancel()
+        sponsorBlockJob = scope.launch(Dispatchers.IO) {
+            val segments = SponsorBlockClient.fetchSegments(videoId!!)
+            withContext(Dispatchers.Main) {
+                if (sponsorVideoId != videoId) return@withContext
+                sponsorSegments = segments
+                if (segments.isNotEmpty() && player?.isPlaying == true) {
+                    checkSponsorBlockSkip()
+                    startSponsorTicker()
+                }
+            }
+        }
+    }
+
+    private fun startSponsorTicker() {
+        if (!AppSettings.sponsorBlock.value || sponsorSegments.isEmpty()) return
+        if (sponsorTickerJob?.isActive == true) return
+        sponsorTickerJob = scope.launch(Dispatchers.Main) {
+            while (isActive) {
+                checkSponsorBlockSkip()
+                delay(400L)
+            }
+        }
+    }
+
+    private fun stopSponsorTicker() {
+        sponsorTickerJob?.cancel()
+        sponsorTickerJob = null
+    }
+
+    private fun checkSponsorBlockSkip() {
+        if (!AppSettings.sponsorBlock.value || sponsorSegments.isEmpty()) return
+        val exoPlayer = player ?: return
+        if (!exoPlayer.isPlaying) return
+        val pos = crossfade?.loopPositionMs() ?: exoPlayer.currentPosition
+        val segment = SponsorBlockClient.findSegmentToSkip(pos, sponsorSegments, skippedSponsorKeys) ?: return
+        skippedSponsorKeys += segment.stableKey
+        val duration = exoPlayer.duration
+        val target = if (duration > 0L) {
+            segment.endMs.coerceAtMost((duration - 200L).coerceAtLeast(0L))
+        } else {
+            segment.endMs
+        }
+        if (target > pos) {
+            exoPlayer.seekTo(target)
+        }
     }
 
     private fun updateLyricSubtitle() {

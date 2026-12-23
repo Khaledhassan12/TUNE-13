@@ -1,20 +1,20 @@
-# TUNE 13 1.13.3
+# TUNE 13 1.14.0
 
 ## English
 
-💿 The Replay now lives on the app's mark: a ring around it shows how much of the year is left to watch, and it goes quiet once the whole year is watched.
+🎤 Find the song playing around you: tap the microphone in the search field and let Tune 13 listen for a few seconds. It goes and finds it. Nothing is recorded, and nothing is kept.
 
-🗑️ The old REPLAY button is gone.
+⏭️ SponsorBlock is on: the intro, the outro and the sponsor reads in a YouTube video are skipped while the music plays. Turn it off in Settings any time you want the whole video.
 
-✅ A chapter goes quiet as soon as it opens, like a status on WhatsApp: no need to finish it, and leaving halfway keeps what you saw. The header no longer shows the mark twice.
+🔊 Play to a speaker on your Wi-Fi: network speakers (DLNA) now appear in the output drawer beside Cast and the watch, and the volume follows whichever one is playing.
 
 ## العربية
 
-💿 الـ Replay بقى على علامة التطبيق: حلقة حواليها بتوريك قد إيه فاضل من السنة تتفرج عليه، وبتسكت لما تتفرج على السنة كلها.
+🎤 اعرف الأغنية اللي شغالة حواليك: دوس على المايك في خانة البحث وسيب لحن ١٣ يسمع كام ثانية. هو هيروح يدوّر عليها. مفيش حاجة بتتسجل ومفيش حاجة بتتحفظ.
 
-🗑️ زرار REPLAY القديم اتشال.
+⏭️ SponsorBlock شغال: المقدمة والخاتمة والإعلانات اللي في فيديو يوتيوب بيتخطوها والمزيكا شغالة. تقدر تقفله من الإعدادات في أي وقت لو عايز تتفرج على الفيديو كله.
 
-✅ فصل السنة بيسكت أول ما يتفتح، زي الستوري في واتساب: مش لازم تخلصه، ولو خرجت في النص اللي شفته بيتحفظ. والعلامة مابقتش تظهر مرتين في الهيدر.
+🔊 شغّل على سبيكر على الشبكة: السبيكرات (DLNA) بقت تظهر في قائمة الصوت جنب Cast والساعة، والصوت بيتحكم فيه اللي شغال منهم.
 
 ---
 

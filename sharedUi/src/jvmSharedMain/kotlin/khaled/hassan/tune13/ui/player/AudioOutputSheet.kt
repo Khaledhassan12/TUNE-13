@@ -95,8 +95,13 @@ internal fun AudioOutputSheet(
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
     val watch by PlayerPlatform.host.watchOutput.collectAsStateWithLifecycle()
     val pcs by PlayerPlatform.host.connectOutputs.collectAsStateWithLifecycle()
-    // A watch comes and goes; ask again each time the drawer opens.
-    LaunchedEffect(Unit) { PlayerPlatform.host.refreshWatchOutput() }
+    val networkSpeakers by PlayerPlatform.host.networkSpeakers.collectAsStateWithLifecycle()
+    // A watch, or a speaker on the Wi-Fi, comes and goes; ask again each time
+    // the drawer opens.
+    LaunchedEffect(Unit) {
+        PlayerPlatform.host.refreshWatchOutput()
+        PlayerPlatform.host.refreshNetworkSpeakers()
+    }
 
     PlayerDrawer(
         hazeState = hazeState,
@@ -126,6 +131,11 @@ internal fun AudioOutputSheet(
             // directly, since there is only ever the one.
             if (watch.available || watch.active) {
                 WatchRow(watch = watch, onClick = { PlayerPlatform.host.selectWatchOutput() })
+            }
+            // DLNA / UPnP speakers on the Wi-Fi: each one picked directly,
+            // like the watch, since they are found without a picker of their own.
+            networkSpeakers.forEach { speaker ->
+                NetworkSpeakerRow(speaker = speaker, onClick = { PlayerPlatform.host.selectNetworkSpeaker(speaker.id) })
             }
             // Tune 13 on a PC on this network, by the PC's own name.
             pcs.forEach { pc ->
@@ -311,7 +321,16 @@ private fun ConnectRow(pc: ConnectOutputUi, onClick: () -> Unit) = RemoteRow(
     onClick = onClick,
 )
 
-/** Another device as the speaker: the watch, a PC. */
+/** A speaker on the Wi-Fi, drawn like the watch: lit, with a check, while it is the one playing. */
+@Composable
+private fun NetworkSpeakerRow(speaker: NetworkSpeakerUi, onClick: () -> Unit) = RemoteRow(
+    icon = Icons.Rounded.Speaker,
+    title = speaker.name,
+    subtitle = stringResource(if (speaker.active) Res.string.audio_output_playing else Res.string.network_speaker_subtitle),
+    active = speaker.active,
+    onClick = onClick,
+)
+
 @Composable
 private fun RemoteRow(
     icon: ImageVector,

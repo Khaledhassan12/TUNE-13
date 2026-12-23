@@ -25,6 +25,7 @@
     <string name="cast_connecting">Connecting…</string>
     <string name="cast_row_subtitle">Chromecast and Google Cast speakers</string>
     <string name="watch_output">Watch</string>
+    <string name="network_speaker_subtitle">Network speaker (DLNA)</string>
     <string name="watch_output_subtitle">Play on your watch’s speaker or headphones</string>
     <string name="connect_output_playing_there">Playing %1$s there</string>
     <string name="connect_output_subtitle">Tune 13 for desktop · Same network</string>
@@ -189,6 +190,7 @@
     <string name="saved_to_youtube_music">Saved to YouTube Music</string>
     <string name="search">Search</string>
     <string name="search_empty">Search millions of songs on YouTube Music.</string>
+    <string name="mic_search">Identify the song playing</string>
     <string name="search_hint">Artists, Songs, Lyrics and More</string>
     <string name="search_library_empty">Search the songs in your Local Music folder.</string>
     <string name="search_library_hint">Songs, Artists and Albums</string>

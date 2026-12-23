@@ -1064,3 +1064,26 @@ private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() ->
 
 /** How far an addon row the quality setting won't play is dimmed; Material's disabled level. */
 private const val BLOCKED_ROW_ALPHA = 0.38f
+
+/**
+ * Where Search's promoted "Top result" card sits on screen, piece by piece.
+ *
+ * A recognised song is handed to Search and, when that search promotes the
+ * same track, its cover, title and artist fly into these rectangles instead of
+ * stopping at the field that asked for them. Empty until the card has been laid
+ * out, and null wherever there is no promoted card to land on.
+ */
+data class TopResultBounds(
+    val artwork: androidx.compose.ui.geometry.Rect,
+    val title: androidx.compose.ui.geometry.Rect,
+    val artist: androidx.compose.ui.geometry.Rect,
+    /** The promoted card's own title, which is what a match is compared against. */
+    val songTitle: String,
+) {
+    val left: Float get() = artwork.left
+    val top: Float get() = artwork.top
+    val width: Float get() = artwork.width
+    val height: Float get() = artwork.height
+    val x: Float get() = artwork.center.x
+    val y: Float get() = artwork.center.y
+}

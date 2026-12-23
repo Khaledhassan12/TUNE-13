@@ -1713,4 +1713,18 @@
     <string name="speed_dial_subtitle">بيعرض «اسمع تاني» من يوتيوب كشبكة فوق الرئيسية</string>
     <string name="swedish">السويدية</string>
     <string name="widget_open_bitchord">افتح TUNE 13</string>
+    <string name="sponsor_block">SponsorBlock</string>
+    <string name="sponsor_block_subtitle">بيتخطى المقدمة والخاتمة والإعلانات اللي في يوتيوب</string>
+    <string name="recognition_title">دوّر على أغنية</string>
+    <string name="recognition_listening">بسمع…</string>
+    <string name="recognition_hint">شغّلها، غنّيها، أو دندنها</string>
+    <string name="recognition_microphone">المايك</string>
+    <string name="recognition_permission_title">خلّي لحن ١٣ يسمع</string>
+    <string name="recognition_permission_body">بيسمع كام ثانية وبعدين يدوّر على الأغنية. مفيش حاجة بتتسجل ولا بتتحفظ.</string>
+    <string name="recognition_enable_microphone">اسمح بالمايك</string>
+    <string name="recognition_open_settings">افتح الإعدادات</string>
+    <string name="recognition_searching">بيدوّر…</string>
+    <string name="recognition_no_match_hint">قرّب من الصوت وجرّب تاني.</string>
+    <string name="recognition_failed_hint">مش قادر يدوّر دلوقتي. اتأكد من النت وجرّب تاني.</string>
+    <string name="recognition_cancel">إلغاء</string>
 </resources>
