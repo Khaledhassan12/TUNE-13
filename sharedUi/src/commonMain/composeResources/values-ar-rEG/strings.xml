@@ -23,6 +23,7 @@
     <string name="cast_connecting">بيتم الاتصال…</string>
     <string name="cast_row_subtitle">أجهزة Chromecast وسماعات Google Cast</string>
     <string name="watch_output">الساعة</string>
+    <string name="network_speaker_subtitle">سبيكر على الشبكة (DLNA)</string>
     <string name="watch_output_subtitle">شغّل على سماعة ساعتك أو سماعات الرأس</string>
     <string name="connect_output_playing_there">بيشغّل %1$s هناك</string>
     <string name="connect_output_subtitle">Tune 13 للكمبيوتر · نفس الشبكة</string>

@@ -86,6 +86,7 @@ import khaled.hassan.tune13.playback.cast.CastPlayback
 import khaled.hassan.tune13.playback.cast.CastSink
 import khaled.hassan.tune13.playback.cast.RemoteSpeaker
 import khaled.hassan.tune13.playback.cast.Speakers
+import khaled.hassan.tune13.playback.dlna.DlnaOutput
 import khaled.hassan.tune13.playback.cast.CastStream
 import khaled.hassan.tune13.playback.audio.PrecisionAudioSink
 import khaled.hassan.tune13.playback.dsd.DsdExtractorsFactory
@@ -1056,7 +1057,21 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /** Every remote speaker, as the one the session player reports. */
-    private val speakers by lazy { Speakers(listOf(castPlayback, watchSpeaker)) }
+    /**
+     * A DLNA / UPnP renderer on the Wi-Fi as the speaker — the same model again,
+     * with the stream resolved here as for Cast. See [DlnaSpeaker][khaled.hassan.tune13.playback.dlna.DlnaSpeaker].
+     */
+    private val dlnaSpeaker by lazy {
+        DlnaOutput.createSpeaker(
+            scope = scope,
+            localPlayer = { player },
+            resolve = ::resolveForCast,
+            say = { message -> Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show() },
+            onChanged = { publishWidgetState() },
+        )
+    }
+
+    private val speakers by lazy { Speakers(listOf(castPlayback, watchSpeaker, dlnaSpeaker)) }
 
     /**
      * Binds playback to a Listen Together party, when there is one.
@@ -9282,6 +9297,7 @@ class PlaybackService : MediaLibraryService() {
         queueUndoMutationSettled = null
         WearBridge.attachStreams(null)
         WearBridge.releaseSpeaker()
+        DlnaOutput.releaseSpeaker()
         // Let go of the receiver's player but leave its session alone: a
         // service that idles out while casting is not the listener choosing to
         // stop, and the next one picks the session up where it was.

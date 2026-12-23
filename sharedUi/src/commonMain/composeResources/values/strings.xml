@@ -25,6 +25,7 @@
     <string name="cast_connecting">Connecting…</string>
     <string name="cast_row_subtitle">Chromecast and Google Cast speakers</string>
     <string name="watch_output">Watch</string>
+    <string name="network_speaker_subtitle">Network speaker (DLNA)</string>
     <string name="watch_output_subtitle">Play on your watch’s speaker or headphones</string>
     <string name="connect_output_playing_there">Playing %1$s there</string>
     <string name="connect_output_subtitle">Tune 13 for desktop · Same network</string>
