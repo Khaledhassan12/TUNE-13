@@ -1077,6 +1077,8 @@ data class TopResultBounds(
     val artwork: androidx.compose.ui.geometry.Rect,
     val title: androidx.compose.ui.geometry.Rect,
     val artist: androidx.compose.ui.geometry.Rect,
+    /** The promoted card's own title, which is what a match is compared against. */
+    val songTitle: String,
 ) {
     val left: Float get() = artwork.left
     val top: Float get() = artwork.top
