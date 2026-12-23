@@ -321,8 +321,7 @@ private fun ConnectRow(pc: ConnectOutputUi, onClick: () -> Unit) = RemoteRow(
     onClick = onClick,
 )
 
-/** Another device as the speaker: the watch, a PC. */
-@Composable
+/** A speaker on the Wi-Fi, drawn like the watch: lit, with a check, while it is the one playing. */
 @Composable
 private fun NetworkSpeakerRow(speaker: NetworkSpeakerUi, onClick: () -> Unit) = RemoteRow(
     icon = Icons.Rounded.Speaker,
@@ -332,6 +331,7 @@ private fun NetworkSpeakerRow(speaker: NetworkSpeakerUi, onClick: () -> Unit) = 
     onClick = onClick,
 )
 
+@Composable
 private fun RemoteRow(
     icon: ImageVector,
     title: String,
