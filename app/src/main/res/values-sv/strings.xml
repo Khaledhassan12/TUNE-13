@@ -1680,6 +1680,8 @@
     <string name="podcasts_top">Populäraste poddarna</string>
     <string name="podcasts_books_shelf">Böcker och ljudböcker</string>
     <string name="podcasts_empty">Inga poddar eller böcker hittades.</string>
+    <string name="podcasts_partial_title">Vissa resultat kunde inte laddas</string>
+    <string name="podcasts_partial_message">En källa svarade inte, listan kan vara ofullständig.</string>
     <string name="audiobooks_loading_more">Läser in fler…</string>
     <string name="audiobooks_view_grid">Visa som rutnät</string>
     <string name="audiobooks_view_list">Visa som lista</string>
