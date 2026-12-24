@@ -23,6 +23,39 @@ enum class VoiceSearchProblem {
 }
 
 /**
+ * What a tap on the microphone does, out of what the phone has and what the
+ * field is already doing.
+ *
+ * Kept here with the other two rules so it can be read and tested on a plain
+ * JVM: the tap is the whole of the field's behaviour, and each of the four
+ * answers is a different thing to do with the microphone.
+ */
+enum class VoiceSearchAction {
+    /** A take is running: the same tap ends it. */
+    Stop,
+
+    /** Nothing has been granted yet, so ask - the tap is the moment it makes sense. */
+    AskForMicrophone,
+
+    /** This phone has no recogniser to give the microphone to. */
+    Unavailable,
+
+    /** Listen. */
+    Start,
+}
+
+fun voiceSearchActionFor(
+    listening: Boolean,
+    recogniserAvailable: Boolean,
+    microphoneGranted: Boolean,
+): VoiceSearchAction = when {
+    listening -> VoiceSearchAction.Stop
+    !recogniserAvailable -> VoiceSearchAction.Unavailable
+    !microphoneGranted -> VoiceSearchAction.AskForMicrophone
+    else -> VoiceSearchAction.Start
+}
+
+/**
  * The problem a [android.speech.SpeechRecognizer] error code means.
  *
  * The codes are written as numbers rather than read from the framework, so this

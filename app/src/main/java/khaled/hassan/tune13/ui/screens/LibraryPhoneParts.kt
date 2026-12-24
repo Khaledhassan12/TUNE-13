@@ -72,10 +72,13 @@ fun libraryLinks(): List<LibraryLink> {
         // second door to the audiobooks page, so the feature is never invisible.
         link(
             stringResource(R.string.audiobooks_title),
+            // The row draws the name alone; the subtitle is what the entry carries
+            // for anything that reads the shelf item, and it is the same line the
+            // card at the head of the audiobooks page uses.
             stringResource(R.string.audiobooks_card_free),
             AUDIOBOOKS_BROWSE_ID,
             khaled.hassan.tune13.ui.icons.Tune13Icons.TabBooks,
-        ).copy(card = true),
+        ),
         // Opt-in from Settings → Storage: what the song cache is holding from
         // YouTube and JioSaavn. See [khaled.hassan.tune13.playback.AudioCache.cachedSongs].
         link(

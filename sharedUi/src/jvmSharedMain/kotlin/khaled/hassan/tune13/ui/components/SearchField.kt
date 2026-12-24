@@ -2,6 +2,11 @@ package khaled.hassan.tune13.ui.components
 
 import khaled.hassan.tune13.sharedui.resources.*
 import org.jetbrains.compose.resources.stringResource
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -26,10 +31,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import khaled.hassan.tune13.ui.rememberReduceMotion
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
@@ -192,6 +199,12 @@ fun SearchField(
                     },
                 contentAlignment = Alignment.Center,
             ) {
+                // The field's own way of saying a take is running, drawn in the
+                // field rather than over it: the state belongs to the control
+                // that started it.
+                if (listening) {
+                    ListeningHalo(Modifier.matchParentSize())
+                }
                 Icon(
                     Icons.Rounded.Mic,
                     contentDescription = stringResource(
@@ -207,4 +220,30 @@ fun SearchField(
             }
         }
     }
+}
+
+/**
+ * The soft accent disc that breathes behind the microphone while a take is
+ * running: the field's own state, in the field, so nothing has to be drawn over
+ * it to say the app is listening.
+ *
+ * With the app's reduce-animation setting on it holds at a steady tint instead
+ * of pulsing.
+ */
+@Composable
+private fun ListeningHalo(modifier: Modifier = Modifier) {
+    val reduceMotion = rememberReduceMotion()
+    val accent = MaterialTheme.colorScheme.primary
+    if (reduceMotion) {
+        Box(modifier.clip(CircleShape).background(accent.copy(alpha = 0.20f)))
+        return
+    }
+    val breathing = rememberInfiniteTransition(label = "voice-search-halo")
+    val halo by breathing.animateFloat(
+        initialValue = 0.12f,
+        targetValue = 0.26f,
+        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+        label = "voice-search-halo-alpha",
+    )
+    Box(modifier.clip(CircleShape).background(accent.copy(alpha = halo)))
 }

@@ -144,16 +144,24 @@ fun rememberVoiceSearch(onHeard: (String) -> Unit): VoiceSearchHandle {
     }
 
     val toggle = {
-        if (listening) {
-            stop()
-        } else {
-            problem = null
-            when {
-                !SpeechRecognizer.isRecognitionAvailable(context) ->
-                    problem = VoiceSearchProblem.Unavailable
-                !context.hasMicrophone() ->
-                    askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)
-                else -> start()
+        // What the tap does is a rule of its own, and it is tested there: four
+        // answers, and only one of them is "listen".
+        when (
+            voiceSearchActionFor(
+                listening = listening,
+                recogniserAvailable = SpeechRecognizer.isRecognitionAvailable(context),
+                microphoneGranted = context.hasMicrophone(),
+            )
+        ) {
+            VoiceSearchAction.Stop -> stop()
+            VoiceSearchAction.Unavailable -> problem = VoiceSearchProblem.Unavailable
+            VoiceSearchAction.AskForMicrophone -> {
+                problem = null
+                askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)
+            }
+            VoiceSearchAction.Start -> {
+                problem = null
+                start()
             }
         }
     }
@@ -187,6 +195,14 @@ fun VoiceSearchAlert(hazeState: HazeState, handle: VoiceSearchHandle) {
     val problem = handle.problem ?: return
     InfoAlert(
         hazeState = hazeState,
+        // In a window of its own, because this alert is raised from inside the
+        // search field's own pill: the field's slot in the top bar is a clipped
+        // 44 dp box, so an alert drawn there is a scrim and a card squeezed
+        // into the field - the box over the search box he reported - and its
+        // scrim swallows the field's own taps. In its own window the scrim
+        // covers the page, a tap outside dismisses it, and the field is usable
+        // again the moment it closes, with no second tap.
+        inOwnWindow = true,
         title = stringResource(SharedRes.string.voice_search_title),
         description = when (problem) {
             VoiceSearchProblem.NoSpeech -> stringResource(SharedRes.string.voice_search_no_speech)

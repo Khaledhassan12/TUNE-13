@@ -1681,4 +1681,5 @@
     <string name="audiobooks_history">Lyssnarhistorik</string>
     <string name="audiobooks_history_chapter">Kapitel %1$d av %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
+    <string name="audiobooks_history_capped">De %1$d senaste av %2$d böcker</string>
 </resources>

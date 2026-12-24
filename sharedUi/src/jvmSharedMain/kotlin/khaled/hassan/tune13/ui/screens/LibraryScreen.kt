@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import khaled.hassan.tune13.ui.components.EntryCard
 import khaled.hassan.tune13.ui.components.ShelfRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -234,80 +233,59 @@ fun LibraryScreen(
 
 /** One of the Library's folder rows: the page [item] opens, behind [icon]. */
 /** [logo], when set, is drawn in place of [icon] — a service's own mark. */
-/** [card], when set, draws it as a card of its own rather than as another row in the list. */
-data class LibraryLink(
-    val item: ShelfItem,
-    val icon: ImageVector,
-    val logo: DrawableResource? = null,
-    val card: Boolean = false,
-)
+data class LibraryLink(val item: ShelfItem, val icon: ImageVector, val logo: DrawableResource? = null)
 
 /**
  * The folders as a plain list — icon, name, chevron, hairlines between — the
  * way a music app's library has always opened, rather than as cards that all
- * look alike because none of them has artwork. A folder that is a page of its
- * own rather than a list of files can say so with [LibraryLink.card], and is
- * drawn as the card it asks for, with the hairlines stepping around it.
+ * look alike because none of them has artwork.
  */
 @Composable
 private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Unit) {
     Column(Modifier.padding(top = 4.dp, bottom = 22.dp)) {
         links.forEachIndexed { index, link ->
-            if (link.card) {
-                EntryCard(
-                    title = link.item.title,
-                    subtitle = link.item.subtitle,
-                    icon = link.icon,
-                    logo = link.logo,
-                    onClick = { onClick(link.item) },
-                    modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 10.dp),
-                )
-            } else {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 54.dp)
-                        .clickable { onClick(link.item) }
-                        .padding(horizontal = PAGE_GUTTER),
-                ) {
-                    if (link.logo != null) {
-                        // A mark, not a glyph: white on dark, black on light, with
-                        // its cut-outs left clear.
-                        Icon(
-                            painter = painterResource(link.logo),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(LINK_ICON_SIZE),
-                        )
-                    } else {
-                        Icon(
-                            imageVector = link.icon,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(LINK_ICON_SIZE),
-                        )
-                    }
-                    Spacer(Modifier.width(LINK_ICON_GAP))
-                    Text(
-                        text = link.item.title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 54.dp)
+                    .clickable { onClick(link.item) }
+                    .padding(horizontal = PAGE_GUTTER),
+            ) {
+                if (link.logo != null) {
+                    // A mark, not a glyph: white on dark, black on light, with
+                    // its cut-outs left clear.
                     Icon(
-                        imageVector = Tune13Icons.ChevronRight,
+                        painter = painterResource(link.logo),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .6f),
-                        modifier = Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(LINK_ICON_SIZE),
+                    )
+                } else {
+                    Icon(
+                        imageVector = link.icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(LINK_ICON_SIZE),
                     )
                 }
-                }
-            // A hairline only between two rows: a card separates itself.
-            val next = links.getOrNull(index + 1)
-            if (next != null && !link.card && !next.card) {
+                Spacer(Modifier.width(LINK_ICON_GAP))
+                Text(
+                    text = link.item.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    imageVector = Tune13Icons.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .6f),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            if (index < links.lastIndex) {
                 HorizontalDivider(
                     modifier = Modifier.padding(start = PAGE_GUTTER + LINK_ICON_SIZE + LINK_ICON_GAP),
                     thickness = 0.5.dp,

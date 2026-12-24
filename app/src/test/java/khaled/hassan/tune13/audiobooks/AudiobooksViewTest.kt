@@ -5,7 +5,7 @@ import khaled.hassan.tune13.data.audiobooks.AudiobookChapterMark
 import khaled.hassan.tune13.data.audiobooks.AudiobookProgress
 import khaled.hassan.tune13.data.audiobooks.AudiobookSummary
 import khaled.hassan.tune13.data.audiobooks.audiobookPlace
-import khaled.hassan.tune13.ui.screens.popularHeaderIndex
+import khaled.hassan.tune13.ui.screens.audiobookHistory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -23,13 +23,33 @@ import javax.xml.parsers.DocumentBuilderFactory
  * they are a third through a book they have barely started, and nothing about
  * the screen looks broken while it does. The second thing is that the row has
  * to still have its numbers on a cold start, which is what the bookmark keeping
- * its chapters is for.
+ * its chapters is for. The third is that the record is there at all: it used to
+ * start where the shelf ended, so a listener with five books or fewer had no
+ * history on the page.
  */
 class AudiobooksViewTest {
 
     private fun chapters(vararg lengths: Int?, files: List<String>? = null): List<AudiobookChapterMark> =
         (files ?: (0 until lengths.size).map { "chapter_$it.mp3" })
             .mapIndexed { index, file -> AudiobookChapterMark(fileName = file, durationSec = lengths[index]) }
+
+    private fun bookmarksOf(count: Int): List<AudiobookBookmark> =
+        // Most recently listened first, as the page keeps them: book-<count> was
+        // the last one heard, book-1 the first.
+        (count downTo 1).map { n ->
+            AudiobookBookmark(
+                book = AudiobookSummary(
+                    id = "book-$n",
+                    title = "Book $n",
+                    author = "An Author",
+                    runtime = "1:00:00",
+                ),
+                fileName = "chapter_0.mp3",
+                positionMs = 0L,
+                updatedAt = 1_700_000_000_000L + n,
+                chapters = chapters(100, 100),
+            )
+        }
 
     @Test
     fun theFirstChapterStartsAtTheBeginning() {
@@ -158,18 +178,42 @@ class AudiobooksViewTest {
     }
 
     @Test
-    fun theCardAtTheHeadOfThePagePointsAtTheCatalogueHeader() {
-        // The card and the search box stand above the catalogue's header; the
-        // continue shelf, then the history's header and one row per book, stand
-        // between them when there is something to continue and something left over
-        // for the history. The chevron scrolls to this index, so an item added
-        // above the header without being counted here lands the tap short of the
-        // section it names.
-        assertEquals(2, popularHeaderIndex(hasContinue = false, historyRows = 0))
-        // The shelf, but no history: the shelf is showing every book there is.
-        assertEquals(3, popularHeaderIndex(hasContinue = true, historyRows = 0))
-        assertEquals(6, popularHeaderIndex(hasContinue = true, historyRows = 2))
-        assertEquals(9, popularHeaderIndex(hasContinue = true, historyRows = 5))
+    fun theHistoryIsEveryBookHeHasListenedTo() {
+        // Three books, and all three are in the history. The record used to start
+        // after the shelf, so with five books or fewer it was empty and the
+        // section vanished - which is the listener who has only just started.
+        val history = audiobookHistory(bookmarksOf(3))
+        assertEquals(3, history.rows.size)
+        assertEquals(listOf("book-3", "book-2", "book-1"), history.rows.map { it.book.id })
+        assertFalse("three books were reported as cut", history.capped)
+    }
+
+    @Test
+    fun fiveBooksFillTheShelfAndStillHaveAHistory() {
+        val history = audiobookHistory(bookmarksOf(5))
+        assertEquals(5, history.rows.size)
+        assertFalse(history.capped)
+    }
+
+    @Test
+    fun aLongHistoryStopsAtTenAndSaysItWasCut() {
+        // Thirty books is a page of its own: the record keeps the ten most recent
+        // and the page says how many there are, rather than ending as if ten were
+        // the whole of it.
+        val history = audiobookHistory(bookmarksOf(30))
+        assertEquals(10, history.rows.size)
+        assertEquals(30, history.total)
+        assertTrue("thirty books were not reported as cut", history.capped)
+        assertEquals("book-30", history.rows.first().book.id)
+        assertEquals("book-21", history.rows.last().book.id)
+    }
+
+    @Test
+    fun noBooksIsAnEmptyHistoryRatherThanACutOne() {
+        val history = audiobookHistory(emptyList())
+        assertTrue(history.rows.isEmpty())
+        assertEquals(0, history.total)
+        assertFalse(history.capped)
     }
 
     @Test
@@ -180,6 +224,7 @@ class AudiobooksViewTest {
             "audiobooks_history",
             "audiobooks_history_chapter",
             "audiobooks_history_percent",
+            "audiobooks_history_capped",
             "audiobooks_card_free",
         )
         val root = File(".").canonicalFile
