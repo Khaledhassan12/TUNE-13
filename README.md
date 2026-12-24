@@ -33,6 +33,7 @@ A music player for YouTube Music, with the calm of Apple Music: lossless when th
 - **Gapless, and no gap in a party either.** Listen Together puts up to five phones on the same second of the same song.
 - **Automix.** It reads the end of one track and the start of the next - beats, tempo, vocals - and mixes them natively, without re-encoding.
 - **Everywhere you listen.** Phone, Android TV, Wear OS, a desktop app for Windows, macOS and Linux, and a web player with a browser extension.
+- **Books, and the podcasts you bring.** LibriVox's public-domain audiobooks, plus any podcast or audiobook feed you paste in by its address - read and previewed before you subscribe, with what you have not heard counted.
 - **21 languages**, Arabic among them, where the app is called اللحن ١٣.
 - **Nothing of yours leaves the phone.** No analytics, no account of ours, no cloud library. The only requests are the ones a song needs.
 
@@ -103,6 +104,8 @@ flowchart TB
 ```
 
 The copy is chosen once and held for the whole track. Without that, a track that started on YouTube could finish its buffer on a module's file, and the player would be handed the middle of one container where it expected the rest of another - the `EOFException` that this rule exists to prevent.
+
+A feed you added is the same path with one more source behind it: its episodes are queued as ordinary tracks pinned to the feeds source, which answers with the address the feed published, so the player, the queue, the notification and the watch never learn where the audio came from.
 
 ### Listen Together
 
@@ -180,6 +183,7 @@ TUNE-13/
 | **Told to the world, if you want** | Last.fm and ListenBrainz scrobbling, Discord Rich Presence, Spotify playlists and Canvas, and Google Cast to a speaker or a TV. |
 | **A watch, a TV and a desktop** | The watch streams from the phone and keeps its own controls; the TV signs in with a QR code from your phone; the desktop app is the web player with the extension's work built in. |
 | **The developer, in the app** | The Kha Led Hassan row in Settings opens his own screen: his photo, the ways to reach him, and a button into the player. |
+| **Audiobooks, and your own feeds** | LibriVox's public-domain books, read by volunteers. Beside them, any podcast or audiobook feed you add by its address: the feed is read and previewed - cover, author, latest episodes - before you subscribe, its unheard episodes are counted on its shelf, and its episodes queue like chapters. No catalogue of podcasts ships with the app: what you add is yours, and it is searched beside the books. |
 | **21 languages** | Including Arabic - on an Arabic phone the app is called اللحن ١٣ - with Android's own per-app language picker. |
 
 ## Languages
