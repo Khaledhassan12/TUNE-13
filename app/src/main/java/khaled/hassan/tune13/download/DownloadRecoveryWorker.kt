@@ -62,7 +62,7 @@ class DownloadRecoveryWorker(
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_logo)
             .setContentTitle("Resuming downloads")
-            .setContentText("Checking the interrupted queue")
+            .setContentText(applicationContext.getString(R.string.download_recovery_checking_interrupted_queue))
             .setOngoing(true)
             .setSilent(true)
             .setOnlyAlertOnce(true)

@@ -300,9 +300,9 @@ object AppUpdateChecker {
      *
      * so this app's APKs are the ones named with its own
      * [BuildConfig.UPDATE_APK_PREFIX] — "TUNE-13-" never matches a TV file,
-     * since the prefix ends at the hyphen. The universal build (no `_ABI`
-     * suffix) is taken first, as it installs anywhere; failing that, the split
-     * for this device's ABI. A release with neither leaves
+     * since the prefix ends at the hyphen. The split for the device's first
+     * supported ABI is preferred; if none exists, the universal build (no
+     * `_ABI` suffix) is used. A release with neither leaves
      * [UpdateInfo.apkUrl] null and the UI falls back to opening the releases
      * page.
      */
