@@ -1337,6 +1337,18 @@
     <string name="search_source_addons">Addon</string>
     <string name="search_addons_none">Chưa bật addon nào. Hãy thêm một addon trong Cài đặt → Nguồn.</string>
     <string name="app_icon">Biểu tượng ứng dụng</string>
+    <string name="app_icon_violet">Tím</string>
+    <string name="app_icon_classic">Cổ điển</string>
+    <string name="app_icon_teal">Xanh lục lam</string>
+    <string name="app_icon_sunset">Hoàng hôn</string>
+    <string name="app_icon_gold_emerald">Vàng và ngọc lục bảo</string>
+    <string name="app_icon_crimson">Đỏ thắm</string>
+    <string name="app_icon_violet_light">Tím nhạt</string>
+    <string name="app_icon_teal_light">Xanh lục lam nhạt</string>
+    <string name="app_icon_emerald_glow">Ánh ngọc lục bảo</string>
+    <string name="app_icon_gold">Vàng</string>
+    <string name="app_icon_white">Trắng</string>
+    <string name="app_icon_mono">Đơn sắc</string>
     <string name="show_queue_history">Hiện lịch sử hàng đợi</string>
     <string name="show_queue_history_subtitle">Hiện tối đa 25 bài đã phát phía trên “Đang phát” trong hàng đợi</string>
     <string name="not_enough_this_week">Hãy nghe thêm vài bài trong tuần này để mở khóa Replay của bạn.</string>
@@ -1860,4 +1872,5 @@
     </plurals>
     <string name="feeds_section_expand">Hiện podcast</string>
     <string name="feeds_section_collapse">Ẩn podcast</string>
+    <string name="download_recovery_checking_interrupted_queue">Đang kiểm tra hàng đợi tải xuống bị gián đoạn</string>
 </resources>
