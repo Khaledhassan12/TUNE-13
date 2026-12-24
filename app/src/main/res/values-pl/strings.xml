@@ -1917,4 +1917,9 @@
     <string name="keep_screen_on">Nie wygaszaj ekranu</string>
 
     <string name="keep_screen_on_subtitle">Utrzymuje włączony ekran, gdy otwarty jest ekran odtwarzania; czas wygaszania urządzenia się nie zmienia</string>
+
+    <string name="tab_bar">Dolny pasek</string>
+    <string name="tab_bar_last_tab">Pasek zachowuje jedną kartę</string>
+    <string name="nav_tab_books">Książki</string>
+    <string name="nav_tab_books_soon">Audiobooki już wkrótce.</string>
 </resources>

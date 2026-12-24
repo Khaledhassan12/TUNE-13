@@ -1854,4 +1854,9 @@
     <string name="keep_screen_on">เปิดหน้าจอค้างไว้</string>
 
     <string name="keep_screen_on_subtitle">เปิดหน้าจอค้างไว้ขณะที่หน้ากำลังเล่นเปิดอยู่ ระยะหมดเวลาหน้าจอของอุปกรณ์ไม่เปลี่ยนแปลง</string>
+
+    <string name="tab_bar">แถบด้านล่าง</string>
+    <string name="tab_bar_last_tab">แถบจะเหลือหนึ่งแท็บ</string>
+    <string name="nav_tab_books">หนังสือ</string>
+    <string name="nav_tab_books_soon">หนังสือเสียงกำลังจะมา</string>
 </resources>

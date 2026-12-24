@@ -1878,4 +1878,9 @@
     <string name="keep_screen_on">Manter a tela ligada</string>
 
     <string name="keep_screen_on_subtitle">Mantém a tela ligada enquanto Tocando agora está aberto; o tempo limite do dispositivo não muda</string>
+
+    <string name="tab_bar">Barra inferior</string>
+    <string name="tab_bar_last_tab">A barra mantém um separador</string>
+    <string name="nav_tab_books">Livros</string>
+    <string name="nav_tab_books_soon">Os audiolivros estão a caminho.</string>
 </resources>

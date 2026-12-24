@@ -224,6 +224,18 @@ object Tune13Icons {
         )
     }
 
+    /**
+     * An open book: two leaves splaying from a spine at the middle of the
+     * 512 box, the outer edges rounded as the library glyph's card is.
+     */
+    val TabBooks: ImageVector by lazy {
+        fontGlyph(
+            "bc_tab_books",
+            "M256 150Q256 132 274 132Q310 96 366 96H400Q434 96 434 130V364Q434 398 400 398H366Q310 398 274 434Q256 434 256 416Z" +
+                "M256 150Q256 132 238 132Q202 96 146 96H112Q78 96 78 130V364Q78 398 112 398H146Q202 398 238 434Q256 434 256 416Z",
+        )
+    }
+
     val TabSearch: ImageVector by lazy {
         fontGlyph(
             "bc_tab_search",

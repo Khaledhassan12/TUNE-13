@@ -1812,4 +1812,9 @@
     <string name="keep_screen_on">Mantieni lo schermo acceso</string>
 
     <string name="keep_screen_on_subtitle">Mantiene lo schermo acceso mentre In riproduzione è aperto; il timeout del dispositivo resta invariato</string>
+
+    <string name="tab_bar">Barra inferiore</string>
+    <string name="tab_bar_last_tab">La barra mantiene una scheda</string>
+    <string name="nav_tab_books">Libri</string>
+    <string name="nav_tab_books_soon">Gli audiolibri stanno arrivando.</string>
 </resources>

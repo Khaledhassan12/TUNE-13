@@ -171,6 +171,7 @@ import kotlinx.coroutines.withContext
 import khaled.hassan.tune13.data.model.durationMillis
 import khaled.hassan.tune13.data.scrobbling.LastFM
 import khaled.hassan.tune13.data.settings.AppSettings
+import khaled.hassan.tune13.data.settings.BottomTabs
 import khaled.hassan.tune13.data.settings.BitPerfectMode
 import khaled.hassan.tune13.ui.AddonBlockedAlert
 import khaled.hassan.tune13.data.settings.LibrarySort
@@ -183,11 +184,14 @@ import khaled.hassan.tune13.ui.components.handleDacVolumeKey
 import khaled.hassan.tune13.ui.components.VolumeHud
 import khaled.hassan.tune13.ui.navigation.AppDestination
 import khaled.hassan.tune13.ui.navigation.AppRoute
+import khaled.hassan.tune13.ui.navigation.KeepSelectedTabOnBar
+import khaled.hassan.tune13.ui.navigation.rememberBarTabs
 import khaled.hassan.tune13.ui.screens.EqualizerPresetPage
 import khaled.hassan.tune13.ui.screens.SettingsChoicePage
 import khaled.hassan.tune13.ui.components.PlaylistImportAlert
 import khaled.hassan.tune13.ui.screens.WearOsScreen
 import khaled.hassan.tune13.ui.screens.ConnectScreen
+import khaled.hassan.tune13.ui.screens.BooksTabPlaceholder
 import khaled.hassan.tune13.ui.screens.DriveBackupScreen
 import khaled.hassan.tune13.ui.screens.DriveDevicesScreen
 import khaled.hassan.tune13.ui.screens.DriveBackupAlerts
@@ -1451,20 +1455,34 @@ private fun Tune13App(
     val libraryLabel = stringResource(R.string.library)
     val radioLabel = stringResource(R.string.radio)
     val searchLabel = stringResource(R.string.search)
+    val booksLabel = stringResource(R.string.nav_tab_books)
     val historyLabel = stringResource(R.string.history)
     val replayLabel = stringResource(R.string.replay)
     val queueLabel = stringResource(R.string.queue)
     val sharedLinkLabel = stringResource(R.string.shared_link)
     val openedFileLabel = stringResource(R.string.opened_file)
-    val tabs = remember(homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel) {
+    // Indexed by the tab's own number, which is what [selectedTab] holds and
+    // what the bar used to index: only the page title reads it now, and it
+    // must keep answering for a tab that is off the bar.
+    val tabs = remember(homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel, booksLabel) {
         listOf(
             BottomTab(homeLabel, Tune13Icons.Home),
             BottomTab(exploreLabel, Tune13Icons.TabExplore),
             BottomTab(radioLabel, Tune13Icons.TabRadio),
             BottomTab(libraryLabel, Tune13Icons.TabLibrary),
             BottomTab(searchLabel, Tune13Icons.TabSearch),
+            BottomTab(booksLabel, Tune13Icons.TabBooks),
         )
     }
+    // The bar draws the tabs the settings left on it, in the bar's own order.
+    // Held in one place — see [BarTabs] — because a tap on the bar answers with
+    // a position in that list, and the app navigates by the tab's number.
+    val hiddenTabs by AppSettings.hiddenTabs.collectAsStateWithLifecycle()
+    val bar = rememberBarTabs(hiddenTabs)
+    // -1 when the page on screen is a tab that is off the bar: the bar then
+    // draws no selection rather than pointing at Home — see [BarOrder.positionOf].
+    val selectedTabOnBar = bar.positionOf(selectedTab)
+    KeepSelectedTabOnBar(hiddenTabs, bar.order, selectedTab) { selectedTab = it }
 
     val scope = rememberCoroutineScope()
 
@@ -4002,6 +4020,7 @@ private fun Tune13App(
                                 pullState = mixesPull,
                                 contentPadding = listPadding,
                             )
+                            TAB_BOOKS -> BooksTabPlaceholder(contentPadding = listPadding)
                             else -> LibraryScreen(
                                 signedIn = signedIn,
                                 state = libraryState,
@@ -4518,6 +4537,12 @@ private fun Tune13App(
                     }
                 }
 
+                // The bars hand back a position in what they drew; the app
+                // navigates by the tab's number.
+                val onBarTabSelected: (Int) -> Unit = { position ->
+                    bar.tabAt(position)?.let(onTabSelected)
+                }
+
                 val haptics = rememberHaptics()
                 val scrollScope = rememberCoroutineScope()
                 var scrollJob by remember { mutableStateOf<Job?>(null) }
@@ -4547,9 +4572,9 @@ private fun Tune13App(
                     // controls dock into the tab bar rather than riding above it,
                     // and the pair folds together on scroll. See [GlassNavBar].
                     GlassNavBar(
-                        tabs = tabs,
-                        selectedIndex = selectedTab,
-                        onTabSelected = onTabSelected,
+                        tabs = bar.tabs,
+                        selectedIndex = selectedTabOnBar,
+                        onTabSelected = onBarTabSelected,
                         scrollConnection = navBarScroll,
                         song = player.song,
                         isPlaying = player.isPlaying,
@@ -4615,10 +4640,10 @@ private fun Tune13App(
                         Spacer(Modifier.height(8.dp))
                     }
                     FloatingBottomBar(
-                        tabs = tabs,
-                        selectedIndex = selectedTab,
+                        tabs = bar.tabs,
+                        selectedIndex = selectedTabOnBar,
                         hazeState = hazeState,
-                        onTabSelected = onTabSelected,
+                        onTabSelected = onBarTabSelected,
                         onActiveTabTap = onActiveTabTap,
                     )
                 }
@@ -6057,11 +6082,12 @@ private object PlayerSheetShape : Shape {
         Outline.Rectangle(Rect(0f, -size.height, size.width, size.height))
 }
 
-private const val TAB_HOME = 0
-private const val TAB_EXPLORE = 1
-private const val TAB_RADIO = 2
-private const val TAB_LIBRARY = 3
-private const val TAB_SEARCH = 4
+private const val TAB_HOME = BottomTabs.NUMBER_HOME
+private const val TAB_EXPLORE = BottomTabs.NUMBER_EXPLORE
+private const val TAB_RADIO = BottomTabs.NUMBER_RADIO
+private const val TAB_LIBRARY = BottomTabs.NUMBER_LIBRARY
+private const val TAB_SEARCH = BottomTabs.NUMBER_SEARCH
+private const val TAB_BOOKS = BottomTabs.NUMBER_BOOKS
 
 /**
  * Smoothly scroll a LazyList back to the top with eased deceleration.
