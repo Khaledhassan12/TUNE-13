@@ -1898,6 +1898,8 @@
     <string name="podcasts_top">सबसे ज़्यादा सुने जाने वाले पॉडकास्ट</string>
     <string name="podcasts_books_shelf">किताबें और ऑडियोबुक</string>
     <string name="podcasts_empty">कोई पॉडकास्ट या किताब नहीं मिली।</string>
+    <string name="podcasts_partial_title">कुछ नतीजे लोड नहीं हो सके</string>
+    <string name="podcasts_partial_message">एक स्रोत ने जवाब नहीं दिया, इसलिए सूची अधूरी हो सकती है।</string>
     <string name="audiobooks_loading_more">और लोड हो रहा है…</string>
     <string name="audiobooks_view_grid">ग्रिड में दिखाएँ</string>
     <string name="audiobooks_view_list">सूची में दिखाएँ</string>
