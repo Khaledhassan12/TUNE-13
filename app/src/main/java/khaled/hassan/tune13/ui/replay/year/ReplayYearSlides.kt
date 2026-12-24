@@ -88,12 +88,22 @@ import kotlin.math.sin
  * and the detail after it.
  */
 @Composable
-fun YearSlideContent(slide: YearSlide, year: ReplayYear, palette: MeshPalette) {
+fun YearSlideContent(
+    slide: YearSlide,
+    year: ReplayYear,
+    palette: MeshPalette,
+    /**
+     * The system bars, for the story on screen. The shared picture passes
+     * nothing: it is a card of its own size with no bars over it.
+     */
+    modifier: Modifier = Modifier,
+) {
     val accent = remember(palette) { accentOf(palette) }
     val confetti = remember(palette) { confettiOf(palette) }
     Column(
         Modifier
             .fillMaxSize()
+            .then(modifier)
             .padding(horizontal = 22.dp)
             .padding(top = CHROME_HEIGHT + 6.dp, bottom = 72.dp),
     ) {
