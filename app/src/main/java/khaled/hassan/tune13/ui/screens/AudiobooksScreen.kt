@@ -434,6 +434,10 @@ private fun AudiobookCatalogue(
     var shows by remember(term) { mutableStateOf(emptyList<PodcastShow>()) }
     var episodes by remember(term) { mutableStateOf(emptyList<PodcastEpisodeHit>()) }
     var podcastsLoading by remember(term) { mutableStateOf(term.isNotEmpty()) }
+    // A source that could not be asked is not a source that found nothing: the page has to be
+    // able to say which happened, because "no podcasts or books found" for a name that is there
+    // is the complaint this page was built to answer.
+    var podcastsFailed by remember(term) { mutableStateOf(false) }
     // What the page offers before anything is typed: the country's most listened shows, and the
     // books shelf of the same charts, since this is the books page.
     var topShows by remember { mutableStateOf(emptyList<PodcastShow>()) }
@@ -491,9 +495,13 @@ private fun AudiobookCatalogue(
         }
         delay(SEARCH_DEBOUNCE_MS)
         podcastsLoading = true
+        podcastsFailed = false
         val found = runCatching { PodcastDirectory.search(term) }.getOrNull()
         shows = found?.shows.orEmpty()
         episodes = found?.episodes.orEmpty()
+        // Nothing back at all, or a source that answered with something unreadable: either way
+        // the page says so and offers the search again, rather than claiming there is nothing.
+        podcastsFailed = found == null || found.incomplete
         podcastsLoading = false
     }
 
@@ -605,7 +613,18 @@ private fun AudiobookCatalogue(
                     }
                 }
             }
-            item(key = "audiobook_list_title") {
+            if (term.isNotEmpty() && podcastsFailed) item(key = "podcasts_failed") {
+                BooksStatusCard(
+                    title = stringResource(R.string.podcasts_shows),
+                    message = stringResource(R.string.feeds_unreachable),
+                    action = stringResource(R.string.audiobooks_retry),
+                    onAction = { retry += 1 },
+                    modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
+                )
+            }
+            // The books keep their heading only when there is a books group to head: a query that
+            // found shows and no books should not leave an empty "Results" hanging over nothing.
+            if (term.isEmpty() || books.isNotEmpty() || loading || failed) item(key = "audiobook_list_title") {
                 BooksSectionHeader(
                     stringResource(if (term.isEmpty()) R.string.audiobooks_popular else R.string.audiobooks_results),
                 )
@@ -624,10 +643,10 @@ private fun AudiobookCatalogue(
                     )
                 }
                 books.isEmpty() && feedHits.isEmpty() && shows.isEmpty() && episodes.isEmpty() &&
-                    !podcastsLoading -> item(key = "audiobooks_empty") {
+                    !podcastsLoading && !podcastsFailed -> item(key = "audiobooks_empty") {
                     BooksStatusCard(
                         title = stringResource(R.string.podcasts_empty),
-                        message = stringResource(R.string.audiobooks_search_hint),
+                        message = stringResource(R.string.podcasts_search_hint),
                         action = stringResource(R.string.audiobooks_back),
                         onAction = { query = "" },
                         modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
