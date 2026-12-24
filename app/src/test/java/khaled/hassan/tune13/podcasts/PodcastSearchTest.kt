@@ -3,6 +3,7 @@ package khaled.hassan.tune13.podcasts
 import khaled.hassan.tune13.data.podcasts.PodcastSearch
 import khaled.hassan.tune13.data.podcasts.PodcastShow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -152,6 +153,40 @@ class PodcastSearchTest {
         assertEquals("body", cache.get("https://example.com/a", now = 500L))
         assertNull(cache.get("https://example.com/a", now = 1001L))
         assertNull(cache.get("https://example.com/other", now = 500L))
+    }
+
+    @Test
+    fun `one feed written two ways is one show`() {
+        val asHttp = show("http://example.com/feed/", "Same Show")
+        val asHttps = show("https://example.com/feed", "Same Show")
+
+        val merged = PodcastSearch.mergeShows(listOf(asHttp), listOf(asHttps))
+
+        assertEquals(1, merged.size)
+        assertEquals(PodcastSearch.key(asHttp), PodcastSearch.key(asHttps))
+    }
+
+    @Test
+    fun `a chart row without an id is dropped, since it cannot be opened`() {
+        val body = """
+            {"feed":{"entry":[
+              {"im:name":{"label":"No id"},"im:artist":{"label":"Nobody"}},
+              {"im:name":{"label":"Has id"},"id":{"attributes":{"im:id":"1847596356"}}}
+            ]}}
+        """.trimIndent()
+
+        val chart = PodcastSearch.parseChart(body)
+
+        assertEquals(1, chart.size)
+        assertEquals("Has id", chart.first().title)
+    }
+
+    @Test
+    fun `an error page served with a 200 is not an empty answer`() {
+        assertTrue(PodcastSearch.isJsonObject("""{"resultCount":0,"results":[]}"""))
+        assertFalse(PodcastSearch.isJsonObject("<html><body>Access denied</body></html>"))
+        assertFalse(PodcastSearch.isJsonObject(""))
+        assertFalse(PodcastSearch.isJsonObject("""{"resultCount":0,"resu"""))
     }
 
     @Test
