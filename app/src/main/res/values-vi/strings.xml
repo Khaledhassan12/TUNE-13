@@ -1814,4 +1814,5 @@
     <string name="audiobooks_history">Lịch sử nghe</string>
     <string name="audiobooks_history_chapter">Chương %1$d trên %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
+    <string name="audiobooks_history_percent_about">khoảng %1$d%%</string>
 </resources>

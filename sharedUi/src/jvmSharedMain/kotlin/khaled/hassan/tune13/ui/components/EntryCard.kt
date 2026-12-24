@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import khaled.hassan.tune13.ui.icons.Tune13Icons
+import khaled.hassan.tune13.ui.rememberReduceMotion
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
@@ -62,8 +63,11 @@ fun EntryCard(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    // The dip under the finger is motion, so the app's reduce-animation setting
+    // takes it away; the card still answers the tap.
+    val reduceMotion = rememberReduceMotion()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.98f else 1f,
+        targetValue = if (pressed && !reduceMotion) 0.98f else 1f,
         animationSpec = spring(dampingRatio = 0.6f, stiffness = 700f),
         label = "entry-card-press",
     )

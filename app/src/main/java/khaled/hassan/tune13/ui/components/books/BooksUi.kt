@@ -20,6 +20,7 @@ package khaled.hassan.tune13.ui.components.books
 
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -68,6 +69,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import khaled.hassan.tune13.data.settings.AppSettings
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 
@@ -268,23 +271,18 @@ fun BooksProgressBar(progress: Float, modifier: Modifier = Modifier) {
  *
  * While the picture is on its way its place is a soft square that breathes, and
  * the cover itself fades up when it lands, rather than the box sitting empty and
- * then filling between one frame and the next. The pulse stops the moment there
- * is something to look at, so a shelf of covers does not keep a page awake.
+ * then filling between one frame and the next. The square is a composable of its
+ * own and only exists while there is something to wait for, so a shelf of covers
+ * that have all arrived asks for no frames at all.
  */
 @Composable
 fun BooksArtwork(url: String?, contentDescription: String?, shape: Shape, modifier: Modifier = Modifier) {
     var arrived by remember(url) { mutableStateOf(false) }
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val reveal by animateFloatAsState(
-        targetValue = if (arrived) 1f else 0f,
-        animationSpec = tween(240),
+        targetValue = if (arrived || reduceMotion) 1f else 0f,
+        animationSpec = if (reduceMotion) snap() else tween(240),
         label = "books-cover-reveal",
-    )
-    val breathing = rememberInfiniteTransition(label = "books-cover-placeholder")
-    val breath by breathing.animateFloat(
-        initialValue = 0.28f,
-        targetValue = 0.52f,
-        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-        label = "books-cover-placeholder-alpha",
     )
     Box(
         modifier
@@ -292,12 +290,7 @@ fun BooksArtwork(url: String?, contentDescription: String?, shape: Shape, modifi
             .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), shape),
     ) {
         if (url != null && reveal < 1f) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .alpha(breath)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            )
+            CoverPlaceholder(Modifier.matchParentSize())
         }
         AsyncImage(
             model = url,
@@ -315,6 +308,32 @@ fun BooksArtwork(url: String?, contentDescription: String?, shape: Shape, modifi
                 .alpha(reveal),
         )
     }
+}
+
+/**
+ * The square that holds a cover's place while it loads. It is composed only
+ * while the cover is missing, so its endless pulse stops when the cover lands,
+ * and with the app's reduce-animation setting on it holds still instead.
+ */
+@Composable
+private fun CoverPlaceholder(modifier: Modifier = Modifier) {
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    if (reduceMotion) {
+        Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.4f)))
+        return
+    }
+    val breathing = rememberInfiniteTransition(label = "books-cover-placeholder")
+    val breath by breathing.animateFloat(
+        initialValue = 0.28f,
+        targetValue = 0.52f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "books-cover-placeholder-alpha",
+    )
+    Box(
+        modifier
+            .alpha(breath)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+    )
 }
 
 /** The placeholder a shelf shows while it loads: three cards breathing in and out. */

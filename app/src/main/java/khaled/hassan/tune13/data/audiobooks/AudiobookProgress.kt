@@ -23,6 +23,13 @@ data class AudiobookBookmark(
     val fileName: String,
     val positionMs: Long,
     val updatedAt: Long,
+    /**
+     * The book's chapters as they were when the bookmark was last written, so
+     * the history can say which chapter and how far in on a cold start, before
+     * anything has been fetched. Empty for a bookmark written by a build that
+     * did not keep them, until the book is opened once.
+     */
+    val chapters: List<AudiobookChapterMark> = emptyList(),
 )
 
 /**
@@ -50,9 +57,31 @@ object AudiobookProgress {
     }
 
     /** Remembers [book] as being listened to, starting at [fileName]. */
-    fun start(context: Context, book: AudiobookSummary, fileName: String, positionMs: Long = 0) {
+    fun start(
+        context: Context,
+        book: AudiobookSummary,
+        chapters: List<AudiobookChapterMark>,
+        fileName: String,
+        positionMs: Long = 0,
+    ) {
         load(context)
-        save(context, AudiobookBookmark(book, fileName, positionMs, System.currentTimeMillis()))
+        save(context, AudiobookBookmark(book, fileName, positionMs, System.currentTimeMillis(), chapters))
+    }
+
+    /**
+     * Gives a bookmark written before chapters were kept the ones the page now
+     * holds, so its row gains its numbers without the book having to be played
+     * again. The bookmark stays where it is in the list: this is a repair, not
+     * a fresh listen.
+     */
+    fun adopt(context: Context, bookId: String, chapters: List<AudiobookChapterMark>) {
+        load(context)
+        val known = mutableBookmarks.value.firstOrNull { it.book.id == bookId } ?: return
+        if (known.chapters.isNotEmpty() || chapters.isEmpty()) return
+        mutableBookmarks.value = mutableBookmarks.value.map {
+            if (it.book.id == bookId) it.copy(chapters = chapters) else it
+        }
+        write(context)
     }
 
     /**
@@ -119,7 +148,14 @@ object AudiobookProgress {
                     .put("runtime", mark.book.runtime)
                     .put("file", mark.fileName)
                     .put("position", mark.positionMs)
-                    .put("at", mark.updatedAt),
+                    .put("at", mark.updatedAt)
+                    // [file, length] a chapter: a place needs nothing else, and this
+                    // file is rewritten as the book plays.
+                    .put("chapters", JSONArray().apply {
+                        mark.chapters.forEach { chapter ->
+                            put(JSONArray().put(chapter.fileName).put(chapter.durationSec ?: JSONObject.NULL))
+                        }
+                    }),
             )
         }
     }.toString()
@@ -143,7 +179,19 @@ object AudiobookProgress {
                 fileName = file,
                 positionMs = row.optLong("position", 0L),
                 updatedAt = row.optLong("at", 0L),
+                chapters = row.optJSONArray("chapters").toChapterMarks(),
             )
         }
+    }
+}
+
+/** The chapters a bookmark kept, as they were written; anything unreadable is dropped. */
+private fun JSONArray?.toChapterMarks(): List<AudiobookChapterMark> {
+    if (this == null) return emptyList()
+    return (0 until length()).mapNotNull { index ->
+        val pair = optJSONArray(index) ?: return@mapNotNull null
+        val file = pair.optString(0).ifBlank { return@mapNotNull null }
+        val length = if (pair.isNull(1)) null else pair.optInt(1).takeIf { it > 0 }
+        AudiobookChapterMark(file, length)
     }
 }

@@ -1,9 +1,13 @@
 package khaled.hassan.tune13.audiobooks
 
-import khaled.hassan.tune13.data.audiobooks.AudiobookChapter
+import khaled.hassan.tune13.data.audiobooks.AudiobookBookmark
+import khaled.hassan.tune13.data.audiobooks.AudiobookChapterMark
+import khaled.hassan.tune13.data.audiobooks.AudiobookProgress
+import khaled.hassan.tune13.data.audiobooks.AudiobookSummary
 import khaled.hassan.tune13.data.audiobooks.audiobookPlace
 import khaled.hassan.tune13.ui.screens.popularHeaderIndex
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,18 +15,21 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * Where a bookmark sits in its book, and the words the page says it with.
+ * Where a bookmark sits in its book, what a bookmark keeps, and the words the
+ * page says them with.
  *
  * The place is the one thing on the listening history that can be quietly
  * wrong: a fraction worked out from the wrong chapter list tells the listener
  * they are a third through a book they have barely started, and nothing about
- * the screen looks broken while it does.
+ * the screen looks broken while it does. The second thing is that the row has
+ * to still have its numbers on a cold start, which is what the bookmark keeping
+ * its chapters is for.
  */
 class AudiobooksViewTest {
 
-    private fun chapters(vararg lengths: Int?, files: List<String>? = null) =
+    private fun chapters(vararg lengths: Int?, files: List<String>? = null): List<AudiobookChapterMark> =
         (files ?: (0 until lengths.size).map { "chapter_$it.mp3" })
-            .mapIndexed { index, file -> AudiobookChapter(fileName = file, title = "Chapter ${index + 1}", durationSec = lengths[index]) }
+            .mapIndexed { index, file -> AudiobookChapterMark(fileName = file, durationSec = lengths[index]) }
 
     @Test
     fun theFirstChapterStartsAtTheBeginning() {
@@ -30,6 +37,7 @@ class AudiobooksViewTest {
         assertEquals(0, place.chapterIndex)
         assertEquals(3, place.chapterCount)
         assertEquals(0, place.percent)
+        assertTrue(place.measured)
     }
 
     @Test
@@ -39,6 +47,7 @@ class AudiobooksViewTest {
         assertEquals(1, place.chapterIndex)
         assertEquals(4, place.chapterCount)
         assertEquals(37, place.percent)
+        assertTrue(place.measured)
     }
 
     @Test
@@ -64,6 +73,20 @@ class AudiobooksViewTest {
         assertEquals(1, place.chapterIndex)
         assertEquals(4, place.chapterCount)
         assertEquals(50, place.percent)
+        assertFalse("a book with no lengths at all was not measured", place.measured)
+    }
+
+    @Test
+    fun aBookWithOneUnknownChapterSaysItIsNotMeasured() {
+        // 50 s into chapter 2, two chapters of 100 s and one of no length. The
+        // unknown chapter cannot be counted, so the share that comes out is the
+        // most he can have heard, and the place says so rather than claiming it.
+        val place = audiobookPlace("chapter_1.mp3", 50_000L, chapters(100, 100, null))!!
+        assertEquals(1, place.chapterIndex)
+        assertEquals(3, place.chapterCount)
+        assertFalse(place.measured)
+        // Measured over the two known chapters only: 150 s of 200 s.
+        assertEquals(75, place.percent)
     }
 
     @Test
@@ -72,6 +95,44 @@ class AudiobooksViewTest {
         // re-read: better no place than a wrong one.
         assertNull(audiobookPlace("chapter_9.mp3", 0L, chapters(100, 100)))
         assertNull(audiobookPlace("chapter_0.mp3", 0L, emptyList()))
+    }
+
+    @Test
+    fun aBookmarkKeepsTheChaptersItsPlaceNeeds() {
+        // The page's chapter cache is memory only, so a bookmark that did not
+        // keep the lengths would come back after a restart with no numbers at
+        // all - which is exactly the state the feature is judged in.
+        val book = AudiobookSummary(id = "book", title = "A Book", author = "An Author", runtime = "1:40:00")
+        val kept = listOf(
+            AudiobookChapterMark("one.mp3", 100),
+            AudiobookChapterMark("two.mp3", null),
+            AudiobookChapterMark("three.mp3", 300),
+        )
+        val written = AudiobookProgress.encode(
+            listOf(AudiobookBookmark(book, "two.mp3", 30_000L, 1_700_000_000_000L, kept)),
+        )
+        val read = AudiobookProgress.decode(written).single()
+        assertEquals(kept, read.chapters)
+        assertEquals("two.mp3", read.fileName)
+        assertEquals(30_000L, read.positionMs)
+        assertEquals("book", read.book.id)
+        // And the row can say where he is from those chapters alone.
+        val place = audiobookPlace(read.fileName, read.positionMs, read.chapters)!!
+        assertEquals(1, place.chapterIndex)
+        assertEquals(3, place.chapterCount)
+        assertFalse(place.measured)
+    }
+
+    @Test
+    fun aBookmarkWrittenBeforeChaptersWereKeptStillReads() {
+        // A file from the build before this one: no chapters, and it must read as
+        // a bookmark without them rather than as no bookmarks at all.
+        val old = """[{"id":"book","title":"A Book","author":"An Author","runtime":"1:00:00",""" +
+            """"file":"one.mp3","position":5000,"at":1700000000000}]"""
+        val read = AudiobookProgress.decode(old).single()
+        assertEquals("book", read.book.id)
+        assertEquals(5_000L, read.positionMs)
+        assertTrue(read.chapters.isEmpty())
     }
 
     @Test
@@ -92,6 +153,7 @@ class AudiobooksViewTest {
             "audiobooks_history",
             "audiobooks_history_chapter",
             "audiobooks_history_percent",
+            "audiobooks_history_percent_about",
             "audiobooks_card_free",
         )
         val root = File(".").canonicalFile

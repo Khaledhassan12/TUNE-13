@@ -17,7 +17,14 @@ package khaled.hassan.tune13.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
@@ -69,11 +76,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import khaled.hassan.tune13.data.audiobooks.AudiobookViewMode
+import khaled.hassan.tune13.data.audiobooks.asMarks
 import khaled.hassan.tune13.data.audiobooks.audiobookPlace
 import khaled.hassan.tune13.ui.icons.Tune13Icons
 import java.text.DateFormat
 import java.util.Date
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.audiobooks.Audiobook
 import khaled.hassan.tune13.data.audiobooks.AudiobookBookmark
@@ -81,6 +88,7 @@ import khaled.hassan.tune13.data.audiobooks.AudiobookProgress
 import khaled.hassan.tune13.data.audiobooks.AudiobookSummary
 import khaled.hassan.tune13.data.audiobooks.LibriVox
 import khaled.hassan.tune13.data.model.Song
+import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.data.sources.SourceKind
 import khaled.hassan.tune13.data.sources.SourceRegistry
 import khaled.hassan.tune13.ui.components.EntryCard
@@ -169,6 +177,18 @@ private fun AudiobookList(
     // Cards or rows: the page's own preference, so it opens the way it was left.
     val grid by AudiobookViewMode.grid(context).collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
+    // Settings has a switch for this; the page keeps still when it is on.
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+
+    // A bookmark written before the page kept chapter lengths gets them the first
+    // time its book is in memory, so an old history row gains its numbers without
+    // the book having to be played again.
+    LaunchedEffect(bookmarks) {
+        bookmarks.forEach { mark ->
+            val held = AudiobookCache.books[mark.book.id]?.chapters ?: return@forEach
+            AudiobookProgress.adopt(context, mark.book.id, held.asMarks())
+        }
+    }
 
     LaunchedEffect(term, retry) {
         if (AudiobookCache.pages[term] != null && !failed) return@LaunchedEffect
@@ -205,7 +225,18 @@ private fun AudiobookList(
                 // what the page is showing now. It turns over into the other one
                 // instead of being swapped between frames, so the tap reads as the
                 // page changing shape under it.
-                AnimatedContent(targetState = grid, label = "audiobooks-view-glyph") { asGrid ->
+                AnimatedContent(
+                    targetState = grid,
+                    transitionSpec = {
+                        if (reduceMotion) {
+                            fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                        } else {
+                            (fadeIn() + scaleIn(initialScale = 0.8f)) togetherWith
+                                (fadeOut() + scaleOut(targetScale = 0.8f))
+                        }
+                    },
+                    label = "audiobooks-view-glyph",
+                ) { asGrid ->
                     BooksIconButton(
                         icon = if (asGrid) Tune13Icons.ViewList else Tune13Icons.ViewGrid,
                         contentDescription = stringResource(
@@ -391,6 +422,7 @@ private fun AudiobookDetail(
     var retry by rememberSaveable(summary.id) { mutableIntStateOf(0) }
     val bookmarks by AudiobookProgress.bookmarks(context).collectAsStateWithLifecycle()
     val bookmark = bookmarks.firstOrNull { it.book.id == summary.id }
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
 
     // Back inside a book returns to the list rather than leaving the page.
     BackHandler { onBack() }
@@ -453,7 +485,7 @@ private fun AudiobookDetail(
                 LaunchedEffect(shown.id) { settled = true }
                 val arrival by animateFloatAsState(
                     targetValue = if (settled) 1f else 0f,
-                    animationSpec = spring(dampingRatio = 0.8f, stiffness = 380f),
+                    animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.8f, stiffness = 380f),
                     label = "book-header-arrival",
                 )
                 Row(
@@ -505,17 +537,26 @@ private fun AudiobookDetail(
                         onClick = {
                             if (resumeAt != null && bookmark != null) {
                                 onPlay(chapters, resumeAt, bookmark.positionMs)
-                                AudiobookProgress.start(context, summary, shown.chapters[resumeAt].fileName, bookmark.positionMs)
+                                AudiobookProgress.start(
+                                    context,
+                                    summary,
+                                    shown.chapters.asMarks(),
+                                    shown.chapters[resumeAt].fileName,
+                                    bookmark.positionMs,
+                                )
                             } else {
                                 onPlay(chapters, 0, 0L)
-                                AudiobookProgress.start(context, summary, shown.chapters.first().fileName)
+                                AudiobookProgress.start(context, summary, shown.chapters.asMarks(), shown.chapters.first().fileName)
                             }
                         },
                     )
                     if (resumeAt != null && bookmark != null) {
-                        val listened = shown.chapters.take(resumeAt).sumOf { it.durationSec ?: 0 } * 1000L + bookmark.positionMs
+                        val listened = shown.chapters.take(resumeAt).sumOf { it.durationSec ?: 0 } * 1000L
                         val total = shown.chapters.sumOf { it.durationSec ?: 0 } * 1000L
-                        if (total > 0) {
+                        // Same rule as the history: a book with a chapter of unknown
+                        // length has no honest total, so it gets no bar rather than a
+                        // bar that claims he is further in than he is.
+                        if (total > 0 && shown.chapters.all { (it.durationSec ?: 0) > 0 }) {
                             BooksProgressBar(
                                 progress = listened.toFloat() / total,
                                 modifier = Modifier.fillMaxWidth(),
@@ -523,7 +564,7 @@ private fun AudiobookDetail(
                         }
                         BooksTextButton(stringResource(R.string.audiobooks_start_over)) {
                             onPlay(chapters, 0, 0L)
-                            AudiobookProgress.start(context, summary, shown.chapters.first().fileName)
+                            AudiobookProgress.start(context, summary, shown.chapters.asMarks(), shown.chapters.first().fileName)
                         }
                     }
                 }
@@ -548,7 +589,7 @@ private fun AudiobookDetail(
                     playing = bookmark?.fileName == chapter.fileName,
                 ) {
                     onPlay(chapters, index, 0L)
-                    AudiobookProgress.start(context, summary, chapter.fileName)
+                    AudiobookProgress.start(context, summary, shown.chapters.asMarks(), chapter.fileName)
                 }
             }
         }
@@ -703,8 +744,11 @@ internal fun popularHeaderIndex(hasContinue: Boolean): Int = if (hasContinue) 3 
 private fun BookCard(book: AudiobookSummary, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.97f else 1f,
+        // The dip is a movement like any other: with the setting on, the card
+        // answers the finger with nothing at all.
+        targetValue = if (pressed && !reduceMotion) 0.97f else 1f,
         animationSpec = spring(dampingRatio = 0.6f, stiffness = 700f),
         label = "book-card-press",
     )
@@ -765,27 +809,39 @@ private val CARD_ELEVATION = 6.dp
  */
 @Composable
 private fun HistoryRow(mark: AudiobookBookmark, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val chapters = AudiobookCache.books[mark.book.id]?.chapters
-    val place = chapters?.let { audiobookPlace(mark.fileName, mark.positionMs, it) }
+    // The chapters the page is holding, or the ones the bookmark kept. On a cold
+    // start nothing has been fetched yet, and the row still has to say which
+    // chapter he is in and how far in.
+    val chapters = AudiobookCache.books[mark.book.id]?.chapters?.asMarks() ?: mark.chapters
+    val place = audiobookPlace(mark.fileName, mark.positionMs, chapters)
     val date = remember(mark.updatedAt) {
         DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(mark.updatedAt))
     }
     val where = when {
         place != null -> listOf(
             stringResource(R.string.audiobooks_history_chapter, place.chapterIndex + 1, place.chapterCount),
-            stringResource(R.string.audiobooks_history_percent, place.percent),
+            // A book with a chapter of unknown length has no exact share. It says
+            // about how far in rather than a figure that would be too high.
+            stringResource(
+                if (place.measured) R.string.audiobooks_history_percent else R.string.audiobooks_history_percent_about,
+                place.percent,
+            ),
         ).joinToString(" · ")
         mark.positionMs > 0 -> String.format("%d:%02d", mark.positionMs / 60000, (mark.positionMs / 1000) % 60)
         else -> ""
     }
     // How far in he is, drawn as a line that fills to its place as the row
     // arrives: the number beside it says the same thing, but the line is what
-    // the eye reads first.
-    val reached = remember(mark.book.id, place?.percent) { Animatable(0f) }
+    // the eye reads first. Keyed on the book and not on the share, because the
+    // bookmark is written every few seconds while he listens: a line that
+    // restarted from nothing on every tick would flicker under him. It fills
+    // from wherever it already is to wherever he is now.
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val reached = remember(mark.book.id) { Animatable(0f) }
     LaunchedEffect(mark.book.id, place?.percent) {
         reached.animateTo(
             targetValue = (place?.percent ?: 0) / 100f,
-            animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f),
+            animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.8f, stiffness = 300f),
         )
     }
     Row(
