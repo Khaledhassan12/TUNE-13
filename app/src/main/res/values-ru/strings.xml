@@ -1928,7 +1928,12 @@
     <string name="audiobooks_back">Назад</string>
     <string name="audiobooks_load_more">Загрузить ещё</string>
     <string name="audiobooks_start_over">Начать сначала</string>
-    <string name="audiobooks_card_free">Бесплатные книги в общественном достоянии, читают волонтёры LibriVox</string>
+    <string name="audiobooks_card_free">Бесплатные книги и подкасты на любом языке</string>
+    <string name="podcasts_search_hint">Поиск подкастов и книг</string>
+    <string name="podcasts_shows">Подкасты</string>
+    <string name="podcasts_top">Популярные подкасты</string>
+    <string name="podcasts_books_shelf">Книги и аудиокниги</string>
+    <string name="podcasts_empty">Подкасты и книги не найдены.</string>
     <string name="audiobooks_loading_more">Загрузка…</string>
     <string name="audiobooks_view_grid">Показать сеткой</string>
     <string name="audiobooks_view_list">Показать списком</string>
