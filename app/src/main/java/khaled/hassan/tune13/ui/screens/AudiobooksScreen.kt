@@ -58,7 +58,9 @@ import khaled.hassan.tune13.data.audiobooks.AudiobookBookmark
 import khaled.hassan.tune13.data.audiobooks.AudiobookProgress
 import khaled.hassan.tune13.data.audiobooks.AudiobookSummary
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.audiobooks.LibriVox
+import androidx.compose.ui.res.stringResource
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.data.sources.SourceRegistry
 import kotlinx.coroutines.CancellationException
@@ -153,13 +155,13 @@ private fun AudiobookList(
                 trailingIcon = if (query.isNotEmpty()) {
                     { IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, contentDescription = null) } }
                 } else null,
-                placeholder = { Text("Search audiobooks") },
+                placeholder = { Text(stringResource(R.string.audiobooks_search_hint)) },
             )
         }
         if (query.isBlank() && bookmarks.isNotEmpty()) {
             item("continue") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionTitle("Continue listening")
+                    SectionTitle(stringResource(R.string.audiobooks_continue))
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -172,7 +174,7 @@ private fun AudiobookList(
             }
         }
         item("list-title") {
-            SectionTitle(if (query.isBlank()) "Popular audiobooks" else "Results")
+            SectionTitle(stringResource(if (query.isBlank()) R.string.audiobooks_popular else R.string.audiobooks_results))
         }
         when {
             loading && books.isEmpty() -> item("loading") {
@@ -182,13 +184,13 @@ private fun AudiobookList(
             }
             failed && books.isEmpty() -> item("error") {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("LibriVox could not be reached.", style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = { retry += 1 }) { Text("Try again") }
+                    Text(stringResource(R.string.audiobooks_error), style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = { retry += 1 }) { Text(stringResource(R.string.audiobooks_retry)) }
                 }
             }
             books.isEmpty() && !loading -> item("empty") {
                 Text(
-                    "No books found.",
+                    stringResource(R.string.audiobooks_empty),
                     modifier = Modifier.padding(horizontal = 16.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -200,7 +202,7 @@ private fun AudiobookList(
         }
         item("credit") {
             Text(
-                "Audiobooks are read by LibriVox volunteers and kept in the Internet Archive. Public domain.",
+                stringResource(R.string.audiobooks_credit),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -250,7 +252,7 @@ private fun AudiobookDetail(
     ) {
         item("header") {
             Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, contentDescription = "Back") }
+                IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.audiobooks_back)) }
                 Spacer(Modifier.width(4.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -281,8 +283,8 @@ private fun AudiobookDetail(
         } else if (failed || loaded == null) {
             item("error") {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("This book could not be loaded.", style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = { retry += 1 }) { Text("Try again") }
+                    Text(stringResource(R.string.audiobooks_book_error), style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = { retry += 1 }) { Text(stringResource(R.string.audiobooks_retry)) }
                 }
             }
         } else {
@@ -304,7 +306,7 @@ private fun AudiobookDetail(
                 ) {
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    Text(if (bookmark == null) "Play" else "Continue")
+                    Text(stringResource(if (bookmark == null) R.string.audiobooks_play else R.string.audiobooks_continue_book))
                 }
             }
             if (loaded.description.isNotBlank()) {
@@ -319,7 +321,7 @@ private fun AudiobookDetail(
                     )
                 }
             }
-            item("chapters-title") { SectionTitle("Chapters") }
+            item("chapters-title") { SectionTitle(stringResource(R.string.audiobooks_chapters)) }
             items(loaded.chapters.size, key = { loaded.chapters[it].fileName }) { index ->
                 val chapter = loaded.chapters[index]
                 val chapters = remember(loaded) { loaded.tracksOf(summary) }

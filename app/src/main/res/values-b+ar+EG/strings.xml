@@ -1730,6 +1730,19 @@
 
     <string name="tab_bar">الشريط السفلي</string>
     <string name="tab_bar_last_tab">الشريط لازم يفضل فيه تاب واحد</string>
-    <string name="nav_tab_books">كتب</string>
-    <string name="nav_tab_books_soon">الكتب الصوتية جاية في الطريق.</string>
+    <string name="nav_tab_books">كتب</string>    <!-- Audiobooks (LibriVox). The page ships English; Arabic is a real translation. -->
+    <string name="audiobooks_title">الكتب الصوتية</string>
+    <string name="audiobooks_search_hint">ابحث في الكتب الصوتية</string>
+    <string name="audiobooks_continue">كمّل اللي بدأته</string>
+    <string name="audiobooks_popular">كتب صوتية مشهورة</string>
+    <string name="audiobooks_results">النتايج</string>
+    <string name="audiobooks_empty">مفيش كتب بالاسم ده.</string>
+    <string name="audiobooks_error">مش قادر أوصل لـ LibriVox.</string>
+    <string name="audiobooks_book_error">الكتاب ده مش راضي يفتح.</string>
+    <string name="audiobooks_retry">جرّب تاني</string>
+    <string name="audiobooks_play">شغّل</string>
+    <string name="audiobooks_continue_book">كمّل</string>
+    <string name="audiobooks_chapters">الفصول</string>
+    <string name="audiobooks_credit">الكتب دي قراها متطوعين LibriVox ومحفوظة في Internet Archive، وملك عام.</string>
+    <string name="audiobooks_back">رجوع</string>
 </resources>
