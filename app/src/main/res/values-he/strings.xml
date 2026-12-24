@@ -1416,6 +1416,13 @@
     <string name="import_source_apple_music">Apple Music</string>
     <string name="import_source_amazon_music">Amazon Music</string>
     <string name="spotify_import_unmatched">%1$d שירים לא נמצאו ב-YouTube Music</string>
+    <plurals name="spotify_import_partial">
+        <item quantity="one">לא הצלחנו לקרוא את כל הפלייליסט. נוסף שיר אחד.</item>
+        <item quantity="other">לא הצלחנו לקרוא את כל הפלייליסט. נוספו %1$d שירים.</item>
+    </plurals>
+    <string name="playlist_add_partial_already">נוספו %1$d מתוך %2$d שירים (%3$d כבר שם)</string>
+    <string name="playlist_add_partial_failed">נוספו %1$d מתוך %2$d שירים (%3$d נכשלו)</string>
+    <string name="playlist_add_partial_both">נוספו %1$d מתוך %2$d שירים (%3$d כבר שם, %4$d נכשלו)</string>
     <string name="spotify_library_subtitle">הפלייליסטים שלכם ב-Spotify</string>
     <string name="spotify_sign_in">התחברות עם Spotify</string>
     <string name="spotify_use_spdc_token">שימוש באסימון sp_dc</string>

@@ -1390,6 +1390,12 @@
     <string name="import_source_apple_music">Apple Music</string>
     <string name="import_source_amazon_music">Amazon Music</string>
     <string name="spotify_import_unmatched">ไม่พบเพลง %1$d เพลงบน YouTube Music</string>
+    <plurals name="spotify_import_partial">
+        <item quantity="other">อ่านเพลย์ลิสต์ทั้งหมดไม่ได้ เพิ่ม %1$d เพลงแล้ว</item>
+    </plurals>
+    <string name="playlist_add_partial_already">เพิ่ม %1$d จาก %2$d เพลงแล้ว (%3$d มีอยู่แล้ว)</string>
+    <string name="playlist_add_partial_failed">เพิ่ม %1$d จาก %2$d เพลงแล้ว (%3$d ล้มเหลว)</string>
+    <string name="playlist_add_partial_both">เพิ่ม %1$d จาก %2$d เพลงแล้ว (%3$d มีอยู่แล้ว, %4$d ล้มเหลว)</string>
     <string name="spotify_library_subtitle">เพลย์ลิสต์ Spotify ของคุณ</string>
     <string name="spotify_sign_in">ลงชื่อเข้าใช้ด้วย Spotify</string>
     <string name="spotify_use_spdc_token">ใช้โทเค็น sp_dc</string>

@@ -79,6 +79,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -951,6 +952,36 @@ fun MessageState(
         )
         if (actionLabel != null && onAction != null) {
             Button(onClick = onAction) { Text(actionLabel) }
+        }
+    }
+}
+
+/**
+ * The end of a list whose next page failed: what happened, and the tap that asks for
+ * it again. Deliberately small — the rows above it are the page, and a full-page
+ * message here would push them off the screen to say one line.
+ */
+@Composable
+fun FeedRetryRow(
+    message: String,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = PAGE_GUTTER, vertical = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        TextButton(onClick = onRetry) {
+            Text(stringResource(Res.string.retry))
         }
     }
 }

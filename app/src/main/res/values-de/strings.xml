@@ -1407,6 +1407,13 @@
     <string name="import_source_apple_music">Apple Music</string>
     <string name="import_source_amazon_music">Amazon Music</string>
     <string name="spotify_import_unmatched">%1$d Titel wurden auf YouTube Music nicht gefunden</string>
+    <plurals name="spotify_import_partial">
+        <item quantity="one">Die ganze Playlist konnte nicht gelesen werden. %1$d Song hinzugefügt.</item>
+        <item quantity="other">Die ganze Playlist konnte nicht gelesen werden. %1$d Songs hinzugefügt.</item>
+    </plurals>
+    <string name="playlist_add_partial_already">%1$d von %2$d Songs hinzugefügt (%3$d schon drin)</string>
+    <string name="playlist_add_partial_failed">%1$d von %2$d Songs hinzugefügt (%3$d fehlgeschlagen)</string>
+    <string name="playlist_add_partial_both">%1$d von %2$d Songs hinzugefügt (%3$d schon drin, %4$d fehlgeschlagen)</string>
     <string name="spotify_library_subtitle">Deine Spotify-Playlists</string>
     <string name="spotify_sign_in">Bei Spotify anmelden</string>
     <string name="spotify_use_spdc_token">sp_dc-Token verwenden</string>

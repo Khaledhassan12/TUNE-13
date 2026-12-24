@@ -1407,6 +1407,13 @@
     <string name="import_source_apple_music">Apple Music</string>
     <string name="import_source_amazon_music">Amazon Music</string>
     <string name="spotify_import_unmatched">%1$d गाने YouTube Music पर नहीं मिले</string>
+    <plurals name="spotify_import_partial">
+        <item quantity="one">पूरी प्लेलिस्ट नहीं पढ़ी जा सकी। %1$d गाना जोड़ा गया।</item>
+        <item quantity="other">पूरी प्लेलिस्ट नहीं पढ़ी जा सकी। %1$d गाने जोड़े गए।</item>
+    </plurals>
+    <string name="playlist_add_partial_already">%2$d में से %1$d गाने जोड़े गए (%3$d पहले से थे)</string>
+    <string name="playlist_add_partial_failed">%2$d में से %1$d गाने जोड़े गए (%3$d विफल)</string>
+    <string name="playlist_add_partial_both">%2$d में से %1$d गाने जोड़े गए (%3$d पहले से थे, %4$d विफल)</string>
     <string name="spotify_library_subtitle">आपकी Spotify प्लेलिस्ट</string>
     <string name="spotify_sign_in">Spotify से साइन इन करें</string>
     <string name="spotify_use_spdc_token">sp_dc टोकन इस्तेमाल करें</string>

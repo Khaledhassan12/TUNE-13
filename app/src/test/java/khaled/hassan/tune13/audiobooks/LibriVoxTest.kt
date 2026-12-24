@@ -40,6 +40,24 @@ class LibriVoxTest {
     }
 
     @Test
+    fun `the next page comes from the archive's own offset, not from the rows that survived`() {
+        // One document on this page has no usable identifier, so it is dropped here. The
+        // archive's list still moved a whole page on: deriving the page from books.size
+        // asked for this same page again, and the button then loaded nothing, forever.
+        val body = """
+            {"response":{"numFound":120,"start":30,"docs":[
+              {"identifier":"pride_prejudice_1005_librivox","title":"Pride and Prejudice"},
+              {"identifier":"bad id","title":"Rejected identifier"}
+            ]}}
+        """.trimIndent()
+        val page = LibriVox.parseSearch(body, page = 2)
+
+        assertEquals(1, page.books.size)
+        assertTrue(page.hasMore)
+        assertEquals(3, page.nextPage)
+    }
+
+    @Test
     fun `search of an unreadable answer is empty rather than fatal`() {
         assertTrue(LibriVox.parseSearch("{}", 1).books.isEmpty())
         assertFalse(LibriVox.parseSearch("{}", 1).hasMore)

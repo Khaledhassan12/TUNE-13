@@ -971,6 +971,7 @@ private fun Tune13App(
         }
     }
     val homeLoadingMore by viewModel.homeLoadingMore.collectAsStateWithLifecycle()
+    val homeLoadMoreError by viewModel.homeLoadMoreError.collectAsStateWithLifecycle()
     val homeChips by viewModel.homeChips.collectAsStateWithLifecycle()
     val selectedHomeChip by viewModel.selectedHomeChip.collectAsStateWithLifecycle()
     // Hiding the chips mid-chip would strand Home on that category with no
@@ -980,6 +981,7 @@ private fun Tune13App(
     }
     val homeChipFeed by viewModel.homeChipFeed.collectAsStateWithLifecycle()
     val homeChipLoadingMore by viewModel.homeChipLoadingMore.collectAsStateWithLifecycle()
+    val homeChipLoadMoreError by viewModel.homeChipLoadMoreError.collectAsStateWithLifecycle()
     // A chip's feed goes through the same video filter as the whole one.
     val visibleHomeChipFeed = remember(homeChipFeed, hideHomeVideos) {
         val loaded = homeChipFeed as? UiState.Success
@@ -1067,6 +1069,7 @@ private fun Tune13App(
     val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
     val searchSuggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val searchLoadingMore by viewModel.searchLoadingMore.collectAsStateWithLifecycle()
+    val searchLoadMoreError by viewModel.searchLoadMoreError.collectAsStateWithLifecycle()
     val searchScrollReset by viewModel.searchScrollReset.collectAsStateWithLifecycle()
     val releaseLibrary by viewModel.releaseLibrary.collectAsStateWithLifecycle()
     // Local Music, Downloads and the other device folders draw as release
@@ -3823,6 +3826,9 @@ private fun Tune13App(
                                     contentPadding = listPadding,
                                     onLoadMore = if (selectedHomeChip != null) viewModel::loadMoreHomeChip else viewModel::loadMoreHome,
                                     loadingMore = if (selectedHomeChip != null) homeChipLoadingMore else homeLoadingMore,
+                                    loadMoreError = if (selectedHomeChip != null) homeChipLoadMoreError else homeLoadMoreError,
+                                    onRetryLoadMore = if (selectedHomeChip != null) viewModel::retryLoadMoreHomeChip
+                                    else viewModel::retryLoadMoreHome,
                                     chips = homeChips,
                                     selectedChip = selectedHomeChip,
                                     onChipSelect = if (hideHomeChips) null else { chip ->
@@ -3923,6 +3929,9 @@ private fun Tune13App(
                                 results = results,
                                 loadingMore = searchLoadingMore,
                                 onLoadMore = viewModel::loadMoreSearchResults,
+                                onRetry = viewModel::retrySearch,
+                                loadMoreError = searchLoadMoreError,
+                                onRetryLoadMore = viewModel::retryLoadMoreSearch,
                                 listState = searchListState,
                                 scrollResetTrigger = searchScrollReset,
                                 focusRequested = searchFocusRequested,
@@ -5011,11 +5020,23 @@ private fun Tune13App(
                 onDismiss = { albumPlaylistTarget = null },
                 onAdd = { picked ->
                     viewModel.addSongsToPlaylists(picked, target.songs) { added, alreadyThere, failed ->
+                        // The whole line, brackets and all, comes from the string: this app is
+                        // Arabic first, and a sentence assembled in Kotlin puts Latin brackets
+                        // and a Latin separator around a right-to-left fragment. Only the
+                        // counts that happened are in it - this path has no "incompatible" rows.
+                        val songs = target.songs.size
                         showQueueNotice(
                             when {
-                                added > 0 -> context.getString(R.string.song_added_to_playlist)
-                                alreadyThere > 0 && failed == 0 -> context.getString(R.string.song_already_in_playlist)
-                                else -> context.getString(R.string.failed)
+                                alreadyThere > 0 && failed > 0 -> context.getString(
+                                    R.string.playlist_add_partial_both, added, songs, alreadyThere, failed,
+                                )
+                                alreadyThere > 0 -> context.getString(
+                                    R.string.playlist_add_partial_already, added, songs, alreadyThere,
+                                )
+                                failed > 0 -> context.getString(
+                                    R.string.playlist_add_partial_failed, added, songs, failed,
+                                )
+                                else -> context.getString(R.string.queue_playlist_added, added, songs)
                             },
                         )
                     }

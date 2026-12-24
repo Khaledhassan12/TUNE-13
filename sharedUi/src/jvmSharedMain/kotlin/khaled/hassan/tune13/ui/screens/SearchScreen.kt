@@ -81,6 +81,7 @@ import khaled.hassan.tune13.data.model.UiState
 import khaled.hassan.tune13.data.model.SearchHistoryEntity
 import khaled.hassan.tune13.data.model.EntityType
 import khaled.hassan.tune13.ui.components.MessageState
+import khaled.hassan.tune13.ui.components.FeedRetryRow
 import khaled.hassan.tune13.ui.components.PAGE_GUTTER
 import khaled.hassan.tune13.ui.components.RowMoreButton
 import khaled.hassan.tune13.ui.components.ROW_DIVIDER_INSET
@@ -106,6 +107,11 @@ fun SearchScreen(
     results: UiState<List<SearchResult>>?,
     loadingMore: Boolean,
     onLoadMore: () -> Unit,
+    /** The failed search, asked for again — the Error row's only way out. */
+    onRetry: () -> Unit,
+    /** The next page that failed, or null; drawn with [onRetryLoadMore] under the results. */
+    loadMoreError: String? = null,
+    onRetryLoadMore: (() -> Unit)? = null,
     listState: LazyListState,
     scrollResetTrigger: Int,
     focusRequested: Boolean,
@@ -329,8 +335,17 @@ fun SearchScreen(
                     )
                 }
                 results is UiState.Loading -> songListSkeleton(circular = filter == SearchFilter.ARTISTS)
-                results is UiState.Error -> item { MessageState(results.message) }
+                results is UiState.Error -> item {
+                    MessageState(
+                        results.message,
+                        actionLabel = stringResource(Res.string.retry),
+                        onAction = onRetry,
+                    )
+                }
                 results is UiState.Success -> {
+                    if (results.data.isEmpty()) {
+                        item(key = "search:empty") { MessageState(stringResource(Res.string.search_empty)) }
+                    }
                     val tracks = results.data
                         .mapNotNull { row -> when (row) {
                             is SearchResult.TopTrack -> row.song
@@ -422,6 +437,13 @@ fun SearchScreen(
                             keyPrefix = "skeleton:search:more",
                             circular = filter == SearchFilter.ARTISTS,
                         )
+                    }
+                    if (loadMoreError != null && onRetryLoadMore != null) {
+                        val tailError = loadMoreError
+                        val retry = onRetryLoadMore
+                        if (tailError != null && retry != null) {
+                            item(key = "search:more-error") { FeedRetryRow(tailError, retry) }
+                        }
                     }
                 }
             }

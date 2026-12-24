@@ -1364,6 +1364,12 @@
     <string name="import_source_apple_music">Apple Music</string>
     <string name="import_source_amazon_music">Amazon Music</string>
     <string name="spotify_import_unmatched">%1$d şarkı YouTube Music’de bulunamadı</string>
+    <plurals name="spotify_import_partial">
+        <item quantity="other">Listenin tamamı okunamadı. %1$d şarkı eklendi.</item>
+    </plurals>
+    <string name="playlist_add_partial_already">%2$d şarkıdan %1$d tanesi eklendi (%3$d zaten vardı)</string>
+    <string name="playlist_add_partial_failed">%2$d şarkıdan %1$d tanesi eklendi (%3$d başarısız)</string>
+    <string name="playlist_add_partial_both">%2$d şarkıdan %1$d tanesi eklendi (%3$d zaten vardı, %4$d başarısız)</string>
     <string name="spotify_library_subtitle">Spotify çalma listeleriniz</string>
     <string name="spotify_sign_in">Spotify ile oturum aç</string>
     <string name="spotify_use_spdc_token">sp_dc token\'ı kullan</string>

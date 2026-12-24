@@ -43,8 +43,13 @@ data class Audiobook(
     val chapters: List<AudiobookChapter>,
 )
 
-/** A page of search results, and whether asking for the next page can find more. */
-data class AudiobookPage(val books: List<AudiobookSummary>, val hasMore: Boolean)
+/** A page of search results, and where the next one starts. */
+data class AudiobookPage(
+    val books: List<AudiobookSummary>,
+    val hasMore: Boolean,
+    /** The page to ask for next, or null at the end of the list. */
+    val nextPage: Int? = null,
+)
 
 /**
  * LibriVox's public-domain audiobooks, read by volunteers. The recordings live in the Internet
@@ -148,7 +153,13 @@ object LibriVox {
             AudiobookSummary(id, cleanTitle(title), text(doc.opt("creator")), text(doc.opt("runtime")))
         }
         val found = response.optInt("numFound", 0)
-        return AudiobookPage(books, page * PAGE_SIZE < found)
+        // The next page comes from the archive's own offset, not from how many rows
+        // survived parsing: a document dropped here leaves the service's list where it
+        // was, so a page derived from books.size asked for the same page forever.
+        val start = response.optInt("start", (page - 1) * PAGE_SIZE)
+        val nextStart = start + PAGE_SIZE
+        val nextPage = if (nextStart < found) nextStart / PAGE_SIZE + 1 else null
+        return AudiobookPage(books, hasMore = nextPage != null, nextPage = nextPage)
     }
 
     internal fun parseBook(id: String, body: String): Audiobook? {

@@ -6,6 +6,7 @@ import khaled.hassan.tune13.data.model.SearchFilter
 import khaled.hassan.tune13.data.model.SearchResult
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.data.sources.TrackMatcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -27,6 +28,10 @@ import java.util.concurrent.atomic.AtomicInteger
 data class SpotifyImportTrack(
     val title: String,
     val artist: String,
+    /** Runtime in milliseconds; 0 when the service gave none. */
+    val durationMs: Int = 0,
+    /** Release name, when the service gave one. */
+    val album: String? = null,
 )
 
 /** The result of fetching and resolving a Spotify playlist's tracks. */
@@ -76,8 +81,13 @@ object SpotifyImporter {
 
     /**
      * Fetches public Spotify playlist details from Spotify's embed endpoint.
+     *
+     * The page stops at its first [EMBED_TRACK_LIMIT] songs. What came after them is read
+     * through the web player's own query when the page hands out a token. The result carries
+     * the playlist's size and what cut the read short, so the dialog can say it imported part
+     * of a playlist instead of quietly importing the part it got.
      */
-    suspend fun fetchPlaylistTracks(playlistId: String): Pair<String, List<SpotifyImportTrack>> =
+    suspend fun fetchPlaylistTracks(playlistId: String): ImportedPlaylist =
         withContext(Dispatchers.IO) {
             val url = "https://open.spotify.com/embed/playlist/$playlistId"
             val request = Request.Builder()
@@ -129,7 +139,13 @@ object SpotifyImporter {
                     }
                     ?: ""
                 if (title.isNotBlank()) {
-                    tracks.add(SpotifyImportTrack(title = title.trim(), artist = subtitle.trim()))
+                    tracks.add(
+                        SpotifyImportTrack(
+                            title = title.trim(),
+                            artist = subtitle.trim(),
+                            durationMs = obj["duration"]?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
+                        ),
+                    )
                 }
             }
 
@@ -137,22 +153,41 @@ object SpotifyImporter {
                 error("No tracks found in public Spotify playlist.")
             }
 
-            // The embed page stops at its first 100 tracks. The web player's
-            // own query, with the anonymous token the embed hands out, pages
-            // through the rest; if it refuses, the 100 already read stand.
-            if (tracks.size >= EMBED_TRACK_LIMIT) {
-                val token = props?.get("state")?.jsonObject
-                    ?.get("settings")?.jsonObject
-                    ?.get("session")?.jsonObject
-                    ?.get("accessToken")?.jsonPrimitive?.content
-                if (token != null) {
-                    runCatching { fetchRemainingTracks(playlistId, token, tracks.size) }
-                        .getOrNull()
-                        ?.let { tracks.addAll(it) }
-                }
+            // Under the page's own limit the embed listed the whole playlist.
+            if (tracks.size < EMBED_TRACK_LIMIT) {
+                return@withContext ImportedPlaylist(playlistTitle, tracks, declared = tracks.size)
             }
 
-            Pair(playlistTitle, tracks)
+            // The embed page stops at its first 100 tracks. The web player's
+            // own query, with the anonymous token the embed hands out, pages
+            // through the rest; if it refuses, the 100 already read stand and
+            // the result says so rather than passing them off as the playlist.
+            val token = props?.get("state")?.jsonObject
+                ?.get("settings")?.jsonObject
+                ?.get("session")?.jsonObject
+                ?.get("accessToken")?.jsonPrimitive?.content
+                ?: return@withContext ImportedPlaylist(
+                    title = playlistTitle,
+                    tracks = tracks,
+                    declared = null,
+                    stoppedBy = IllegalStateException("Spotify's page carried no token for the rest of the playlist"),
+                )
+
+            val rest = try {
+                fetchRemainingTracks(playlistId, token, tracks.size)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                ImportLog.i("spotify: paging stopped: ${e.javaClass.simpleName}: ${e.message}")
+                PagedTracks(emptyList(), null, stoppedBy = e)
+            }
+            tracks.addAll(rest.tracks)
+            ImportedPlaylist(
+                title = playlistTitle,
+                tracks = tracks,
+                declared = rest.total ?: tracks.size.takeIf { rest.stoppedBy == null },
+                stoppedBy = rest.stoppedBy,
+            )
         }
 
     /**
@@ -188,9 +223,10 @@ object SpotifyImporter {
         playlistId: String,
         token: String,
         start: Int,
-    ): List<SpotifyImportTrack> {
+    ): PagedTracks {
         val out = mutableListOf<SpotifyImportTrack>()
         var offset = start
+        var total: Int? = null
         while (true) {
             val variables = """{"uri":"spotify:playlist:$playlistId","offset":$offset,"limit":$PAGE_SIZE,"enableWatchFeedEntrypoint":false}"""
             val extensions = """{"persistedQuery":{"version":1,"sha256Hash":"$FETCH_PLAYLIST_HASH"}}"""
@@ -222,19 +258,32 @@ object SpotifyImporter {
                     ?.mapNotNull { it.jsonObject["profile"]?.jsonObject?.get("name")?.jsonPrimitive?.content }
                     ?.joinToString(", ")
                     .orEmpty()
-                out.add(SpotifyImportTrack(title = title, artist = artist))
+                out.add(
+                    SpotifyImportTrack(
+                        title = title,
+                        artist = artist,
+                        durationMs = data["trackDuration"]?.jsonObject?.get("totalMilliseconds")
+                            ?.jsonPrimitive?.content?.toIntOrNull() ?: 0,
+                        album = data["albumOfTrack"]?.jsonObject?.get("name")
+                            ?.jsonPrimitive?.content?.trim()?.takeIf { it.isNotEmpty() },
+                    ),
+                )
             }
-            val total = content["totalCount"]?.jsonPrimitive?.content?.toIntOrNull() ?: break
+            total = content["totalCount"]?.jsonPrimitive?.content?.toIntOrNull() ?: total
             offset += items.size
-            if (items.isEmpty() || offset >= total) break
+            if (items.isEmpty() || total == null || offset >= total) break
         }
-        return out
+        return PagedTracks(out, total, stoppedBy = null)
     }
 
     /**
      * Resolves a list of Spotify tracks to full Song objects using Innertube search.
      * Optionally filters or prioritizes matches by specified [language].
      * Reports real-time progress via [onProgress].
+     *
+     * A song no candidate really is stays out and comes back in the second list, rather than
+     * being filled with the search's first row: a wrong recording under the right title is
+     * worse than a row saying the song wasn't found.
      */
     suspend fun resolveToSongs(
         tracks: List<SpotifyImportTrack>,
@@ -268,11 +317,16 @@ object SpotifyImporter {
                     val searchResult = YtMusicRepository.search(query, SearchFilter.SONGS).getOrNull()
                     val candidates = searchResult?.filterIsInstance<SearchResult.Track>()?.map { it.song }.orEmpty()
 
+                    // The whole row, not just its name: the runtime and the album are
+                    // what separate the album cut from the live take, the remix and the
+                    // hour-long loop that share its title.
                     val target = TrackMatcher.Target(
                         title = track.title,
                         artist = track.artist,
+                        durationSec = track.durationMs.takeIf { it > 0 }?.div(1000),
+                        album = track.album,
                     )
-                    val bestMatch = TrackMatcher.best(candidates, target) ?: candidates.firstOrNull()
+                    val bestMatch = TrackMatcher.best(candidates, target)
 
                     val matchedSong = if (cleanLang != null && candidates.isNotEmpty()) {
                         val conflictingLangs = knownLanguages.filter { !it.equals(cleanLang, ignoreCase = true) }
@@ -284,9 +338,7 @@ object SpotifyImporter {
                                 meta.contains("${it.lowercase()} song")
                             }
                         }
-                        TrackMatcher.best(nonConflictingCandidates, target)
-                            ?: nonConflictingCandidates.firstOrNull()
-                            ?: bestMatch
+                        TrackMatcher.best(nonConflictingCandidates, target) ?: bestMatch
                     } else {
                         bestMatch
                     }
