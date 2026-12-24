@@ -163,6 +163,19 @@ val FLOATING_BAR_MAX_WIDTH = 440.dp
 val SHELF_CARD_WIDTH = 150.dp
 
 /**
+ * The most cards a row, a shelf or a grid of cards ever shows at once.
+ *
+ * Thirteen, because that is what the app is called, and a row of cards is the
+ * one place the app can say it: a page opens with a row of cards and then a
+ * list, and the row stops at thirteen. It is a ceiling on *cards*, never on a
+ * list — a track list, an episode list or a grid behind a "Show all" runs as
+ * long as it has something to say — and it is a ceiling rather than a shuffle:
+ * the row takes the first thirteen of whatever it is showing, so what is on it
+ * rotates on its own as the feed, the chart or the listening moves on.
+ */
+const val SHELF_MAX_CARDS = 13
+
+/**
  * A track's thumbnail box at [height]: square for a song, 16:9 at the same
  * height for a music video — its picture's own shape, as YouTube Music lists
  * one, rather than a still cropped into a square — unless the listener asked

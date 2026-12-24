@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import khaled.hassan.tune13.ui.components.ShelfRow
+import khaled.hassan.tune13.ui.components.scrollEdges
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -135,7 +136,9 @@ fun LibraryScreen(
     ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .scrollEdges(listState, colour = MaterialTheme.colorScheme.background),
             contentPadding = contentPadding,
         ) {
             if (showTitle) {

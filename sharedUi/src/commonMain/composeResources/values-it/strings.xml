@@ -145,6 +145,7 @@
     <string name="this_phone">This phone</string>
     <string name="albums">Album</string>
     <string name="artists">Artisti</string>
+    <string name="songs">Brani</string>
     <string name="card_plays_format">%1$s riproduzioni</string>
     <string name="card_songs_format">%1$s brani</string>
     <string name="card_views_format">%1$s visualizzazioni</string>

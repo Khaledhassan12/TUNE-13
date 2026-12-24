@@ -7,6 +7,7 @@ import khaled.hassan.tune13.ui.components.SwipeToQueueBox
 import khaled.hassan.tune13.ui.components.contextClick
 import androidx.compose.ui.unit.Dp
 import khaled.hassan.tune13.sharedui.resources.*
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -73,6 +74,7 @@ import khaled.hassan.tune13.data.model.ROW_ART_PX
 import khaled.hassan.tune13.data.model.SearchFilter
 import khaled.hassan.tune13.data.model.artworkAt
 import khaled.hassan.tune13.data.model.SearchResult
+import khaled.hassan.tune13.data.model.ShelfItem
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.data.model.playingRowMatcher
 import khaled.hassan.tune13.data.model.UiState
@@ -84,6 +86,10 @@ import khaled.hassan.tune13.ui.components.RowMoreButton
 import khaled.hassan.tune13.ui.components.ROW_DIVIDER_INSET
 import khaled.hassan.tune13.ui.components.SearchField
 import khaled.hassan.tune13.ui.components.SongRow
+import khaled.hassan.tune13.ui.components.ShelfCard
+import khaled.hassan.tune13.ui.components.ShelfRow
+import khaled.hassan.tune13.ui.components.LIBRARY_GRID_SPACING
+import khaled.hassan.tune13.ui.components.SHELF_MAX_CARDS
 import khaled.hassan.tune13.ui.components.SearchPlayingBars
 import khaled.hassan.tune13.ui.components.thumbnailBorder
 import khaled.hassan.tune13.ui.components.songListSkeleton
@@ -260,7 +266,10 @@ fun SearchScreen(
 
         LazyColumn(
             state = listState,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .scrollEdges(listState, colour = MaterialTheme.colorScheme.background),
             contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
         ) {
             when {
@@ -346,57 +355,64 @@ fun SearchScreen(
                             }
                         }
                     }
-                    searchSections(results.data, filter).forEach { section ->
-                        section.title?.let { title ->
-                            item(key = "search-section:$title") {
-                                Text(
-                                    text = title,
-                                    modifier = Modifier.padding(
-                                        start = PAGE_GUTTER,
-                                        end = PAGE_GUTTER,
-                                        top = 16.dp,
-                                        bottom = 6.dp,
-                                    ),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface,
+                    searchSections(results.data, filter).forEachIndexed { sectionIndex, section ->
+                        when (section.kind) {
+                            // A page opens with a row of cards and then a list: artists,
+                            // albums, playlists and the rest of what was found come as the
+                            // app's own shelves, under the app's own headings.
+                            SearchSectionKind.CARDS -> item(key = "search-shelf:$sectionIndex") {
+                                SearchCardShelf(
+                                    section = section,
+                                    onBrowseClick = onBrowseClick,
+                                    onBrowseLongPress = onBrowseLongPress,
                                 )
                             }
-                        }
-                        itemsIndexed(
-                            items = section.rows,
-                            key = { index, row ->
-                                when (row) {
-                                    is SearchResult.TopTrack -> "top_${row.song.videoId}_$index"
-                                    is SearchResult.Track -> "track_${row.song.videoId}_$index"
-                                    is SearchResult.Browse -> "browse_${row.item.browseId}_$index"
+
+                            // Tracks are rows, as they are everywhere else in the app, with
+                            // the heading the shelves carry over them.
+                            SearchSectionKind.ROWS -> {
+                                section.title?.let { title ->
+                                    item(key = "search-rows:$sectionIndex") {
+                                        SectionHeader(title = stringResource(title))
+                                    }
                                 }
-                            },
-                        ) { index, row ->
-                            when (row) {
-                                is SearchResult.TopTrack -> Unit
-                                is SearchResult.Track -> SongRow(
-                                    song = row.song,
-                                    onClick = {
-                                        onSongClick(tracks, tracks.indexOf(row.song).coerceAtLeast(0))
+                                itemsIndexed(
+                                    items = section.rows,
+                                    key = { index, row ->
+                                        when (row) {
+                                            is SearchResult.TopTrack -> "top_${row.song.videoId}_$index"
+                                            is SearchResult.Track -> "track_${row.song.videoId}_$index"
+                                            is SearchResult.Browse -> "browse_${row.item.browseId}_$index"
+                                        }
                                     },
-                                    onLongPress = { onSongLongPress(row.song) },
-                                    onSwipeToQueue = { onSongSwipe(row.song) },
-                                    isCurrent = isCurrentRow(row.song),
-                                    isPlaying = isPlaying && isCurrentRow(row.song),
-                                    searchPlayingStyle = true,
-                                )
-                                is SearchResult.Browse -> BrowseRow(
-                                    item = row.item,
-                                    onClick = { onBrowseClick(row.item) },
-                                    onLongPress = onBrowseLongPress?.let { { it(row.item) } },
-                                )
-                            }
-                            if (index < section.rows.lastIndex) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
-                                    thickness = 0.5.dp,
-                                    color = MaterialTheme.colorScheme.outline,
-                                )
+                                ) { index, row ->
+                                    when (row) {
+                                        is SearchResult.TopTrack -> Unit
+                                        is SearchResult.Track -> SongRow(
+                                            song = row.song,
+                                            onClick = {
+                                                onSongClick(tracks, tracks.indexOf(row.song).coerceAtLeast(0))
+                                            },
+                                            onLongPress = { onSongLongPress(row.song) },
+                                            onSwipeToQueue = { onSongSwipe(row.song) },
+                                            isCurrent = isCurrentRow(row.song),
+                                            isPlaying = isPlaying && isCurrentRow(row.song),
+                                            searchPlayingStyle = true,
+                                        )
+                                        is SearchResult.Browse -> BrowseRow(
+                                            item = row.item,
+                                            onClick = { onBrowseClick(row.item) },
+                                            onLongPress = onBrowseLongPress?.let { { it(row.item) } },
+                                        )
+                                    }
+                                    if (index < section.rows.lastIndex) {
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
+                                            thickness = 0.5.dp,
+                                            color = MaterialTheme.colorScheme.outline,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -413,18 +429,81 @@ fun SearchScreen(
     }
 }
 
-private data class SearchSection(val title: String?, val rows: List<SearchResult>)
+/** How a section of results is drawn: as the app's cards, or as the app's rows. */
+private enum class SearchSectionKind { CARDS, ROWS }
 
-/** The unfiltered page is useful only when its mixed result types are readable at a glance. */
+private data class SearchSection(
+    val title: StringResource?,
+    val kind: SearchSectionKind,
+    val rows: List<SearchResult>,
+)
+
+/**
+ * The unfiltered page is useful only when its mixed result types are readable at a glance.
+ *
+ * It used to be one heading and a run of rows per type, which is the shape the rest of the app
+ * never uses: Home, Library and Explore all open with a row of cards and put a list under it. The
+ * mixed page now does the same - artists, albums, playlists and everything else as shelves of the
+ * app's own cards, and the tracks as rows under them, which is the one type that reads better as a
+ * list than as a card.
+ *
+ * A filtered page is one kind of result, paged by Load more, so it stays a list of rows: it has no
+ * mix to lay out, and turning a page of albums into a shelf would hide the rest behind nothing.
+ */
 private fun searchSections(rows: List<SearchResult>, filter: SearchFilter): List<SearchSection> {
-    if (filter != SearchFilter.ALL) return listOf(SearchSection(null, rows))
+    if (filter != SearchFilter.ALL) return listOf(SearchSection(null, SearchSectionKind.ROWS, rows))
+    fun browse(type: BrowseType) =
+        rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == type }
     return listOf(
-        SearchSection("Songs", rows.filterIsInstance<SearchResult.Track>()),
-        SearchSection("Artists", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.ARTIST }),
-        SearchSection("Albums", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.ALBUM }),
-        SearchSection("Playlists", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.PLAYLIST }),
-        SearchSection("More", rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.OTHER }),
+        SearchSection(Res.string.artists, SearchSectionKind.CARDS, browse(BrowseType.ARTIST)),
+        SearchSection(Res.string.albums, SearchSectionKind.CARDS, browse(BrowseType.ALBUM)),
+        SearchSection(Res.string.playlists, SearchSectionKind.CARDS, browse(BrowseType.PLAYLIST)),
+        SearchSection(Res.string.more, SearchSectionKind.CARDS, browse(BrowseType.OTHER)),
+        SearchSection(Res.string.songs, SearchSectionKind.ROWS, rows.filterIsInstance<SearchResult.Track>()),
     ).filter { it.rows.isNotEmpty() }
+}
+
+/**
+ * One section of a mixed search, as a row of the app's cards.
+ *
+ * The cards are [ShelfCard], the same one Home and the Library draw, so a release found by
+ * searching is the size and shape of the same release found anywhere else. The row stops at
+ * [SHELF_MAX_CARDS]; what is left of a section is one filter tap away, since the filter tabs above
+ * the results ask YouTube for that whole type.
+ */
+@Composable
+private fun SearchCardShelf(
+    section: SearchSection,
+    onBrowseClick: (BrowseItem) -> Unit,
+    onBrowseLongPress: ((BrowseItem) -> Unit)?,
+) {
+    val title = section.title ?: return
+    val cards = remember(section.rows) {
+        section.rows.mapNotNull { (it as? SearchResult.Browse)?.item }.take(SHELF_MAX_CARDS)
+    }
+    if (cards.isEmpty()) return
+    Column(Modifier.padding(bottom = 18.dp)) {
+        SectionHeader(title = stringResource(title))
+        ShelfRow(
+            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+            horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
+        ) {
+            items(cards.size, key = { index -> "search-card:$index:${cards[index].browseId}" }) { index ->
+                val browse = cards[index]
+                ShelfCard(
+                    item = ShelfItem(
+                        title = browse.title,
+                        subtitle = browse.subtitle,
+                        thumbnailUrl = browse.thumbnailUrl,
+                        videoId = null,
+                        browseId = browse.browseId,
+                    ),
+                    onClick = { onBrowseClick(browse) },
+                    onLongPress = onBrowseLongPress?.let { longPress -> { longPress(browse) } },
+                )
+            }
+        }
+    }
 }
 
 /**

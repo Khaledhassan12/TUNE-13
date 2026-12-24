@@ -52,6 +52,7 @@ import khaled.hassan.tune13.ui.components.MessageState
 import khaled.hassan.tune13.ui.components.PAGE_GUTTER
 import khaled.hassan.tune13.ui.components.PullToRefresh
 import khaled.hassan.tune13.ui.components.ShelfRow
+import khaled.hassan.tune13.ui.components.SHELF_MAX_CARDS
 import khaled.hassan.tune13.ui.components.SignInBanner
 import khaled.hassan.tune13.ui.components.contextClick
 import khaled.hassan.tune13.ui.components.feedSkeleton
@@ -302,7 +303,7 @@ private fun FeatureCarousel(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            items(items, key = { it.browseId ?: it.title }) { item ->
+            items(items.take(SHELF_MAX_CARDS), key = { it.browseId ?: it.title }) { item ->
                 FeatureCard(
                     item = item,
                     onClick = { onItemClick(item) },

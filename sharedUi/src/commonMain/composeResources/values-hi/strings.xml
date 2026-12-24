@@ -145,6 +145,7 @@
     <string name="this_phone">This phone</string>
     <string name="albums">एल्बम</string>
     <string name="artists">कलाकार</string>
+    <string name="songs">गाने</string>
     <string name="card_plays_format">%1$s बार सुना गया</string>
     <string name="card_songs_format">%1$s गाने</string>
     <string name="card_views_format">%1$s बार देखा गया</string>

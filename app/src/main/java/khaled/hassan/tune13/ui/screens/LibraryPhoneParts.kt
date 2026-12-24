@@ -212,6 +212,9 @@ fun libraryPodcasts(onOpen: (ShelfItem) -> Unit) {
             enter = if (reduceMotion) EnterTransition.None else expandVertically() + fadeIn(),
             exit = if (reduceMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
         ) {
+            // One row per feed, all of them: this is a list, and the thirteen-card
+            // ceiling is a ceiling on cards. The books hub draws the same feeds as a
+            // shelf of cards, and that one stops at thirteen.
             Column {
                 feeds.forEachIndexed { index, feed ->
                     PodcastRow(feed, onOpen)

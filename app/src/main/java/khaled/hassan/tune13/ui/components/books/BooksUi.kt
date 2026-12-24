@@ -30,6 +30,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -41,6 +42,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -52,6 +54,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -60,10 +63,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -73,6 +79,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import khaled.hassan.tune13.data.settings.AppSettings
+import khaled.hassan.tune13.ui.components.BottomFadeScrim
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 
@@ -85,19 +92,69 @@ import coil3.compose.AsyncImagePainter
  * its own - a show's name, an episode's, a book's, a card's - is drawn in the default black on a
  * dark page, which does not look like a title in the wrong colour: it looks like a row with no
  * title at all.
+ *
+ * Melo draws its page content under a floating bar and fades it out at the status bar. Here the
+ * bar is a row of the column and the content starts below it, so the fade belongs at the seam
+ * between the two: the page's own colour, ramped in from the top of the content, coming up as
+ * soon as the page scrolls. Without it a book or a podcast is cut off dead flat at the bar while
+ * the same page's foot is feathered by the app's own scrim, which is the difference the audit
+ * called soft at the foot and raw at the head.
+ *
+ * [scrollState] is the page's list, and drives it: at rest there is nothing above to fade, so the
+ * fade is not there either, exactly as the app's own top fade waits for a scroll. Pages that pass
+ * no state get no fade rather than a wash that would sit on top of their first row.
  */
 @Composable
 fun BooksPageScaffold(
     topBar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    scrollState: LazyListState? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Column(modifier.fillMaxWidth()) {
             topBar()
-            content(PaddingValues(top = BooksLayout.Space3))
+            Box(Modifier.fillMaxWidth()) {
+                content(PaddingValues(top = BooksLayout.Space3))
+                if (scrollState != null) BooksHeadFade(scrollState)
+            }
         }
     }
+}
+
+/** How far the page scrolls before the head fade is fully up: about one row. */
+private val HEAD_FADE_RAMP = 72.dp
+
+/**
+ * The app's top fade, on a books page.
+ *
+ * The same [BottomFadeScrim] the rest of the app runs along the top of a screen — the page's own
+ * colour, eased in over its run, turned upside down — clipped to the top of this page's content so
+ * it emerges from under the page's bar instead of washing the bar itself.
+ */
+@Composable
+private fun BoxScope.BooksHeadFade(scrollState: LazyListState) {
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val rampPx = with(LocalDensity.current) { HEAD_FADE_RAMP.toPx() }
+    val scrolled by remember(scrollState, rampPx) {
+        derivedStateOf {
+            if (scrollState.firstVisibleItemIndex > 0) 1f
+            else (scrollState.firstVisibleItemScrollOffset / rampPx).coerceIn(0f, 1f)
+        }
+    }
+    val alpha by animateFloatAsState(
+        targetValue = scrolled,
+        animationSpec = if (reduceMotion) snap() else tween(180),
+        label = "books-head-fade",
+    )
+    if (alpha <= 0f) return
+    BottomFadeScrim(
+        pageColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .rotate(180f)
+            .graphicsLayer { this.alpha = alpha },
+    )
 }
 
 /** The bar over a book page: one line of title, and the way back. */
