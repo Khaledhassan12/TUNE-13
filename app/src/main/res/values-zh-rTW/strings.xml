@@ -1873,6 +1873,8 @@
     <string name="podcasts_top">熱門播客</string>
     <string name="podcasts_books_shelf">書籍與有聲書</string>
     <string name="podcasts_empty">找不到播客或書籍。</string>
+    <string name="podcasts_partial_title">部分結果無法載入</string>
+    <string name="podcasts_partial_message">有一個來源沒有回應，清單可能不完整。</string>
     <string name="audiobooks_loading_more">正在載入更多…</string>
     <string name="audiobooks_view_grid">以格狀顯示</string>
     <string name="audiobooks_view_list">以清單顯示</string>
