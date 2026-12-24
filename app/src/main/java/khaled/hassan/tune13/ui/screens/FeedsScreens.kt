@@ -58,6 +58,7 @@ import khaled.hassan.tune13.data.feeds.FeedFetch
 import khaled.hassan.tune13.data.feeds.FeedLookup
 import khaled.hassan.tune13.data.feeds.FeedStore
 import khaled.hassan.tune13.data.model.Song
+import khaled.hassan.tune13.data.podcasts.KnownShow
 import khaled.hassan.tune13.data.podcasts.PodcastDirectory
 import khaled.hassan.tune13.data.podcasts.PodcastSearch
 import khaled.hassan.tune13.data.sources.SourceKind
@@ -101,9 +102,23 @@ fun AddFeedScreen(
     modifier: Modifier = Modifier,
     /** An address to open already filled in, when a search result is what opened this page. */
     initialLink: String? = null,
+    /**
+     * What the search that opened this page already knew about the show - its cover, its name,
+     * who makes it, how many episodes there are.
+     *
+     * The page has to read the feed over the network before it can list episodes or offer
+     * Subscribe, and that read is the whole wait he used to sit through in front of an empty page.
+     * Drawn from this, the page is the show from its first frame and the rest arrives under it.
+     * Nothing here is invented: it is the row he tapped, said again.
+     */
+    known: KnownShow? = null,
 ) {
     var link by rememberSaveable { mutableStateOf(initialLink.orEmpty()) }
     var working by remember { mutableStateOf(false) }
+    // Whether this page has tried to read the address it was handed. The box is what corrects a
+    // wrong address, so it comes back once an attempt has failed - not between the tap and the
+    // first attempt, where it would flash under the heading the search already fills in.
+    var tried by rememberSaveable { mutableStateOf(false) }
     var preview by remember { mutableStateOf<Feed?>(null) }
     var answer by remember { mutableStateOf<FeedLookup?>(null) }
     val scope = rememberCoroutineScope()
@@ -120,8 +135,11 @@ fun AddFeedScreen(
     fun lookUp() {
         val typed = link.trim()
         if (typed.isEmpty() || working) return
+        // Set here rather than inside the coroutine: the page is already asking from this frame,
+        // and a second tap between the two would ask again for the same address.
+        working = true
+        tried = true
         scope.launch {
-            working = true
             answer = null
             preview = null
             try {
@@ -179,10 +197,45 @@ fun AddFeedScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
         ) {
+            // The head of the show: the feed once it has been read, and until then the row he
+            // tapped, which already carries the cover, the name, the publisher and how many
+            // episodes there are. Either way the page is the show from its first frame.
+            val heading = shown
+            val row = known
+            if (heading != null) item(key = "feed_preview_header") {
+                FeedPreviewHeader(
+                    title = heading.title,
+                    author = heading.author,
+                    coverUrl = heading.coverUrl,
+                    episodeCount = heading.episodes.size,
+                )
+            } else if (row != null) item(key = "feed_preview_header") {
+                FeedPreviewHeader(
+                    title = row.title,
+                    author = row.author,
+                    coverUrl = row.coverUrl,
+                    episodeCount = row.episodeCount.takeIf { it > 0 },
+                )
+            }
+            if (working) item(key = "feed_working") {
+                Text(
+                    stringResource(R.string.feeds_finding),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            // An episode he tapped is in hand before the show's feed is: one real row under the
+            // heading while the rest of the show is still being read.
+            val tapped = known?.episode
+            if (shown == null && tapped != null) item(key = "feed_preview_episode") {
+                // The row he tapped, exactly as the search drew it: a fact about the show, not a
+                // second way into it.
+                PodcastEpisodeRow(tapped)
+            }
             // An address handed over from somewhere else - a show or an episode he tapped - is
             // not a box to fill in: it is looked up on arrival and the page is the show. The box
             // comes back only if that lookup fails, so a wrong address can still be corrected.
-            val showAddressField = initialLink.isNullOrBlank() || (shown == null && !working)
+            val showAddressField = initialLink.isNullOrBlank() || (shown == null && tried)
             if (showAddressField) item(key = "feed_link") {
                 Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3)) {
                     Text(
@@ -224,49 +277,7 @@ fun AddFeedScreen(
                     onAction = { lookUp() },
                 )
             }
-            if (working) item(key = "feed_working") {
-                Text(
-                    stringResource(R.string.feeds_finding),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
             if (shown != null) {
-                item(key = "feed_preview_header") {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space4),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        BooksArtwork(
-                            url = shown.coverUrl,
-                            contentDescription = null,
-                            shape = BooksLayout.ArtworkShape,
-                            modifier = Modifier.size(BooksLayout.HeaderArtwork),
-                        )
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BooksLayout.Space1)) {
-                            Text(
-                                shown.title,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            if (shown.author.isNotBlank()) {
-                                Text(
-                                    shown.author,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Text(
-                                pluralStringResource(R.plurals.feeds_episode_count, shown.episodes.size, shown.episodes.size),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
                 if (shown.description.isNotBlank()) item(key = "feed_preview_description") {
                     Text(
                         shown.description,
@@ -328,6 +339,59 @@ fun AddFeedScreen(
                         EpisodeRow(episode, playing = false, onClick = null)
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * The head of a show's page: its cover, its name, who makes it, and how much of it there is.
+ *
+ * One shape for both moments the page has: what the search already said about the show, drawn
+ * while its feed is being read, and what the feed itself says once it has been. [episodeCount] is
+ * null when the count is not known yet, and the line is left out rather than filled with a zero.
+ */
+@Composable
+private fun FeedPreviewHeader(
+    title: String,
+    author: String,
+    coverUrl: String?,
+    episodeCount: Int?,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space4),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BooksArtwork(
+            url = coverUrl,
+            contentDescription = null,
+            shape = BooksLayout.ArtworkShape,
+            modifier = Modifier.size(BooksLayout.HeaderArtwork),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BooksLayout.Space1)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (author.isNotBlank()) {
+                Text(
+                    author,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (episodeCount != null && episodeCount > 0) {
+                Text(
+                    pluralStringResource(R.plurals.feeds_episode_count, episodeCount, episodeCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
