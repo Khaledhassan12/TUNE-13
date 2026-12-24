@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -111,17 +112,22 @@ fun AudiobooksScreen(
     val context = LocalContext.current
     var opened by rememberSaveable(stateSaver = AudiobookSummarySaver) { mutableStateOf<AudiobookSummary?>(null) }
     val open = opened
+    // The app's own top bar stands down on this page (see MainActivity), so the
+    // page starts under the status bar itself rather than under a bar that is no
+    // longer drawn.
+    val frame = modifier.statusBarsPadding()
     if (open == null) {
         AudiobookList(
             onOpenBook = { opened = it },
-            modifier = modifier,
+            onBack = onBack,
+            modifier = frame,
         )
     } else {
         AudiobookDetail(
             summary = open,
             onBack = { opened = null },
             onPlay = onPlay,
-            modifier = modifier,
+            modifier = frame,
         )
     }
 }
@@ -129,6 +135,7 @@ fun AudiobooksScreen(
 @Composable
 private fun AudiobookList(
     onOpenBook: (AudiobookSummary) -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -164,9 +171,17 @@ private fun AudiobookList(
         }
     }
 
+    val backIcon: (@Composable () -> Unit)? = onBack?.let { back ->
+        { BooksIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.audiobooks_back), back) }
+    }
+
     BooksPageScaffold(
         topBar = {
-            BooksTopBar(title = stringResource(R.string.audiobooks_title))
+            BooksTopBar(
+                title = stringResource(R.string.audiobooks_title),
+                // Only when the page was pushed: as a tab there is nothing behind it.
+                navigationIcon = backIcon,
+            )
         },
         modifier = modifier,
     ) { innerPadding ->
@@ -187,7 +202,7 @@ private fun AudiobookList(
                     modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
                     trailing = if (query.isNotEmpty()) {
                         {
-                            BooksIconButton(Icons.Rounded.Close, stringResource(R.string.audiobooks_back)) { query = "" }
+                            BooksIconButton(Icons.Rounded.Close, stringResource(R.string.clear_search)) { query = "" }
                         }
                     } else null,
                 )

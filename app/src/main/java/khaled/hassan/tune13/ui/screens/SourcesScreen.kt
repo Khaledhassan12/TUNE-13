@@ -1,6 +1,7 @@
 package khaled.hassan.tune13.ui.screens
 
 import khaled.hassan.tune13.ui.icons.SfIcons
+import khaled.hassan.tune13.ui.icons.Tune13Icons
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -877,8 +878,9 @@ private fun SourceRow(
                 SourceKind.MODULE -> SfIcons.Extension
                 SourceKind.JIOSAAVN -> SfIcons.GraphicEq // or some other icon
                 SourceKind.YOUTUBE -> SfIcons.PlayCircle
-                // Books rather than streams: the nearest symbol this icon set has.
-                SourceKind.LIBRIVOX -> SfIcons.LibraryMusic
+                // The same book the Books tab and the Library card carry, so the
+                // feature reads as one thing wherever it is named.
+                SourceKind.LIBRIVOX -> Tune13Icons.TabBooks
             },
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onBackground,

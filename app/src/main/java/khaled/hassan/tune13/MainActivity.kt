@@ -3368,8 +3368,12 @@ private fun Tune13App(
                                 contentPadding = listPadding,
                             )
                         } else if (pageRoute == AppRoute.Audiobooks) {
+                            // Pushed over a tab, so the page's own bar carries the
+                            // way back the chrome would have offered; as the Books
+                            // tab there is nothing to go back to.
                             AudiobooksScreen(
                                 onPlay = { chapters, index, positionMs -> playAudiobook(chapters, index, positionMs) },
+                                onBack = { navigator.pop() },
                                 modifier = Modifier.fillMaxSize(),
                             )
                         } else if (pageRoute == AppRoute.Sources) {
@@ -4163,25 +4167,34 @@ private fun Tune13App(
                             (header * fadeRamp)).coerceIn(0f, 1f)
                     }
                 }
-                if (reduceDynamicBlur || !glassActive || !progressiveBlur) {
-                    BottomFadeScrim(
-                        pageColor = chromePageColor,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .rotate(180f)
-                            .graphicsLayer { alpha = topFadeAlpha },
-                    )
-                } else {
-                    TopFadeBlur(
-                        hazeState = hazeState,
-                        pageColor = chromePageColor,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .graphicsLayer { alpha = topFadeAlpha },
-                    )
+                // The audiobooks page brings Melo's own top bar, so the app's
+                // chrome stands down for it and the page's bar takes its place
+                // under the status bar. The fade above the page goes with it:
+                // it covers exactly the strip the page's own bar now occupies,
+                // and would haze a bar that is meant to read as the page's own.
+                val audiobooksPageVisible = route == AppRoute.Audiobooks ||
+                    (route == null && detail == null && selectedMoodGenre == null && selectedTab == TAB_BOOKS)
+                if (!audiobooksPageVisible) {
+                    if (reduceDynamicBlur || !glassActive || !progressiveBlur) {
+                        BottomFadeScrim(
+                            pageColor = chromePageColor,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .rotate(180f)
+                                .graphicsLayer { alpha = topFadeAlpha },
+                        )
+                    } else {
+                        TopFadeBlur(
+                            hazeState = hazeState,
+                            pageColor = chromePageColor,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .graphicsLayer { alpha = topFadeAlpha },
+                        )
+                    }
                 }
 
-                FrostedTopBar(
+                if (!audiobooksPageVisible) FrostedTopBar(
                     title = when (route) {
                         AppRoute.Spotify -> stringResource(R.string.spotify)
                         AppRoute.Audiobooks -> stringResource(R.string.audiobooks_title)
