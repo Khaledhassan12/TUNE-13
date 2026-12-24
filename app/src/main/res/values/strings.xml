@@ -1750,22 +1750,22 @@
 
     <string name="tab_bar">Bottom bar</string>
     <string name="tab_bar_last_tab">The bar keeps one tab</string>
-    <string name="nav_tab_books">Books</string>    <!-- Audiobooks (LibriVox). The page ships English; Arabic is a real translation. -->
-    <string name="audiobooks_title" translatable="false">Audiobooks</string>
-    <string name="audiobooks_search_hint" translatable="false">Search audiobooks</string>
-    <string name="audiobooks_continue" translatable="false">Continue listening</string>
-    <string name="audiobooks_popular" translatable="false">Popular audiobooks</string>
-    <string name="audiobooks_results" translatable="false">Results</string>
-    <string name="audiobooks_empty" translatable="false">No books found.</string>
-    <string name="audiobooks_error" translatable="false">LibriVox could not be reached.</string>
-    <string name="audiobooks_book_error" translatable="false">This book could not be loaded.</string>
-    <string name="audiobooks_retry" translatable="false">Try again</string>
-    <string name="audiobooks_play" translatable="false">Play</string>
-    <string name="audiobooks_continue_book" translatable="false">Continue</string>
-    <string name="audiobooks_chapters" translatable="false">Chapters</string>
-    <string name="audiobooks_credit" translatable="false">Audiobooks are read by LibriVox volunteers and kept in the Internet Archive. Public domain.</string>
-    <string name="audiobooks_back" translatable="false">Back</string>
-    <string name="audiobooks_load_more" translatable="false">Load more</string>    <!-- Audiobooks (LibriVox). The page ships English; Arabic is a real translation. -->
+    <string name="nav_tab_books">Books</string>    <!-- Audiobooks (LibriVox). -->
+    <string name="audiobooks_title">Audiobooks</string>
+    <string name="audiobooks_search_hint">Search audiobooks</string>
+    <string name="audiobooks_continue">Continue listening</string>
+    <string name="audiobooks_popular">Popular audiobooks</string>
+    <string name="audiobooks_results">Results</string>
+    <string name="audiobooks_empty">No books found.</string>
+    <string name="audiobooks_error">LibriVox could not be reached.</string>
+    <string name="audiobooks_book_error">This book could not be loaded.</string>
+    <string name="audiobooks_retry">Try again</string>
+    <string name="audiobooks_play">Play</string>
+    <string name="audiobooks_continue_book">Continue</string>
+    <string name="audiobooks_chapters">Chapters</string>
+    <string name="audiobooks_credit">Audiobooks are read by LibriVox volunteers and kept in the Internet Archive. Public domain.</string>
+    <string name="audiobooks_back">Back</string>
+    <string name="audiobooks_load_more">Load more</string>    <!-- Audiobooks (LibriVox). -->
     <string name="audiobooks_start_over">Start over</string>
     <string name="audiobooks_card_subtitle">Public-domain audiobooks, read by volunteers</string>
 </resources>

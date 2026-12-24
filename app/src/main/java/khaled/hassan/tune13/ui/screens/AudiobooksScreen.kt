@@ -15,6 +15,7 @@
  */
 package khaled.hassan.tune13.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -288,6 +289,9 @@ private fun AudiobookDetail(
     var retry by rememberSaveable(summary.id) { mutableIntStateOf(0) }
     val bookmarks by AudiobookProgress.bookmarks(context).collectAsStateWithLifecycle()
     val bookmark = bookmarks.firstOrNull { it.book.id == summary.id }
+
+    // Back inside a book returns to the list rather than leaving the page.
+    BackHandler { onBack() }
 
     LaunchedEffect(summary.id, retry) {
         if (book != null) return@LaunchedEffect

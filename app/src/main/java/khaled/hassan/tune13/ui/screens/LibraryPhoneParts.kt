@@ -31,15 +31,14 @@ import khaled.hassan.tune13.ui.replay.ReplayStoryPage
 // The phone's halves of the shared Library page: its list of folders, what
 // sits on its "On device" shelf, and the way in to Replay at its head.
 
+/** The Library card that opens the audiobooks page; not a browse page of its own. */
+const val AUDIOBOOKS_BROWSE_ID = "local:audiobooks"
+
 /**
  * The phone's folders, drawn as a list under the Replay cards: Downloads and
  * Local Music, the song cache when Settings has it shown, and the two remote
  * libraries it can reach.
  */
-@Composable
-/** The Library card that opens the audiobooks page; not a browse page of its own. */
-const val AUDIOBOOKS_BROWSE_ID = "local:audiobooks"
-
 @Composable
 fun libraryLinks(): List<LibraryLink> {
     val webdavConfigured by AppSettings.webdavUrl.collectAsStateWithLifecycle()

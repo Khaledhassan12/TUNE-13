@@ -198,8 +198,8 @@ fun BooksSectionHeader(
 fun BooksPrimaryButton(
     text: String,
     icon: ImageVector?,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onClick: () -> Unit,
 ) {
     Row(
         modifier = modifier
@@ -228,7 +228,7 @@ fun BooksPrimaryButton(
 
 /** Melo's text button: the label alone, at the same height so the row does not jump. */
 @Composable
-fun BooksTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun BooksTextButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
         modifier = modifier
             .heightIn(min = BooksLayout.ControlSize)
