@@ -241,7 +241,7 @@ private fun AudiobookList(
             if (hasMore && books.isNotEmpty()) item(key = "audiobooks_more") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                     if (loadingMore) {
-                        BooksTextButton(stringResource(R.string.audiobooks_load_more), {})
+                        BooksTextButton(stringResource(R.string.audiobooks_load_more), onClick = {})
                     } else {
                         BooksTextButton(stringResource(R.string.audiobooks_load_more)) {
                             loadingMore = true
