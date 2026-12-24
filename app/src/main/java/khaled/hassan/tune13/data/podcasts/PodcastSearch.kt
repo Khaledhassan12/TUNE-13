@@ -64,7 +64,8 @@ data class PodcastResults(
  *
  * Nothing here needs a key, an account or a payment. Apple's search is public and documented; the
  * second source is the public JSON behind podcastindex.org's own search box, which is not part of
- * their keyed API and is treated as a bonus: when it is down the page shows Apple's results.
+ * their keyed API. It is a bonus rather than a requirement: when it does not answer the page still
+ * shows Apple's results, and says that some of them could not load.
  */
 object PodcastSearch {
     const val APPLE = "https://itunes.apple.com"
