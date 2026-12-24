@@ -1734,6 +1734,8 @@
     <string name="podcasts_top">인기 팟캐스트</string>
     <string name="podcasts_books_shelf">책과 오디오북</string>
     <string name="podcasts_empty">팟캐스트나 책을 찾지 못했습니다.</string>
+    <string name="podcasts_partial_title">일부 결과를 불러오지 못했습니다</string>
+    <string name="podcasts_partial_message">한 소스가 응답하지 않아 목록이 빠졌을 수 있습니다.</string>
     <string name="audiobooks_loading_more">불러오는 중…</string>
     <string name="audiobooks_view_grid">격자로 보기</string>
     <string name="audiobooks_view_list">목록으로 보기</string>
