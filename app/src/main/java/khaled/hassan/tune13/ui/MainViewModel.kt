@@ -152,6 +152,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var homeTail: List<HomeShelf> = emptyList()
 
     /**
+     * Bumped whenever a feed's first page is replaced — a reload or a pull. A page
+     * still in flight from the old one then cannot land under the new list, and cannot
+     * leave a retry pointing at a token that feed no longer has.
+     */
+    private var homeFeedVersion = 0
+    private var homeChipFeedVersion = 0
+
+    /**
      * YouTube Music's chips across the top of Home (Energize, Workout,
      * Relax…), from the unfiltered feed. Declared ahead of [init] with the
      * rest of Home's state, which [loadHome] reaches synchronously.
@@ -1929,6 +1937,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         homeContinuation = null
         homeSeenTitles.clear()
         homeTail = emptyList()
+        homeFeedVersion++
         homeLoadMoreRetry = null
         _homeLoadMoreError.value = null
         // A new listener, or a retry: start from the whole feed again.
@@ -2188,6 +2197,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
             if (shelves.isNotEmpty()) {
                 homeTail = emptyList()
+                // The page under the listener is a new one: the tail's failed page and
+                // its retry belong to the feed this replaced, not to this one.
+                homeFeedVersion++
+                homeLoadMoreRetry = null
+                _homeLoadMoreError.value = null
                 _home.value = UiState.Success(shelves)
             }
         }
@@ -2205,12 +2219,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val token = homeContinuation ?: return
         if (_homeLoadingMore.value) return
         val identity = listenerKey()
+        val version = homeFeedVersion
         _homeLoadingMore.value = true
         viewModelScope.launch {
             try {
                 YtMusicRepository.moreHome(token)
                     .onSuccess { feed ->
-                        if (identity != listenerKey()) return@onSuccess
+                        if (identity != listenerKey() || version != homeFeedVersion) return@onSuccess
                         homeLoadMoreRetry = null
                         _homeLoadMoreError.value = null
                         val existing = (_home.value as? UiState.Success)?.data ?: emptyList()
@@ -2226,7 +2241,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         }
                     }
                     .onFailure { failure ->
-                        if (identity != listenerKey()) return@onFailure
+                        if (identity != listenerKey() || version != homeFeedVersion) return@onFailure
                         // Dropped rather than kept: the tail trigger asks again on the
                         // very next layout change, and with the token still in hand that
                         // is an endless retry nothing on screen ever answers. The retry
@@ -2273,6 +2288,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         homeChipContinuation = null
         homeChipSeenTitles.clear()
         _homeChipLoadingMore.value = false
+        homeChipFeedVersion++
         homeChipLoadMoreRetry = null
         _homeChipLoadMoreError.value = null
     }
@@ -2297,10 +2313,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val shelves = feed.shelves.withoutRepeatsOf(emptyList())
                     .filter { homeChipSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
                 homeChipContinuation = feed.continuation.takeIf { shelves.isNotEmpty() }
-                _homeChipFeed.value = if (shelves.isNotEmpty() || !keepShown) {
-                    UiState.Success(shelves)
-                } else {
-                    _homeChipFeed.value
+                if (shelves.isNotEmpty() || !keepShown) {
+                    // A new first page: the tail's failed page and its retry belonged to
+                    // the feed this one replaces.
+                    homeChipFeedVersion++
+                    homeChipLoadMoreRetry = null
+                    _homeChipLoadMoreError.value = null
+                    _homeChipFeed.value = UiState.Success(shelves)
                 }
             }
             .onFailure { failure ->
@@ -2316,12 +2335,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val token = homeChipContinuation ?: return
         if (_homeChipLoadingMore.value) return
         val identity = listenerKey()
+        val version = homeChipFeedVersion
         _homeChipLoadingMore.value = true
         homeChipJob = viewModelScope.launch {
             try {
                 YtMusicRepository.moreHome(token)
                     .onSuccess { feed ->
-                        if (identity != listenerKey() || _selectedHomeChip.value != chip) return@onSuccess
+                        if (identity != listenerKey() || _selectedHomeChip.value != chip ||
+                            version != homeChipFeedVersion
+                        ) {
+                            return@onSuccess
+                        }
                         homeChipLoadMoreRetry = null
                         _homeChipLoadMoreError.value = null
                         val existing = (_homeChipFeed.value as? UiState.Success)?.data.orEmpty()
@@ -2331,7 +2355,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         if (added.isNotEmpty()) _homeChipFeed.value = UiState.Success(existing + added)
                     }
                     .onFailure { failure ->
-                        if (identity != listenerKey() || _selectedHomeChip.value != chip) return@onFailure
+                        if (identity != listenerKey() || _selectedHomeChip.value != chip ||
+                            version != homeChipFeedVersion
+                        ) {
+                            return@onFailure
+                        }
                         // As on Home: the token goes so the tail trigger stops asking,
                         // and the row at the end of the list carries the retry.
                         homeChipContinuation = null

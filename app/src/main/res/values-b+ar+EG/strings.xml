@@ -1056,8 +1056,9 @@
         <item quantity="many">مقدرناش نقرا البلايليست كلها. اتضاف %1$d أغنية.</item>
         <item quantity="other">مقدرناش نقرا البلايليست كلها. اتضاف %1$d أغنية.</item>
     </plurals>
-    <string name="playlist_add_already">%1$d موجودة بالفعل</string>
-    <string name="playlist_add_failed">%1$d فشلت</string>
+    <string name="playlist_add_partial_already">اتضاف %1$d من %2$d أغنية (%3$d موجودة بالفعل)</string>
+    <string name="playlist_add_partial_failed">اتضاف %1$d من %2$d أغنية (%3$d فشلت)</string>
+    <string name="playlist_add_partial_both">اتضاف %1$d من %2$d أغنية (%3$d موجودة بالفعل، %4$d فشلت)</string>
     <string name="local_playlist_subtitle">%1$d أغنية · على الجهاز ده</string>
     <string name="folders">المجلدات</string>
     <string name="folder">مجلد</string>

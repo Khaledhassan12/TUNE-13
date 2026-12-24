@@ -1219,8 +1219,9 @@
         <item quantity="one">Hela spellistan kunde inte läsas. %1$d låt lades till.</item>
         <item quantity="other">Hela spellistan kunde inte läsas. %1$d låtar lades till.</item>
     </plurals>
-    <string name="playlist_add_already">%1$d fanns redan</string>
-    <string name="playlist_add_failed">%1$d misslyckades</string>
+    <string name="playlist_add_partial_already">%1$d av %2$d låtar tillagda (%3$d fanns redan)</string>
+    <string name="playlist_add_partial_failed">%1$d av %2$d låtar tillagda (%3$d misslyckades)</string>
+    <string name="playlist_add_partial_both">%1$d av %2$d låtar tillagda (%3$d fanns redan, %4$d misslyckades)</string>
     <string name="local_playlist_subtitle">%1$d låtar · På den här enheten</string>
     <!-- Local Music's own playlists and folders: the offline player. -->
     <string name="folders">Mappar</string>

@@ -1368,8 +1368,9 @@
         <item quantity="one">Couldn\'t read the whole playlist. Added %1$d song.</item>
         <item quantity="other">Couldn\'t read the whole playlist. Added %1$d songs.</item>
     </plurals>
-    <string name="playlist_add_already">%1$d already there</string>
-    <string name="playlist_add_failed">%1$d failed</string>
+    <string name="playlist_add_partial_already">Added %1$d of %2$d songs (%3$d already there)</string>
+    <string name="playlist_add_partial_failed">Added %1$d of %2$d songs (%3$d failed)</string>
+    <string name="playlist_add_partial_both">Added %1$d of %2$d songs (%3$d already there, %4$d failed)</string>
     <string name="local_playlist_subtitle">%1$d songs · On this device</string>
     <!-- Local Music's own playlists and folders: the offline player. -->
     <string name="folders">Folders</string>

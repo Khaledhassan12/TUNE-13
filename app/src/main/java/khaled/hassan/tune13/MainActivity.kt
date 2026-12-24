@@ -5020,16 +5020,24 @@ private fun Tune13App(
                 onDismiss = { albumPlaylistTarget = null },
                 onAdd = { picked ->
                     viewModel.addSongsToPlaylists(picked, target.songs) { added, alreadyThere, failed ->
-                        // How many of the album's songs went in, and what did not. Only the
-                        // counts that happened: this path has no "incompatible" rows, so a
-                        // zero there would be noise.
-                        val parts = buildList {
-                            if (alreadyThere > 0) add(context.getString(R.string.playlist_add_already, alreadyThere))
-                            if (failed > 0) add(context.getString(R.string.playlist_add_failed, failed))
-                        }
-                        val base = context.getString(R.string.queue_playlist_added, added, target.songs.size)
+                        // The whole line, brackets and all, comes from the string: this app is
+                        // Arabic first, and a sentence assembled in Kotlin puts Latin brackets
+                        // and a Latin separator around a right-to-left fragment. Only the
+                        // counts that happened are in it - this path has no "incompatible" rows.
+                        val songs = target.songs.size
                         showQueueNotice(
-                            if (parts.isEmpty()) base else "$base (${parts.joinToString(" · ")})",
+                            when {
+                                alreadyThere > 0 && failed > 0 -> context.getString(
+                                    R.string.playlist_add_partial_both, added, songs, alreadyThere, failed,
+                                )
+                                alreadyThere > 0 -> context.getString(
+                                    R.string.playlist_add_partial_already, added, songs, alreadyThere,
+                                )
+                                failed > 0 -> context.getString(
+                                    R.string.playlist_add_partial_failed, added, songs, failed,
+                                )
+                                else -> context.getString(R.string.queue_playlist_added, added, songs)
+                            },
                         )
                     }
                 },

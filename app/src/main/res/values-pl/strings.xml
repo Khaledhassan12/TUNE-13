@@ -1453,8 +1453,9 @@
         <item quantity="many">Nie udało się odczytać całej playlisty. Dodano %1$d utworów.</item>
         <item quantity="other">Nie udało się odczytać całej playlisty. Dodano %1$d utworu.</item>
     </plurals>
-    <string name="playlist_add_already">%1$d już na liście</string>
-    <string name="playlist_add_failed">%1$d nie udało się</string>
+    <string name="playlist_add_partial_already">Dodano %1$d z %2$d utworów (%3$d już na liście)</string>
+    <string name="playlist_add_partial_failed">Dodano %1$d z %2$d utworów (%3$d nie udało się)</string>
+    <string name="playlist_add_partial_both">Dodano %1$d z %2$d utworów (%3$d już na liście, %4$d nie udało się)</string>
     <string name="spotify_library_subtitle">Twoje playlisty Spotify</string>
     <string name="spotify_sign_in">Zaloguj się przez Spotify</string>
     <string name="spotify_use_spdc_token">Użyj tokena sp_dc</string>

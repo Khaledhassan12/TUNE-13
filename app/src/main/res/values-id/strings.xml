@@ -1387,8 +1387,9 @@
     <plurals name="spotify_import_partial">
         <item quantity="other">Playlist tidak bisa dibaca seluruhnya. %1$d lagu ditambahkan.</item>
     </plurals>
-    <string name="playlist_add_already">%1$d sudah ada</string>
-    <string name="playlist_add_failed">%1$d gagal</string>
+    <string name="playlist_add_partial_already">%1$d dari %2$d lagu ditambahkan (%3$d sudah ada)</string>
+    <string name="playlist_add_partial_failed">%1$d dari %2$d lagu ditambahkan (%3$d gagal)</string>
+    <string name="playlist_add_partial_both">%1$d dari %2$d lagu ditambahkan (%3$d sudah ada, %4$d gagal)</string>
     <string name="spotify_library_subtitle">Playlist Spotify Anda</string>
     <string name="spotify_sign_in">Masuk dengan Spotify</string>
     <string name="spotify_use_spdc_token">Gunakan token sp_dc</string>

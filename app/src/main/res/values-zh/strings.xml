@@ -1387,8 +1387,9 @@
     <plurals name="spotify_import_partial">
         <item quantity="other">无法读取整个播放列表，已添加 %1$d 首歌。</item>
     </plurals>
-    <string name="playlist_add_already">%1$d 已存在</string>
-    <string name="playlist_add_failed">%1$d 失败</string>
+    <string name="playlist_add_partial_already">已添加 %1$d/%2$d 首歌曲（%3$d 首已存在）</string>
+    <string name="playlist_add_partial_failed">已添加 %1$d/%2$d 首歌曲（%3$d 首失败）</string>
+    <string name="playlist_add_partial_both">已添加 %1$d/%2$d 首歌曲（%3$d 首已存在，%4$d 首失败）</string>
     <string name="spotify_library_subtitle">你的 Spotify 播放列表</string>
     <string name="spotify_sign_in">使用 Spotify 登录</string>
     <string name="spotify_use_spdc_token">使用 sp_dc 令牌</string>

@@ -1327,8 +1327,9 @@
     <plurals name="spotify_import_partial">
         <item quantity="other">Không đọc được toàn bộ danh sách phát. Đã thêm %1$d bài hát.</item>
     </plurals>
-    <string name="playlist_add_already">%1$d đã có sẵn</string>
-    <string name="playlist_add_failed">%1$d lỗi</string>
+    <string name="playlist_add_partial_already">Đã thêm %1$d trong %2$d bài hát (%3$d đã có sẵn)</string>
+    <string name="playlist_add_partial_failed">Đã thêm %1$d trong %2$d bài hát (%3$d lỗi)</string>
+    <string name="playlist_add_partial_both">Đã thêm %1$d trong %2$d bài hát (%3$d đã có sẵn, %4$d lỗi)</string>
     <string name="spotify_library_subtitle">Danh sách phát Spotify của bạn</string>
     <string name="spotify_sign_in">Đăng nhập bằng Spotify</string>
     <string name="spotify_use_spdc_token">Dùng token sp_dc</string>

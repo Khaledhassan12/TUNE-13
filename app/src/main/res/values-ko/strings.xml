@@ -1259,8 +1259,9 @@
         <item quantity="one">재생목록 전체를 읽지 못했습니다. %1$d곡을 추가했습니다.</item>
         <item quantity="other">재생목록 전체를 읽지 못했습니다. %1$d곡을 추가했습니다.</item>
     </plurals>
-    <string name="playlist_add_already">%1$d개는 이미 있음</string>
-    <string name="playlist_add_failed">%1$d개 실패</string>
+    <string name="playlist_add_partial_already">%2$d곡 중 %1$d곡 추가됨 (%3$d곡은 이미 있음)</string>
+    <string name="playlist_add_partial_failed">%2$d곡 중 %1$d곡 추가됨 (%3$d곡 실패)</string>
+    <string name="playlist_add_partial_both">%2$d곡 중 %1$d곡 추가됨 (%3$d곡은 이미 있음, %4$d곡 실패)</string>
     <string name="local_playlist_subtitle">%1$d곡 · 이 기기</string>
     <string name="spotify_import_empty_playlist">이 플레이리스트에는 곡이 없습니다</string>
     <string name="spotify_library_subtitle">내 Spotify 플레이리스트</string>
