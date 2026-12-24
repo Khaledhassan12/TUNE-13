@@ -613,7 +613,13 @@ private fun AudiobookCatalogue(
                         // when it is already his, and its preview when it is not. What it must not
                         // do is drop him in front of an empty address box - he picked an episode,
                         // not a link.
-                        val owned = feeds.firstOrNull { it.feedUrl == hit.feedUrl }
+                        // Same show, same feed: the addresses are compared the way the search
+                        // compares them, since one directory writes a feed as http and another as
+                        // https, with or without a `www.` or a trailing slash.
+                        val wanted = PodcastSearch.normalize(hit.feedUrl)
+                        val owned = if (wanted.isEmpty()) null else feeds.firstOrNull {
+                            PodcastSearch.normalize(it.feedUrl) == wanted
+                        }
                         if (owned != null) onOpenFeed(owned.id) else onPreviewFeed(hit.feedUrl)
                     }
                 }
