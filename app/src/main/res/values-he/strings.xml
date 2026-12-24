@@ -1899,7 +1899,12 @@
     <string name="audiobooks_back">חזרה</string>
     <string name="audiobooks_load_more">טען עוד</string>
     <string name="audiobooks_start_over">להתחיל מהתחלה</string>
-    <string name="audiobooks_card_free">ספרים חינמיים בנחלת הכלל, בקריאת מתנדבי LibriVox</string>
+    <string name="audiobooks_card_free">ספרים ופודקאסטים בחינם, בכל שפה</string>
+    <string name="podcasts_search_hint">חיפוש פודקאסטים וספרים</string>
+    <string name="podcasts_shows">פודקאסטים</string>
+    <string name="podcasts_top">הפודקאסטים הנשמעים ביותר</string>
+    <string name="podcasts_books_shelf">ספרים וספרי שמע</string>
+    <string name="podcasts_empty">לא נמצאו פודקאסטים או ספרים.</string>
     <string name="audiobooks_loading_more">טוען עוד…</string>
     <string name="audiobooks_view_grid">הצג כרשת</string>
     <string name="audiobooks_view_list">הצג כרשימה</string>
