@@ -1385,6 +1385,18 @@
     <string name="direct_source_stream">直接從來源串流</string>
     <string name="spotify_use_spdc_token">使用 sp_dc 權杖</string>
     <string name="app_icon">應用程式圖示</string>
+    <string name="app_icon_violet">紫羅蘭色</string>
+    <string name="app_icon_classic">經典</string>
+    <string name="app_icon_teal">藍綠色</string>
+    <string name="app_icon_sunset">日落</string>
+    <string name="app_icon_gold_emerald">金色翡翠</string>
+    <string name="app_icon_crimson">深紅色</string>
+    <string name="app_icon_violet_light">淺紫色</string>
+    <string name="app_icon_teal_light">淺藍綠色</string>
+    <string name="app_icon_emerald_glow">翡翠光芒</string>
+    <string name="app_icon_gold">金色</string>
+    <string name="app_icon_white">白色</string>
+    <string name="app_icon_mono">單色</string>
     <string name="progressive_blur">漸進模糊</string>
     <string name="glass_performance">提升玻璃效能</string>
     <string name="artist_signatures">演出者簽名</string>
@@ -1903,4 +1915,5 @@
     </plurals>
     <string name="feeds_section_expand">顯示播客</string>
     <string name="feeds_section_collapse">收起播客</string>
+    <string name="download_recovery_checking_interrupted_queue">正在檢查中斷的下載佇列</string>
 </resources>
