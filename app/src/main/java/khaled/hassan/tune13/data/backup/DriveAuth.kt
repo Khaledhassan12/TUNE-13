@@ -40,6 +40,12 @@ import kotlin.coroutines.resumeWithException
  */
 object DriveAuth {
 
+    // This app is the Android OAuth client "TUNE 13 Android" in Google Cloud project
+    // tune-13-518720 (786819389574-ctcvcalau8vv3lf9kua985aii8aru3li.apps.googleusercontent.com),
+    // bound to package khaled.hassan.tune13 and signing SHA-1
+    // 2F:34:BD:EB:CF:71:7E:6D:18:29:AF:B1:1B:03:40:E6:94:83:C0:D2. Play services matches that
+    // package and signature against the client, so its ID is never read here; a signature with
+    // no client behind it is what surfaces as UNREGISTERED_ON_API_CONSOLE.
     private const val SCOPE_APPDATA = "https://www.googleapis.com/auth/drive.appdata"
     private const val ACCOUNT_TYPE = "com.google"
 
