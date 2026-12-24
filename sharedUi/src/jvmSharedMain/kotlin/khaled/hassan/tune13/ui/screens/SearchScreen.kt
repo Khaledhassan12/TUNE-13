@@ -86,8 +86,8 @@ import khaled.hassan.tune13.ui.components.RowMoreButton
 import khaled.hassan.tune13.ui.components.ROW_DIVIDER_INSET
 import khaled.hassan.tune13.ui.components.SearchField
 import khaled.hassan.tune13.ui.components.SongRow
-import khaled.hassan.tune13.ui.components.ShelfCard
 import khaled.hassan.tune13.ui.components.ShelfRow
+import khaled.hassan.tune13.ui.components.scrollEdges
 import khaled.hassan.tune13.ui.components.LIBRARY_GRID_SPACING
 import khaled.hassan.tune13.ui.components.SHELF_MAX_CARDS
 import khaled.hassan.tune13.ui.components.SearchPlayingBars
