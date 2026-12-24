@@ -1874,10 +1874,21 @@
     <string name="feeds_open">Aç</string>
     <string name="feeds_latest">Son bölümler</string>
     <string name="feeds_episodes">Bölümler</string>
-    <string name="feeds_episode_count">%1$d bölüm</string>
-    <string name="feeds_unheard">%1$d dinlenmedi</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="one">%1$d bölüm</item>
+        <item quantity="other">%1$d bölüm</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="one">%1$d dinlenmedi</item>
+        <item quantity="other">%1$d dinlenmedi</item>
+    </plurals>
     <string name="feeds_unsubscribe">Abonelikten çık</string>
     <string name="feeds_yours">Podcast\'lerin</string>
     <string name="feeds_your_library">Kitaplığın</string>
     <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">Güncellendi: %1$s</string>
+    <string name="feeds_no_episodes">Bu akışta bölüm bulunamadı.</string>
+    <string name="feeds_refresh">Yenile</string>
+    <string name="feeds_unsubscribe_confirm_title">Bu akışın aboneliği kaldırılsın mı?</string>
+    <string name="feeds_unsubscribe_confirm_message">Akış rafından çıkar ve bölümlerinin dinleme işaretleri de onunla gider.</string>
 </resources>

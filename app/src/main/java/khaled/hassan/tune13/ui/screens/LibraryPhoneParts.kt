@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -119,7 +120,7 @@ fun libraryLinks(): List<LibraryLink> {
         LibraryLink(
             item = ShelfItem(
                 title = feed.title,
-                subtitle = stringResource(R.string.feeds_episode_count, feed.episodes.size),
+                subtitle = pluralStringResource(R.plurals.feeds_episode_count, feed.episodes.size, feed.episodes.size),
                 thumbnailUrl = feed.coverUrl,
                 videoId = null,
                 browseId = FEED_BROWSE_PREFIX + feed.id,

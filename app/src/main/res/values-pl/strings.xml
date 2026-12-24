@@ -1961,10 +1961,25 @@
     <string name="feeds_open">Otwórz</string>
     <string name="feeds_latest">Najnowsze odcinki</string>
     <string name="feeds_episodes">Odcinki</string>
-    <string name="feeds_episode_count">%1$d odcinków</string>
-    <string name="feeds_unheard">%1$d nieodsłuchanych</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="one">%1$d odcinek</item>
+        <item quantity="few">%1$d odcinki</item>
+        <item quantity="many">%1$d odcinków</item>
+        <item quantity="other">%1$d odcinka</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="one">%1$d nieodsłuchany</item>
+        <item quantity="few">%1$d nieodsłuchane</item>
+        <item quantity="many">%1$d nieodsłuchanych</item>
+        <item quantity="other">%1$d nieodsłuchanego</item>
+    </plurals>
     <string name="feeds_unsubscribe">Anuluj subskrypcję</string>
     <string name="feeds_yours">Twoje podcasty</string>
     <string name="feeds_your_library">Twoja biblioteka</string>
     <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">Zaktualizowano %1$s</string>
+    <string name="feeds_no_episodes">Nie znaleziono odcinków w tym kanale.</string>
+    <string name="feeds_refresh">Odśwież</string>
+    <string name="feeds_unsubscribe_confirm_title">Anulować subskrypcję tego kanału?</string>
+    <string name="feeds_unsubscribe_confirm_message">Kanał znika z półki, a znaczniki odsłuchu jego odcinków znikają razem z nim.</string>
 </resources>

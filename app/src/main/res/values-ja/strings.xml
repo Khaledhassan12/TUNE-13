@@ -1893,10 +1893,19 @@
     <string name="feeds_open">開く</string>
     <string name="feeds_latest">最新のエピソード</string>
     <string name="feeds_episodes">エピソード</string>
-    <string name="feeds_episode_count">%1$d 件のエピソード</string>
-    <string name="feeds_unheard">未再生 %1$d 件</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="other">%1$d 件のエピソード</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="other">未再生 %1$d 件</item>
+    </plurals>
     <string name="feeds_unsubscribe">登録を解除</string>
     <string name="feeds_yours">あなたのポッドキャスト</string>
     <string name="feeds_your_library">あなたのライブラリ</string>
     <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">更新: %1$s</string>
+    <string name="feeds_no_episodes">このフィードにはエピソードがありません。</string>
+    <string name="feeds_refresh">更新</string>
+    <string name="feeds_unsubscribe_confirm_title">このフィードの登録を解除しますか？</string>
+    <string name="feeds_unsubscribe_confirm_message">フィードは棚から外れ、そのエピソードの再生位置も一緒に消えます。</string>
 </resources>

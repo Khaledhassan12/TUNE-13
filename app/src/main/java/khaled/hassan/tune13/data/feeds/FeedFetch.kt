@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okio.Buffer
 import org.jsoup.Jsoup
 import org.xml.sax.Attributes
 import org.xml.sax.InputSource
@@ -184,8 +185,14 @@ object FeedFetch {
                 if (!response.isSuccessful) return null
                 val body = response.body ?: return null
                 if (body.contentLength() > MAX_BYTES) return null
-                val text = body.string()
-                if (text.length > MAX_BYTES) return null
+                // A chunked answer declares no length at all, so the limit is kept by reading one
+                // byte past it and refusing whatever turns out to be longer: a feed is untrusted
+                // input from the internet, and "8 MB" has to hold for one that never says how big
+                // it is.
+                val buffer = Buffer()
+                val read = body.source().read(buffer, MAX_BYTES + 1)
+                if (read > MAX_BYTES) return null
+                val text = buffer.readUtf8()
                 Page(response.request.url.toString(), response.header("Content-Type"), text)
             }
         }.getOrNull()

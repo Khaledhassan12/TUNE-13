@@ -1892,10 +1892,19 @@
     <string name="feeds_open">Buka</string>
     <string name="feeds_latest">Episode terbaru</string>
     <string name="feeds_episodes">Episode</string>
-    <string name="feeds_episode_count">%1$d episode</string>
-    <string name="feeds_unheard">%1$d belum didengar</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="other">%1$d episode</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="other">%1$d belum didengar</item>
+    </plurals>
     <string name="feeds_unsubscribe">Berhenti berlangganan</string>
     <string name="feeds_yours">Podcast Anda</string>
     <string name="feeds_your_library">Pustaka Anda</string>
     <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">Diperbarui %1$s</string>
+    <string name="feeds_no_episodes">Tidak ada episode di feed ini.</string>
+    <string name="feeds_refresh">Segarkan</string>
+    <string name="feeds_unsubscribe_confirm_title">Berhenti berlangganan feed ini?</string>
+    <string name="feeds_unsubscribe_confirm_message">Feed ini keluar dari rak Anda, dan tanda dengar untuk episode-episodenya ikut hilang.</string>
 </resources>

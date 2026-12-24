@@ -1792,10 +1792,21 @@
     <string name="feeds_open">Open</string>
     <string name="feeds_latest">Latest episodes</string>
     <string name="feeds_episodes">Episodes</string>
-    <string name="feeds_episode_count">%1$d episodes</string>
-    <string name="feeds_unheard">%1$d unheard</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="one">%1$d episode</item>
+        <item quantity="other">%1$d episodes</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="one">%1$d unheard</item>
+        <item quantity="other">%1$d unheard</item>
+    </plurals>
     <string name="feeds_unsubscribe">Unsubscribe</string>
     <string name="feeds_yours">Your podcasts</string>
     <string name="feeds_your_library">Your library</string>
     <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">Updated %1$s</string>
+    <string name="feeds_no_episodes">No episodes were found in this feed.</string>
+    <string name="feeds_refresh">Refresh</string>
+    <string name="feeds_unsubscribe_confirm_title">Unsubscribe from this feed?</string>
+    <string name="feeds_unsubscribe_confirm_message">The feed leaves your shelf, and the listening marks for its episodes go with it.</string>
 </resources>

@@ -1772,10 +1772,29 @@
     <string name="feeds_open">افتح</string>
     <string name="feeds_latest">أحدث الحلقات</string>
     <string name="feeds_episodes">الحلقات</string>
-    <string name="feeds_episode_count">%1$d حلقة</string>
-    <string name="feeds_unheard">%1$d لسه مااتسمعتش</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="zero">مفيش حلقات</item>
+        <item quantity="one">حلقة واحدة</item>
+        <item quantity="two">حلقتين</item>
+        <item quantity="few">%1$d حلقات</item>
+        <item quantity="many">%1$d حلقة</item>
+        <item quantity="other">%1$d حلقة</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="zero">كله اتسمع</item>
+        <item quantity="one">حلقة واحدة لسه</item>
+        <item quantity="two">حلقتين لسه</item>
+        <item quantity="few">%1$d حلقات لسه</item>
+        <item quantity="many">%1$d حلقة لسه</item>
+        <item quantity="other">%1$d حلقة لسه</item>
+    </plurals>
     <string name="feeds_unsubscribe">إلغاء الاشتراك</string>
     <string name="feeds_yours">البودكاست بتاعك</string>
     <string name="feeds_your_library">مكتبتك</string>
     <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">آخر تحديث %1$s</string>
+    <string name="feeds_no_episodes">مفيش حلقات في الفيد ده.</string>
+    <string name="feeds_refresh">حدّث</string>
+    <string name="feeds_unsubscribe_confirm_title">تلغي الاشتراك في الفيد ده؟</string>
+    <string name="feeds_unsubscribe_confirm_message">الفيد هيشيل من الرف، وعلامات الاستماع بتاعة حلقاته هتروح معاه.</string>
 </resources>

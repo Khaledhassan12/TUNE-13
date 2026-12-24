@@ -1832,10 +1832,19 @@
     <string name="feeds_open">Mở</string>
     <string name="feeds_latest">Tập mới nhất</string>
     <string name="feeds_episodes">Tập</string>
-    <string name="feeds_episode_count">%1$d tập</string>
-    <string name="feeds_unheard">%1$d chưa nghe</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="other">%1$d tập</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="other">%1$d chưa nghe</item>
+    </plurals>
     <string name="feeds_unsubscribe">Hủy đăng ký</string>
     <string name="feeds_yours">Podcast của bạn</string>
     <string name="feeds_your_library">Thư viện của bạn</string>
     <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">Cập nhật %1$s</string>
+    <string name="feeds_no_episodes">Không tìm thấy tập nào trong feed này.</string>
+    <string name="feeds_refresh">Làm mới</string>
+    <string name="feeds_unsubscribe_confirm_title">Hủy đăng ký feed này?</string>
+    <string name="feeds_unsubscribe_confirm_message">Feed sẽ rời khỏi kệ, và dấu nghe của các tập trong đó cũng mất theo.</string>
 </resources>

@@ -144,7 +144,11 @@ object FeedStore {
     /** Feeds, not episodes: a few hundred episodes each is still a small file. */
     private const val MAX_FEEDS = 200
 
+    /** How often a moving position is written; a structural change is always written at once. */
+    private const val PROGRESS_PERSIST_MS = 15_000L
+
     private lateinit var prefs: SharedPreferences
+    private var persistedAt = 0L
     private val mutableLibrary = MutableStateFlow(FeedLibrary())
     private val mutableFeeds = MutableStateFlow<List<Feed>>(emptyList())
 
@@ -192,11 +196,6 @@ object FeedStore {
 
     fun unheard(feed: Feed): Int = mutableLibrary.value.unheard(feed)
 
-    fun markHeard(url: String) {
-        if (!knowsEpisode(url)) return
-        publish(mutableLibrary.value.heard(url, System.currentTimeMillis()))
-    }
-
     /**
      * Where the listener got to in an episode, written from the player's own progress ticker -
      * see [khaled.hassan.tune13.data.audiobooks.AudiobookProgress.record], which is the one place
@@ -211,8 +210,17 @@ object FeedStore {
         if (known != null && kotlin.math.abs(known - positionMs) < 4_000) return
         var next = mutableLibrary.value.stoppedAt(url, positionMs)
         val length = episode.durationSec?.times(1000L) ?: 0L
-        if (length > 0 && positionMs >= length - 5_000L) next = next.heard(url, System.currentTimeMillis())
-        publish(next)
+        // An episode counts as heard only when it was played to its end. Nothing else marks it:
+        // starting one is not hearing it, and a badge that cleared on the first tap would say the
+        // opposite of what it is for.
+        val finished = length > 0 && positionMs >= length - 5_000L
+        if (finished) next = next.heard(url, System.currentTimeMillis())
+        // The player reports a position about once a second. Re-encoding the whole library that
+        // often would be a file write every second of every episode, so a moving position is
+        // written every [PROGRESS_PERSIST_MS] and anything that changes the library at all - a
+        // finished episode, a subscription - is written immediately.
+        val due = System.currentTimeMillis() - persistedAt >= PROGRESS_PERSIST_MS
+        publish(next, persist = finished || due)
     }
 
     fun progressOf(url: String): Long = mutableLibrary.value.progress[url] ?: 0L
@@ -220,10 +228,12 @@ object FeedStore {
     /** Feeds matching a search, so the page can put them beside the catalogue's own results. */
     fun matching(query: String): List<Feed> = mutableLibrary.value.matching(query)
 
-    private fun publish(next: FeedLibrary) {
+    private fun publish(next: FeedLibrary, persist: Boolean = true) {
         mutableLibrary.value = next
         mutableFeeds.value = next.feeds
-        if (::prefs.isInitialized) prefs.edit { putString(KEY, encode(next)) }
+        if (!persist || !::prefs.isInitialized) return
+        persistedAt = System.currentTimeMillis()
+        prefs.edit { putString(KEY, encode(next)) }
     }
 
     // ── Stored shape ────────────────────────────────────────────────────

@@ -1922,10 +1922,21 @@
     <string name="feeds_open">Abrir</string>
     <string name="feeds_latest">Episódios recentes</string>
     <string name="feeds_episodes">Episódios</string>
-    <string name="feeds_episode_count">%1$d episódios</string>
-    <string name="feeds_unheard">%1$d por ouvir</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="one">%1$d episódio</item>
+        <item quantity="other">%1$d episódios</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="one">%1$d por ouvir</item>
+        <item quantity="other">%1$d por ouvir</item>
+    </plurals>
     <string name="feeds_unsubscribe">Cancelar inscrição</string>
     <string name="feeds_yours">Os seus podcasts</string>
     <string name="feeds_your_library">A sua biblioteca</string>
     <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">Atualizado %1$s</string>
+    <string name="feeds_no_episodes">Não foram encontrados episódios neste feed.</string>
+    <string name="feeds_refresh">Atualizar</string>
+    <string name="feeds_unsubscribe_confirm_title">Cancelar a subscrição deste feed?</string>
+    <string name="feeds_unsubscribe_confirm_message">O feed sai da sua estante, e as marcas de escuta dos seus episódios vão com ele.</string>
 </resources>

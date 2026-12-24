@@ -1875,10 +1875,19 @@
     <string name="feeds_open">打開</string>
     <string name="feeds_latest">最新集數</string>
     <string name="feeds_episodes">集數</string>
-    <string name="feeds_episode_count">%1$d 集</string>
-    <string name="feeds_unheard">%1$d 集未聽</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="other">%1$d 集</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="other">%1$d 集未聽</item>
+    </plurals>
     <string name="feeds_unsubscribe">取消訂閱</string>
     <string name="feeds_yours">你嘅播客</string>
     <string name="feeds_your_library">你嘅資料庫</string>
     <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">更新於 %1$s</string>
+    <string name="feeds_no_episodes">呢個 Feed 入面搵唔到集數。</string>
+    <string name="feeds_refresh">重新整理</string>
+    <string name="feeds_unsubscribe_confirm_title">取消訂閱呢個 Feed？</string>
+    <string name="feeds_unsubscribe_confirm_message">Feed 會喺書架移除，佢啲集數嘅收聽記錄都會一齊冇。</string>
 </resources>

@@ -1753,10 +1753,19 @@
     <string name="feeds_open">열기</string>
     <string name="feeds_latest">최신 에피소드</string>
     <string name="feeds_episodes">에피소드</string>
-    <string name="feeds_episode_count">에피소드 %1$d개</string>
-    <string name="feeds_unheard">듣지 않음 %1$d개</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="other">에피소드 %1$d개</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="other">듣지 않음 %1$d개</item>
+    </plurals>
     <string name="feeds_unsubscribe">구독 취소</string>
     <string name="feeds_yours">내 팟캐스트</string>
     <string name="feeds_your_library">내 라이브러리</string>
     <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">업데이트 %1$s</string>
+    <string name="feeds_no_episodes">이 피드에는 에피소드가 없습니다.</string>
+    <string name="feeds_refresh">새로 고침</string>
+    <string name="feeds_unsubscribe_confirm_title">이 피드 구독을 취소할까요?</string>
+    <string name="feeds_unsubscribe_confirm_message">피드가 서가에서 사라지고, 그 에피소드의 청취 기록도 함께 지워집니다.</string>
 </resources>

@@ -467,6 +467,17 @@ internal fun inPageOrder(shown: List<String>, page: List<String>): Boolean {
  * Next and Add to Queue never stop at however far the page had scrolled in
  * (#1178).
  */
+/**
+ * The feed a Library row asked the audiobooks page to open, kept only while that page is the one on
+ * screen.
+ *
+ * Leaving it retires the request, however the listener left: the page's own back arrow pops the
+ * route, and the system's back does the same thing through the same navigator, so both have to end
+ * the request or the next visit opens a feed nobody asked for instead of the hub.
+ */
+internal fun feedToOpen(pending: String?, route: AppRoute?): String? =
+    if (route == AppRoute.Audiobooks) pending else null
+
 internal fun <T> loadedWhole(songs: List<T>, continuation: String?): List<T> =
     if (continuation == null) songs else emptyList()
 
@@ -3237,6 +3248,10 @@ private fun Tune13App(
                     // out from under the identical copy fading in behind it.
                     val key = destination.key
                     val pageRoute = (destination as? AppDestination.Route)?.entry?.route
+                    // The feed a Library row asked for is retired when the audiobooks page stops
+                    // being the one on screen - however the listener left it, its own back arrow
+                    // or the system's back. Read here, where the route on screen is known.
+                    LaunchedEffect(pageRoute) { pendingFeedId = feedToOpen(pendingFeedId, pageRoute) }
                     val live = (destination as? AppDestination.Release)?.let { release ->
                         detailStack.lastOrNull()?.takeIf { it.browseId == release.browseId }
                     }
@@ -3397,7 +3412,8 @@ private fun Tune13App(
                                     navigator.pop()
                                 },
                                 modifier = Modifier.fillMaxSize(),
-                                initialFeedId = pendingFeedId,
+                                initialFeedId = feedToOpen(pendingFeedId, pageRoute),
+                                hazeState = hazeState,
                             )
                         } else if (pageRoute == AppRoute.Sources) {
                             SourcesScreen(
@@ -4102,6 +4118,7 @@ private fun Tune13App(
                             TAB_BOOKS -> AudiobooksScreen(
                                 onPlay = { chapters, index, positionMs -> playAudiobook(chapters, index, positionMs) },
                                 modifier = Modifier.fillMaxSize(),
+                                hazeState = hazeState,
                             )
                             else -> LibraryScreen(
                                 signedIn = signedIn,

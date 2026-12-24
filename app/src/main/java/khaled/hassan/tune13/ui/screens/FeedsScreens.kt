@@ -11,6 +11,7 @@ package khaled.hassan.tune13.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +56,8 @@ import khaled.hassan.tune13.data.feeds.FeedStore
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.data.sources.SourceKind
 import khaled.hassan.tune13.data.sources.SourceRegistry
+import dev.chrisbanes.haze.HazeState
+import khaled.hassan.tune13.ui.components.ConfirmationAlert
 import khaled.hassan.tune13.ui.components.books.BooksArtwork
 import khaled.hassan.tune13.ui.components.books.BooksIconButton
 import khaled.hassan.tune13.ui.components.books.BooksLayout
@@ -217,7 +221,7 @@ fun AddFeedScreen(
                                 )
                             }
                             Text(
-                                stringResource(R.string.feeds_episode_count, shown.episodes.size),
+                                pluralStringResource(R.plurals.feeds_episode_count, shown.episodes.size, shown.episodes.size),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -241,13 +245,23 @@ fun AddFeedScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            // What was fetched is offered as a refresh, not only as a way in: a
+                            // feed he already has is exactly the one whose new episodes he wants,
+                            // and pasting its address again is how he asks for them.
                             BooksPrimaryButton(
-                                text = stringResource(R.string.feeds_open),
+                                text = stringResource(R.string.feeds_refresh),
                                 icon = null,
                                 modifier = Modifier.fillMaxWidth(),
-                                onClick = { onOpenFeed(shown.id) },
+                                onClick = {
+                                    FeedStore.subscribe(shown)
+                                    onOpenFeed(shown.id)
+                                },
                             )
-                        } else {
+                            BooksTextButton(stringResource(R.string.feeds_open)) { onOpenFeed(shown.id) }
+                        } else if (shown.episodes.isNotEmpty()) {
+                            // Nothing to subscribe to in a feed that listed no episodes: the line
+                            // above says so, and a button that would store an empty feed is worse
+                            // than no button at all.
                             BooksPrimaryButton(
                                 text = stringResource(R.string.feeds_subscribe),
                                 icon = null,
@@ -259,6 +273,13 @@ fun AddFeedScreen(
                             )
                         }
                     }
+                }
+                if (shown.episodes.isEmpty()) item(key = "feed_preview_empty") {
+                    Text(
+                        stringResource(R.string.feeds_no_episodes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 if (shown.episodes.isNotEmpty()) {
                     item(key = "feed_preview_latest") {
@@ -282,10 +303,21 @@ fun FeedDetailScreen(
     feedId: String,
     onBack: () -> Unit,
     onPlay: (chapters: List<Song>, startIndex: Int, startPositionMs: Long) -> Unit,
+    hazeState: HazeState,
     modifier: Modifier = Modifier,
 ) {
     val feeds by FeedStore.feeds().collectAsStateWithLifecycle()
     val feed = feeds.firstOrNull { it.id == feedId }
+    var confirming by remember { mutableStateOf(false) }
+    // Opening the page asks the feed for its current copy: a podcast that never refreshes is a
+    // podcast whose new episodes never appear. The stored marks survive the refresh, and the page
+    // says when it last heard from the feed, so an update is something he can see.
+    LaunchedEffect(feedId) {
+        val known = FeedStore.feed(feedId) ?: return@LaunchedEffect
+        val result = runCatching { FeedFetch.resolve(known.feedUrl) }.getOrNull()
+        val fresh = (result as? FeedLookup.Found)?.feed ?: return@LaunchedEffect
+        if (fresh.episodes.isNotEmpty()) FeedStore.subscribe(fresh)
+    }
     // Unsubscribed while it was open: there is no page left to be on.
     LaunchedEffect(feed) { if (feed == null) onBack() }
     BackHandler { onBack() }
@@ -296,100 +328,123 @@ fun FeedDetailScreen(
         shown.episodes.indexOfFirst { FeedStore.progressOf(it.url) > 0 }.takeIf { it >= 0 }
     }
 
-    BooksPageScaffold(
-        topBar = {
-            BooksTopBar(
-                title = shown.title,
-                navigationIcon = { BooksIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.audiobooks_back), onBack) },
-            )
-        },
-        modifier = modifier,
-    ) { innerPadding ->
-        LazyColumn(
+    // The confirmation is an overlay, so it sits over the page rather than under the list.
+    Box(modifier.fillMaxSize()) {
+        BooksPageScaffold(
+            topBar = {
+                BooksTopBar(
+                    title = shown.title,
+                    navigationIcon = { BooksIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.audiobooks_back), onBack) },
+                )
+            },
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = BooksLayout.PageGutter,
-                end = BooksLayout.PageGutter,
-                top = innerPadding.calculateTopPadding(),
-                bottom = BooksLayout.MiniPlayerInset + BooksLayout.Space6,
-            ),
-            verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
-        ) {
-            item(key = "feed_header") {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space4),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BooksArtwork(
-                        url = shown.coverUrl,
-                        contentDescription = null,
-                        shape = BooksLayout.ArtworkShape,
-                        modifier = Modifier.size(BooksLayout.HeaderArtwork),
-                    )
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BooksLayout.Space1)) {
-                        Text(
-                            shown.title,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
+        ) { innerPadding ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = BooksLayout.PageGutter,
+                    end = BooksLayout.PageGutter,
+                    top = innerPadding.calculateTopPadding(),
+                    bottom = BooksLayout.MiniPlayerInset + BooksLayout.Space6,
+                ),
+                verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+            ) {
+                item(key = "feed_header") {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space4),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BooksArtwork(
+                            url = shown.coverUrl,
+                            contentDescription = null,
+                            shape = BooksLayout.ArtworkShape,
+                            modifier = Modifier.size(BooksLayout.HeaderArtwork),
                         )
-                        if (shown.author.isNotBlank()) {
-                            Text(shown.author, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                        Text(
-                            stringResource(R.string.feeds_episode_count, shown.episodes.size),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-            item(key = "feed_play") {
-                Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space2)) {
-                    BooksPrimaryButton(
-                        text = stringResource(if (resumed != null) R.string.audiobooks_continue_book else R.string.audiobooks_play),
-                        icon = Icons.Rounded.PlayArrow,
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = {
-                            if (tracks.isNotEmpty() && shown.episodes.isNotEmpty()) {
-                                val index = resumed ?: 0
-                                val position = if (resumed != null) FeedStore.progressOf(shown.episodes[index].url) else 0L
-                                onPlay(tracks, index, position)
-                                FeedStore.markHeard(shown.episodes[index].url)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BooksLayout.Space1)) {
+                            Text(
+                                shown.title,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (shown.author.isNotBlank()) {
+                                Text(shown.author, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
-                        },
-                    )
-                    BooksTextButton(stringResource(R.string.feeds_unsubscribe)) {
-                        FeedStore.unsubscribe(shown.id)
-                        onBack()
+                            Text(
+                                pluralStringResource(R.plurals.feeds_episode_count, shown.episodes.size, shown.episodes.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
+                item(key = "feed_play") {
+                    Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space2)) {
+                        BooksPrimaryButton(
+                            text = stringResource(if (resumed != null) R.string.audiobooks_continue_book else R.string.audiobooks_play),
+                            icon = Icons.Rounded.PlayArrow,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                if (tracks.isNotEmpty() && shown.episodes.isNotEmpty()) {
+                                    val index = resumed ?: 0
+                                    val position = if (resumed != null) FeedStore.progressOf(shown.episodes[index].url) else 0L
+                                    onPlay(tracks, index, position)
+                                }
+                            },
+                        )
+                        // One tap that wipes the marks is not a thing to do by accident: it asks
+                        // first, and says what goes with the feed.
+                        BooksTextButton(stringResource(R.string.feeds_unsubscribe)) { confirming = true }
+                    }
+                }
+                if (shown.description.isNotBlank()) item(key = "feed_description") {
+                    Text(
+                        shown.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 8,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (shown.fetchedAt > 0) item(key = "feed_updated") {
+                    Text(
+                        stringResource(
+                            R.string.feeds_updated,
+                            DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(shown.fetchedAt)),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                item(key = "feed_episodes_title") { BooksSectionHeader(stringResource(R.string.feeds_episodes)) }
+                items(shown.episodes.size, key = { shown.episodes[it].url }) { index ->
+                    val episode = shown.episodes[index]
+                    EpisodeRow(
+                        episode = episode,
+                        playing = resumed == index,
+                        onClick = { onPlay(tracks, index, FeedStore.progressOf(episode.url)) },
+                    )
+                }
             }
-            if (shown.description.isNotBlank()) item(key = "feed_description") {
-                Text(
-                    shown.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 8,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            item(key = "feed_episodes_title") { BooksSectionHeader(stringResource(R.string.feeds_episodes)) }
-            items(shown.episodes.size, key = { shown.episodes[it].url }) { index ->
-                val episode = shown.episodes[index]
-                EpisodeRow(
-                    episode = episode,
-                    playing = resumed == index,
-                    onClick = {
-                        onPlay(tracks, index, FeedStore.progressOf(episode.url))
-                        FeedStore.markHeard(episode.url)
-                    },
-                )
-            }
+    }
+        if (confirming) {
+            ConfirmationAlert(
+                hazeState = hazeState,
+                title = stringResource(R.string.feeds_unsubscribe_confirm_title),
+                description = stringResource(R.string.feeds_unsubscribe_confirm_message),
+                confirmLabel = stringResource(R.string.feeds_unsubscribe),
+                onConfirm = {
+                    confirming = false
+                    FeedStore.unsubscribe(shown.id)
+                    onBack()
+                },
+                onDismiss = { confirming = false },
+            )
         }
     }
 }
+
 
 /**
  * A feed's episodes as queue entries, pinned to the feeds source by their own addresses.
@@ -434,7 +489,7 @@ fun FeedShelfCard(feed: Feed, unheard: Int, onClick: () -> Unit) {
         Text(feed.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (unheard > 0) {
             Text(
-                stringResource(R.string.feeds_unheard, unheard),
+                pluralStringResource(R.plurals.feeds_unheard, unheard, unheard),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,
@@ -485,8 +540,8 @@ fun FeedRow(feed: Feed, unheard: Int, source: String, modifier: Modifier = Modif
             )
             val details = listOf(
                 feed.author,
-                stringResource(R.string.feeds_episode_count, feed.episodes.size),
-                if (unheard > 0) stringResource(R.string.feeds_unheard, unheard) else "",
+                pluralStringResource(R.plurals.feeds_episode_count, feed.episodes.size, feed.episodes.size),
+                if (unheard > 0) pluralStringResource(R.plurals.feeds_unheard, unheard, unheard) else "",
                 source,
             ).filter(String::isNotBlank).joinToString(" · ")
             if (details.isNotEmpty()) {

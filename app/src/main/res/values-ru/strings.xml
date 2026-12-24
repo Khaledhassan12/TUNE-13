@@ -1953,10 +1953,25 @@
     <string name="feeds_open">Открыть</string>
     <string name="feeds_latest">Последние выпуски</string>
     <string name="feeds_episodes">Выпуски</string>
-    <string name="feeds_episode_count">Выпусков: %1$d</string>
-    <string name="feeds_unheard">Не прослушано: %1$d</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="one">%1$d выпуск</item>
+        <item quantity="few">%1$d выпуска</item>
+        <item quantity="many">%1$d выпусков</item>
+        <item quantity="other">%1$d выпуска</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="one">%1$d не прослушан</item>
+        <item quantity="few">%1$d не прослушано</item>
+        <item quantity="many">%1$d не прослушано</item>
+        <item quantity="other">%1$d не прослушано</item>
+    </plurals>
     <string name="feeds_unsubscribe">Отписаться</string>
     <string name="feeds_yours">Ваши подкасты</string>
     <string name="feeds_your_library">Ваша библиотека</string>
     <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">Обновлено %1$s</string>
+    <string name="feeds_no_episodes">В этой ленте не найдено выпусков.</string>
+    <string name="feeds_refresh">Обновить</string>
+    <string name="feeds_unsubscribe_confirm_title">Отписаться от этой ленты?</string>
+    <string name="feeds_unsubscribe_confirm_message">Лента уходит с полки, и отметки прослушивания её выпусков уходят вместе с ней.</string>
 </resources>

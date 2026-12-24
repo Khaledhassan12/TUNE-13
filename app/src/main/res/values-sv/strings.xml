@@ -1699,10 +1699,21 @@
     <string name="feeds_open">Öppna</string>
     <string name="feeds_latest">Senaste avsnitten</string>
     <string name="feeds_episodes">Avsnitt</string>
-    <string name="feeds_episode_count">%1$d avsnitt</string>
-    <string name="feeds_unheard">%1$d olyssnade</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="one">%1$d avsnitt</item>
+        <item quantity="other">%1$d avsnitt</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="one">%1$d olyssnat</item>
+        <item quantity="other">%1$d olyssnade</item>
+    </plurals>
     <string name="feeds_unsubscribe">Avsluta prenumeration</string>
     <string name="feeds_yours">Dina poddar</string>
     <string name="feeds_your_library">Ditt bibliotek</string>
     <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">Uppdaterad %1$s</string>
+    <string name="feeds_no_episodes">Inga avsnitt hittades i den här feeden.</string>
+    <string name="feeds_refresh">Uppdatera</string>
+    <string name="feeds_unsubscribe_confirm_title">Avsluta prenumerationen på feeden?</string>
+    <string name="feeds_unsubscribe_confirm_message">Feeden lämnar hyllan, och lyssningsmarkeringarna för dess avsnitt följer med.</string>
 </resources>

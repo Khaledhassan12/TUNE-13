@@ -88,6 +88,7 @@ import khaled.hassan.tune13.data.audiobooks.AudiobookProgress
 import khaled.hassan.tune13.data.audiobooks.AudiobookSummary
 import khaled.hassan.tune13.data.audiobooks.LibriVox
 import khaled.hassan.tune13.data.feeds.Feed
+import dev.chrisbanes.haze.HazeState
 import khaled.hassan.tune13.data.feeds.FeedStore
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.data.settings.AppSettings
@@ -139,12 +140,23 @@ fun AudiobooksScreen(
     modifier: Modifier = Modifier,
     /** A feed the listener picked elsewhere - the Library's own rows - to open on arrival. */
     initialFeedId: String? = null,
+    /** The app's frosted alert state, for the one confirmation this feature asks. */
+    hazeState: HazeState,
 ) {
     var opened by rememberSaveable(stateSaver = AudiobookSummarySaver) { mutableStateOf<AudiobookSummary?>(null) }
     // The two doors of this feature that are not the catalogue: adding a feed by its address, and
     // opening one the listener already has. Both open over the hub, as a book does.
-    var adding by rememberSaveable { mutableStateOf(false) }
-    var openFeed by rememberSaveable { mutableStateOf(initialFeedId) }
+    //
+    // Plain remember rather than rememberSaveable, deliberately: a feed opened from the Library is
+    // a request for one visit. This activity handles its own rotation (see the manifest's
+    // configChanges), so nothing is lost by it, and nothing survives leaving the page either -
+    // coming back must land on the hub, not on the feed the last visit happened to open.
+    var adding by remember { mutableStateOf(false) }
+    var openFeed by remember { mutableStateOf<String?>(null) }
+    // The Library's request is taken once, so a second visit with the same id does not reopen it.
+    LaunchedEffect(initialFeedId) {
+        if (initialFeedId != null && openFeed == null) openFeed = initialFeedId
+    }
     // The catalogue is a screen of this feature rather than a route of the app's:
     // it belongs to the books, it is only ever reached from the card, and it keeps
     // the app's own navigation untouched.
@@ -169,6 +181,7 @@ fun AudiobooksScreen(
             feedId = feed,
             onBack = { openFeed = null },
             onPlay = onPlay,
+            hazeState = hazeState,
             modifier = frame,
         )
         adding -> AddFeedScreen(

@@ -1924,10 +1924,23 @@
     <string name="feeds_open">פתיחה</string>
     <string name="feeds_latest">הפרקים האחרונים</string>
     <string name="feeds_episodes">פרקים</string>
-    <string name="feeds_episode_count">%1$d פרקים</string>
-    <string name="feeds_unheard">%1$d שלא נשמעו</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="one">פרק %1$d</item>
+        <item quantity="two">%1$d פרקים</item>
+        <item quantity="other">%1$d פרקים</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="one">אחד שלא נשמע</item>
+        <item quantity="two">%1$d שלא נשמעו</item>
+        <item quantity="other">%1$d שלא נשמעו</item>
+    </plurals>
     <string name="feeds_unsubscribe">ביטול הרשמה</string>
     <string name="feeds_yours">הפודקאסטים שלכם</string>
     <string name="feeds_your_library">הספרייה שלכם</string>
     <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">עודכן %1$s</string>
+    <string name="feeds_no_episodes">לא נמצאו פרקים בפיד הזה.</string>
+    <string name="feeds_refresh">רענון</string>
+    <string name="feeds_unsubscribe_confirm_title">לבטל את ההרשמה לפיד הזה?</string>
+    <string name="feeds_unsubscribe_confirm_message">הפיד יוצא מהמדף, וסימני ההאזנה של הפרקים שלו יורדים איתו.</string>
 </resources>

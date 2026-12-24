@@ -1856,10 +1856,21 @@
     <string name="feeds_open">Apri</string>
     <string name="feeds_latest">Ultimi episodi</string>
     <string name="feeds_episodes">Episodi</string>
-    <string name="feeds_episode_count">%1$d episodi</string>
-    <string name="feeds_unheard">%1$d non ascoltati</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="one">%1$d episodio</item>
+        <item quantity="other">%1$d episodi</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="one">%1$d non ascoltato</item>
+        <item quantity="other">%1$d non ascoltati</item>
+    </plurals>
     <string name="feeds_unsubscribe">Annulla iscrizione</string>
     <string name="feeds_yours">I tuoi podcast</string>
     <string name="feeds_your_library">La tua libreria</string>
     <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">Aggiornato %1$s</string>
+    <string name="feeds_no_episodes">Nessun episodio trovato in questo feed.</string>
+    <string name="feeds_refresh">Aggiorna</string>
+    <string name="feeds_unsubscribe_confirm_title">Annullare l\'iscrizione a questo feed?</string>
+    <string name="feeds_unsubscribe_confirm_message">Il feed esce dalla tua raccolta, e i segni di ascolto dei suoi episodi se ne vanno con lui.</string>
 </resources>

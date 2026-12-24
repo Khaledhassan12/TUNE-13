@@ -131,6 +131,30 @@ class FeedLibraryTest {
     }
 
     @Test
+    fun `a refreshed feed keeps what was heard and where it stopped`() {
+        val library = FeedLibrary()
+            .with(one)
+            .heard(one.episodes[0].url, 1L)
+            .stoppedAt(one.episodes[0].url, 90_000L)
+
+        // What opening the page again does: the same feed, freshly fetched, with a new episode.
+        val refreshed = one.copy(
+            episodes = listOf(episode("d")) + one.episodes,
+            fetchedAt = 1_800_000_000_000,
+        )
+        val after = library.with(refreshed)
+
+        assertEquals(1, after.feeds.size)
+        assertEquals(3, after.feeds.first().episodes.size)
+        assertEquals(1_800_000_000_000, after.feeds.first().fetchedAt)
+        // The marks belong to episodes, not to the copy of the feed that listed them.
+        assertTrue(after.isHeard(one.episodes[0].url))
+        assertEquals(90_000L, after.progress[one.episodes[0].url])
+        // The episode that arrived with the refresh has not been heard.
+        assertEquals(2, after.unheard(after.feeds.first()))
+    }
+
+    @Test
     fun `a feed keeps the id its address gives it`() {
         assertEquals(feedIdOf("https://example.com/one.xml"), feedIdOf(" https://example.com/one.xml "))
         assertNotEquals(feedIdOf("https://example.com/one.xml"), feedIdOf("https://example.com/two.xml"))

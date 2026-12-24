@@ -1917,10 +1917,21 @@
     <string name="feeds_open">Öffnen</string>
     <string name="feeds_latest">Neueste Folgen</string>
     <string name="feeds_episodes">Folgen</string>
-    <string name="feeds_episode_count">%1$d Folgen</string>
-    <string name="feeds_unheard">%1$d ungehört</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="one">%1$d Folge</item>
+        <item quantity="other">%1$d Folgen</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="one">%1$d ungehört</item>
+        <item quantity="other">%1$d ungehört</item>
+    </plurals>
     <string name="feeds_unsubscribe">Abbestellen</string>
     <string name="feeds_yours">Deine Podcasts</string>
     <string name="feeds_your_library">Deine Bibliothek</string>
     <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">Aktualisiert %1$s</string>
+    <string name="feeds_no_episodes">In diesem Feed wurden keine Folgen gefunden.</string>
+    <string name="feeds_refresh">Aktualisieren</string>
+    <string name="feeds_unsubscribe_confirm_title">Diesen Feed abbestellen?</string>
+    <string name="feeds_unsubscribe_confirm_message">Der Feed verschwindet aus deiner Sammlung, und die Hörmarken seiner Folgen gehen mit.</string>
 </resources>
