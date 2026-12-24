@@ -168,10 +168,12 @@ jobs:
 
       # A merge that does not move the version must not reach his phone: it would
       # replace release-latest with a build the in-app update check cannot tell
-      # apart from the one already installed. Compare the version this build
-      # produced with the version.json already published, and skip the publish
-      # when they are the same. A missing or unreadable published version.json
-      # falls through to publishing, which is what happened before.
+      # apart from the one already installed. This step decides whether the
+      # publish may run, and it fails closed: the only case that publishes
+      # without a comparison is a genuine first release, where no release-latest
+      # exists yet. If the release exists but its version cannot be read, or the
+      # build's own version cannot be read, the job stops here instead of
+      # guessing.
       - name: Compare the version with the one already published
         id: version-check
         env:
@@ -179,21 +181,62 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           BUILT="$(sed -n 's/^extra\["tune13VersionName"\] = "\([^"]*\)".*/\1/p' build.gradle.kts | head -1)"
+          if [ -z "$BUILT" ]; then
+            echo "### Publish stopped: the build's own version could not be read" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Could not read tune13VersionName from build.gradle.kts, so there is nothing to compare. Not publishing."
+            exit 1
+          fi
+
+          # Only a real 404 means "there is no release yet". Any other failure to
+          # read the release is an error, because it could hide a live release.
+          set +e
+          RELEASE_JSON="$(gh api "repos/${{ github.repository }}/releases/tags/release-latest" 2>&1)"
+          RELEASE_STATUS=$?
+          set -e
+          if [ "$RELEASE_STATUS" -ne 0 ]; then
+            if printf '%s' "$RELEASE_JSON" | grep -q 'HTTP 404'; then
+              echo "publish=true" >> "$GITHUB_OUTPUT"
+              echo "### Publishing $BUILT: there is no release-latest yet" >> "$GITHUB_STEP_SUMMARY"
+              echo "No release-latest exists, so this is the first release: publishing $BUILT."
+              exit 0
+            fi
+            echo "### Publish stopped: release-latest could not be read" >> "$GITHUB_STEP_SUMMARY"
+            printf '%s\n' "$RELEASE_JSON" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Could not read release-latest and the failure is not a 404. Not publishing, because the published version cannot be compared."
+            exit 1
+          fi
+
+          # The release exists. Its version.json has to be readable, or nothing
+          # publishes: a missing or unreadable version here is a fault, not
+          # permission to overwrite what is already on Latest.
+          set +e
+          gh release download release-latest --pattern version.json \
+            --output /tmp/published-version.json --clobber \
+            --repo "${{ github.repository }}" 2>/tmp/version-download-error.txt
+          DOWNLOAD_STATUS=$?
+          set -e
           PUBLISHED=""
-          if gh release download release-latest --pattern version.json \
-               --output /tmp/published-version.json --clobber \
-               --repo "${{ github.repository }}" 2>/dev/null; then
+          if [ "$DOWNLOAD_STATUS" -eq 0 ]; then
             PUBLISHED="$(sed -n 's/.*"versionName"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' /tmp/published-version.json | head -1)"
           fi
-          if [ -n "$BUILT" ] && [ "$BUILT" = "$PUBLISHED" ]; then
+          if [ -z "$PUBLISHED" ]; then
+            echo "### Publish stopped: release-latest exists but its version cannot be read" >> "$GITHUB_STEP_SUMMARY"
+            echo "release-latest exists, but version.json is missing, unreadable or carries no versionName, so the built version cannot be compared with the published one." >> "$GITHUB_STEP_SUMMARY"
+            sed -n '1,20p' /tmp/version-download-error.txt >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+            echo "::error::release-latest exists but its version cannot be read. Not publishing."
+            exit 1
+          fi
+
+          if [ "$BUILT" = "$PUBLISHED" ]; then
             echo "publish=false" >> "$GITHUB_OUTPUT"
             echo "### Publish skipped: version $BUILT is already the published one" >> "$GITHUB_STEP_SUMMARY"
             echo "Skipped the publish: versionName $BUILT is already on release-latest."
           else
             echo "publish=true" >> "$GITHUB_OUTPUT"
-            echo "### Publishing version ${BUILT:-unknown} (published was ${PUBLISHED:-none})" >> "$GITHUB_STEP_SUMMARY"
-            echo "Will publish: built ${BUILT:-unknown}, already published ${PUBLISHED:-none}."
+            echo "### Publishing version $BUILT (published was $PUBLISHED)" >> "$GITHUB_STEP_SUMMARY"
+            echo "Will publish: built $BUILT, already published $PUBLISHED."
           fi
 
       # Plain download link, no GitHub login needed (the repo is public):
