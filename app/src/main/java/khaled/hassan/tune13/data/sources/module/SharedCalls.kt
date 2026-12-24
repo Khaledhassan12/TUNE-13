@@ -88,27 +88,13 @@ internal class SharedCalls<T>(
                 live
             } else {
                 if (entries.size >= MAX_ENTRIES) prune()
-                Pending(
-                    scope.async {
-                        try {
-                            produce()
-                        } catch (error: Throwable) {
-                            Result.failure(error)
-                        }
-                    },
-                    now(),
-                ).also { entries[key] = it }
+                Pending(scope.async { produce() }, now()).also { entries[key] = it }
             }
         }
-        return try {
-            entry.work.await().also { result ->
-                // By identity, so a retry that has already replaced this entry is
-                // not thrown away along with the failure it replaced.
-                if (result.isFailure) entries.remove(key, entry)
-            }
-        } catch (error: Throwable) {
-            if (entry.work.isCompleted) entries.remove(key, entry)
-            throw error
+        return entry.work.await().also { result ->
+            // By identity, so a retry that has already replaced this entry is
+            // not thrown away along with the failure it replaced.
+            if (result.isFailure) entries.remove(key, entry)
         }
     }
 
