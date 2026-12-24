@@ -2,6 +2,7 @@ package khaled.hassan.tune13.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import khaled.hassan.tune13.data.canvas.CanvasArtwork
 import khaled.hassan.tune13.data.settings.LibrarySort
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +24,13 @@ interface AppUiHost {
     /** How a Library "Show all" grid is ordered. */
     val librarySort: StateFlow<LibrarySort>
 
+    /**
+     * The user's "reduce animation" setting, for the shared pages' own motion.
+     * Null on a platform that has no such setting, which reads as "animate as
+     * usual" - see [rememberReduceMotion].
+     */
+    val reduceAnimation: StateFlow<Boolean>? get() = null
+
     /** Video ids of the tracks already downloaded, for the mark on their rows. */
     @Composable
     fun downloadedIds(): Set<String>
@@ -39,6 +47,19 @@ interface AppUiHost {
      * [artistName], for Home's Top Picks. Null as for [releaseMotion].
      */
     suspend fun artistMotion(browseId: String, artistName: String): CanvasArtwork? = null
+}
+
+/**
+ * Whether the shared pages should keep their motion to a minimum.
+ *
+ * The phone answers from Settings; the desktop has no such switch and animates
+ * as usual. Read it wherever a shared component would otherwise animate, the
+ * same way the app's own components read `AppSettings.reduceAnimation`.
+ */
+@Composable
+fun rememberReduceMotion(): Boolean {
+    val setting = AppUi.host.reduceAnimation ?: return false
+    return setting.collectAsStateWithLifecycle().value
 }
 
 object AppUi {

@@ -1892,6 +1892,11 @@
     <string name="audiobooks_back">Zurück</string>
     <string name="audiobooks_load_more">Mehr laden</string>
     <string name="audiobooks_start_over">Von vorne beginnen</string>
-    <string name="audiobooks_card_subtitle">Gemeinfreie Hörbücher, gelesen von Freiwilligen</string>
+    <string name="audiobooks_card_free">Kostenlose gemeinfreie Bücher, gelesen von LibriVox-Freiwilligen</string>
     <string name="audiobooks_loading_more">Wird geladen…</string>
+    <string name="audiobooks_view_grid">Als Raster anzeigen</string>
+    <string name="audiobooks_view_list">Als Liste anzeigen</string>
+    <string name="audiobooks_history">Hörverlauf</string>
+    <string name="audiobooks_history_chapter">Kapitel %1$d von %2$d</string>
+    <string name="audiobooks_history_percent">%1$d%%</string>
 </resources>

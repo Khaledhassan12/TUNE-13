@@ -19,6 +19,8 @@
 package khaled.hassan.tune13.ui.components.books
 
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -48,6 +50,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,7 +69,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import khaled.hassan.tune13.data.settings.AppSettings
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 
 /** The page frame: a bar that stays, and content under it. Melo's MeloPageScaffold, simplified. */
 @Composable
@@ -247,27 +255,93 @@ fun BooksTextButton(
     }
 }
 
-/** Where the listener is in a book, as Melo draws it: a thin rounded line. */
+/**
+ * Where the listener is in a book, as Melo draws it: a thin rounded line.
+ *
+ * The value comes as a lambda so a line that is filling - the history row's,
+ * which springs to its place - redraws itself without recomposing the row on
+ * every frame of the way.
+ */
 @Composable
-fun BooksProgressBar(progress: Float, modifier: Modifier = Modifier) {
+fun BooksProgressBar(progress: () -> Float, modifier: Modifier = Modifier) {
     LinearProgressIndicator(
-        progress = { progress.coerceIn(0f, 1f) },
+        progress = { progress().coerceIn(0f, 1f) },
         modifier = modifier.height(4.dp).clip(BooksLayout.PillShape),
         color = MaterialTheme.colorScheme.primary,
         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
     )
 }
 
-/** A cover: cropped, rounded at Melo's artwork corner, with its thin rim. */
+/**
+ * A cover: cropped, rounded at Melo's artwork corner, with its thin rim.
+ *
+ * While the picture is on its way its place is a soft square that breathes, and
+ * the cover itself fades up when it lands, rather than the box sitting empty and
+ * then filling between one frame and the next. The square is a composable of its
+ * own and only exists while there is something to wait for, so a shelf of covers
+ * that have all arrived asks for no frames at all.
+ */
 @Composable
 fun BooksArtwork(url: String?, contentDescription: String?, shape: Shape, modifier: Modifier = Modifier) {
-    AsyncImage(
-        model = url,
-        contentDescription = contentDescription,
-        contentScale = ContentScale.Crop,
-        modifier = modifier
+    var arrived by remember(url) { mutableStateOf(false) }
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val reveal by animateFloatAsState(
+        targetValue = if (arrived || reduceMotion) 1f else 0f,
+        animationSpec = if (reduceMotion) snap() else tween(240),
+        label = "books-cover-reveal",
+    )
+    Box(
+        modifier
             .clip(shape)
             .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), shape),
+    ) {
+        // While there is still a wait, the square is there - including the frame
+        // before a reduce-motion reveal snaps to one, which would otherwise leave
+        // the cover's place empty and its still square unreachable.
+        if (url != null && (!arrived || reveal < 1f)) {
+            CoverPlaceholder(Modifier.matchParentSize())
+        }
+        AsyncImage(
+            model = url,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            // A cover that never arrives settles too: the pulse is for the wait,
+            // not a permanent heartbeat on a shelf nobody is looking at.
+            onState = { state ->
+                if (state is AsyncImagePainter.State.Success || state is AsyncImagePainter.State.Error) {
+                    arrived = true
+                }
+            },
+            modifier = Modifier
+                .matchParentSize()
+                .alpha(reveal),
+        )
+    }
+}
+
+/**
+ * The square that holds a cover's place while it loads. It is composed only
+ * while the cover is missing, so its endless pulse stops when the cover lands,
+ * and with the app's reduce-animation setting on it holds still instead.
+ */
+@Composable
+private fun CoverPlaceholder(modifier: Modifier = Modifier) {
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    if (reduceMotion) {
+        Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.4f)))
+        return
+    }
+    val breathing = rememberInfiniteTransition(label = "books-cover-placeholder")
+    val breath by breathing.animateFloat(
+        initialValue = 0.28f,
+        targetValue = 0.52f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "books-cover-placeholder-alpha",
+    )
+    Box(
+        modifier
+            .alpha(breath)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
     )
 }
 

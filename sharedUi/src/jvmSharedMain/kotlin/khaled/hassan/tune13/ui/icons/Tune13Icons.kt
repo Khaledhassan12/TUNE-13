@@ -1025,4 +1025,57 @@ object Tune13Icons {
     /** How far round each arc reaches, in degrees either side of the dot. */
     private const val RECOGNIZE_INNER_SPREAD = 54f
     private const val RECOGNIZE_OUTER_SPREAD = 46f
+
+    /**
+     * Two by two squares: the mark for "show these as cards", the pair of
+     * glyphs the page's view button flips between.
+     */
+    val ViewGrid: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "tune13_view_grid", defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = stroke, strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+            ) {
+                listOf(4f, 13f).forEach { y ->
+                    listOf(4f, 13f).forEach { x ->
+                        moveTo(x, y)
+                        lineTo(x + 7f, y)
+                        lineTo(x + 7f, y + 7f)
+                        lineTo(x, y + 7f)
+                        close()
+                    }
+                }
+            }
+        }.build()
+    }
+
+    /** Three lines with a dot each: the same books as rows. */
+    val ViewList: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "tune13_view_list", defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = stroke, strokeLineWidth = 1.9f,
+                strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
+            ) {
+                for (y in listOf(6f, 12f, 18f)) {
+                    moveTo(9f, y)
+                    lineTo(20f, y)
+                }
+            }
+            path(fill = stroke) {
+                for (y in listOf(6f, 12f, 18f)) {
+                    moveTo(6.1f, y)
+                    arcToRelative(1.1f, 1.1f, 0f, false, true, -2.2f, 0f)
+                    arcToRelative(1.1f, 1.1f, 0f, false, true, 2.2f, 0f)
+                    close()
+                }
+            }
+        }.build()
+    }
+
 }
