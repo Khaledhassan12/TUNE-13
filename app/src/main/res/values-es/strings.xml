@@ -1845,4 +1845,11 @@
     <string name="keep_screen_on">Mantener la pantalla encendida</string>
 
     <string name="keep_screen_on_subtitle">Mantiene la pantalla encendida mientras Reproduciendo está abierto; el tiempo de espera de tu dispositivo no cambia</string>
+
+    <string name="tab_bar">Barra inferior</string>
+    <string name="tab_bar_shown">Visible en la barra</string>
+    <string name="tab_bar_hidden">Oculto de la barra</string>
+    <string name="tab_bar_last_tab">La barra conserva una pestaña</string>
+    <string name="nav_tab_books">Libros</string>
+    <string name="nav_tab_books_soon">Los audiolibros están en camino.</string>
 </resources>

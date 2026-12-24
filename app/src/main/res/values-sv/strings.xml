@@ -1655,4 +1655,11 @@
     <string name="updates">Uppdateringar</string>
     <string name="widget_open_tune13">Öppna TUNE 13</string>
     <string name="your_channel">Din kanal</string>
+
+    <string name="tab_bar">Nedre fältet</string>
+    <string name="tab_bar_shown">Visas i fältet</string>
+    <string name="tab_bar_hidden">Dolt från fältet</string>
+    <string name="tab_bar_last_tab">Fältet behåller en flik</string>
+    <string name="nav_tab_books">Böcker</string>
+    <string name="nav_tab_books_soon">Ljudböcker är på väg.</string>
 </resources>

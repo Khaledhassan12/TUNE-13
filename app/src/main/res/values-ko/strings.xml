@@ -1709,4 +1709,11 @@
     <string name="keep_screen_on">화면 켜짐 유지</string>
 
     <string name="keep_screen_on_subtitle">재생 화면이 열려 있는 동안 화면을 켜 둡니다. 기기의 화면 자동 꺼짐 설정은 바뀌지 않습니다</string>
+
+    <string name="tab_bar">하단 바</string>
+    <string name="tab_bar_shown">바에 표시</string>
+    <string name="tab_bar_hidden">바에서 숨김</string>
+    <string name="tab_bar_last_tab">바에는 탭 하나가 남습니다</string>
+    <string name="nav_tab_books">책</string>
+    <string name="nav_tab_books_soon">오디오북이 곧 제공됩니다.</string>
 </resources>

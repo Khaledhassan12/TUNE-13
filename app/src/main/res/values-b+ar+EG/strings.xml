@@ -1727,4 +1727,11 @@
     <string name="recognition_no_match_hint">قرّب من الصوت وجرّب تاني.</string>
     <string name="recognition_failed_hint">مش قادر يدوّر دلوقتي. اتأكد من النت وجرّب تاني.</string>
     <string name="recognition_cancel">إلغاء</string>
+
+    <string name="tab_bar">الشريط السفلي</string>
+    <string name="tab_bar_shown">ظاهر في الشريط</string>
+    <string name="tab_bar_hidden">مخفي من الشريط</string>
+    <string name="tab_bar_last_tab">الشريط لازم يفضل فيه تاب واحد</string>
+    <string name="nav_tab_books">كتب</string>
+    <string name="nav_tab_books_soon">الكتب الصوتية جاية في الطريق.</string>
 </resources>

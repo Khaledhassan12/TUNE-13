@@ -1848,4 +1848,11 @@
     <string name="keep_screen_on">保持螢幕開啟</string>
 
     <string name="keep_screen_on_subtitle">開啟「正在播放」時保持螢幕開啟；裝置的螢幕逾時設定不變</string>
+
+    <string name="tab_bar">底部列</string>
+    <string name="tab_bar_shown">在列中顯示</string>
+    <string name="tab_bar_hidden">已從列中隱藏</string>
+    <string name="tab_bar_last_tab">列中至少保留一個分頁</string>
+    <string name="nav_tab_books">書籍</string>
+    <string name="nav_tab_books_soon">有聲書即將推出。</string>
 </resources>

@@ -505,6 +505,13 @@ object AppSettings {
     val themeMode = MutableStateFlow(ThemeMode.DARK)
     val appFont = MutableStateFlow(AppFont.DEFAULT)
 
+    /**
+     * The tabs the bottom bar leaves out, as the Settings switches set them.
+     * Off the bar is what is stored rather than on, so a tab added in a later
+     * version arrives without a migration — see [BottomTabs].
+     */
+    val hiddenTabs = MutableStateFlow(BottomTabs.DEFAULT_HIDDEN)
+
     /** Keep playing similar music once the queue runs out. */
     val autoplay = MutableStateFlow(true)
 
@@ -1297,6 +1304,14 @@ object AppSettings {
         shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
+        // A stored value wins even when it is empty — that is somebody who
+        // switched every tab on — so the defaults apply only when nothing has
+        // been stored at all.
+        hiddenTabs.value = if (prefs.contains(KEY_HIDDEN_TABS)) {
+            parseHiddenTabs(prefs.getString(KEY_HIDDEN_TABS, null))
+        } else {
+            BottomTabs.DEFAULT_HIDDEN
+        }
         showBestPart.value = prefs.getBoolean(KEY_BEST_PART, true)
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
         keepScreenOn.value = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false)
@@ -1763,6 +1778,17 @@ object AppSettings {
     fun setShowNerdStats(value: Boolean) {
         showNerdStats.value = value
         prefs.edit().putBoolean(KEY_NERD_STATS, value).apply()
+    }
+
+    /**
+     * Puts [tab] on the bottom bar or takes it off. Taking off the last tab on
+     * the bar is refused — see [withTabHidden] — because the bar is the only
+     * way back into the app.
+     */
+    fun setTabShown(tab: String, shown: Boolean) {
+        val next = withTabHidden(hiddenTabs.value, tab, hide = !shown)
+        hiddenTabs.value = next
+        prefs.edit().putString(KEY_HIDDEN_TABS, encodeHiddenTabs(next)).apply()
     }
 
     fun setShowBestPart(value: Boolean) {
@@ -2805,6 +2831,7 @@ object AppSettings {
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
     private const val KEY_REPEAT_MODE = "repeat_mode"
     private const val KEY_NERD_STATS = "show_nerd_stats"
+    private const val KEY_HIDDEN_TABS = "hidden_bottom_tabs"
     private const val KEY_BEST_PART = "show_best_part"
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"

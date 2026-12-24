@@ -1747,4 +1747,11 @@
     <string name="recognition_no_match_hint" translatable="false">Move closer to the music and try again.</string>
     <string name="recognition_failed_hint" translatable="false">Couldn\'t look it up. Check your connection and try again.</string>
     <string name="recognition_cancel" translatable="false">Cancel</string>
+
+    <string name="tab_bar">Bottom bar</string>
+    <string name="tab_bar_shown">Shown on the bar</string>
+    <string name="tab_bar_hidden">Hidden from the bar</string>
+    <string name="tab_bar_last_tab">The bar keeps one tab</string>
+    <string name="nav_tab_books">Books</string>
+    <string name="nav_tab_books_soon">Audiobooks are on their way.</string>
 </resources>

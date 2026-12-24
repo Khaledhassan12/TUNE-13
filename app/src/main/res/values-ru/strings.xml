@@ -1909,4 +1909,11 @@
     <string name="keep_screen_on">Не выключать экран</string>
 
     <string name="keep_screen_on_subtitle">Экран не гаснет, пока открыт экран воспроизведения; тайм-аут экрана устройства не меняется</string>
+
+    <string name="tab_bar">Нижняя панель</string>
+    <string name="tab_bar_shown">Показано на панели</string>
+    <string name="tab_bar_hidden">Скрыто с панели</string>
+    <string name="tab_bar_last_tab">На панели остаётся одна вкладка</string>
+    <string name="nav_tab_books">Книги</string>
+    <string name="nav_tab_books_soon">Аудиокниги уже в пути.</string>
 </resources>

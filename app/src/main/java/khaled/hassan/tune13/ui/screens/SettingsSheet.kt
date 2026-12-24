@@ -94,6 +94,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import khaled.hassan.tune13.ui.components.IosSwitch
+import khaled.hassan.tune13.ui.navigation.BOTTOM_TAB_SPECS
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -164,6 +165,7 @@ import khaled.hassan.tune13.data.NerdStats
 import khaled.hassan.tune13.data.scrobbling.LastFM
 import khaled.hassan.tune13.data.listentogether.ListenTogether
 import khaled.hassan.tune13.data.settings.AppSettings
+import khaled.hassan.tune13.data.settings.canHideTab
 import khaled.hassan.tune13.data.settings.OutputPcmMode
 import khaled.hassan.tune13.data.settings.BitPerfectMode
 import khaled.hassan.tune13.playback.AudioOutputStatus
@@ -270,6 +272,7 @@ fun SettingsScreen(
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val keepScreenOn by AppSettings.keepScreenOn.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val hiddenTabs by AppSettings.hiddenTabs.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val disableBlendEffects by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
@@ -1650,6 +1653,39 @@ fun SettingsScreen(
                         },
                         trailing = { Chevron() },
                         onClick = onTranslationLanguage,
+                    )
+                }
+            }
+        }
+
+        // Which tabs the bottom bar carries. Each row is one tab and its
+        // switch, in the order the bar draws them, so the card reads as the
+        // bar does. The last tab on the bar cannot be switched off: the bar is
+        // the only way back into the app, so there is always one left.
+        if (shows(SettingsCategory.TAB_BAR)) SearchableSettingsGroup(search, header = stringResource(R.string.tab_bar)) {
+            BOTTOM_TAB_SPECS.forEach { spec ->
+                val tabName = stringResource(spec.label)
+                val shown = spec.key !in hiddenTabs
+                val canHide = canHideTab(spec.key, hiddenTabs)
+                row(tabName, "tab", "tabs", "bottom bar", "navigation", "switch") {
+                    SettingsRow(
+                        icon = spec.icon,
+                        title = tabName,
+                        subtitle = stringResource(
+                            when {
+                                !canHide -> R.string.tab_bar_last_tab
+                                shown -> R.string.tab_bar_shown
+                                else -> R.string.tab_bar_hidden
+                            },
+                        ),
+                        trailing = {
+                            IosSwitch(
+                                checked = shown,
+                                onCheckedChange = { AppSettings.setTabShown(spec.key, it) },
+                                enabled = canHide,
+                            )
+                        },
+                        onClick = { if (canHide) AppSettings.setTabShown(spec.key, !shown) },
                     )
                 }
             }
@@ -3235,6 +3271,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     PLAYBACK(R.string.playback),
     CONTENT_PREFERENCES(R.string.content_preferences),
     APPEARANCE(R.string.appearance),
+    TAB_BAR(R.string.tab_bar),
     PERFORMANCE(R.string.performance),
     LOCAL_MUSIC(R.string.local_music),
     STORAGE(R.string.storage),
@@ -3250,6 +3287,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             PLAYBACK -> SfIcons.PlayCircle
             CONTENT_PREFERENCES -> SfIcons.Video
             APPEARANCE -> SfIcons.Appearance
+            TAB_BAR -> SfIcons.Tune
             PERFORMANCE -> SfIcons.Performance
             LOCAL_MUSIC -> SfIcons.LibraryMusic
             STORAGE -> SfIcons.Storage

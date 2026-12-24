@@ -171,6 +171,8 @@ import kotlinx.coroutines.withContext
 import khaled.hassan.tune13.data.model.durationMillis
 import khaled.hassan.tune13.data.scrobbling.LastFM
 import khaled.hassan.tune13.data.settings.AppSettings
+import khaled.hassan.tune13.data.settings.BottomTabs
+import khaled.hassan.tune13.data.settings.visibleTabs
 import khaled.hassan.tune13.data.settings.BitPerfectMode
 import khaled.hassan.tune13.ui.AddonBlockedAlert
 import khaled.hassan.tune13.data.settings.LibrarySort
@@ -183,11 +185,13 @@ import khaled.hassan.tune13.ui.components.handleDacVolumeKey
 import khaled.hassan.tune13.ui.components.VolumeHud
 import khaled.hassan.tune13.ui.navigation.AppDestination
 import khaled.hassan.tune13.ui.navigation.AppRoute
+import khaled.hassan.tune13.ui.navigation.BOTTOM_TAB_SPECS
 import khaled.hassan.tune13.ui.screens.EqualizerPresetPage
 import khaled.hassan.tune13.ui.screens.SettingsChoicePage
 import khaled.hassan.tune13.ui.components.PlaylistImportAlert
 import khaled.hassan.tune13.ui.screens.WearOsScreen
 import khaled.hassan.tune13.ui.screens.ConnectScreen
+import khaled.hassan.tune13.ui.screens.BooksTabPlaceholder
 import khaled.hassan.tune13.ui.screens.DriveBackupScreen
 import khaled.hassan.tune13.ui.screens.DriveDevicesScreen
 import khaled.hassan.tune13.ui.screens.DriveBackupAlerts
@@ -1451,19 +1455,53 @@ private fun Tune13App(
     val libraryLabel = stringResource(R.string.library)
     val radioLabel = stringResource(R.string.radio)
     val searchLabel = stringResource(R.string.search)
+    val booksLabel = stringResource(R.string.nav_tab_books)
     val historyLabel = stringResource(R.string.history)
     val replayLabel = stringResource(R.string.replay)
     val queueLabel = stringResource(R.string.queue)
     val sharedLinkLabel = stringResource(R.string.shared_link)
     val openedFileLabel = stringResource(R.string.opened_file)
-    val tabs = remember(homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel) {
+    // Indexed by the tab's own number, which is what [selectedTab] holds and
+    // what the bar used to index: only the page title reads it now, and it
+    // must keep answering for a tab that is off the bar.
+    val tabs = remember(homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel, booksLabel) {
         listOf(
             BottomTab(homeLabel, Tune13Icons.Home),
             BottomTab(exploreLabel, Tune13Icons.TabExplore),
             BottomTab(radioLabel, Tune13Icons.TabRadio),
             BottomTab(libraryLabel, Tune13Icons.TabLibrary),
             BottomTab(searchLabel, Tune13Icons.TabSearch),
+            BottomTab(booksLabel, Tune13Icons.TabBooks),
         )
+    }
+    // The bar draws the tabs the settings left on it, in the bar's own order,
+    // so the label a tap lands on has to be read back through [barTabIds]:
+    // the bar's positions are not the tabs' numbers.
+    val hiddenTabs by AppSettings.hiddenTabs.collectAsStateWithLifecycle()
+    val barLabels = mapOf(
+        BottomTabs.HOME to homeLabel,
+        BottomTabs.EXPLORE to exploreLabel,
+        BottomTabs.RADIO to radioLabel,
+        BottomTabs.LIBRARY to libraryLabel,
+        BottomTabs.BOOKS to booksLabel,
+        BottomTabs.SEARCH to searchLabel,
+    )
+    val barTabIds = remember(hiddenTabs) {
+        visibleTabs(hiddenTabs).map { TAB_NUMBERS.getValue(it) }
+    }
+    val barTabs = remember(barTabIds, homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel, booksLabel) {
+        BOTTOM_TAB_SPECS.filter { TAB_NUMBERS.getValue(it.key) in barTabIds }
+            .map { BottomTab(barLabels.getValue(it.key), it.icon) }
+    }
+    val selectedTabOnBar = barTabIds.indexOf(selectedTab).coerceAtLeast(0)
+
+    // A tab can leave the bar while it is the one on screen — switched off in
+    // Settings, or switched off on another day and this is a restart on it.
+    // Landing on the first tab left is the rule in [resolveSelectedTab]; the
+    // bar cannot be empty, so there is always somewhere to land.
+    LaunchedEffect(hiddenTabs) {
+        val shown = visibleTabs(hiddenTabs).map { TAB_NUMBERS.getValue(it) }
+        if (selectedTab !in shown) selectedTab = shown.first()
     }
 
     val scope = rememberCoroutineScope()
@@ -4002,6 +4040,7 @@ private fun Tune13App(
                                 pullState = mixesPull,
                                 contentPadding = listPadding,
                             )
+                            TAB_BOOKS -> BooksTabPlaceholder(contentPadding = listPadding)
                             else -> LibraryScreen(
                                 signedIn = signedIn,
                                 state = libraryState,
@@ -4518,6 +4557,12 @@ private fun Tune13App(
                     }
                 }
 
+                // The bars hand back a position in what they drew; the app
+                // navigates by the tab's number.
+                val onBarTabSelected: (Int) -> Unit = { position ->
+                    barTabIds.getOrNull(position)?.let(onTabSelected)
+                }
+
                 val haptics = rememberHaptics()
                 val scrollScope = rememberCoroutineScope()
                 var scrollJob by remember { mutableStateOf<Job?>(null) }
@@ -4547,9 +4592,9 @@ private fun Tune13App(
                     // controls dock into the tab bar rather than riding above it,
                     // and the pair folds together on scroll. See [GlassNavBar].
                     GlassNavBar(
-                        tabs = tabs,
-                        selectedIndex = selectedTab,
-                        onTabSelected = onTabSelected,
+                        tabs = barTabs,
+                        selectedIndex = selectedTabOnBar,
+                        onTabSelected = onBarTabSelected,
                         scrollConnection = navBarScroll,
                         song = player.song,
                         isPlaying = player.isPlaying,
@@ -4615,10 +4660,10 @@ private fun Tune13App(
                         Spacer(Modifier.height(8.dp))
                     }
                     FloatingBottomBar(
-                        tabs = tabs,
-                        selectedIndex = selectedTab,
+                        tabs = barTabs,
+                        selectedIndex = selectedTabOnBar,
                         hazeState = hazeState,
-                        onTabSelected = onTabSelected,
+                        onTabSelected = onBarTabSelected,
                         onActiveTabTap = onActiveTabTap,
                     )
                 }
@@ -6062,6 +6107,24 @@ private const val TAB_EXPLORE = 1
 private const val TAB_RADIO = 2
 private const val TAB_LIBRARY = 3
 private const val TAB_SEARCH = 4
+private const val TAB_BOOKS = 5
+
+/**
+ * Each tab's number, by the name it is stored under.
+ *
+ * The numbers are fixed: [selectedTab] is saved across a restart and the page
+ * switcher keys its saved state on them, so Books takes the next free one
+ * rather than renumbering Search to keep the list in bar order. The bar's
+ * order is [BottomTabs.ORDER], which puts Books before Search.
+ */
+private val TAB_NUMBERS = mapOf(
+    BottomTabs.HOME to TAB_HOME,
+    BottomTabs.EXPLORE to TAB_EXPLORE,
+    BottomTabs.RADIO to TAB_RADIO,
+    BottomTabs.LIBRARY to TAB_LIBRARY,
+    BottomTabs.BOOKS to TAB_BOOKS,
+    BottomTabs.SEARCH to TAB_SEARCH,
+)
 
 /**
  * Smoothly scroll a LazyList back to the top with eased deceleration.
