@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import khaled.hassan.tune13.ui.components.ShelfRow
+import khaled.hassan.tune13.ui.components.scrollEdges
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -97,6 +98,7 @@ import khaled.hassan.tune13.ui.components.PAGE_GUTTER
 import khaled.hassan.tune13.ui.components.RowMoreButton
 import khaled.hassan.tune13.ui.components.PullToRefresh
 import khaled.hassan.tune13.ui.components.SHELF_CARD_WIDTH
+import khaled.hassan.tune13.ui.components.SHELF_MAX_CARDS
 import khaled.hassan.tune13.ui.components.VideoThumbnails
 import khaled.hassan.tune13.ui.components.SearchPlayingBars
 import khaled.hassan.tune13.ui.components.SignInBanner
@@ -222,7 +224,11 @@ fun HomeScreen(
     ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
+            // The app's own edge shade, at both ends of the feed: the page's
+            // colour fading in wherever there is more of it that way.
+            modifier = Modifier
+                .fillMaxSize()
+                .scrollEdges(listState, colour = MaterialTheme.colorScheme.background),
             // The heading sits higher than the other tabs' first row: pull the
             // whole feed up by [HOME_TITLE_LIFT] with it.
             contentPadding = if (title != null) {
@@ -1066,7 +1072,10 @@ internal fun Shelf(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             leadingCard?.let { card -> item(key = "leading") { card() } }
-            items(shelf.items) { item ->
+            // A row of cards stops at the app's ceiling of thirteen. What the feed put past
+            // that comes round again as the feed refreshes, and every card's own page is
+            // still one tap away.
+            items(shelf.items.take(SHELF_MAX_CARDS)) { item ->
                 if (shelf.layout == ShelfLayout.VIDEO) {
                     VideoShelfCard(
                         item = item,

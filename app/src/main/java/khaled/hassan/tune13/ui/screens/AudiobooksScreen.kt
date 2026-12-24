@@ -35,9 +35,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -45,6 +48,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -113,6 +117,8 @@ import khaled.hassan.tune13.ui.components.books.BooksShelfPlaceholder
 import khaled.hassan.tune13.ui.components.books.BooksStatusCard
 import khaled.hassan.tune13.ui.components.books.BooksTextButton
 import khaled.hassan.tune13.ui.components.books.BooksTopBar
+import khaled.hassan.tune13.ui.components.SHELF_MAX_CARDS
+import khaled.hassan.tune13.ui.components.scrollEdges
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -276,6 +282,9 @@ private fun AudiobookHub(
     // feed he brought is his in a way the archive's catalogue is not.
     val feeds by FeedStore.feeds().collectAsStateWithLifecycle()
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    // The page's list, held here so the frame can fade its head and its shade can sit at
+    // either end of the scroll.
+    val listState = rememberLazyListState()
 
     // A bookmark written before the page kept chapter lengths gets them the first
     // time its book is in memory, so an old history row gains its numbers without
@@ -305,9 +314,13 @@ private fun AudiobookHub(
             )
         },
         modifier = modifier,
+        scrollState = listState,
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .scrollEdges(listState, colour = MaterialTheme.colorScheme.background),
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding(),
                 bottom = BooksLayout.MiniPlayerInset + BooksLayout.Space6,
@@ -343,7 +356,9 @@ private fun AudiobookHub(
                             contentPadding = PaddingValues(horizontal = BooksLayout.PageGutter),
                             horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
                         ) {
-                            items(feeds, key = { "feed:${it.id}" }) { feed ->
+                            // Every feed is in the Library's own section as a row, so the
+                            // shelf shows the app's thirteen and nothing is lost.
+                            items(feeds.take(SHELF_MAX_CARDS), key = { "feed:${it.id}" }) { feed ->
                                 FeedShelfCard(feed, FeedStore.unheard(feed)) { onOpenFeed(feed.id) }
                             }
                         }
@@ -443,6 +458,11 @@ private fun AudiobookCatalogue(
     var topShows by remember { mutableStateOf(emptyList<PodcastShow>()) }
     var bookShows by remember { mutableStateOf(emptyList<PodcastShow>()) }
     val scope = rememberCoroutineScope()
+    // The search box is the list's first row, so the keyboard has to be taken off the list
+    // itself: edge to edge, nothing else shortens it, and the results it just fetched would
+    // open underneath the keyboard.
+    val listState = rememberLazyListState()
+    val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
     // Cards or rows: the page's own preference, so it opens the way it was left.
     val grid by AudiobookViewMode.grid(context).collectAsStateWithLifecycle()
     // Settings has a switch for this; the page keeps still when it is on.
@@ -548,12 +568,16 @@ private fun AudiobookCatalogue(
             }
         },
         modifier = modifier,
+        scrollState = listState,
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .scrollEdges(listState, colour = MaterialTheme.colorScheme.background),
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding(),
-                bottom = BooksLayout.MiniPlayerInset + BooksLayout.Space6,
+                bottom = BooksLayout.MiniPlayerInset + BooksLayout.Space6 + imeBottom,
             ),
             verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
         ) {
@@ -749,6 +773,7 @@ private fun AudiobookDetail(
     val bookmarks by AudiobookProgress.bookmarks(context).collectAsStateWithLifecycle()
     val bookmark = bookmarks.firstOrNull { it.book.id == summary.id }
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
 
     // Back inside a book returns to the list rather than leaving the page.
     BackHandler { onBack() }
@@ -779,9 +804,13 @@ private fun AudiobookDetail(
             )
         },
         modifier = modifier,
+        scrollState = listState,
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .scrollEdges(listState, colour = MaterialTheme.colorScheme.background),
             contentPadding = PaddingValues(
                 start = BooksLayout.PageGutter,
                 end = BooksLayout.PageGutter,
@@ -936,7 +965,9 @@ private fun PodcastShelf(title: String, shows: List<PodcastShow>, onOpen: (Podca
         ) {
             // A chart row has no feed to be keyed by, and two rows with the same key would stop
             // the list rather than show it: a shelf is a fixed order, so its place is its key.
-            items(shows.size, key = { index -> "shelf:$index" }) { index ->
+            // A chart row is a row of cards, so it stops at the app's ceiling; the
+            // shows below it in the same chart rotate in as the chart moves.
+            items(minOf(shows.size, SHELF_MAX_CARDS), key = { index -> "shelf:$index" }) { index ->
                 val show = shows[index]
                 PodcastShelfCard(show) { onOpen(show) }
             }
@@ -1212,7 +1243,9 @@ private const val GRID_COLUMNS = 2
  * How many covers the shelf shows: the most recent few, which is what a quick
  * resume needs.
  */
-private const val RECENT_BOOKS = 5
+// The shelf is the app's ceiling for a row of cards: thirteen, and the history
+// list under it still holds every book he has opened.
+private const val RECENT_BOOKS = SHELF_MAX_CARDS
 
 /**
  * How far the history runs before it stops and says it has stopped. Thirty books

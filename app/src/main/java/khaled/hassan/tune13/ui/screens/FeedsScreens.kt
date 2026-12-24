@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -60,6 +64,7 @@ import khaled.hassan.tune13.data.sources.SourceKind
 import khaled.hassan.tune13.data.sources.SourceRegistry
 import dev.chrisbanes.haze.HazeState
 import khaled.hassan.tune13.ui.components.ConfirmationAlert
+import khaled.hassan.tune13.ui.components.scrollEdges
 import khaled.hassan.tune13.ui.components.books.BooksArtwork
 import khaled.hassan.tune13.ui.components.books.BooksIconButton
 import khaled.hassan.tune13.ui.components.books.BooksLayout
@@ -103,6 +108,10 @@ fun AddFeedScreen(
     var answer by remember { mutableStateOf<FeedLookup?>(null) }
     val scope = rememberCoroutineScope()
     val feeds by FeedStore.feeds().collectAsStateWithLifecycle()
+    // The address box is the list's first row, so the keyboard's height comes off the list:
+    // edge to edge, nothing else shortens it and the preview would open under the keyboard.
+    val listState = rememberLazyListState()
+    val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
 
     BackHandler { onBack() }
 
@@ -155,14 +164,18 @@ fun AddFeedScreen(
             )
         },
         modifier = modifier,
+        scrollState = listState,
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .scrollEdges(listState, colour = MaterialTheme.colorScheme.background),
             contentPadding = PaddingValues(
                 start = BooksLayout.PageGutter,
                 end = BooksLayout.PageGutter,
                 top = innerPadding.calculateTopPadding(),
-                bottom = BooksLayout.MiniPlayerInset + BooksLayout.Space6,
+                bottom = BooksLayout.MiniPlayerInset + BooksLayout.Space6 + imeBottom,
             ),
             verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
         ) {
@@ -352,6 +365,7 @@ fun FeedDetailScreen(
     BackHandler { onBack() }
 
     val shown = feed ?: return
+    val listState = rememberLazyListState()
     val tracks = remember(shown) { feedTracks(shown) }
     val resumed = remember(shown) {
         shown.episodes.indexOfFirst { FeedStore.progressOf(it.url) > 0 }.takeIf { it >= 0 }
@@ -367,9 +381,13 @@ fun FeedDetailScreen(
                 )
             },
             modifier = Modifier.fillMaxSize(),
+            scrollState = listState,
         ) { innerPadding ->
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .scrollEdges(listState, colour = MaterialTheme.colorScheme.background),
                 contentPadding = PaddingValues(
                     start = BooksLayout.PageGutter,
                     end = BooksLayout.PageGutter,

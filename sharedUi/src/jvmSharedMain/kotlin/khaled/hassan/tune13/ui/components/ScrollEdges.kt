@@ -34,6 +34,16 @@ import androidx.compose.ui.unit.dp
  * has been laid out and clipped, and not one row inside has to know. It also
  * means a surface that already scrolls gets one line, not a box of its own.
  *
+ * WHY HERE. It began in the app module, next to the one screen that used it,
+ * which put it out of reach of Home, Library and Search — those pages are drawn
+ * from this module. One implementation the whole app shares is the point, so it
+ * lives here and every page can reach it.
+ *
+ * COLOUR. The default is the theme's surface, which is right for a sheet on a
+ * card. A page's list is drawn on the background, so a page passes
+ * `colorScheme.background`; a shade of the wrong one of the two shows as a band
+ * of a slightly different colour at the edge of the scroll.
+ *
  * THE FADE, NOT A GREY BAND. What is behind the content comes forward at the
  * edge, which is what the eye reads as depth, and it needs no second colour to
  * keep for the light look, the dark one, and each of the themes.
@@ -41,7 +51,7 @@ import androidx.compose.ui.unit.dp
 
 /** Above and below, while there is more of [scroll] in that direction. */
 @Composable
-internal fun Modifier.scrollEdges(
+public fun Modifier.scrollEdges(
     scroll: ScrollState,
     colour: Color = MaterialTheme.colorScheme.surface,
     depth: Dp = EDGE_DEPTH,
@@ -49,7 +59,7 @@ internal fun Modifier.scrollEdges(
 
 /** Above and below, while there is more of [list] in that direction. */
 @Composable
-internal fun Modifier.scrollEdges(
+public fun Modifier.scrollEdges(
     list: LazyListState,
     colour: Color = MaterialTheme.colorScheme.surface,
     depth: Dp = EDGE_DEPTH,
@@ -58,7 +68,7 @@ internal fun Modifier.scrollEdges(
 /** The same, told directly whether there is more above and below: for the
  *  places whose "more" is not a scroll state's to say. */
 @Composable
-internal fun Modifier.scrollEdges(
+public fun Modifier.scrollEdges(
     canAbove: Boolean,
     canBelow: Boolean,
     colour: Color = MaterialTheme.colorScheme.surface,
@@ -100,7 +110,7 @@ internal fun Modifier.scrollEdges(
  * follows the reading direction rather than the screen's.
  */
 @Composable
-internal fun Modifier.scrollEdgesAlong(
+public fun Modifier.scrollEdgesAlong(
     scroll: ScrollState,
     colour: Color = MaterialTheme.colorScheme.surface,
     depth: Dp = EDGE_DEPTH,

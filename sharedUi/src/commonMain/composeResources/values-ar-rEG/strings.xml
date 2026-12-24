@@ -142,6 +142,7 @@
     <string name="this_phone">الموبايل ده</string>
     <string name="albums">الألبومات</string>
     <string name="artists">الفنانين</string>
+    <string name="songs">الأغاني</string>
     <string name="card_plays_format">%1$s تشغيل</string>
     <string name="card_songs_format">%1$s أغنية</string>
     <string name="card_views_format">%1$s مشاهدة</string>

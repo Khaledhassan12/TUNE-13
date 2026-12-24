@@ -7,65 +7,68 @@
  *
  *      https://www.gnu.org/licenses/gpl-3.0.html
  *
- * Ported from Melo's ui/theme/MeloLayout.kt. What changed: only Melo's own design values are
- * kept. Melo picks between four designs (its own, Apple, Material 3 and Neo-Brutalism) and reads
- * its adaptive sizes from its sharedUi module; this app has one design, so those branches and
- * that dependency are gone and the numbers are written out.
+ * Ported from Melo's ui/theme/MeloLayout.kt. What changed: Melo's ladder has
+ * been mapped onto this app's own measurements, and everything the app has a
+ * token for now reads that token rather than a second copy of the number.
  */
 package khaled.hassan.tune13.ui.components.books
 
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
+import khaled.hassan.tune13.ui.components.LIBRARY_GRID_SPACING
+import khaled.hassan.tune13.ui.components.PAGE_GUTTER
+import khaled.hassan.tune13.ui.components.SHELF_CARD_WIDTH
 
-/** Every measurement the books pages need, named once, at Melo's own values. */
+/**
+ * Every measurement the books pages need, named once.
+ *
+ * The books pages arrived as a port of Melo, and with them Melo's own ladder: a
+ * 4dp scale, 8/12/20dp corners, 64dp rows and 132dp cards. On their own those
+ * are fine numbers; beside this app's they are a second design system, which is
+ * why the audiobooks pages read as a screen from another app dropped into this
+ * one. A card was 132dp wide where every other card in the app is 150, the gap
+ * between two cards was 8 where the app's grid gap is 12, and a book's cover in
+ * a row was 64 where a song's artwork is 52.
+ *
+ * So the values with an app equivalent are that token, not a copy of it: the
+ * page inset is [PAGE_GUTTER], the gap between cards is [LIBRARY_GRID_SPACING]
+ * and a card is [SHELF_CARD_WIDTH]. Change the app's shelf card and the books
+ * shelf moves with it, which is the point of a token. What is left is what the
+ * app has no equivalent for — the book covers' own size in a page header, the
+ * touch target on a book page's bar, the room the mini player takes.
+ */
 object BooksLayout {
-    // A 4dp ladder. Gaps are always one of these.
+    // The app's 4dp steps, for the spaces between things on a page.
     val Space1 = 4.dp
     val Space2 = 8.dp
-    val Space3 = 12.dp
+
+    /** Gap between two cards in a row, and between rows of a grid: the app's own. */
+    val Space3 = LIBRARY_GRID_SPACING
     val Space4 = 16.dp
-    val Space5 = 20.dp
     val Space6 = 24.dp
-    val Space8 = 32.dp
-    val Space12 = 48.dp
 
-    /** The left and right inset of every page's content. */
-    val PageGutter = Space4
+    /** The left and right inset of every page's content: the app's page inset. */
+    val PageGutter = PAGE_GUTTER
 
-    /** Gap between items in a shelf or grid. */
-    val ItemGap = Space2
-
-    /** Gap above a section header, between one shelf and the next. */
-    val SectionGap = Space8
-
-    /** Gap between a section header and its content. */
-    val HeaderGap = Space2
-
-    // Corners, at Melo's values: artwork stays sharp-ish, larger surfaces get rounder.
-    val CornerArtwork = 8.dp
+    // One corner for a cover and the card it sits on, as ShelfCard draws both.
     val CornerCard = 12.dp
-    val CornerPanel = 20.dp
-
-    val SmallArtworkShape = RoundedCornerShape(6.dp)
-    val ArtworkShape = RoundedCornerShape(CornerArtwork)
+    val ArtworkShape = RoundedCornerShape(CornerCard)
     val CardShape = RoundedCornerShape(CornerCard)
-    val PanelShape = RoundedCornerShape(CornerPanel)
     val PillShape = RoundedCornerShape(percent = 50)
     val ArtistShape = CircleShape
 
     /** Touch targets. Never smaller than [ControlSize], whatever the glyph inside. */
     val ButtonLarge = 56.dp
     val ControlSize = 48.dp
-    val RowHeight = 64.dp
 
-    /** The size of a book's cover in a list row, and in the page header. */
-    val RowArtwork = 64.dp
+    /** The size of a book's cover in a list row (a song row's artwork), and in a page header. */
+    val RowArtwork = 52.dp
     val HeaderArtwork = 128.dp
 
-    /** A "continue listening" card, and its gap. */
-    val ContinueCardWidth = 132.dp
-    val ContinueCardGap = 6.dp
+    /** A "continue listening" card — the app's shelf card — and the gap under its cover. */
+    val ContinueCardWidth = SHELF_CARD_WIDTH
+    val ContinueCardGap = 10.dp
 
     /** Room left under a list for the mini player, as Melo leaves it. */
     val MiniPlayerInset = 38.dp

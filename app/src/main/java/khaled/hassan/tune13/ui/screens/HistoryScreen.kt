@@ -25,6 +25,7 @@ import khaled.hassan.tune13.ui.AppUiHost
 import khaled.hassan.tune13.ui.components.MessageState
 import khaled.hassan.tune13.ui.components.ROW_DIVIDER_INSET
 import khaled.hassan.tune13.ui.components.SongRow
+import khaled.hassan.tune13.ui.components.scrollEdges
 import khaled.hassan.tune13.ui.components.songListSkeleton
 import khaled.hassan.tune13.ui.theme.Tune13Theme
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,7 +57,9 @@ fun HistoryScreen(
 ) {
     LazyColumn(
         state = listState,
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .scrollEdges(listState, colour = MaterialTheme.colorScheme.background),
         contentPadding = contentPadding,
     ) {
         when (state) {
