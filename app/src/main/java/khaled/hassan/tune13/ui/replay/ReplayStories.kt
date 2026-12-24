@@ -250,13 +250,44 @@ fun ReplayStories(
  * below it, and a story that filled about nine tenths of the screen it was
  * opened on. A story is a screen of the app, so it fills the screen.
  *
+ * The one window it cannot fill is a wide one, which [storyCardWidth] handles.
+ *
  * The shared picture is still 9:16 (see `renderReplayPoster`): a messaging app's
  * story surface is that shape, and a 9:19.5 picture is not.
  */
 @Composable
 internal fun StoryFrame(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color.Black)) { content() }
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(Color.Black),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(
+                width = storyCardWidth(maxWidth.value, maxHeight.value).dp,
+                height = maxHeight,
+            ),
+        ) {
+            content()
+        }
+    }
 }
+
+/**
+ * How wide a story card is in a window [windowWidth] × [windowHeight], in dp.
+ *
+ * The card fills the window, which is right on a phone held upright and wrong on
+ * the same phone turned sideways: a story is a portrait canvas, and filled edge
+ * to edge across a wide short window its bottom is crushed off the screen. So a
+ * window that is wider than it is tall gets the card at its own height in the
+ * 9:16 shape, centred, with the window black either side.
+ *
+ * Holding the app to portrait while a story is open answers the same question,
+ * but not on the screens where it matters: from Android 16 an app targeting API
+ * 36 has its orientation restrictions ignored on any display whose smallest
+ * width is 600dp or more, which is every tablet and every unfolded foldable.
+ */
+internal fun storyCardWidth(windowWidth: Float, windowHeight: Float): Float =
+    if (windowWidth <= windowHeight) windowWidth else windowHeight * STORY_ASPECT
 
 /** The story card itself, inside whatever box [StoryFrame] gave it. */
 @Composable
@@ -914,6 +945,9 @@ private const val STORY_ROWS = 5
 
 /** How far above the window's bottom edge a card's last row sits. */
 private val STORY_FOOT = 18.dp
+
+/** The shape a story card keeps when the window is wider than it is tall. */
+private const val STORY_ASPECT = 9f / 16f
 
 /**
  * Where a story card's content starts and ends, in from the window's edges.
