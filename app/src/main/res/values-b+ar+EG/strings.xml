@@ -1753,6 +1753,8 @@
     <string name="podcasts_top">الأكثر استماع</string>
     <string name="podcasts_books_shelf">كتب وكتب صوتية</string>
     <string name="podcasts_empty">مفيش بودكاست ولا كتب بالاسم ده</string>
+    <string name="podcasts_partial_title">فيه نتايج ماجاتش</string>
+    <string name="podcasts_partial_message">مصدر مش رد، فالقايمة ممكن تكون ناقصة.</string>
     <string name="audiobooks_loading_more">بيحمّل كمان…</string>
     <string name="audiobooks_view_grid">اعرضها شبكة</string>
     <string name="audiobooks_view_list">اعرضها قايمة</string>
