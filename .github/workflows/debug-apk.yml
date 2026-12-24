@@ -166,9 +166,40 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      # A merge that does not move the version must not reach his phone: it would
+      # replace release-latest with a build the in-app update check cannot tell
+      # apart from the one already installed. Compare the version this build
+      # produced with the version.json already published, and skip the publish
+      # when they are the same. A missing or unreadable published version.json
+      # falls through to publishing, which is what happened before.
+      - name: Compare the version with the one already published
+        id: version-check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUILT="$(sed -n 's/^extra\["tune13VersionName"\] = "\([^"]*\)".*/\1/p' build.gradle.kts | head -1)"
+          PUBLISHED=""
+          if gh release download release-latest --pattern version.json \
+               --output /tmp/published-version.json --clobber \
+               --repo "${{ github.repository }}" 2>/dev/null; then
+            PUBLISHED="$(sed -n 's/.*"versionName"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' /tmp/published-version.json | head -1)"
+          fi
+          if [ -n "$BUILT" ] && [ "$BUILT" = "$PUBLISHED" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "### Publish skipped: version $BUILT is already the published one" >> "$GITHUB_STEP_SUMMARY"
+            echo "Skipped the publish: versionName $BUILT is already on release-latest."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "### Publishing version ${BUILT:-unknown} (published was ${PUBLISHED:-none})" >> "$GITHUB_STEP_SUMMARY"
+            echo "Will publish: built ${BUILT:-unknown}, already published ${PUBLISHED:-none}."
+          fi
+
       # Plain download link, no GitHub login needed (the repo is public):
       # https://github.com/<owner>/<repo>/releases/download/release-latest/TUNE-13-release.apk
       - name: Publish the APK as a release asset
+        if: steps.version-check.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
