@@ -66,7 +66,7 @@ object FeedFetch {
     /** A page is small; a feed can be large, but not unbounded. */
     private const val MAX_BYTES = 8_000_000L
 
-    /** How much is asked for in one read; the loop above keeps asking until the body ends. */
+    /** How much is asked for in one read; the loop below keeps asking until the body ends. */
     private const val CHUNK_BYTES = 64 * 1024L
 
     /** Feed types a `link` element may declare. */
@@ -84,7 +84,11 @@ object FeedFetch {
         OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
-            .callTimeout(30, TimeUnit.SECONDS)
+            // The whole exchange, not just one read: a feed of a couple of megabytes has to
+            // arrive before this runs out, and at 30s that asked for a faster server than a
+            // podcast feed on a slow connection gives. A stalled server is still caught by the
+            // connect and read timeouts above, which bound each step rather than the total.
+            .callTimeout(60, TimeUnit.SECONDS)
             .build()
     }
 
