@@ -1876,6 +1876,22 @@
 
     <string name="tab_bar">निचला बार</string>
     <string name="tab_bar_last_tab">बार में एक टैब रहेगा</string>
-    <string name="nav_tab_books">किताबें</string>
-    <string name="nav_tab_books_soon">ऑडियोबुक्स आ रही हैं।</string>
+    <string name="nav_tab_books">किताबें</string>    <string name="audiobooks_title">ऑडियोबुक</string>
+    <string name="audiobooks_search_hint">ऑडियोबुक खोजें</string>
+    <string name="audiobooks_continue">सुनना जारी रखें</string>
+    <string name="audiobooks_popular">लोकप्रिय ऑडियोबुक</string>
+    <string name="audiobooks_results">परिणाम</string>
+    <string name="audiobooks_empty">कोई किताब नहीं मिली।</string>
+    <string name="audiobooks_error">LibriVox से संपर्क नहीं हो सका।</string>
+    <string name="audiobooks_book_error">यह किताब लोड नहीं हो सकी।</string>
+    <string name="audiobooks_retry">फिर कोशिश करें</string>
+    <string name="audiobooks_play">चलाएँ</string>
+    <string name="audiobooks_continue_book">जारी रखें</string>
+    <string name="audiobooks_chapters">अध्याय</string>
+    <string name="audiobooks_credit">ऑडियोबुक LibriVox के स्वयंसेवक पढ़ते हैं और Internet Archive में रखी जाती हैं। सार्वजनिक डोमेन।</string>
+    <string name="audiobooks_back">वापस</string>
+    <string name="audiobooks_load_more">और लोड करें</string>
+    <string name="audiobooks_start_over">फिर से शुरू करें</string>
+    <string name="audiobooks_card_subtitle">सार्वजनिक डोमेन की ऑडियोबुक, स्वयंसेवकों द्वारा पढ़ी गई</string>
+    <string name="audiobooks_loading_more">और लोड हो रहा है…</string>
 </resources>

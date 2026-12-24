@@ -1834,6 +1834,22 @@
 
     <string name="tab_bar">底部欄</string>
     <string name="tab_bar_last_tab">欄中至少保留一個分頁</string>
-    <string name="nav_tab_books">書籍</string>
-    <string name="nav_tab_books_soon">有聲書即將推出。</string>
+    <string name="nav_tab_books">書籍</string>    <string name="audiobooks_title">有聲書</string>
+    <string name="audiobooks_search_hint">搜尋有聲書</string>
+    <string name="audiobooks_continue">繼續收聽</string>
+    <string name="audiobooks_popular">熱門有聲書</string>
+    <string name="audiobooks_results">結果</string>
+    <string name="audiobooks_empty">找不到書籍。</string>
+    <string name="audiobooks_error">無法連線到 LibriVox。</string>
+    <string name="audiobooks_book_error">無法載入這本書。</string>
+    <string name="audiobooks_retry">重試</string>
+    <string name="audiobooks_play">播放</string>
+    <string name="audiobooks_continue_book">繼續</string>
+    <string name="audiobooks_chapters">章節</string>
+    <string name="audiobooks_credit">有聲書由 LibriVox 義工朗讀，保存在 Internet Archive。公共領域。</string>
+    <string name="audiobooks_back">返回</string>
+    <string name="audiobooks_load_more">載入更多</string>
+    <string name="audiobooks_start_over">由頭開始</string>
+    <string name="audiobooks_card_subtitle">公共領域有聲書，義工朗讀</string>
+    <string name="audiobooks_loading_more">正在載入更多…</string>
 </resources>

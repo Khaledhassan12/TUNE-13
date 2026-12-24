@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Lan
@@ -30,6 +31,9 @@ import khaled.hassan.tune13.ui.replay.ReplayStoryPage
 
 // The phone's halves of the shared Library page: its list of folders, what
 // sits on its "On device" shelf, and the way in to Replay at its head.
+
+/** The Library card that opens the audiobooks page; not a browse page of its own. */
+const val AUDIOBOOKS_BROWSE_ID = "local:audiobooks"
 
 /**
  * The phone's folders, drawn as a list under the Replay cards: Downloads and
@@ -63,6 +67,14 @@ fun libraryLinks(): List<LibraryLink> {
             stringResource(R.string.local_music),
             stringResource(R.string.audio_files_on_device),
             "local:all",
+        ),
+        // Always here, whether or not the Books tab is switched on: the card is the
+        // second door to the audiobooks page, so the feature is never invisible.
+        link(
+            stringResource(R.string.audiobooks_title),
+            stringResource(R.string.audiobooks_card_subtitle),
+            AUDIOBOOKS_BROWSE_ID,
+            khaled.hassan.tune13.ui.icons.Tune13Icons.TabBooks,
         ),
         // Opt-in from Settings → Storage: what the song cache is holding from
         // YouTube and JioSaavn. See [khaled.hassan.tune13.playback.AudioCache.cachedSongs].
@@ -125,6 +137,7 @@ fun libraryDeviceItems(downloadedReleases: List<SavedCollection>): List<ShelfIte
  */
 fun deviceFolderIcon(browseId: String): ImageVector? = when (browseId) {
     "local:downloads" -> Icons.Rounded.Download
+    AUDIOBOOKS_BROWSE_ID -> Icons.Rounded.PlayArrow
     "local:all" -> Icons.Rounded.Folder
     CACHE_FOLDER_BROWSE_ID -> Icons.Rounded.Storage
     khaled.hassan.tune13.data.webdav.WebDavConfig.BROWSE_ID -> Icons.Rounded.Cloud

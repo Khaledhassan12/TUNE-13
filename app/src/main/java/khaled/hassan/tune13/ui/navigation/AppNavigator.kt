@@ -31,6 +31,9 @@ sealed interface AppRoute {
     data object Spotify : AppRoute
     data object Downloads : AppRoute
 
+    /** Audiobooks: LibriVox's public-domain recordings, browsed and played. */
+    data object Audiobooks : AppRoute
+
     /** Settings → Backup and Restore → Google Drive backup. */
     data object DriveBackup : AppRoute
 

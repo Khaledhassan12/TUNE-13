@@ -1852,6 +1852,22 @@
 
     <string name="tab_bar">下部バー</string>
     <string name="tab_bar_last_tab">バーには1つ残ります</string>
-    <string name="nav_tab_books">本</string>
-    <string name="nav_tab_books_soon">オーディオブックは近日公開。</string>
+    <string name="nav_tab_books">本</string>    <string name="audiobooks_title">オーディオブック</string>
+    <string name="audiobooks_search_hint">オーディオブックを検索</string>
+    <string name="audiobooks_continue">続きを聴く</string>
+    <string name="audiobooks_popular">人気のオーディオブック</string>
+    <string name="audiobooks_results">検索結果</string>
+    <string name="audiobooks_empty">本が見つかりません。</string>
+    <string name="audiobooks_error">LibriVox に接続できませんでした。</string>
+    <string name="audiobooks_book_error">この本を読み込めませんでした。</string>
+    <string name="audiobooks_retry">再試行</string>
+    <string name="audiobooks_play">再生</string>
+    <string name="audiobooks_continue_book">続ける</string>
+    <string name="audiobooks_chapters">章</string>
+    <string name="audiobooks_credit">オーディオブックは LibriVox のボランティアが朗読し、Internet Archive に保存されています。パブリックドメイン。</string>
+    <string name="audiobooks_back">戻る</string>
+    <string name="audiobooks_load_more">さらに読み込む</string>
+    <string name="audiobooks_start_over">最初から</string>
+    <string name="audiobooks_card_subtitle">パブリックドメインのオーディオブック、ボランティアの朗読</string>
+    <string name="audiobooks_loading_more">読み込み中…</string>
 </resources>

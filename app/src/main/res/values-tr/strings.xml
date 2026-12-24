@@ -1833,6 +1833,22 @@
 
     <string name="tab_bar">Alt çubuk</string>
     <string name="tab_bar_last_tab">Çubukta bir sekme kalır</string>
-    <string name="nav_tab_books">Kitaplar</string>
-    <string name="nav_tab_books_soon">Sesli kitaplar yolda.</string>
+    <string name="nav_tab_books">Kitaplar</string>    <string name="audiobooks_title">Sesli kitaplar</string>
+    <string name="audiobooks_search_hint">Sesli kitap ara</string>
+    <string name="audiobooks_continue">Dinlemeye devam et</string>
+    <string name="audiobooks_popular">Popüler sesli kitaplar</string>
+    <string name="audiobooks_results">Sonuçlar</string>
+    <string name="audiobooks_empty">Kitap bulunamadı.</string>
+    <string name="audiobooks_error">LibriVox\'a ulaşılamadı.</string>
+    <string name="audiobooks_book_error">Bu kitap yüklenemedi.</string>
+    <string name="audiobooks_retry">Tekrar dene</string>
+    <string name="audiobooks_play">Çal</string>
+    <string name="audiobooks_continue_book">Devam et</string>
+    <string name="audiobooks_chapters">Bölümler</string>
+    <string name="audiobooks_credit">Sesli kitapları LibriVox gönüllüleri okuyor ve Internet Archive\'da saklanıyor. Kamu malı.</string>
+    <string name="audiobooks_back">Geri</string>
+    <string name="audiobooks_load_more">Daha fazla yükle</string>
+    <string name="audiobooks_start_over">Baştan başla</string>
+    <string name="audiobooks_card_subtitle">Kamu malı sesli kitaplar, gönüllüler okuyor</string>
+    <string name="audiobooks_loading_more">Yükleniyor…</string>
 </resources>

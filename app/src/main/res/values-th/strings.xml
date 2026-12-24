@@ -1857,6 +1857,22 @@
 
     <string name="tab_bar">แถบด้านล่าง</string>
     <string name="tab_bar_last_tab">แถบจะเหลือหนึ่งแท็บ</string>
-    <string name="nav_tab_books">หนังสือ</string>
-    <string name="nav_tab_books_soon">หนังสือเสียงกำลังจะมา</string>
+    <string name="nav_tab_books">หนังสือ</string>    <string name="audiobooks_title">หนังสือเสียง</string>
+    <string name="audiobooks_search_hint">ค้นหาหนังสือเสียง</string>
+    <string name="audiobooks_continue">ฟังต่อ</string>
+    <string name="audiobooks_popular">หนังสือเสียงยอดนิยม</string>
+    <string name="audiobooks_results">ผลลัพธ์</string>
+    <string name="audiobooks_empty">ไม่พบหนังสือ</string>
+    <string name="audiobooks_error">เชื่อมต่อ LibriVox ไม่ได้</string>
+    <string name="audiobooks_book_error">โหลดหนังสือเล่มนี้ไม่ได้</string>
+    <string name="audiobooks_retry">ลองอีกครั้ง</string>
+    <string name="audiobooks_play">เล่น</string>
+    <string name="audiobooks_continue_book">ต่อ</string>
+    <string name="audiobooks_chapters">บท</string>
+    <string name="audiobooks_credit">หนังสือเสียงอ่านโดยอาสาสมัคร LibriVox และเก็บไว้ใน Internet Archive สาธารณสมบัติ</string>
+    <string name="audiobooks_back">ย้อนกลับ</string>
+    <string name="audiobooks_load_more">โหลดเพิ่ม</string>
+    <string name="audiobooks_start_over">เริ่มใหม่</string>
+    <string name="audiobooks_card_subtitle">หนังสือเสียงสาธารณสมบัติ อ่านโดยอาสาสมัคร</string>
+    <string name="audiobooks_loading_more">กำลังโหลดเพิ่ม…</string>
 </resources>

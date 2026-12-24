@@ -191,7 +191,8 @@ import khaled.hassan.tune13.ui.screens.SettingsChoicePage
 import khaled.hassan.tune13.ui.components.PlaylistImportAlert
 import khaled.hassan.tune13.ui.screens.WearOsScreen
 import khaled.hassan.tune13.ui.screens.ConnectScreen
-import khaled.hassan.tune13.ui.screens.BooksTabPlaceholder
+import khaled.hassan.tune13.ui.screens.AUDIOBOOKS_BROWSE_ID
+import khaled.hassan.tune13.ui.screens.AudiobooksScreen
 import khaled.hassan.tune13.ui.screens.DriveBackupScreen
 import khaled.hassan.tune13.ui.screens.DriveDevicesScreen
 import khaled.hassan.tune13.ui.screens.DriveBackupAlerts
@@ -1719,6 +1720,33 @@ private fun Tune13App(
             // Start playback in the mini-player; the user opens the full view by tapping it.
         }
     }
+
+    /**
+     * Plays a book's chapters from [index], at [positionMs] when the book was left partway.
+     *
+     * The queue is handed to the service asynchronously by [playFrom], so the seek waits for the
+     * chapter list it just sent to become the live one rather than guessing at a delay.
+     */
+    fun playAudiobook(chapters: List<Song>, index: Int, positionMs: Long) {
+        if (chapters.isEmpty()) return
+        val start = index.coerceIn(chapters.indices)
+        playFrom(
+            chapters,
+            start,
+            QueueSource(context.getString(R.string.audiobooks_title), PlaybackSourceType.BROWSE),
+        )
+        if (positionMs <= 0L) return
+        scope.launch {
+            repeat(20) {
+                val c = controller
+                if (c != null && c.mediaItemCount == chapters.size) {
+                    c.seekTo(start, positionMs)
+                    return@launch
+                }
+                delay(100)
+            }
+        }
+    }
     // Kept for entry points whose rows already carry their origin (notably a
     // collection action fetched before this callback). The explicit wrappers
     // below are preferred because a track's album is not necessarily where it
@@ -2374,6 +2402,10 @@ private fun Tune13App(
         item.browseId?.let { id ->
             if (id == SPOTIFY_BROWSE_ID) {
                 navigator.push(AppRoute.Spotify)
+                return@let
+            }
+            if (id == AUDIOBOOKS_BROWSE_ID) {
+                navigator.push(AppRoute.Audiobooks)
                 return@let
             }
             if ((id == "local:all" || id == "local:downloads") && !LocalMediaRepository.hasStoragePermission(context)) {
@@ -3335,6 +3367,15 @@ private fun Tune13App(
                                 },
                                 contentPadding = listPadding,
                             )
+                        } else if (pageRoute == AppRoute.Audiobooks) {
+                            // Pushed over a tab, so the page's own bar carries the
+                            // way back the chrome would have offered; as the Books
+                            // tab there is nothing to go back to.
+                            AudiobooksScreen(
+                                onPlay = { chapters, index, positionMs -> playAudiobook(chapters, index, positionMs) },
+                                onBack = { navigator.pop() },
+                                modifier = Modifier.fillMaxSize(),
+                            )
                         } else if (pageRoute == AppRoute.Sources) {
                             SourcesScreen(
                                 contentPadding = listPadding,
@@ -4020,7 +4061,10 @@ private fun Tune13App(
                                 pullState = mixesPull,
                                 contentPadding = listPadding,
                             )
-                            TAB_BOOKS -> BooksTabPlaceholder(contentPadding = listPadding)
+                            TAB_BOOKS -> AudiobooksScreen(
+                                onPlay = { chapters, index, positionMs -> playAudiobook(chapters, index, positionMs) },
+                                modifier = Modifier.fillMaxSize(),
+                            )
                             else -> LibraryScreen(
                                 signedIn = signedIn,
                                 state = libraryState,
@@ -4123,27 +4167,37 @@ private fun Tune13App(
                             (header * fadeRamp)).coerceIn(0f, 1f)
                     }
                 }
-                if (reduceDynamicBlur || !glassActive || !progressiveBlur) {
-                    BottomFadeScrim(
-                        pageColor = chromePageColor,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .rotate(180f)
-                            .graphicsLayer { alpha = topFadeAlpha },
-                    )
-                } else {
-                    TopFadeBlur(
-                        hazeState = hazeState,
-                        pageColor = chromePageColor,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .graphicsLayer { alpha = topFadeAlpha },
-                    )
+                // The audiobooks page brings Melo's own top bar, so the app's
+                // chrome stands down for it and the page's bar takes its place
+                // under the status bar. The fade above the page goes with it:
+                // it covers exactly the strip the page's own bar now occupies,
+                // and would haze a bar that is meant to read as the page's own.
+                val audiobooksPageVisible = route == AppRoute.Audiobooks ||
+                    (route == null && detail == null && selectedMoodGenre == null && selectedTab == TAB_BOOKS)
+                if (!audiobooksPageVisible) {
+                    if (reduceDynamicBlur || !glassActive || !progressiveBlur) {
+                        BottomFadeScrim(
+                            pageColor = chromePageColor,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .rotate(180f)
+                                .graphicsLayer { alpha = topFadeAlpha },
+                        )
+                    } else {
+                        TopFadeBlur(
+                            hazeState = hazeState,
+                            pageColor = chromePageColor,
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .graphicsLayer { alpha = topFadeAlpha },
+                        )
+                    }
                 }
 
-                FrostedTopBar(
+                if (!audiobooksPageVisible) FrostedTopBar(
                     title = when (route) {
                         AppRoute.Spotify -> stringResource(R.string.spotify)
+                        AppRoute.Audiobooks -> stringResource(R.string.audiobooks_title)
                         AppRoute.Downloads -> stringResource(R.string.downloads)
                         AppRoute.Discord -> "Discord"
                         AppRoute.History -> stringResource(R.string.history)

@@ -1912,6 +1912,22 @@
 
     <string name="tab_bar">Нижняя панель</string>
     <string name="tab_bar_last_tab">На панели остаётся одна вкладка</string>
-    <string name="nav_tab_books">Книги</string>
-    <string name="nav_tab_books_soon">Аудиокниги уже в пути.</string>
+    <string name="nav_tab_books">Книги</string>    <string name="audiobooks_title">Аудиокниги</string>
+    <string name="audiobooks_search_hint">Поиск аудиокниг</string>
+    <string name="audiobooks_continue">Продолжить слушать</string>
+    <string name="audiobooks_popular">Популярные аудиокниги</string>
+    <string name="audiobooks_results">Результаты</string>
+    <string name="audiobooks_empty">Книги не найдены.</string>
+    <string name="audiobooks_error">Не удалось связаться с LibriVox.</string>
+    <string name="audiobooks_book_error">Не удалось загрузить эту книгу.</string>
+    <string name="audiobooks_retry">Повторить</string>
+    <string name="audiobooks_play">Слушать</string>
+    <string name="audiobooks_continue_book">Продолжить</string>
+    <string name="audiobooks_chapters">Главы</string>
+    <string name="audiobooks_credit">Аудиокниги читают волонтёры LibriVox, они хранятся в Internet Archive. Общественное достояние.</string>
+    <string name="audiobooks_back">Назад</string>
+    <string name="audiobooks_load_more">Загрузить ещё</string>
+    <string name="audiobooks_start_over">Начать сначала</string>
+    <string name="audiobooks_card_subtitle">Аудиокниги в общественном достоянии, читают волонтёры</string>
+    <string name="audiobooks_loading_more">Загрузка…</string>
 </resources>

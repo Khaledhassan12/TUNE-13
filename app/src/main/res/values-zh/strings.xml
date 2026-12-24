@@ -1851,6 +1851,22 @@
 
     <string name="tab_bar">底部栏</string>
     <string name="tab_bar_last_tab">栏中至少保留一个标签页</string>
-    <string name="nav_tab_books">书籍</string>
-    <string name="nav_tab_books_soon">有声书即将上线。</string>
+    <string name="nav_tab_books">书籍</string>    <string name="audiobooks_title">有声书</string>
+    <string name="audiobooks_search_hint">搜索有声书</string>
+    <string name="audiobooks_continue">继续收听</string>
+    <string name="audiobooks_popular">热门有声书</string>
+    <string name="audiobooks_results">结果</string>
+    <string name="audiobooks_empty">没有找到书籍。</string>
+    <string name="audiobooks_error">无法连接 LibriVox。</string>
+    <string name="audiobooks_book_error">无法加载这本书。</string>
+    <string name="audiobooks_retry">重试</string>
+    <string name="audiobooks_play">播放</string>
+    <string name="audiobooks_continue_book">继续</string>
+    <string name="audiobooks_chapters">章节</string>
+    <string name="audiobooks_credit">有声书由 LibriVox 志愿者朗读，保存在 Internet Archive。公有领域。</string>
+    <string name="audiobooks_back">返回</string>
+    <string name="audiobooks_load_more">加载更多</string>
+    <string name="audiobooks_start_over">从头开始</string>
+    <string name="audiobooks_card_subtitle">公有领域有声书，志愿者朗读</string>
+    <string name="audiobooks_loading_more">正在加载更多…</string>
 </resources>

@@ -1815,6 +1815,22 @@
 
     <string name="tab_bar">Barra inferiore</string>
     <string name="tab_bar_last_tab">La barra mantiene una scheda</string>
-    <string name="nav_tab_books">Libri</string>
-    <string name="nav_tab_books_soon">Gli audiolibri stanno arrivando.</string>
+    <string name="nav_tab_books">Libri</string>    <string name="audiobooks_title">Audiolibri</string>
+    <string name="audiobooks_search_hint">Cerca audiolibri</string>
+    <string name="audiobooks_continue">Continua ad ascoltare</string>
+    <string name="audiobooks_popular">Audiolibri popolari</string>
+    <string name="audiobooks_results">Risultati</string>
+    <string name="audiobooks_empty">Nessun libro trovato.</string>
+    <string name="audiobooks_error">Impossibile raggiungere LibriVox.</string>
+    <string name="audiobooks_book_error">Impossibile caricare questo libro.</string>
+    <string name="audiobooks_retry">Riprova</string>
+    <string name="audiobooks_play">Riproduci</string>
+    <string name="audiobooks_continue_book">Continua</string>
+    <string name="audiobooks_chapters">Capitoli</string>
+    <string name="audiobooks_credit">Gli audiolibri sono letti dai volontari di LibriVox e conservati in Internet Archive. Pubblico dominio.</string>
+    <string name="audiobooks_back">Indietro</string>
+    <string name="audiobooks_load_more">Carica altro</string>
+    <string name="audiobooks_start_over">Ricomincia</string>
+    <string name="audiobooks_card_subtitle">Audiolibri di pubblico dominio, letti da volontari</string>
+    <string name="audiobooks_loading_more">Caricamento…</string>
 </resources>
