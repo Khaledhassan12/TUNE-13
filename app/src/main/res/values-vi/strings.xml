@@ -1813,6 +1813,8 @@
     <string name="podcasts_top">Podcast nghe nhiều nhất</string>
     <string name="podcasts_books_shelf">Sách và sách nói</string>
     <string name="podcasts_empty">Không tìm thấy podcast hay sách nào.</string>
+    <string name="podcasts_partial_title">Một số kết quả không tải được</string>
+    <string name="podcasts_partial_message">Một nguồn không phản hồi, danh sách có thể chưa đầy đủ.</string>
     <string name="audiobooks_loading_more">Đang tải thêm…</string>
     <string name="audiobooks_view_grid">Xem dạng lưới</string>
     <string name="audiobooks_view_list">Xem dạng danh sách</string>
