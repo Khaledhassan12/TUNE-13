@@ -153,41 +153,6 @@ data class BeatSide(
     val confidence: Double,
 )
 
-/**
- * A vocal-activity mask value at or above this counts as singing.
- *
- * Measured on the open-unmix mask (Hymn for the Weekend, 2026-10-23): a clear
- * chorus reads 0.57–0.71, a soft verse over the music 0.2–0.4, an instrumental
- * break 0.02–0.15. The old 0.6 called a soft verse instrumental. The DSP
- * fallback mask is rescaled onto this scale when it is stored (see
- * [heuristicVocalOnModelScale]), and unmeasured instants are stored just under
- * it, so neither trips vocal logic on its own.
- */
-const val VOCAL_ACTIVE_THRESHOLD = 0.25
-
-/**
- * The DSP heuristic's vocal value, moved onto the model's scale: its own
- * decision boundary (0.6, where it was tuned) lands on [VOCAL_ACTIVE_THRESHOLD],
- * linearly on either side, so it decides exactly what it used to.
- */
-fun heuristicVocalOnModelScale(value: Double): Double {
-    if (!value.isFinite()) return value
-    val v = value.coerceIn(0.0, 1.0)
-    return if (v < HEURISTIC_VOCAL_THRESHOLD) {
-        v / HEURISTIC_VOCAL_THRESHOLD * VOCAL_ACTIVE_THRESHOLD
-    } else {
-        VOCAL_ACTIVE_THRESHOLD + (v - HEURISTIC_VOCAL_THRESHOLD) / (1 - HEURISTIC_VOCAL_THRESHOLD) * (1 - VOCAL_ACTIVE_THRESHOLD)
-    }
-}
-
-/** Where the DSP heuristic was tuned to call a frame sung. */
-private const val HEURISTIC_VOCAL_THRESHOLD = 0.6
-
-/** Non-finite guards: `NaN` and `Infinity` read as zero. */
-fun Double.orZero(): Double = if (isFinite()) this else 0.0
-
-fun Double?.orZero(): Double = if (this != null && isFinite()) this else 0.0
-
 /** Frames per second of [TrackAnalysis.levelWindows]. */
 const val LEVEL_FRAME_RATE = 10.0
 
