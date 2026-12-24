@@ -121,6 +121,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -7550,6 +7551,7 @@ private fun SearchAccessory(
     hazeState: HazeState,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
     LaunchedEffect(focusRequested) {
         if (focusRequested) {
             focusRequester.requestFocus()
@@ -7557,8 +7559,13 @@ private fun SearchAccessory(
             onFocusHandled()
         }
     }
-    // What it hears becomes the query, and the search runs on it.
+    // What it hears becomes the query and the search runs on it, by itself: the
+    // caret and the keyboard go away first, so what he sees when the take ends is
+    // the results and not a keyboard over them. The field stays editable - a word
+    // it misheard is a tap away from being corrected and run again.
     val voiceSearch = rememberVoiceSearch { heard ->
+        keyboard?.hide()
+        focus.clearFocus()
         onQueryChange(heard)
         onSubmit()
     }
