@@ -1832,8 +1832,6 @@
     <string name="keep_screen_on_subtitle">Şimdi Çalıyor açıkken ekranı açık tutar; cihazınızın ekran zaman aşımı değişmez</string>
 
     <string name="tab_bar">Alt çubuk</string>
-    <string name="tab_bar_shown">Çubukta görünür</string>
-    <string name="tab_bar_hidden">Çubuktan gizli</string>
     <string name="tab_bar_last_tab">Çubukta bir sekme kalır</string>
     <string name="nav_tab_books">Kitaplar</string>
     <string name="nav_tab_books_soon">Sesli kitaplar yolda.</string>

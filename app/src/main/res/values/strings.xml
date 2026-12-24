@@ -1749,8 +1749,6 @@
     <string name="recognition_cancel" translatable="false">Cancel</string>
 
     <string name="tab_bar">Bottom bar</string>
-    <string name="tab_bar_shown">Shown on the bar</string>
-    <string name="tab_bar_hidden">Hidden from the bar</string>
     <string name="tab_bar_last_tab">The bar keeps one tab</string>
     <string name="nav_tab_books">Books</string>
     <string name="nav_tab_books_soon">Audiobooks are on their way.</string>

@@ -1671,13 +1671,9 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = spec.icon,
                         title = tabName,
-                        subtitle = stringResource(
-                            when {
-                                !canHide -> R.string.tab_bar_last_tab
-                                shown -> R.string.tab_bar_shown
-                                else -> R.string.tab_bar_hidden
-                            },
-                        ),
+                        // Only the locked row says anything: the switch
+                        // already tells the other five where they stand.
+                        subtitle = if (canHide) null else stringResource(R.string.tab_bar_last_tab),
                         trailing = {
                             IosSwitch(
                                 checked = shown,

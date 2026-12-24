@@ -1790,8 +1790,6 @@
     <string name="keep_screen_on_subtitle">Giữ màn hình bật khi màn hình Đang phát mở; thời gian chờ của thiết bị không thay đổi</string>
 
     <string name="tab_bar">Thanh dưới</string>
-    <string name="tab_bar_shown">Hiển thị trên thanh</string>
-    <string name="tab_bar_hidden">Ẩn khỏi thanh</string>
     <string name="tab_bar_last_tab">Thanh luôn giữ một tab</string>
     <string name="nav_tab_books">Sách</string>
     <string name="nav_tab_books_soon">Sách nói sắp ra mắt.</string>

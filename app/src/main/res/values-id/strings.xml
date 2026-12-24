@@ -1850,8 +1850,6 @@
     <string name="keep_screen_on_subtitle">Menjaga layar tetap menyala selama Sedang Diputar terbuka; batas waktu layar perangkat tidak berubah</string>
 
     <string name="tab_bar">Bilah bawah</string>
-    <string name="tab_bar_shown">Tampil di bilah</string>
-    <string name="tab_bar_hidden">Disembunyikan dari bilah</string>
     <string name="tab_bar_last_tab">Bilah menyisakan satu tab</string>
     <string name="nav_tab_books">Buku</string>
     <string name="nav_tab_books_soon">Buku audio segera hadir.</string>

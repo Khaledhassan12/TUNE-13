@@ -27,6 +27,37 @@ object BottomTabs {
     /** Every tab the bar can draw, in the order it draws them. */
     val ORDER = listOf(HOME, EXPLORE, RADIO, LIBRARY, BOOKS, SEARCH)
 
+    /*
+     * The number each tab is known by. These are not positions: a tab's number
+     * is what the app navigates by and what the selected tab is saved as, so it
+     * is fixed for the life of the app, while the position is wherever the tab
+     * happens to sit on today's bar. Books takes the next free number rather
+     * than renumbering Search, which would move every existing user's saved tab.
+     */
+    const val NUMBER_HOME = 0
+    const val NUMBER_EXPLORE = 1
+    const val NUMBER_RADIO = 2
+    const val NUMBER_LIBRARY = 3
+    const val NUMBER_SEARCH = 4
+    const val NUMBER_BOOKS = 5
+
+    /** Each tab's number, by the name it is stored under. Checked against [ORDER] below. */
+    val NUMBERS: Map<String, Int> = mapOf(
+        HOME to NUMBER_HOME,
+        EXPLORE to NUMBER_EXPLORE,
+        RADIO to NUMBER_RADIO,
+        LIBRARY to NUMBER_LIBRARY,
+        BOOKS to NUMBER_BOOKS,
+        SEARCH to NUMBER_SEARCH,
+    )
+
+    init {
+        require(NUMBERS.keys == ORDER.toSet()) {
+            "Every tab in ORDER needs a number, and no number may be left over: " +
+                "ORDER=${ORDER}, NUMBERS=${NUMBERS.keys}"
+        }
+    }
+
     /**
      * What a fresh install shows: the four tabs the bar carried before it was
      * configurable. Radio and Books stay off until somebody asks for them.
@@ -89,4 +120,32 @@ fun withTabHidden(hidden: Set<String>, tab: String, hide: Boolean): Set<String> 
 fun resolveSelectedTab(selected: String, hidden: Set<String>): String {
     val shown = visibleTabs(hidden)
     return if (selected in shown) selected else shown.first()
+}
+
+/**
+ * The bar's positions and the tabs' numbers, kept in step.
+ *
+ * The bar answers a tap with a position in what it drew, and the app navigates
+ * by the tab's number; the two are only the same list while every tab is on the
+ * bar. Plain Kotlin, so the mapping is tested rather than assumed.
+ */
+class BarOrder(hidden: Set<String>) {
+    /** The tabs on the bar, in the order it draws them. */
+    val keys: List<String> = visibleTabs(hidden)
+
+    /** Each of them, by number. */
+    val numbers: List<Int> = keys.map { BottomTabs.NUMBERS.getValue(it) }
+
+    /**
+     * Where [tab] sits on the bar, or -1 when it is not on the bar at all.
+     *
+     * -1 rather than 0 on purpose: a tab can be off the bar and still be the
+     * page on screen — a deep link, or the spoken-word search — and answering 0
+     * would draw Home as selected underneath that page. The bar draws no
+     * selection when it is handed -1.
+     */
+    fun positionOf(tab: Int): Int = numbers.indexOf(tab)
+
+    /** The tab a bar position stands for, or null if the bar has since changed. */
+    fun tabAt(position: Int): Int? = numbers.getOrNull(position)
 }

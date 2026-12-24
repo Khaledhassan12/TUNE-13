@@ -1882,8 +1882,6 @@
     <string name="keep_screen_on_subtitle">משאיר את המסך דלוק כל עוד מסך הניגון פתוח; זמן הכיבוי של המכשיר לא משתנה</string>
 
     <string name="tab_bar">סרגל תחתון</string>
-    <string name="tab_bar_shown">מוצג בסרגל</string>
-    <string name="tab_bar_hidden">מוסתר מהסרגל</string>
     <string name="tab_bar_last_tab">הסרגל תמיד שומר על לשונית אחת</string>
     <string name="nav_tab_books">ספרים</string>
     <string name="nav_tab_books_soon">ספרי שמע בדרך.</string>

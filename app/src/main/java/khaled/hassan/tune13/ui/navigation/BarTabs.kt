@@ -5,7 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
-import khaled.hassan.tune13.data.settings.visibleTabs
+import khaled.hassan.tune13.data.settings.BarOrder
 import khaled.hassan.tune13.ui.components.BottomTab
 
 /**
@@ -19,13 +19,13 @@ import khaled.hassan.tune13.ui.components.BottomTab
 @Stable
 class BarTabs(
     val tabs: List<BottomTab>,
-    val numbers: List<Int>,
+    val order: BarOrder,
 ) {
-    /** Where [tab] sits on the bar. 0 when it is not on the bar at all. */
-    fun positionOf(tab: Int): Int = numbers.indexOf(tab).coerceAtLeast(0)
+    /** Where [tab] sits on the bar, or -1 when it is not on it — see [BarOrder.positionOf]. */
+    fun positionOf(tab: Int): Int = order.positionOf(tab)
 
     /** The tab a bar position stands for, or null if the bar has since changed. */
-    fun tabAt(position: Int): Int? = numbers.getOrNull(position)
+    fun tabAt(position: Int): Int? = order.tabAt(position)
 }
 
 /**
@@ -37,14 +37,15 @@ class BarTabs(
  * scroll. Keyed on the labels so a language change still rebuilds it.
  */
 @Composable
-fun rememberBarTabs(hidden: Set<String>, numbers: Map<String, Int>): BarTabs {
-    val keys = remember(hidden) { visibleTabs(hidden) }
+fun rememberBarTabs(hidden: Set<String>): BarTabs {
+    val order = remember(hidden) { BarOrder(hidden) }
+    val keys = order.keys
     val specs = remember(keys) { keys.map { key -> BOTTOM_TAB_SPECS.first { it.key == key } } }
     val labels = specs.map { stringResource(it.label) }
     val tabs = remember(specs, labels) {
         specs.mapIndexed { index, spec -> BottomTab(labels[index], spec.icon) }
     }
-    return remember(tabs, keys, numbers) { BarTabs(tabs, keys.map { numbers.getValue(it) }) }
+    return remember(tabs, order) { BarTabs(tabs, order) }
 }
 
 /**
@@ -59,12 +60,12 @@ fun rememberBarTabs(hidden: Set<String>, numbers: Map<String, Int>): BarTabs {
 @Composable
 fun KeepSelectedTabOnBar(
     hidden: Set<String>,
-    numbers: Map<String, Int>,
+    order: BarOrder,
     selectedTab: Int,
     onSelect: (Int) -> Unit,
 ) {
     LaunchedEffect(hidden) {
-        val shown = visibleTabs(hidden).map { numbers.getValue(it) }
+        val shown = order.numbers
         if (selectedTab !in shown) onSelect(shown.first())
     }
 }

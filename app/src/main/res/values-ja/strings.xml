@@ -1851,8 +1851,6 @@
     <string name="keep_screen_on_subtitle">再生画面を開いている間は画面をオンのままにします。端末のスリープ設定は変わりません</string>
 
     <string name="tab_bar">下部バー</string>
-    <string name="tab_bar_shown">バーに表示</string>
-    <string name="tab_bar_hidden">バーから非表示</string>
     <string name="tab_bar_last_tab">バーには1つ残ります</string>
     <string name="nav_tab_books">本</string>
     <string name="nav_tab_books_soon">オーディオブックは近日公開。</string>

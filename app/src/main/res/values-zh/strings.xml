@@ -1850,8 +1850,6 @@
     <string name="keep_screen_on_subtitle">打开“正在播放”时保持屏幕常亮；设备的息屏时间不变</string>
 
     <string name="tab_bar">底部栏</string>
-    <string name="tab_bar_shown">在栏中显示</string>
-    <string name="tab_bar_hidden">已从栏中隐藏</string>
     <string name="tab_bar_last_tab">栏中至少保留一个标签页</string>
     <string name="nav_tab_books">书籍</string>
     <string name="nav_tab_books_soon">有声书即将上线。</string>

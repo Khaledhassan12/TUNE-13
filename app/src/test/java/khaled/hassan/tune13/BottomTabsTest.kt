@@ -1,5 +1,6 @@
 package khaled.hassan.tune13
 
+import khaled.hassan.tune13.data.settings.BarOrder
 import khaled.hassan.tune13.data.settings.BottomTabs
 import khaled.hassan.tune13.data.settings.canHideTab
 import khaled.hassan.tune13.data.settings.encodeHiddenTabs
@@ -9,6 +10,7 @@ import khaled.hassan.tune13.data.settings.visibleTabs
 import khaled.hassan.tune13.data.settings.withTabHidden
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -98,5 +100,50 @@ class BottomTabsTest {
         // A tab this build does not have must not linger in the stored value.
         assertEquals(setOf(BottomTabs.RADIO), parseHiddenTabs("radio,podcasts"))
         assertEquals("radio", encodeHiddenTabs(setOf(BottomTabs.RADIO, "podcasts")))
+    }
+
+    // ---- the bar's positions against the tabs' numbers ----
+
+    @Test
+    fun theDefaultBarPutsSearchInFourthPlace() {
+        val order = BarOrder(BottomTabs.DEFAULT_HIDDEN)
+        assertEquals(4, order.numbers.size)
+        assertEquals(3, order.positionOf(BottomTabs.NUMBER_SEARCH))
+        assertEquals(BottomTabs.NUMBER_SEARCH, order.tabAt(3))
+        assertEquals(BottomTabs.NUMBER_HOME, order.tabAt(0))
+    }
+
+    @Test
+    fun booksSitsBetweenLibraryAndSearchWhenItIsOnTheBar() {
+        val order = BarOrder(emptySet())
+        val library = order.positionOf(BottomTabs.NUMBER_LIBRARY)
+        val books = order.positionOf(BottomTabs.NUMBER_BOOKS)
+        val search = order.positionOf(BottomTabs.NUMBER_SEARCH)
+        assertEquals(library + 1, books)
+        assertEquals(books + 1, search)
+    }
+
+    @Test
+    fun everyTabOnTheBarKeepsItsNumber() {
+        assertEquals(
+            BottomTabs.ORDER.map { BottomTabs.NUMBERS.getValue(it) },
+            BarOrder(emptySet()).numbers,
+        )
+    }
+
+    @Test
+    fun aPositionOffTheEndIsNoTab() {
+        val order = BarOrder(BottomTabs.DEFAULT_HIDDEN)
+        assertNull(order.tabAt(order.numbers.size))
+        assertNull(order.tabAt(-1))
+    }
+
+    @Test
+    fun aTabThatIsOffTheBarIsNotPositionZero() {
+        // A deep link or the spoken search can put a tab that is off the bar on
+        // screen. The bar must draw no selection, not point at Home.
+        val order = BarOrder(BottomTabs.DEFAULT_HIDDEN)
+        assertEquals(-1, order.positionOf(BottomTabs.NUMBER_RADIO))
+        assertEquals(-1, order.positionOf(BottomTabs.NUMBER_BOOKS))
     }
 }

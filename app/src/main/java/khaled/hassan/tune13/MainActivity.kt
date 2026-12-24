@@ -1478,9 +1478,11 @@ private fun Tune13App(
     // Held in one place — see [BarTabs] — because a tap on the bar answers with
     // a position in that list, and the app navigates by the tab's number.
     val hiddenTabs by AppSettings.hiddenTabs.collectAsStateWithLifecycle()
-    val bar = rememberBarTabs(hiddenTabs, TAB_NUMBERS)
+    val bar = rememberBarTabs(hiddenTabs)
+    // -1 when the page on screen is a tab that is off the bar: the bar then
+    // draws no selection rather than pointing at Home — see [BarOrder.positionOf].
     val selectedTabOnBar = bar.positionOf(selectedTab)
-    KeepSelectedTabOnBar(hiddenTabs, TAB_NUMBERS, selectedTab) { selectedTab = it }
+    KeepSelectedTabOnBar(hiddenTabs, bar.order, selectedTab) { selectedTab = it }
 
     val scope = rememberCoroutineScope()
 
@@ -6080,29 +6082,12 @@ private object PlayerSheetShape : Shape {
         Outline.Rectangle(Rect(0f, -size.height, size.width, size.height))
 }
 
-private const val TAB_HOME = 0
-private const val TAB_EXPLORE = 1
-private const val TAB_RADIO = 2
-private const val TAB_LIBRARY = 3
-private const val TAB_SEARCH = 4
-private const val TAB_BOOKS = 5
-
-/**
- * Each tab's number, by the name it is stored under.
- *
- * The numbers are fixed: [selectedTab] is saved across a restart and the page
- * switcher keys its saved state on them, so Books takes the next free one
- * rather than renumbering Search to keep the list in bar order. The bar's
- * order is [BottomTabs.ORDER], which puts Books before Search.
- */
-private val TAB_NUMBERS = mapOf(
-    BottomTabs.HOME to TAB_HOME,
-    BottomTabs.EXPLORE to TAB_EXPLORE,
-    BottomTabs.RADIO to TAB_RADIO,
-    BottomTabs.LIBRARY to TAB_LIBRARY,
-    BottomTabs.BOOKS to TAB_BOOKS,
-    BottomTabs.SEARCH to TAB_SEARCH,
-)
+private const val TAB_HOME = BottomTabs.NUMBER_HOME
+private const val TAB_EXPLORE = BottomTabs.NUMBER_EXPLORE
+private const val TAB_RADIO = BottomTabs.NUMBER_RADIO
+private const val TAB_LIBRARY = BottomTabs.NUMBER_LIBRARY
+private const val TAB_SEARCH = BottomTabs.NUMBER_SEARCH
+private const val TAB_BOOKS = BottomTabs.NUMBER_BOOKS
 
 /**
  * Smoothly scroll a LazyList back to the top with eased deceleration.

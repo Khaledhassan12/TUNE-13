@@ -1875,8 +1875,6 @@
     <string name="keep_screen_on_subtitle">नाउ प्लेइंग खुला रहने तक स्क्रीन चालू रखता है; आपके डिवाइस का टाइमआउट नहीं बदलता</string>
 
     <string name="tab_bar">निचला बार</string>
-    <string name="tab_bar_shown">बार में दिखता है</string>
-    <string name="tab_bar_hidden">बार से छिपा है</string>
     <string name="tab_bar_last_tab">बार में एक टैब रहेगा</string>
     <string name="nav_tab_books">किताबें</string>
     <string name="nav_tab_books_soon">ऑडियोबुक्स आ रही हैं।</string>

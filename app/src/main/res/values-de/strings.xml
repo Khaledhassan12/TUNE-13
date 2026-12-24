@@ -1875,8 +1875,6 @@
     <string name="keep_screen_on_subtitle">Hält den Bildschirm wach, solange „Wird gespielt“ geöffnet ist; die Bildschirm-Zeitüberschreitung deines Geräts bleibt unverändert</string>
 
     <string name="tab_bar">Untere Leiste</string>
-    <string name="tab_bar_shown">In der Leiste sichtbar</string>
-    <string name="tab_bar_hidden">Aus der Leiste ausgeblendet</string>
     <string name="tab_bar_last_tab">Ein Tab bleibt immer</string>
     <string name="nav_tab_books">Bücher</string>
     <string name="nav_tab_books_soon">Hörbücher sind unterwegs.</string>
