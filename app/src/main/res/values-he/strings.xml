@@ -1898,4 +1898,5 @@
     <string name="audiobooks_credit">ספרי השמע נקראים בידי מתנדבי LibriVox ונשמרים ב-Internet Archive. נחלת הכלל.</string>
     <string name="audiobooks_back">חזרה</string>
     <string name="audiobooks_load_more">טען עוד</string>
+    <string name="audiobooks_start_over">להתחיל מהתחלה</string>
 </resources>

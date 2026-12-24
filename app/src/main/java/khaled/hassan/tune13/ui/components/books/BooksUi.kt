@@ -1,0 +1,347 @@
+/*
+ * Copyright (C) 2026 Melo Project
+ * Copyright (C) 2026 Khaled Hassan
+ *
+ * Licensed under the GNU General Public License, version 3 or later.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.gnu.org/licenses/gpl-3.0.html
+ *
+ * Ported from Melo's presentation/components: MeloPageScaffold and MeloTopBar (MeloSurfaces.kt),
+ * MeloTextField (MeloIosControls.kt), MeloButton and MeloIconButton (MeloControls.kt),
+ * MeloSectionHeader (MeloHeadings.kt), SmartImage (SmartImage.kt) and ListeningStates.kt.
+ *
+ * What changed: these are the variants the audiobooks pages call, not the whole files. Melo's
+ * theme extensions (label, secondaryLabel), its design switch, its icon set and its image cache
+ * are not carried over; the colours come from this app's MaterialTheme, the icons from its own
+ * set, and the images from coil. Sizes, spacing, shapes, shadows and motion are Melo's.
+ */
+package khaled.hassan.tune13.ui.components.books
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+
+/** The page frame: a bar that stays, and content under it. Melo's MeloPageScaffold, simplified. */
+@Composable
+fun BooksPageScaffold(
+    topBar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    Column(modifier.fillMaxWidth()) {
+        topBar()
+        content(PaddingValues(top = BooksLayout.Space3))
+    }
+}
+
+/** The bar over a book page: one line of title, and the way back. */
+@Composable
+fun BooksTopBar(
+    title: String,
+    navigationIcon: (@Composable () -> Unit)? = null,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = BooksLayout.ControlSize)
+            .padding(horizontal = BooksLayout.Space1),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        navigationIcon?.invoke()
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f).padding(horizontal = BooksLayout.Space2),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        trailing()
+    }
+}
+
+/** A round control with a glyph, at Melo's touch target. */
+@Composable
+fun BooksIconButton(icon: ImageVector, contentDescription: String?, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(BooksLayout.ControlSize)
+            .clip(BooksLayout.ArtistShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = contentDescription, tint = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/**
+ * The search box: a pill that takes the whole width, a glyph at its head and one at its tail.
+ * Melo draws it with its own field; here it is a plain text field inside the same pill.
+ */
+@Composable
+fun BooksSearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    leadingIcon: ImageVector,
+    trailing: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = BooksLayout.ControlSize)
+            .clip(BooksLayout.PillShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .padding(horizontal = BooksLayout.Space4),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space2),
+    ) {
+        Icon(leadingIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Box(Modifier.weight(1f)) {
+            if (value.isEmpty()) {
+                Text(
+                    placeholder,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = MaterialTheme.typography.bodyLarge.fontSize),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions.Default,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        trailing?.invoke()
+    }
+}
+
+/** A heading over a shelf, with Melo's size and weight. */
+@Composable
+fun BooksSectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(horizontal = BooksLayout.PageGutter),
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = BooksLayout.ControlSize)
+            .padding(contentPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            modifier = Modifier.semantics { heading() },
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Melo's filled button: a tall pill with a glyph and a label. */
+@Composable
+fun BooksPrimaryButton(
+    text: String,
+    icon: ImageVector?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .height(BooksLayout.ButtonLarge)
+            .clip(BooksLayout.PillShape)
+            .background(MaterialTheme.colorScheme.primary)
+            .clickable(onClick = onClick)
+            .padding(horizontal = BooksLayout.Space6),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(BooksLayout.Space2))
+        }
+        Text(
+            text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Melo's text button: the label alone, at the same height so the row does not jump. */
+@Composable
+fun BooksTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .heightIn(min = BooksLayout.ControlSize)
+            .clip(BooksLayout.PillShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = BooksLayout.Space4),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/** Where the listener is in a book, as Melo draws it: a thin rounded line. */
+@Composable
+fun BooksProgressBar(progress: Float, modifier: Modifier = Modifier) {
+    LinearProgressIndicator(
+        progress = { progress.coerceIn(0f, 1f) },
+        modifier = modifier.height(4.dp).clip(BooksLayout.PillShape),
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+    )
+}
+
+/** A cover: cropped, rounded at Melo's artwork corner, with its thin rim. */
+@Composable
+fun BooksArtwork(url: String?, contentDescription: String?, shape: Shape, modifier: Modifier = Modifier) {
+    AsyncImage(
+        model = url,
+        contentDescription = contentDescription,
+        contentScale = ContentScale.Crop,
+        modifier = modifier
+            .clip(shape)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), shape),
+    )
+}
+
+/** The placeholder a shelf shows while it loads: three cards breathing in and out. */
+@Composable
+fun BooksShelfPlaceholder(label: String, modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "books-shimmer")
+    val pulse by transition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.75f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "books-shimmer-alpha",
+    )
+    Column(
+        modifier.padding(horizontal = BooksLayout.PageGutter),
+        verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space4)) {
+            repeat(3) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BooksLayout.Space2)) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(96.dp)
+                            .clip(BooksLayout.ArtworkShape)
+                            .alpha(pulse)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    )
+                    Box(
+                        Modifier
+                            .fillMaxWidth(0.8f)
+                            .height(12.dp)
+                            .clip(BooksLayout.ArtworkShape)
+                            .alpha(pulse)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    )
+                    Box(
+                        Modifier
+                            .fillMaxWidth(0.55f)
+                            .height(10.dp)
+                            .clip(BooksLayout.ArtworkShape)
+                            .alpha(pulse)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A load failure or an empty result, as one centred message with one action. */
+@Composable
+fun BooksStatusCard(
+    title: String,
+    message: String,
+    action: String,
+    onAction: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier.fillMaxWidth().padding(BooksLayout.Space6),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(BooksLayout.Space2),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(
+            message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        BooksTextButton(action, onAction)
+    }
+}
+
+/** A thin rim around artwork, as Melo draws it, for use where a border is not part of the shape. */
+internal fun Modifier.artworkRim(color: Color, shape: Shape): Modifier = border(0.5.dp, color.copy(alpha = 0.5f), shape)
+
+/** The gap Melo leaves under a list so the mini player never covers the last row. */
+val BooksMiniPlayerInset = BooksLayout.MiniPlayerInset
+
+/** A rounded corner for a shelf card, named here so the pages do not write their own dp. */
+val BooksCardCorner: Shape = RoundedCornerShape(BooksLayout.CornerCard)

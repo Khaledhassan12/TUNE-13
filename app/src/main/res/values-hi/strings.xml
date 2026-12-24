@@ -1891,4 +1891,5 @@
     <string name="audiobooks_credit">ऑडियोबुक LibriVox के स्वयंसेवक पढ़ते हैं और Internet Archive में रखी जाती हैं। सार्वजनिक डोमेन।</string>
     <string name="audiobooks_back">वापस</string>
     <string name="audiobooks_load_more">और लोड करें</string>
+    <string name="audiobooks_start_over">फिर से शुरू करें</string>
 </resources>

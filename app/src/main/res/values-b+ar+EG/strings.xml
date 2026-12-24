@@ -1746,4 +1746,5 @@
     <string name="audiobooks_credit">الكتب دي قراها متطوعو LibriVox ومحفوظة في Internet Archive، وفي الملك العام.</string>
     <string name="audiobooks_back">رجوع</string>
     <string name="audiobooks_load_more">هات كمان</string>
+    <string name="audiobooks_start_over">ابدأ من الأول</string>
 </resources>

@@ -1867,4 +1867,5 @@
     <string name="audiobooks_credit">オーディオブックは LibriVox のボランティアが朗読し、Internet Archive に保存されています。パブリックドメイン。</string>
     <string name="audiobooks_back">戻る</string>
     <string name="audiobooks_load_more">さらに読み込む</string>
+    <string name="audiobooks_start_over">最初から</string>
 </resources>

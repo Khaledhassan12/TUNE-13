@@ -1927,4 +1927,5 @@
     <string name="audiobooks_credit">Аудиокниги читают волонтёры LibriVox, они хранятся в Internet Archive. Общественное достояние.</string>
     <string name="audiobooks_back">Назад</string>
     <string name="audiobooks_load_more">Загрузить ещё</string>
+    <string name="audiobooks_start_over">Начать сначала</string>
 </resources>

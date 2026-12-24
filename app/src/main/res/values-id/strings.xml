@@ -1866,4 +1866,5 @@
     <string name="audiobooks_credit">Buku audio dibacakan relawan LibriVox dan disimpan di Internet Archive. Domain publik.</string>
     <string name="audiobooks_back">Kembali</string>
     <string name="audiobooks_load_more">Muat lebih banyak</string>
+    <string name="audiobooks_start_over">Mulai dari awal</string>
 </resources>

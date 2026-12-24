@@ -1830,4 +1830,5 @@
     <string name="audiobooks_credit">Gli audiolibri sono letti dai volontari di LibriVox e conservati in Internet Archive. Pubblico dominio.</string>
     <string name="audiobooks_back">Indietro</string>
     <string name="audiobooks_load_more">Carica altro</string>
+    <string name="audiobooks_start_over">Ricomincia</string>
 </resources>

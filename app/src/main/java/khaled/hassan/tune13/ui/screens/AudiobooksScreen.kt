@@ -6,6 +6,12 @@
  * You may obtain a copy of the License at
  *
  *      https://www.gnu.org/licenses/gpl-3.0.html
+ *
+ * Ported from Melo's presentation/screens/AudiobooksScreen.kt, one to one: the same order of
+ * items, the same sizes and gaps (its MeloLayout values), the same shelves, the same load-more
+ * behaviour and the same states. What changed: Melo's components are replaced by the ports in
+ * ui/components/books, its icons by this app's, its colours by this app's theme, its navigation
+ * by the callbacks below, and its strings by this app's resources.
  */
 package khaled.hassan.tune13.ui.screens
 
@@ -15,31 +21,27 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,57 +49,75 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.audiobooks.Audiobook
 import khaled.hassan.tune13.data.audiobooks.AudiobookBookmark
 import khaled.hassan.tune13.data.audiobooks.AudiobookProgress
 import khaled.hassan.tune13.data.audiobooks.AudiobookSummary
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.audiobooks.LibriVox
-import androidx.compose.ui.res.stringResource
 import khaled.hassan.tune13.data.model.Song
+import khaled.hassan.tune13.data.sources.SourceKind
 import khaled.hassan.tune13.data.sources.SourceRegistry
+import khaled.hassan.tune13.ui.components.books.BooksArtwork
+import khaled.hassan.tune13.ui.components.books.BooksIconButton
+import khaled.hassan.tune13.ui.components.books.BooksLayout
+import khaled.hassan.tune13.ui.components.books.BooksPageScaffold
+import khaled.hassan.tune13.ui.components.books.BooksPrimaryButton
+import khaled.hassan.tune13.ui.components.books.BooksProgressBar
+import khaled.hassan.tune13.ui.components.books.BooksSearchField
+import khaled.hassan.tune13.ui.components.books.BooksSectionHeader
+import khaled.hassan.tune13.ui.components.books.BooksShelfPlaceholder
+import khaled.hassan.tune13.ui.components.books.BooksStatusCard
+import khaled.hassan.tune13.ui.components.books.BooksTextButton
+import khaled.hassan.tune13.ui.components.books.BooksTopBar
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+/** How long a burst of keystrokes settles before the archive is asked. */
+private const val SEARCH_DEBOUNCE_MS = 350L
+
+/** The books Melo keeps in memory between visits, so a page is not fetched twice. */
+private object AudiobookCache {
+    val pages = HashMap<String, Pair<List<AudiobookSummary>, Boolean>>()
+    val books = object : LinkedHashMap<String, Audiobook>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Audiobook>?) = size > 12
+    }
+}
 
 /**
  * Audiobooks, read by LibriVox's volunteers and streamed from the Internet Archive.
  *
- * Two levels, as the feature was built: a list of books with a search box and a "continue"
- * shelf, and a book's own page with its chapters in reading order. The chapters play as an
- * ordinary queue, so the player, the notification and the watch all behave as they do for music.
- *
- * The page owns no navigation of its own: [onBack] is the way up from a book, and the host decides
- * where this sits. Playing is raised through [onPlay] for the same reason: the host hands the
- * queue to the player (`MediaController.playSongs`) and this screen never touches it.
+ * Two levels, as Melo builds them: the list with its search box, its "continue listening" shelf
+ * and its load-more, and a book's own page with its cover, its resume line and its chapters. The
+ * chapters are queued as ordinary tracks pinned to the LibriVox source, so the player, the
+ * notification and the watch all treat them as they treat music.
  */
 @Composable
 fun AudiobooksScreen(
-    contentPadding: PaddingValues,
-    onPlay: (chapters: List<Song>, startIndex: Int) -> Unit,
+    onPlay: (chapters: List<Song>, startIndex: Int, startPositionMs: Long) -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     var opened by rememberSaveable(stateSaver = AudiobookSummarySaver) { mutableStateOf<AudiobookSummary?>(null) }
     val open = opened
     if (open == null) {
         AudiobookList(
-            contentPadding = contentPadding,
-            context = context,
             onOpenBook = { opened = it },
             modifier = modifier,
         )
     } else {
         AudiobookDetail(
             summary = open,
-            contentPadding = contentPadding,
-            context = context,
             onBack = { opened = null },
             onPlay = onPlay,
             modifier = modifier,
@@ -105,44 +125,35 @@ fun AudiobooksScreen(
     }
 }
 
-/** Keeps the open book across rotation: an id, a title, an author and a runtime. */
-private val AudiobookSummarySaver = androidx.compose.runtime.saveable.listSaver<AudiobookSummary?, String>(
-    save = { book -> book?.let { listOf(it.id, it.title, it.author, it.runtime) } ?: emptyList() },
-    restore = { saved -> saved.takeIf { it.size == 4 }?.let { AudiobookSummary(it[0], it[1], it[2], it[3]) } },
-)
-
-/** How long a burst of keystrokes settles before the catalogue is asked. */
-private const val SEARCH_DEBOUNCE_MS = 350L
-
 @Composable
 private fun AudiobookList(
-    contentPadding: PaddingValues,
-    context: android.content.Context,
     onOpenBook: (AudiobookSummary) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
-    var books by remember { mutableStateOf<List<AudiobookSummary>>(emptyList()) }
-    var hasMore by remember { mutableStateOf(false) }
-    var page by remember { mutableStateOf(1) }
+    val term = query.trim()
+    val cached = AudiobookCache.pages[term]
+    var books by remember(term) { mutableStateOf(cached?.first.orEmpty()) }
+    var hasMore by remember(term) { mutableStateOf(cached?.second ?: false) }
+    var loading by remember(term) { mutableStateOf(cached == null) }
     var loadingMore by remember { mutableStateOf(false) }
-    var loading by remember { mutableStateOf(true) }
-    var failed by remember { mutableStateOf(false) }
-    var retry by remember { mutableStateOf(0) }
-    val bookmarks by AudiobookProgress.bookmarks(context).collectAsStateWithLifecycle()
+    var failed by remember(term) { mutableStateOf(false) }
+    var retry by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
+    val bookmarks by AudiobookProgress.bookmarks(context).collectAsStateWithLifecycle()
 
-    LaunchedEffect(query, retry) {
-        // Typing is not a request: the archive is a non-profit with a public API, so a burst of
-        // keystrokes waits here and only the last one is asked.
-        if (query.isNotBlank()) kotlinx.coroutines.delay(SEARCH_DEBOUNCE_MS)
+    LaunchedEffect(term, retry) {
+        if (AudiobookCache.pages[term] != null && !failed) return@LaunchedEffect
+        // Typing is not a request: the archive is a non-profit, so only the last keystroke asks.
+        if (term.isNotEmpty()) delay(SEARCH_DEBOUNCE_MS)
         loading = true
         failed = false
         try {
-            val found = LibriVox.search(query.trim())
-            books = found.books
-            hasMore = found.hasMore
-            page = 1
+            val page = LibriVox.search(term)
+            books = page.books
+            hasMore = page.hasMore
+            AudiobookCache.pages[term] = page.books to page.hasMore
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -152,113 +163,113 @@ private fun AudiobookList(
         }
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            top = contentPadding.calculateTopPadding() + 8.dp,
-            bottom = contentPadding.calculateBottomPadding() + 24.dp,
-        ),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item("search") {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                singleLine = true,
-                shape = RoundedCornerShape(28.dp),
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                trailingIcon = if (query.isNotEmpty()) {
-                    { IconButton(onClick = { query = "" }) { Icon(Icons.Rounded.Close, contentDescription = null) } }
-                } else null,
-                placeholder = { Text(stringResource(R.string.audiobooks_search_hint)) },
-            )
-        }
-        if (query.isBlank() && bookmarks.isNotEmpty()) {
-            item("continue") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionTitle(stringResource(R.string.audiobooks_continue))
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        items(bookmarks, key = { it.book.id }) { mark ->
-                            ContinueCard(mark) { onOpenBook(mark.book) }
+    BooksPageScaffold(
+        topBar = {
+            BooksTopBar(title = stringResource(R.string.audiobooks_title))
+        },
+        modifier = modifier,
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = innerPadding.calculateTopPadding(),
+                bottom = BooksLayout.MiniPlayerInset + BooksLayout.Space6,
+            ),
+            verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+        ) {
+            item(key = "audiobook_search") {
+                BooksSearchField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = stringResource(R.string.audiobooks_search_hint),
+                    leadingIcon = Icons.Rounded.Search,
+                    modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
+                    trailing = if (query.isNotEmpty()) {
+                        {
+                            BooksIconButton(Icons.Rounded.Close, stringResource(R.string.audiobooks_back)) { query = "" }
+                        }
+                    } else null,
+                )
+            }
+            if (term.isEmpty() && bookmarks.isNotEmpty()) {
+                item(key = "audiobook_continue") {
+                    Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3)) {
+                        BooksSectionHeader(stringResource(R.string.audiobooks_continue))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = BooksLayout.PageGutter),
+                            horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+                        ) {
+                            items(bookmarks, key = { "continue:${it.book.id}" }) { mark ->
+                                ContinueCard(mark) { onOpenBook(mark.book) }
+                            }
                         }
                     }
                 }
             }
-        }
-        item("list-title") {
-            SectionTitle(stringResource(if (query.isBlank()) R.string.audiobooks_popular else R.string.audiobooks_results))
-        }
-        when {
-            loading && books.isEmpty() -> item("loading") {
-                Row(Modifier.fillMaxWidth().padding(24.dp), horizontalArrangement = Arrangement.Center) {
-                    CircularProgressIndicator()
-                }
-            }
-            failed && books.isEmpty() -> item("error") {
-                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.audiobooks_error), style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = { retry += 1 }) { Text(stringResource(R.string.audiobooks_retry)) }
-                }
-            }
-            books.isEmpty() && !loading -> item("empty") {
-                Text(
-                    stringResource(R.string.audiobooks_empty),
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            item(key = "audiobook_list_title") {
+                BooksSectionHeader(
+                    stringResource(if (term.isEmpty()) R.string.audiobooks_popular else R.string.audiobooks_results),
                 )
             }
-        }
-        items(books, key = { it.id }) { book ->
-            BookRow(book) { onOpenBook(book) }
-        }
-        if (hasMore && books.isNotEmpty()) {
-            item("more") {
-                Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.Center) {
-                    TextButton(
-                        enabled = !loadingMore,
-                        onClick = {
+            when {
+                loading && books.isEmpty() -> item(key = "audiobooks_loading") {
+                    BooksShelfPlaceholder(label = stringResource(R.string.audiobooks_search_hint))
+                }
+                failed && books.isEmpty() -> item(key = "audiobooks_error") {
+                    BooksStatusCard(
+                        title = stringResource(R.string.audiobooks_error),
+                        message = stringResource(R.string.audiobooks_empty),
+                        action = stringResource(R.string.audiobooks_retry),
+                        onAction = { retry += 1 },
+                        modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
+                    )
+                }
+                books.isEmpty() -> item(key = "audiobooks_empty") {
+                    BooksStatusCard(
+                        title = stringResource(R.string.audiobooks_empty),
+                        message = stringResource(R.string.audiobooks_search_hint),
+                        action = stringResource(R.string.audiobooks_back),
+                        onAction = { query = "" },
+                        modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
+                    )
+                }
+            }
+            items(books, key = { "book:${it.id}" }) { book ->
+                BookRow(book) { onOpenBook(book) }
+            }
+            if (hasMore && books.isNotEmpty()) item(key = "audiobooks_more") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    if (loadingMore) {
+                        BooksTextButton(stringResource(R.string.audiobooks_load_more), {})
+                    } else {
+                        BooksTextButton(stringResource(R.string.audiobooks_load_more)) {
                             loadingMore = true
                             scope.launch {
                                 try {
-                                    val next = LibriVox.search(query.trim(), page = page + 1)
-                                    if (next.books.isEmpty()) {
-                                        hasMore = false
-                                    } else {
-                                        books = (books + next.books).distinctBy(AudiobookSummary::id)
-                                        hasMore = next.hasMore
-                                        page += 1
-                                    }
+                                    val next = LibriVox.search(term, page = books.size / LibriVox.PAGE_SIZE + 1)
+                                    books = (books + next.books).distinctBy(AudiobookSummary::id)
+                                    hasMore = next.hasMore && next.books.isNotEmpty()
+                                    AudiobookCache.pages[term] = books to hasMore
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled
                                 } catch (_: Exception) {
-                                    // The list that is already here stays; the button can be pressed again.
+                                    // The list already here stays; the button can be pressed again.
                                 } finally {
                                     loadingMore = false
                                 }
                             }
-                        },
-                    ) {
-                        if (loadingMore) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        } else {
-                            Text(stringResource(R.string.audiobooks_load_more))
                         }
                     }
                 }
             }
-        }
-        item("credit") {
-            Text(
-                stringResource(R.string.audiobooks_credit),
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            item(key = "audiobook_credit") {
+                Text(
+                    stringResource(R.string.audiobooks_credit),
+                    modifier = Modifier.padding(horizontal = BooksLayout.PageGutter, vertical = BooksLayout.Space2),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -266,25 +277,25 @@ private fun AudiobookList(
 @Composable
 private fun AudiobookDetail(
     summary: AudiobookSummary,
-    contentPadding: PaddingValues,
-    context: android.content.Context,
     onBack: () -> Unit,
-    onPlay: (chapters: List<Song>, startIndex: Int) -> Unit,
+    onPlay: (chapters: List<Song>, startIndex: Int, startPositionMs: Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var book by remember(summary.id) { mutableStateOf<Audiobook?>(null) }
-    var loading by remember(summary.id) { mutableStateOf(true) }
+    val context = LocalContext.current
+    var book by remember(summary.id) { mutableStateOf(AudiobookCache.books[summary.id]) }
+    var loading by remember(summary.id) { mutableStateOf(book == null) }
     var failed by remember(summary.id) { mutableStateOf(false) }
-    var retry by remember(summary.id) { mutableStateOf(0) }
-    val scope = rememberCoroutineScope()
-    val marks by AudiobookProgress.bookmarks(context).collectAsStateWithLifecycle()
-    val bookmark = marks.firstOrNull { it.book.id == summary.id }
+    var retry by rememberSaveable(summary.id) { mutableIntStateOf(0) }
+    val bookmarks by AudiobookProgress.bookmarks(context).collectAsStateWithLifecycle()
+    val bookmark = bookmarks.firstOrNull { it.book.id == summary.id }
 
     LaunchedEffect(summary.id, retry) {
+        if (book != null) return@LaunchedEffect
         loading = true
         failed = false
         try {
-            book = LibriVox.book(summary.id)
+            book = LibriVox.book(summary.id)?.also { AudiobookCache.books[summary.id] = it }
+            failed = book == null
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -294,107 +305,142 @@ private fun AudiobookDetail(
         }
     }
 
-    val loaded = book
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            top = contentPadding.calculateTopPadding(),
-            bottom = contentPadding.calculateBottomPadding() + 24.dp,
-        ),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item("header") {
-            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.Rounded.ArrowBack, contentDescription = stringResource(R.string.audiobooks_back)) }
-                Spacer(Modifier.width(4.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        loaded?.title ?: summary.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+    BooksPageScaffold(
+        topBar = {
+            BooksTopBar(
+                title = book?.title ?: stringResource(R.string.audiobooks_title),
+                navigationIcon = {
+                    BooksIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.audiobooks_back), onBack)
+                },
+            )
+        },
+        modifier = modifier,
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = BooksLayout.PageGutter,
+                end = BooksLayout.PageGutter,
+                top = innerPadding.calculateTopPadding(),
+                bottom = BooksLayout.MiniPlayerInset + BooksLayout.Space6,
+            ),
+            verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+        ) {
+            val shown = book
+            if (shown == null) {
+                if (loading) item(key = "book_loading") {
+                    BooksShelfPlaceholder(label = stringResource(R.string.audiobooks_title))
+                } else if (failed) item(key = "book_error") {
+                    BooksStatusCard(
+                        title = stringResource(R.string.audiobooks_book_error),
+                        message = stringResource(R.string.audiobooks_error),
+                        action = stringResource(R.string.audiobooks_retry),
+                        onAction = { retry += 1 },
                     )
-                    val byline = listOfNotNull(loaded?.author ?: summary.author.takeIf { it.isNotBlank() }, (loaded?.runtime ?: summary.runtime).takeIf { it.isNotBlank() })
-                        .joinToString(" · ")
-                    if (byline.isNotBlank()) {
+                }
+                return@LazyColumn
+            }
+            item(key = "book_header") {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space4),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BooksArtwork(
+                        url = LibriVox.coverOf(shown.id),
+                        contentDescription = null,
+                        shape = BooksLayout.ArtworkShape,
+                        modifier = Modifier.size(BooksLayout.HeaderArtwork),
+                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BooksLayout.Space1)) {
                         Text(
-                            byline,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
+                            shown.title,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        if (shown.author.isNotBlank()) {
+                            Text(shown.author, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        val facts = listOf(
+                            "${shown.chapters.size} ${stringResource(R.string.audiobooks_chapters)}",
+                            shown.runtime,
+                            shown.language,
+                        ).filter(String::isNotBlank).joinToString(" · ")
+                        Text(facts, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
-        }
-        if (loading) {
-            item("loading") {
-                Row(Modifier.fillMaxWidth().padding(24.dp), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator() }
-            }
-        } else if (failed || loaded == null) {
-            item("error") {
-                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.audiobooks_book_error), style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = { retry += 1 }) { Text(stringResource(R.string.audiobooks_retry)) }
-                }
-            }
-        } else {
-            item("play") {
-                val chapters = remember(loaded) { loaded.tracksOf(summary) }
-                TextButton(
-                    onClick = {
-                        val start = bookmark?.fileName
-                            ?.let { file -> loaded.chapters.indexOfFirst { it.fileName == file } }
-                            ?.takeIf { it >= 0 } ?: 0
-                        onPlay(chapters, start)
-                        val chapter = loaded.chapters[start]
-                        AudiobookProgress.start(context, summary, chapter.fileName, bookmark?.positionMs ?: 0L)
-                    },
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                ) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(if (bookmark == null) R.string.audiobooks_play else R.string.audiobooks_continue_book))
-                }
-            }
-            if (loaded.description.isNotBlank()) {
-                item("about") {
-                    Text(
-                        loaded.description,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 8,
-                        overflow = TextOverflow.Ellipsis,
+            item(key = "book_play") {
+                val resumeAt = bookmark?.let { mark -> shown.chapters.indexOfFirst { it.fileName == mark.fileName }.takeIf { it >= 0 } }
+                val chapters = remember(shown) { shown.tracksOf(summary) }
+                Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space2)) {
+                    BooksPrimaryButton(
+                        text = if (resumeAt != null && bookmark != null) {
+                            "${stringResource(R.string.audiobooks_continue_book)} · ${shown.chapters[resumeAt].title}"
+                        } else {
+                            stringResource(R.string.audiobooks_play)
+                        },
+                        icon = Icons.Rounded.PlayArrow,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            if (resumeAt != null && bookmark != null) {
+                                onPlay(chapters, resumeAt, bookmark.positionMs)
+                                AudiobookProgress.start(context, summary, shown.chapters[resumeAt].fileName, bookmark.positionMs)
+                            } else {
+                                onPlay(chapters, 0, 0L)
+                                AudiobookProgress.start(context, summary, shown.chapters.first().fileName)
+                            }
+                        },
                     )
+                    if (resumeAt != null && bookmark != null) {
+                        val listened = shown.chapters.take(resumeAt).sumOf { it.durationSec ?: 0 } * 1000L + bookmark.positionMs
+                        val total = shown.chapters.sumOf { it.durationSec ?: 0 } * 1000L
+                        if (total > 0) {
+                            BooksProgressBar(
+                                progress = listened.toFloat() / total,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        BooksTextButton(stringResource(R.string.audiobooks_start_over)) {
+                            onPlay(chapters, 0, 0L)
+                            AudiobookProgress.start(context, summary, shown.chapters.first().fileName)
+                        }
+                    }
                 }
             }
-            item("chapters-title") { SectionTitle(stringResource(R.string.audiobooks_chapters)) }
-            items(loaded.chapters.size, key = { loaded.chapters[it].fileName }) { index ->
-                val chapter = loaded.chapters[index]
-                val chapters = remember(loaded) { loaded.tracksOf(summary) }
+            if (shown.description.isNotBlank()) item(key = "book_description") {
+                Text(
+                    shown.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 8,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            item(key = "book_chapters_title") { BooksSectionHeader(stringResource(R.string.audiobooks_chapters)) }
+            items(shown.chapters.size, key = { shown.chapters[it].fileName }) { index ->
+                val chapter = shown.chapters[index]
+                val chapters = remember(shown) { shown.tracksOf(summary) }
                 ChapterRow(
                     number = index + 1,
                     title = chapter.title,
                     durationSec = chapter.durationSec,
                     playing = bookmark?.fileName == chapter.fileName,
-                    onClick = {
-                        onPlay(chapters, index)
-                        AudiobookProgress.start(context, summary, chapter.fileName)
-                    },
-                )
+                ) {
+                    onPlay(chapters, index, 0L)
+                    AudiobookProgress.start(context, summary, chapter.fileName)
+                }
             }
         }
     }
 }
 
-/** The book's chapters as queue entries, each pinned to the LibriVox source by its id. */
+/** The book's chapters as queue entries, pinned to the LibriVox source by their ids. */
 private fun Audiobook.tracksOf(summary: AudiobookSummary): List<Song> {
-    val config = SourceRegistry.configs.value.firstOrNull { it.kind == khaled.hassan.tune13.data.sources.SourceKind.LIBRIVOX }
-    // The kind is seeded by SourceRegistry.init, so its absence is a wiring bug. Falling back to a
-    // bare item/file id would queue a "video" the resolver cannot open and fail quietly; say so.
+    val config = SourceRegistry.configs.value.firstOrNull { it.kind == SourceKind.LIBRIVOX }
+    // The kind is seeded by SourceRegistry.init, so its absence is a wiring bug. A bare item/file
+    // id would queue a "video" the resolver cannot open and fail quietly; say so instead.
     val configId = checkNotNull(config?.id) { "LibriVox source is not registered with SourceRegistry" }
     return chapters.map { chapter ->
         Song(
@@ -410,74 +456,89 @@ private fun Audiobook.tracksOf(summary: AudiobookSummary): List<Song> {
     }
 }
 
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-    )
-}
-
+/** A book in the list: its cover, its title and one line of who wrote it and how long it runs. */
 @Composable
 private fun BookRow(book: AudiobookSummary, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = BooksLayout.PageGutter, vertical = BooksLayout.Space1)
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AsyncImage(
-            model = LibriVox.coverOf(book.id),
+        BooksArtwork(
+            url = LibriVox.coverOf(book.id),
             contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)),
+            shape = BooksLayout.ArtworkShape,
+            modifier = Modifier.size(BooksLayout.RowArtwork),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(book.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                book.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
             val details = listOf(book.author, book.runtime).filter(String::isNotBlank).joinToString(" · ")
-            if (details.isNotBlank()) {
-                Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (details.isNotEmpty()) {
+                Text(
+                    details,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
 }
 
+/** A book he is partway through, as Melo draws it in the shelf above the list. */
 @Composable
 private fun ContinueCard(mark: AudiobookBookmark, onClick: () -> Unit) {
     Column(
-        Modifier.width(124.dp).clickable(onClick = onClick),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier
+            .width(BooksLayout.ContinueCardWidth)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(BooksLayout.ContinueCardGap),
     ) {
-        AsyncImage(
-            model = LibriVox.coverOf(mark.book.id),
+        BooksArtwork(
+            url = LibriVox.coverOf(mark.book.id),
             contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(124.dp).clip(RoundedCornerShape(12.dp)),
+            shape = BooksLayout.CardShape,
+            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
         )
-        Text(mark.book.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(mark.book.author, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(mark.book.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(
+            mark.book.author,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
+/** One chapter: its number, its name, and how long it runs. */
 @Composable
 private fun ChapterRow(number: Int, title: String, durationSec: Int?, playing: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(vertical = BooksLayout.Space2),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
     ) {
         Text(
             number.toString(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(22.dp),
+            modifier = Modifier.width(24.dp),
         )
         Text(
             title,
@@ -496,3 +557,9 @@ private fun ChapterRow(number: Int, title: String, durationSec: Int?, playing: B
         }
     }
 }
+
+/** Keeps the open book across rotation: an id, a title, an author and a runtime. */
+private val AudiobookSummarySaver = androidx.compose.runtime.saveable.listSaver<AudiobookSummary?, String>(
+    save = { book -> book?.let { listOf(it.id, it.title, it.author, it.runtime) } ?: emptyList() },
+    restore = { saved -> saved.takeIf { it.size == 4 }?.let { AudiobookSummary(it[0], it[1], it[2], it[3]) } },
+)

@@ -1727,4 +1727,5 @@
     <string name="audiobooks_credit">오디오북은 LibriVox 자원봉사자가 낭독하며 Internet Archive에 보관됩니다. 퍼블릭 도메인.</string>
     <string name="audiobooks_back">뒤로</string>
     <string name="audiobooks_load_more">더 불러오기</string>
+    <string name="audiobooks_start_over">처음부터</string>
 </resources>
