@@ -250,7 +250,7 @@ fun ReplayStories(
  * below it, and a story that filled about nine tenths of the screen it was
  * opened on. A story is a screen of the app, so it fills the screen.
  *
- * The one window it cannot fill is a wide one, which [storyCardWidth] handles.
+ * The one window it cannot fill is a wide one, which [storyCardSize] handles.
  *
  * The shared picture is still 9:16 (see `renderReplayPoster`): a messaging app's
  * story surface is that shape, and a 9:19.5 picture is not.
@@ -261,19 +261,18 @@ internal fun StoryFrame(content: @Composable () -> Unit) {
         Modifier.fillMaxSize().background(Color.Black),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            Modifier.size(
-                width = storyCardWidth(maxWidth.value, maxHeight.value).dp,
-                height = maxHeight,
-            ),
-        ) {
+        val card = storyCardSize(maxWidth.value, maxHeight.value)
+        Box(Modifier.size(width = card.width.dp, height = card.height.dp)) {
             content()
         }
     }
 }
 
+/** A story card's size, in dp. */
+internal data class StoryCardSize(val width: Float, val height: Float)
+
 /**
- * How wide a story card is in a window [windowWidth] × [windowHeight], in dp.
+ * The size a story card takes in a window [windowWidth] × [windowHeight], in dp.
  *
  * The card fills the window, which is right on a phone held upright and wrong on
  * the same phone turned sideways: a story is a portrait canvas, and filled edge
@@ -281,13 +280,22 @@ internal fun StoryFrame(content: @Composable () -> Unit) {
  * window that is wider than it is tall gets the card at its own height in the
  * 9:16 shape, centred, with the window black either side.
  *
+ * The height is part of the answer, not just the width: the frame this replaced
+ * fitted a 9:16 card inside the safe area, which on a tall phone came out the
+ * full width and 162dp short of the full height. That shortfall is the thing
+ * being fixed, so it is what the test on this function asserts.
+ *
  * Holding the app to portrait while a story is open answers the same question,
  * but not on the screens where it matters: from Android 16 an app targeting API
  * 36 has its orientation restrictions ignored on any display whose smallest
  * width is 600dp or more, which is every tablet and every unfolded foldable.
  */
-internal fun storyCardWidth(windowWidth: Float, windowHeight: Float): Float =
-    if (windowWidth <= windowHeight) windowWidth else windowHeight * STORY_ASPECT
+internal fun storyCardSize(windowWidth: Float, windowHeight: Float): StoryCardSize =
+    if (windowWidth <= windowHeight) {
+        StoryCardSize(width = windowWidth, height = windowHeight)
+    } else {
+        StoryCardSize(width = windowHeight * STORY_ASPECT, height = windowHeight)
+    }
 
 /** The story card itself, inside whatever box [StoryFrame] gave it. */
 @Composable
