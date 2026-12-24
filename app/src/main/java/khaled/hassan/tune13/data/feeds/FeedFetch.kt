@@ -66,6 +66,9 @@ object FeedFetch {
     /** A page is small; a feed can be large, but not unbounded. */
     private const val MAX_BYTES = 8_000_000L
 
+    /** How much is asked for in one read; the loop above keeps asking until the body ends. */
+    private const val CHUNK_BYTES = 64 * 1024L
+
     /** Feed types a `link` element may declare. */
     private val FEED_TYPES = setOf(
         "application/rss+xml",
@@ -185,13 +188,20 @@ object FeedFetch {
                 if (!response.isSuccessful) return null
                 val body = response.body ?: return null
                 if (body.contentLength() > MAX_BYTES) return null
-                // A chunked answer declares no length at all, so the limit is kept by reading one
-                // byte past it and refusing whatever turns out to be longer: a feed is untrusted
-                // input from the internet, and "8 MB" has to hold for one that never says how big
-                // it is.
+                // A chunked answer declares no length at all, so the limit is kept while reading
+                // and whatever turns out to be longer is refused: a feed is untrusted input from
+                // the internet, and "8 MB" has to hold for one that never says how big it is.
+                //
+                // The read is a loop because one read is not the whole body: a source hands back
+                // at most a buffer-full at a time, and a feed of a couple of megabytes - every
+                // real podcast - arrives in dozens of them. Reading once kept the first 8 KB and
+                // threw the rest away, which left the parser with half an XML document and the
+                // listener with "that address isn't a feed" for a perfectly good feed.
                 val buffer = Buffer()
-                val read = body.source().read(buffer, MAX_BYTES + 1)
-                if (read > MAX_BYTES) return null
+                val source = body.source()
+                while (source.read(buffer, CHUNK_BYTES) != -1L) {
+                    if (buffer.size > MAX_BYTES) return null
+                }
                 val text = buffer.readUtf8()
                 Page(response.request.url.toString(), response.header("Content-Type"), text)
             }
