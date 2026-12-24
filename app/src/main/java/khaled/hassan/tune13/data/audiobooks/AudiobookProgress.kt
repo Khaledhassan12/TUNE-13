@@ -44,30 +44,58 @@ object AudiobookProgress {
         return mutableBookmarks.asStateFlow()
     }
 
-    fun bookmarkOf(context: Context, bookId: String): AudiobookBookmark? {
+    fun of(context: Context, bookId: String): AudiobookBookmark? {
         load(context)
         return mutableBookmarks.value.firstOrNull { it.book.id == bookId }
     }
 
-    fun save(context: Context, bookmark: AudiobookBookmark) {
+    /** Remembers [book] as being listened to, starting at [fileName]. */
+    fun start(context: Context, book: AudiobookSummary, fileName: String, positionMs: Long = 0) {
         load(context)
-        val next = (listOf(bookmark.copy(updatedAt = System.currentTimeMillis())) +
-            mutableBookmarks.value.filterNot { it.book.id == bookmark.book.id })
+        save(context, AudiobookBookmark(book, fileName, positionMs, System.currentTimeMillis()))
+    }
+
+    /**
+     * Moves the bookmark of a remembered book from what the player reports; anything else the
+     * player says is ignored. This is the writer the page reads, so Continue and the chapter
+     * marker follow playback rather than the last tap.
+     */
+    fun record(context: Context, queueId: String, positionMs: Long) {
+        // The queue carries a source track key (`src:<config>::<item>/<file>`), so the chapter id
+        // is the part after the key; a bare id is accepted too, for callers that already hold one.
+        val chapterId = khaled.hassan.tune13.data.sources.SourceRegistry.parseTrackKey(queueId)?.second ?: queueId
+        val (bookId, file) = LibriVox.chapterOf(chapterId) ?: return
+        load(context)
+        val known = mutableBookmarks.value.firstOrNull { it.book.id == bookId } ?: return
+        if (known.fileName == file && kotlin.math.abs(known.positionMs - positionMs) < 1_000) return
+        save(context, known.copy(fileName = file, positionMs = positionMs.coerceAtLeast(0), updatedAt = System.currentTimeMillis()))
+    }
+
+    fun forget(context: Context, bookId: String) {
+        load(context)
+        mutableBookmarks.value = mutableBookmarks.value.filterNot { it.book.id == bookId }
+        write(context)
+    }
+
+    /** The places kept in each book, as a backup holds them. */
+    fun exportJson(context: Context): String = encode(bookmarks(context).value)
+
+    /** Makes the books of a backup's [exportJson] the places kept. */
+    fun restore(context: Context, books: List<AudiobookBookmark>) {
+        load(context)
+        mutableBookmarks.value = books.take(MAX_BOOKS)
+        write(context)
+    }
+
+    private fun save(context: Context, bookmark: AudiobookBookmark) {
+        mutableBookmarks.value = (listOf(bookmark) + mutableBookmarks.value.filterNot { it.book.id == bookmark.book.id })
             .take(MAX_BOOKS)
-        mutableBookmarks.value = next
-        write(context, next)
+        write(context)
     }
 
-    fun clear(context: Context, bookId: String) {
-        load(context)
-        val next = mutableBookmarks.value.filterNot { it.book.id == bookId }
-        mutableBookmarks.value = next
-        write(context, next)
-    }
-
-    private fun write(context: Context, books: List<AudiobookBookmark>) {
+    private fun write(context: Context) {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit { putString(KEY, encode(books)) }
+            .edit { putString(KEY, encode(mutableBookmarks.value)) }
     }
 
     @Synchronized

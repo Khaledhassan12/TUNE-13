@@ -7290,6 +7290,11 @@ class PlaybackService : MediaLibraryService() {
             BoundedContextPersistence.clearImmediately()
             return
         }
+        // An audiobook chapter is an ordinary queue entry, so its place is written here with the
+        // rest of the playback state: pause, stop and a chapter change all land in this call.
+        player.currentMediaItem?.toSong()?.let { song ->
+            khaled.hassan.tune13.data.audiobooks.AudiobookProgress.record(applicationContext, song.videoId, player.currentPosition)
+        }
         val range = LastPlayed.window(player.mediaItemCount, player.currentMediaItemIndex)
         persistedQueueStart = range.first
         LastPlayed.saveQueueImmediately(

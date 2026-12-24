@@ -350,10 +350,7 @@ private fun AudiobookDetail(
                             ?.takeIf { it >= 0 } ?: 0
                         onPlay(chapters, start)
                         val chapter = loaded.chapters[start]
-                        AudiobookProgress.save(
-                            context,
-                            AudiobookBookmark(summary, chapter.fileName, bookmark?.positionMs ?: 0L, System.currentTimeMillis()),
-                        )
+                        AudiobookProgress.start(context, summary, chapter.fileName, bookmark?.positionMs ?: 0L)
                     },
                     modifier = Modifier.padding(horizontal = 8.dp),
                 ) {
@@ -385,7 +382,7 @@ private fun AudiobookDetail(
                     playing = bookmark?.fileName == chapter.fileName,
                     onClick = {
                         onPlay(chapters, index)
-                        AudiobookProgress.save(context, AudiobookBookmark(summary, chapter.fileName, 0L, System.currentTimeMillis()))
+                        AudiobookProgress.start(context, summary, chapter.fileName)
                     },
                 )
             }
