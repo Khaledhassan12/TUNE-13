@@ -77,6 +77,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
 import khaled.hassan.tune13.data.listentogether.ServerConnectionState
+import khaled.hassan.tune13.ui.components.BottomTab
 import khaled.hassan.tune13.ui.components.SongRecognitionDialog
 import khaled.hassan.tune13.ui.components.VoiceSearchAlert
 import khaled.hassan.tune13.ui.components.rememberVoiceSearch
@@ -155,6 +156,7 @@ import khaled.hassan.tune13.data.TrackLog
 import khaled.hassan.tune13.data.innertube.InnertubeParser
 import khaled.hassan.tune13.data.model.BrowseType
 import khaled.hassan.tune13.data.model.HomeShelf
+import khaled.hassan.tune13.data.model.MoodGenre
 import khaled.hassan.tune13.data.model.LikeStatus
 import khaled.hassan.tune13.data.model.PlaybackSourceType
 import khaled.hassan.tune13.data.model.SearchFilter
@@ -4216,38 +4218,14 @@ private fun Tune13App(
                 }
 
                 if (!audiobooksPageVisible) FrostedTopBar(
-                    title = when (route) {
-                        AppRoute.Spotify -> stringResource(R.string.spotify)
-                        AppRoute.Audiobooks -> stringResource(R.string.audiobooks_title)
-                        AppRoute.Downloads -> stringResource(R.string.downloads)
-                        AppRoute.Discord -> "Discord"
-                        AppRoute.History -> stringResource(R.string.history)
-                        is AppRoute.LibraryShowAll -> route.shelf.title
-                        is AppRoute.ArtistShelf -> route.shelf.title
-                        AppRoute.Moods -> stringResource(R.string.find_your_mood)
-                        AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
-                        AppRoute.Sources -> stringResource(R.string.sources)
-                        AppRoute.ListenTogether -> stringResource(R.string.listen_together)
-                        AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
-                        AppRoute.Connect -> stringResource(R.string.connect_to_pc)
-                        AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
-                        AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)
-                        AppRoute.Equalizer -> stringResource(R.string.equalizer)
-                        AppRoute.Settings -> stringResource(R.string.settings)
-                        AppRoute.KhaLedHassan -> "Kha Led Hassan"
-                        is AppRoute.SettingsSection -> stringResource(route.category.title)
-                        is AppRoute.SettingsChoice -> stringResource(route.choice.title)
-                        AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
-                        AppRoute.Replay -> stringResource(R.string.replay)
-                        null -> when {
-                            detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
-                            detail != null -> detail.title
-                            selectedMoodGenre != null -> selectedMoodGenre?.title.orEmpty()
-                            else -> tabs[selectedTab].let {
-                                if (it.label == "Play") stringResource(R.string.listen_now) else it.label
-                            }
-                        }
-                    },
+                    title = topBarTitle(
+                        route = route,
+                        detail = detail,
+                        detailActiveShelf = detailActiveShelf,
+                        selectedMoodGenre = selectedMoodGenre,
+                        selectedTab = selectedTab,
+                        tabs = tabs,
+                    ),
                     // Every page, in either material, uses separated floating
                     // circles over the shared gradient — no full-width pane.
                     transparentBackdrop = true,
@@ -4256,19 +4234,17 @@ private fun Tune13App(
                     trailingTitle = if (detail != null && detailActiveShelf != null) detail.title else null,
                     // Search has no large in-list header to hand the title back to —
                     // the field takes that space — so its bar title is always up.
-                    scrolled = {
-                        when {
-                            // The page leads with its own large "Replay", so the bar
-                            // stays out of the way until that has been scrolled off.
-                            route == AppRoute.Replay -> replayScrolled
-                            route == AppRoute.KhaLedHassan -> khaLedHassanScrolled
-                            route != null -> true
-                            detail != null && detailActiveShelf != null -> true
-                            detail != null -> detailScrolled
-                            selectedMoodGenre != null -> true
-                            else -> scrolled || selectedTab == TAB_SEARCH
-                        }
-                    },
+                    scrolled = topBarScrolled(
+                        route = route,
+                        detail = detail,
+                        detailActiveShelf = detailActiveShelf,
+                        selectedMoodGenre = selectedMoodGenre,
+                        selectedTab = selectedTab,
+                        pageScrolled = scrolled,
+                        replayScrolled = replayScrolled,
+                        khaLedHassanScrolled = khaLedHassanScrolled,
+                        detailScrolled = detailScrolled,
+                    ),
                     refreshing = currentFeed != null && currentFeed in refreshing,
                     pullFraction = { currentPull?.distanceFraction ?: 0f },
                     // The same step the back gesture takes — see [goBack] —
@@ -7602,6 +7578,86 @@ private fun SearchAccessory(
         listening = voiceSearch.listening,
     )
     VoiceSearchAlert(hazeState = hazeState, handle = voiceSearch)
+}
+
+
+
+/**
+ * The top bar's title, for whatever is on screen: a pushed page's own name, a
+ * detail's, a mood's, or the tab's.
+ *
+ * Its own function because the app's body is one JVM method against the 64 KB
+ * ceiling, and this is a long `when` of string lookups that has nothing to do
+ * with the composition around it.
+ */
+@Composable
+private fun topBarTitle(
+    route: AppRoute?,
+    detail: Song?,
+    detailActiveShelf: HomeShelf?,
+    selectedMoodGenre: MoodGenre?,
+    selectedTab: Int,
+    tabs: List<BottomTab>,
+): String = when (route) {
+    AppRoute.Spotify -> stringResource(R.string.spotify)
+    AppRoute.Audiobooks -> stringResource(R.string.audiobooks_title)
+    AppRoute.Downloads -> stringResource(R.string.downloads)
+    AppRoute.Discord -> "Discord"
+    AppRoute.History -> stringResource(R.string.history)
+    is AppRoute.LibraryShowAll -> route.shelf.title
+    is AppRoute.ArtistShelf -> route.shelf.title
+    AppRoute.Moods -> stringResource(R.string.find_your_mood)
+    AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
+    AppRoute.Sources -> stringResource(R.string.sources)
+    AppRoute.ListenTogether -> stringResource(R.string.listen_together)
+    AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
+    AppRoute.Connect -> stringResource(R.string.connect_to_pc)
+    AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
+    AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)
+    AppRoute.Equalizer -> stringResource(R.string.equalizer)
+    AppRoute.Settings -> stringResource(R.string.settings)
+    AppRoute.KhaLedHassan -> "Kha Led Hassan"
+    is AppRoute.SettingsSection -> stringResource(route.category.title)
+    is AppRoute.SettingsChoice -> stringResource(route.choice.title)
+    AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
+    AppRoute.Replay -> stringResource(R.string.replay)
+    null -> when {
+        detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
+        detail != null -> detail.title
+        selectedMoodGenre != null -> selectedMoodGenre?.title.orEmpty()
+        else -> tabs[selectedTab].let {
+            if (it.label == "Play") stringResource(R.string.listen_now) else it.label
+        }
+    }
+}
+
+/**
+ * Whether the bar's title has been scrolled up to, for the page that is open.
+ *
+ * Plain rather than composable: it reads four already-collected booleans and
+ * decides between them, and it lives out here for the same reason the title
+ * does — the app's body has no room for it.
+ */
+private fun topBarScrolled(
+    route: AppRoute?,
+    detail: Song?,
+    detailActiveShelf: HomeShelf?,
+    selectedMoodGenre: MoodGenre?,
+    selectedTab: Int,
+    pageScrolled: Boolean,
+    replayScrolled: Boolean,
+    khaLedHassanScrolled: Boolean,
+    detailScrolled: Boolean,
+): Boolean = when {
+    // The page leads with its own large "Replay", so the bar stays out of the
+    // way until that has been scrolled off.
+    route == AppRoute.Replay -> replayScrolled
+    route == AppRoute.KhaLedHassan -> khaLedHassanScrolled
+    route != null -> true
+    detail != null && detailActiveShelf != null -> true
+    detail != null -> detailScrolled
+    selectedMoodGenre != null -> true
+    else -> pageScrolled || selectedTab == TAB_SEARCH
 }
 
 /**
