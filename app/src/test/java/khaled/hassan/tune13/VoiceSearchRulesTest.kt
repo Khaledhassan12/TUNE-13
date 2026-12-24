@@ -1,6 +1,8 @@
 package khaled.hassan.tune13
 
+import khaled.hassan.tune13.ui.components.VoiceSearchAction
 import khaled.hassan.tune13.ui.components.VoiceSearchProblem
+import khaled.hassan.tune13.ui.components.voiceSearchActionFor
 import khaled.hassan.tune13.ui.components.voiceSearchProblemFor
 import khaled.hassan.tune13.ui.components.voiceSearchQuery
 import org.junit.Assert.assertEquals
@@ -8,10 +10,53 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * The two decisions a voice search makes that are not the recogniser's:
- * what a failed take means, and which words go in the field.
+ * The three decisions a voice search makes that are not the recogniser's:
+ * what a tap does, what a failed take means, and which words go in the field.
  */
 class VoiceSearchRulesTest {
+
+    @Test
+    fun aGrantedMicrophoneAndARecogniserListen() {
+        assertEquals(
+            VoiceSearchAction.Start,
+            voiceSearchActionFor(listening = false, recogniserAvailable = true, microphoneGranted = true),
+        )
+    }
+
+    @Test
+    fun aTapWithNoGrantAsksForTheMicrophone() {
+        assertEquals(
+            VoiceSearchAction.AskForMicrophone,
+            voiceSearchActionFor(listening = false, recogniserAvailable = true, microphoneGranted = false),
+        )
+    }
+
+    @Test
+    fun aPhoneWithNoRecogniserIsToldSoRatherThanAskedForAGrant() {
+        // A permission prompt on a phone that cannot listen either way is a
+        // prompt for nothing: the recogniser is checked first.
+        assertEquals(
+            VoiceSearchAction.Unavailable,
+            voiceSearchActionFor(listening = false, recogniserAvailable = false, microphoneGranted = true),
+        )
+        assertEquals(
+            VoiceSearchAction.Unavailable,
+            voiceSearchActionFor(listening = false, recogniserAvailable = false, microphoneGranted = false),
+        )
+    }
+
+    @Test
+    fun aTapWhileListeningStopsTheTake() {
+        assertEquals(
+            VoiceSearchAction.Stop,
+            voiceSearchActionFor(listening = true, recogniserAvailable = true, microphoneGranted = true),
+        )
+        // Even if the recogniser went away under the take: the tap ends it.
+        assertEquals(
+            VoiceSearchAction.Stop,
+            voiceSearchActionFor(listening = true, recogniserAvailable = false, microphoneGranted = false),
+        )
+    }
 
     @Test
     fun aSilentTakeIsNothingHeard() {
