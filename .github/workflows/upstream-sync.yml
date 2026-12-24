@@ -1,4 +1,16 @@
 name: Daily upstream sync
+
+# Upstream is merged into a branch and offered as a pull request. It never lands
+# on main by itself: the fork's own files win on every path the two share, and
+# anything that only upstream has is refused inside the namespaces this fork
+# owns. A build has to pass before the PR is marked ready.
+#
+# Why the branch and the PR, rather than pushing main directly: a push or a PR
+# made with the built-in GITHUB_TOKEN starts no workflow run, so a sync that
+# wrote to main could never be checked. On a branch, a human (or the
+# coordinator) merges it after reading the result, and the fork keeps a record
+# of what upstream offered and what was refused.
+
 on:
   schedule:
     - cron: '23 */6 * * *'
@@ -6,58 +18,196 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
 
 jobs:
   sync:
+    name: Merge upstream into a branch
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.merge.outputs.changed }}
+      branch: ${{ steps.merge.outputs.branch }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Sync from upstream (this fork's own files always win)
+
+      - name: Merge upstream, fork wins on every shared path
+        id: merge
         env:
           UPSTREAM_URL: https://github.com/kushagrasinghx/BitChord.git
           UPSTREAM_BRANCH: main
         run: |
-          set -e
-          BRANCH=$(git symbolic-ref --short HEAD)
-          PRE_MERGE=$(git rev-parse HEAD)
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git remote add upstream "$UPSTREAM_URL"
           git fetch upstream "$UPSTREAM_BRANCH"
           UP="upstream/$UPSTREAM_BRANCH"
+
           if git merge-base --is-ancestor "$UP" HEAD; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "Up to date: upstream has nothing this fork lacks."
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          BRANCH="sync/upstream-$(date -u +%Y%m%d-%H%M)"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          git switch -c "$BRANCH"
+
+          # Take a note of the upstream commits being offered, for the PR body.
+          UPSTREAM_LOG="$(git log --oneline --no-decorate HEAD.."$UP" | head -40)"
+
           set +e
           git merge --no-commit --no-ff "$UP"
           MERGE_RC=$?
           set -e
-          # Every conflicted path is a file this fork carries itself (the fork
-          # renamed packages, so git pairs upstream files with the fork's
-          # renamed copies). Keep the fork's version: never take upstream over
-          # work done here.
-          for f in $(git ls-files -u | awk '{print $4}' | sort -u); do
+
+          # THE RULE: any path the fork already has keeps the fork's version,
+          # conflicted or not. Upstream may only add files the fork has never
+          # had, and only outside the namespaces the fork owns.
+          REFUSED=()
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
             if git cat-file -e "HEAD:$f" 2>/dev/null; then
-              git checkout --ours -- "$f" && git add -- "$f"
+              git checkout HEAD -- "$f" 2>/dev/null || true
+              git add -- "$f"
             else
-              # Upstream added a file this fork has no copy of; it would land in
-              # the old package namespace and not build, so leave it out.
-              git rm -q -f -- "$f" 2>/dev/null || true
+              case "$f" in
+                shared/src/*|app/src/main/java/khaled/hassan/tune13/*|app/src/main/java/com/music/bitchord/*|app/src/main/res/*|native/*|.github/*)
+                  git rm -q -f -- "$f" 2>/dev/null || true
+                  REFUSED+=("$f")
+                  ;;
+                *)
+                  git add -- "$f" 2>/dev/null || true
+                  ;;
+              esac
             fi
-          done
-          # Workflow files stay exactly as this fork has them: the Actions token
-          # may not modify .github/workflows, and these are the fork's own files.
-          git rm -r -f --quiet .github/workflows 2>/dev/null || true
-          rm -rf .github/workflows
-          git checkout "$PRE_MERGE" -- .github/workflows 2>/dev/null || true
-          if git diff --cached --quiet && [ "$MERGE_RC" -eq 0 ]; then
+          done < <(git diff --name-only --cached HEAD)
+
+          if git diff --cached --quiet; then
             git merge --abort 2>/dev/null || true
-            echo "Merge produced no changes."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Merge produced no changes this fork wants."
             exit 0
           fi
+
           git commit --no-edit
+
+          # Duplicate top-level declarations in one package are the failure that
+          # started this rule; catch them here rather than in CI an hour later.
+          python3 - <<'PY'
+          import re, sys, pathlib, collections
+          seen = collections.defaultdict(lambda: collections.defaultdict(list))
+          decl = re.compile(r'^(?:@\w+\s+)*(?:public |internal |private |expect |actual )*(?:const )?(?:val|var|class|object|interface|typealias)\s+([A-Za-z_][A-Za-z0-9_]*)', re.M)
+          fn = re.compile(r'^(?:@\w+\s+)*(?:public |internal |private |expect |actual )*fun\s+(?:<[^>]+>\s*)?(?:[A-Za-z0-9_.<>, ?]+\.)?([A-Za-z_][A-Za-z0-9_]*)\s*\(', re.M)
+          for p in pathlib.Path('.').rglob('*.kt'):
+              if '/build/' in str(p):
+                  continue
+              text = p.read_text(encoding='utf-8', errors='ignore')
+              m = re.search(r'^package\s+([\w.]+)', text, re.M)
+              if not m:
+                  continue
+              pkg = m.group(1)
+              for name in decl.findall(text) + fn.findall(text):
+                  seen[pkg][name].append(str(p))
+          bad = {pkg: {n: files for n, files in names.items() if len(set(files)) > 1}
+                 for pkg, names in seen.items()}
+          bad = {k: v for k, v in bad.items() if v}
+          if bad:
+              for pkg, names in bad.items():
+                  for name, files in names.items():
+                      print(f"::error::duplicate top-level declaration {name} in package {pkg}: {', '.join(sorted(set(files)))}")
+              sys.exit(1)
+          print("No duplicate top-level declarations in any package.")
+          PY
+
+          {
+            echo "### Upstream commits offered"
+            echo '```'
+            echo "$UPSTREAM_LOG"
+            echo '```'
+            echo
+            echo "### Paths refused (upstream-only, inside a namespace this fork owns)"
+            if [ "${#REFUSED[@]}" -eq 0 ]; then
+              echo "None."
+            else
+              printf -- '- `%s`\n' "${REFUSED[@]}"
+            fi
+            echo
+            echo "The fork's own version was kept on every path the two share."
+          } > /tmp/pr-body.md
+
           git push origin "$BRANCH"
-          echo "Merged upstream; files this fork carries were kept exactly as they are."
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Open the pull request as a draft
+        if: steps.merge.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.merge.outputs.branch }}
+        run: |
+          set -euo pipefail
+          gh pr create \
+            --repo "${{ github.repository }}" \
+            --base main \
+            --head "$BRANCH" \
+            --draft \
+            --title "Upstream sync: $(date -u +%Y-%m-%d)" \
+            --body-file /tmp/pr-body.md || true
+          gh pr list --repo "${{ github.repository }}" --head "$BRANCH" --json number,url --jq '.[0] | "\(.number) \(.url)"'
+
+  build:
+    name: Build the sync branch before it is offered
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.sync.outputs.branch }}
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Write local.properties
+        run: |
+          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
+          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
+          echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
+          echo "ADDON_AUTH_SERVER=${{ secrets.ADDON_AUTH_SERVER }}" >> local.properties
+
+      - run: chmod +x gradlew
+
+      - name: Tests
+        run: ./gradlew testDevDebugUnitTest
+
+  offer:
+    name: Mark the pull request ready when the build passed
+    needs: [sync, build]
+    if: needs.sync.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mark ready
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ needs.sync.outputs.branch }}
+        run: |
+          set -euo pipefail
+          NUMBER=$(gh pr list --repo "${{ github.repository }}" --head "$BRANCH" --json number --jq '.[0].number')
+          if [ -z "$NUMBER" ]; then
+            echo "::error::No pull request found for $BRANCH."
+            exit 1
+          fi
+          gh pr ready "$NUMBER" --repo "${{ github.repository }}"
+          gh pr comment "$NUMBER" --repo "${{ github.repository }}" --body "Build passed: \`testDevDebugUnitTest\` green on this branch. Ready for review."
