@@ -46,10 +46,12 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -74,16 +76,27 @@ import khaled.hassan.tune13.data.settings.AppSettings
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 
-/** The page frame: a bar that stays, and content under it. Melo's MeloPageScaffold, simplified. */
+/**
+ * The page frame: a bar that stays, and content under it. Melo's MeloPageScaffold, simplified.
+ *
+ * The content colour is provided here, once, because Material 3's [Text] draws in
+ * LocalContentColor and this page is a plain Column over the app's background rather than a
+ * Surface - so nothing else supplies it. Without it every title that does not name a colour of
+ * its own - a show's name, an episode's, a book's, a card's - is drawn in the default black on a
+ * dark page, which does not look like a title in the wrong colour: it looks like a row with no
+ * title at all.
+ */
 @Composable
 fun BooksPageScaffold(
     topBar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    Column(modifier.fillMaxWidth()) {
-        topBar()
-        content(PaddingValues(top = BooksLayout.Space3))
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+        Column(modifier.fillMaxWidth()) {
+            topBar()
+            content(PaddingValues(top = BooksLayout.Space3))
+        }
     }
 }
 
