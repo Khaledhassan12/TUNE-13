@@ -1425,6 +1425,18 @@
     <string name="search_source_addons">Addons</string>
     <string name="search_addons_none">Nenhum addon ativado. Adicione um em Configurações → Fontes.</string>
     <string name="app_icon">Ícone do app</string>
+    <string name="app_icon_violet">Violeta</string>
+    <string name="app_icon_classic">Clássico</string>
+    <string name="app_icon_teal">Verde-azulado</string>
+    <string name="app_icon_sunset">Pôr do sol</string>
+    <string name="app_icon_gold_emerald">Ouro e esmeralda</string>
+    <string name="app_icon_crimson">Carmesim</string>
+    <string name="app_icon_violet_light">Violeta claro</string>
+    <string name="app_icon_teal_light">Verde-azulado claro</string>
+    <string name="app_icon_emerald_glow">Brilho esmeralda</string>
+    <string name="app_icon_gold">Dourado</string>
+    <string name="app_icon_white">Branco</string>
+    <string name="app_icon_mono">Monocromático</string>
     <string name="show_queue_history">Mostrar histórico da fila</string>
     <string name="show_queue_history_subtitle">Mostra até 25 músicas já tocadas acima de «Tocando agora» na fila</string>
     <string name="not_enough_this_week">Ouça mais algumas músicas esta semana para desbloquear seu Replay.</string>
@@ -1953,4 +1965,5 @@
     </plurals>
     <string name="feeds_section_expand">Mostrar podcasts</string>
     <string name="feeds_section_collapse">Ocultar podcasts</string>
+    <string name="download_recovery_checking_interrupted_queue">Verificando a fila de downloads interrompidos</string>
 </resources>
