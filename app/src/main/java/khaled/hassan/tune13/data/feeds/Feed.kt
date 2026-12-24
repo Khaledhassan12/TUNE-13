@@ -132,6 +132,23 @@ internal data class FeedLibrary(
 }
 
 /**
+ * How close to the end of an episode counts as having heard it: a player stops a second or two
+ * short of the figure it reports, and a queue that runs dry never reports the very last tick.
+ */
+internal const val FEED_END_SLACK_MS = 5_000L
+
+/**
+ * Whether playback that covered [playedMs] of an episode whose real length is [lengthMs] reached
+ * its end.
+ *
+ * The length is the decoder's own figure whenever there is one, because a feed's duration is
+ * missing often enough that a rule which needed it would leave the badge on for ever. A length of
+ * zero means nobody knows how long the episode is, and nothing is claimed then.
+ */
+internal fun reachedTheEnd(playedMs: Long, lengthMs: Long): Boolean =
+    lengthMs > 0 && playedMs >= lengthMs - FEED_END_SLACK_MS
+
+/**
  * The listener's own feeds, kept on the phone.
  *
  * Nothing here is fetched by itself: [FeedFetch] turns a pasted address into a [Feed] and this
@@ -194,6 +211,19 @@ object FeedStore {
 
     fun isHeard(url: String): Boolean = mutableLibrary.value.isHeard(url)
 
+    /**
+     * Marks an episode heard.
+     *
+     * Called when playback has covered the episode's whole length - by [record] when the feed says
+     * how long it is, and from the player's own sampler when only the decoder knows, which is the
+     * common case for a podcast. Nothing marks it on a tap: starting an episode is not hearing it.
+     */
+    fun markFinished(url: String) {
+        if (!knowsEpisode(url)) return
+        if (mutableLibrary.value.isHeard(url)) return
+        publish(mutableLibrary.value.heard(url, System.currentTimeMillis()))
+    }
+
     fun unheard(feed: Feed): Int = mutableLibrary.value.unheard(feed)
 
     /**
@@ -209,11 +239,10 @@ object FeedStore {
         val known = mutableLibrary.value.progress[url]
         if (known != null && kotlin.math.abs(known - positionMs) < 4_000) return
         var next = mutableLibrary.value.stoppedAt(url, positionMs)
+        // The feed's own duration, when it gave one. A feed that gave none is covered by
+        // [markFinished], which the player's sampler calls with the decoder's figure instead.
         val length = episode.durationSec?.times(1000L) ?: 0L
-        // An episode counts as heard only when it was played to its end. Nothing else marks it:
-        // starting one is not hearing it, and a badge that cleared on the first tap would say the
-        // opposite of what it is for.
-        val finished = length > 0 && positionMs >= length - 5_000L
+        val finished = reachedTheEnd(positionMs, length)
         if (finished) next = next.heard(url, System.currentTimeMillis())
         // The player reports a position about once a second. Re-encoding the whole library that
         // often would be a file write every second of every episode, so a moving position is

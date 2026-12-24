@@ -55,6 +55,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -147,12 +148,20 @@ fun AudiobooksScreen(
     // The two doors of this feature that are not the catalogue: adding a feed by its address, and
     // opening one the listener already has. Both open over the hub, as a book does.
     //
-    // Plain remember rather than rememberSaveable, deliberately: a feed opened from the Library is
-    // a request for one visit. This activity handles its own rotation (see the manifest's
-    // configChanges), so nothing is lost by it, and nothing survives leaving the page either -
-    // coming back must land on the hub, not on the feed the last visit happened to open.
-    var adding by remember { mutableStateOf(false) }
-    var openFeed by remember { mutableStateOf<String?>(null) }
+    // Saveable, because the activity does not handle every configuration change itself: uiMode
+    // and locale are not in its configChanges, so a dark-mode or language switch rebuilds this
+    // page and the add flow or the open feed would otherwise drop back to the hub. What keeps a
+    // visit from leaking into the next one is the dispose below, not the absence of saving.
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var openFeed by rememberSaveable { mutableStateOf<String?>(null) }
+    // Leaving the page - by its own back arrow, the system's back, or the route changing under it
+    // - retires what was open on it, so the next visit starts on the hub.
+    DisposableEffect(Unit) {
+        onDispose {
+            adding = false
+            openFeed = null
+        }
+    }
     // The Library's request is taken once, so a second visit with the same id does not reopen it.
     LaunchedEffect(initialFeedId) {
         if (initialFeedId != null && openFeed == null) openFeed = initialFeedId

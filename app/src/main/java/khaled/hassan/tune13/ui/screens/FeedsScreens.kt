@@ -73,6 +73,9 @@ import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 
+/** A copy fetched this recently is what the page was just opened on; it is not fetched again. */
+private const val JUST_FETCHED_MS = 120_000L
+
 /** How many of a feed's newest episodes the preview lists before subscribing. */
 private const val PREVIEW_EPISODES = 5
 
@@ -314,6 +317,9 @@ fun FeedDetailScreen(
     // says when it last heard from the feed, so an update is something he can see.
     LaunchedEffect(feedId) {
         val known = FeedStore.feed(feedId) ?: return@LaunchedEffect
+        // Subscribing reads the address, and the page opens on what was read a moment ago: asking
+        // again here would be the same request twice for nothing.
+        if (System.currentTimeMillis() - known.fetchedAt < JUST_FETCHED_MS) return@LaunchedEffect
         val result = runCatching { FeedFetch.resolve(known.feedUrl) }.getOrNull()
         val fresh = (result as? FeedLookup.Found)?.feed ?: return@LaunchedEffect
         if (fresh.episodes.isNotEmpty()) FeedStore.subscribe(fresh)

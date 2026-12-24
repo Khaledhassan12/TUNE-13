@@ -5,6 +5,7 @@ import khaled.hassan.tune13.data.feeds.FeedEpisode
 import khaled.hassan.tune13.data.feeds.FeedLibrary
 import khaled.hassan.tune13.data.feeds.FeedStore
 import khaled.hassan.tune13.data.feeds.feedIdOf
+import khaled.hassan.tune13.data.feeds.reachedTheEnd
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -152,6 +153,29 @@ class FeedLibraryTest {
         assertEquals(90_000L, after.progress[one.episodes[0].url])
         // The episode that arrived with the refresh has not been heard.
         assertEquals(2, after.unheard(after.feeds.first()))
+    }
+
+    @Test
+    fun `an episode the feed gives no length for still clears from the badge once it is played through`() {
+        // Most podcasts state no duration at all, so the only length there is is the decoder's.
+        val unknown = feed(
+            "https://example.com/three.xml",
+            "Three",
+            "Hana",
+            episode("x", seconds = null),
+            episode("y", seconds = null),
+        )
+        val library = FeedLibrary().with(unknown)
+        assertEquals(2, library.unheard(unknown))
+
+        // What the player's sampler reports: ten minutes decoded, ten minutes played.
+        assertTrue(reachedTheEnd(599_000L, 600_000L))
+        assertTrue(reachedTheEnd(600_000L, 600_000L))
+        assertFalse("a third of the way in is not the end", reachedTheEnd(200_000L, 600_000L))
+        assertFalse("an unknown length claims nothing", reachedTheEnd(600_000L, 0L))
+
+        val after = library.heard(unknown.episodes[0].url, 1L)
+        assertEquals(1, after.unheard(unknown))
     }
 
     @Test
