@@ -929,8 +929,13 @@ private fun Tune13App(
         if (reorderTarget?.browseId != detail?.browseId) reorderTarget = null
     }
 
+    // The stories paint their own dark gradients edge to edge under the bars, so
+    // their glyphs have to be light whatever the theme is. The year story is on
+    // this list because it now reaches the status bar; left off it, a phone in
+    // light theme got black glyphs on the story's dark top edge.
     SystemBarIcons(
-        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && replayStory == null && !onboardingVisible,
+        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && replayStory == null &&
+            !yearStoryOpen && !onboardingVisible,
     )
 
     val homeState by viewModel.home.collectAsStateWithLifecycle()
