@@ -166,7 +166,11 @@ fun AddFeedScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
         ) {
-            item(key = "feed_link") {
+            // An address handed over from somewhere else - a show or an episode he tapped - is
+            // not a box to fill in: it is looked up on arrival and the page is the show. The box
+            // comes back only if that lookup fails, so a wrong address can still be corrected.
+            val showAddressField = initialLink.isNullOrBlank() || (shown == null && !working)
+            if (showAddressField) item(key = "feed_link") {
                 Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3)) {
                     Text(
                         stringResource(R.string.feeds_add_explain),
