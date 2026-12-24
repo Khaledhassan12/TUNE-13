@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">TUNE 13</string>
     <string name="playback_channel_name">再生中</string>
+    <string name="playback_track_skipped">再生できません - スキップしました</string>
     <string name="download_channel_name">ダウンロード</string>
     <string name="download_channel_description">ミュージックフォルダに保存中の曲</string>
     <string name="download_notification_title">ダウンロード中</string>

@@ -35,6 +35,7 @@ import khaled.hassan.tune13.playback.smart.TransitionStyle
 import khaled.hassan.tune13.playback.smart.TransitionTrackInfo
 import khaled.hassan.tune13.playback.smart.echoTailSeconds
 import khaled.hassan.tune13.playback.smart.planTransition
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -43,6 +44,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -320,6 +322,27 @@ class CrossfadeController(
     /** Which player this class's own listener is currently attached to. */
     private var listeningTo: ExoPlayer? = null
     private var tickerJob: Job? = null
+
+    /**
+     * Completed when something may have started playing again, so a parked
+     * ticker does not sit out the whole of a pause. See [start].
+     */
+    private var tickerWake = CompletableDeferred<Unit>()
+
+    /**
+     * A gain on top of every deck this class drives, for a fade-out that is not
+     * a transition: the sleep timer. See [setSleepGain].
+     */
+    private var sleepGain = 1f
+
+    /** The volume [sleepGain] is scaling, read once when the fade begins. */
+    private var sleepGainBase: Float? = null
+
+    /**
+     * The session player's volume when this controller took it over, so [release]
+     * hands back the level it found rather than an assumed 1f.
+     */
+    private var deckVolumeBeforeFade = 1f
 
     /** Length of the transition in flight, in ms. Fixed when it begins. */
     private var fadeMs = 0L
@@ -757,6 +780,9 @@ class CrossfadeController(
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            // A new track while paused still needs one tick: it is the tick that plans
+            // the marker on a paused seek bar. See [start].
+            tickerWake.complete(Unit)
             // Something replaced the queue out from under the fade — a new
             // album, a new search result — or the user seeked, so the tail
             // still playing is a leftover of a session that no longer exists.
@@ -784,6 +810,8 @@ class CrossfadeController(
         // either way the hold must not leave the listener paused at the end of
         // a song.
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            // A resume is what a parked ticker is waiting for — see [start].
+            if (playWhenReady) tickerWake.complete(Unit)
             if (playWhenReady || reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) return
             val held = heldAtEnd ?: return
             if (held !== listeningTo) return
@@ -846,10 +874,21 @@ class CrossfadeController(
 
     fun start() {
         listenTo(active())
+        deckVolumeBeforeFade = active().volume
         tickerJob?.cancel()
         tickerJob = scope.launch {
             while (isActive) {
                 tick()
+                if (phase == Phase.IDLE && !active().isPlaying && !AppSettings.mixViewOpen.value) {
+                    // Parked: nothing is playing and nothing is in flight, so a tick
+                    // every [IDLE_STEP_MS] was idle work for as long as the listener
+                    // left the app paused. The listener below wakes this on the next
+                    // play, and the wait's own timeout is only a backstop. The mix
+                    // popup is the exception: its marker is planned from these ticks.
+                    withTimeoutOrNull(PARKED_STEP_MS) { tickerWake.await() }
+                    tickerWake = CompletableDeferred()
+                    continue
+                }
                 delay(
                     when (phase) {
                         Phase.IDLE -> IDLE_STEP_MS
@@ -881,7 +920,12 @@ class CrossfadeController(
         releaseHold()
         listeningTo?.removeListener(listener)
         listeningTo = null
-        active().volume = 1f
+        // The level it found rather than an assumed 1f: a fade something else put in
+        // place (the sleep timer's) must not be undone by a release, and a deck that
+        // was handed over at a lower volume should stay where it was.
+        active().volume = deckVolumeBeforeFade
+        sleepGain = 1f
+        sleepGainBase = null
         AppSettings.smartMixInProgress.value = false
         AppSettings.smartMixBlend.value = null
         clearMixView()
@@ -910,6 +954,28 @@ class CrossfadeController(
     fun onSkipRequested() {
         cancelAutoMixVisual()
         if (phase != Phase.IDLE) bail()
+    }
+
+    /**
+     * A gain over everything this class is driving, for a fade-out that is not a
+     * transition: the sleep timer.
+     *
+     * The timer used to turn the session player's volume down by itself, and that is
+     * only ever one of the two decks: a blend in flight kept the other track audible
+     * past the point the timer called silence, and the level restored afterwards was
+     * assumed to be full rather than read. Here the factor scales whichever decks are
+     * sounding, and the volume it found is what it gives back when the factor returns
+     * to 1.
+     */
+    fun setSleepGain(factor: Float) {
+        val next = factor.coerceIn(0f, 1f)
+        if (next == sleepGain) return
+        val base = sleepGainBase ?: active().volume.also { sleepGainBase = it }
+        sleepGain = next
+        // Between transitions nothing else is writing a deck's volume, so this is the
+        // only thing that has to move it. Mid-blend the drive below applies it itself.
+        if (phase == Phase.IDLE) active().volume = base * next
+        if (next >= 1f) sleepGainBase = null
     }
 
     // ---- Ticker -------------------------------------------------------------
@@ -1969,8 +2035,8 @@ class CrossfadeController(
 
         val rise = mixRise(progress)
         val fall = mixFall(progress)
-        player.volume = rise
-        out.volume = if (ranOn(out)) 0f else fall
+        player.volume = rise * sleepGain
+        out.volume = if (ranOn(out)) 0f else fall * sleepGain
         onBlendHeadroom(
             headroomFor(mixRise(outgoingAt), outgoingLevel(elapsed / wallSpan + tracks.outgoingLeadMs() / span.toFloat(), wallSpan)),
         )
@@ -2512,7 +2578,7 @@ class CrossfadeController(
         val progress = (SystemClock.elapsedRealtime() - bailStartedAt).toFloat() / BAIL_MS
         if (progress < 1f) {
             val fall = if (leaving === outgoing && ranOn(leaving)) 0f else bailFromGain * fallGain(progress)
-            leaving.volume = fall
+            leaving.volume = fall * sleepGain
             onBlendHeadroom(headroomFor(1f, fall))
             return
         }
@@ -4416,6 +4482,13 @@ class CrossfadeController(
         const val TEMPO_TOLERANCE = 0.005f
 
         const val IDLE_STEP_MS = 250L
+
+        /**
+         * How long a parked ticker waits on its wake before looking again anyway.
+         * A backstop only: the listener wakes it the moment playback resumes, and
+         * this keeps a missed wake from leaving the ticker stopped for good.
+         */
+        const val PARKED_STEP_MS = 2_000L
 
         /**
          * Arming only waits on a buffer now — nothing is being converged — so

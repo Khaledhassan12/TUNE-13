@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">TUNE 13</string>
     <string name="playback_channel_name">Teraz gra</string>
+    <string name="playback_track_skipped">Nie można odtworzyć - pominięto</string>
     <string name="download_channel_name">Pobrane</string>
     <string name="download_channel_description">Utwory są zapisywane do folderu Muzyka</string>
     <string name="download_notification_title">Pobieranie</string>

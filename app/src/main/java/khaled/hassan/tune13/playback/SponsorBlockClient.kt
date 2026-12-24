@@ -111,7 +111,16 @@ object SponsorBlockClient {
     ): SkipSegment? {
         if (positionMs < 0L || segments.isEmpty()) return null
         return segments.firstOrNull { seg ->
-            val effectiveEnd = (seg.endMs - END_GUARD_MS).coerceAtLeast(seg.startMs)
+            // The guard keeps a skip from landing in the last fraction of a segment.
+            // Applied to a segment shorter than itself it collapsed the range to
+            // nothing, so a sub-second segment — an outro tail, the last second of a
+            // track — was never skipped at all. A segment shorter than the guard is
+            // skipped whole instead.
+            val effectiveEnd = if (seg.endMs - seg.startMs > END_GUARD_MS) {
+                seg.endMs - END_GUARD_MS
+            } else {
+                seg.endMs
+            }
             positionMs in seg.startMs until effectiveEnd && seg.stableKey !in skippedKeys
         }
     }

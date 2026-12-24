@@ -950,6 +950,13 @@ class PlaybackService : MediaLibraryService() {
      */
     private var consecutiveErrorSkips = 0
 
+    /**
+     * When the last "cannot play this" notice went up, from
+     * [SystemClock.elapsedRealtime]. The gap between notices is what keeps a
+     * broken run of tracks from putting the same line on screen four times.
+     */
+    private var lastSkipNoticeAt = 0L
+
     private var scrobbleManager: ScrobbleManager? = null
     private var listenBrainzSong: Song? = null
 
@@ -1219,6 +1226,12 @@ class PlaybackService : MediaLibraryService() {
     private val skippedSponsorKeys = HashSet<String>()
 
     /**
+     * Completed when something may have started playing again, so a parked
+     * SponsorBlock ticker does not sit out a whole track. See [startSponsorTicker].
+     */
+    private var sponsorWake = CompletableDeferred<Unit>()
+
+    /**
      * Everything the service books against the player it is currently on.
      *
      * A field rather than an anonymous object registered once, because the
@@ -1307,11 +1320,14 @@ class PlaybackService : MediaLibraryService() {
             if (isPlaying) {
                 pushDiscordPresence(exoPlayer)
                 startLyricsTicker()
+                wakeSponsorTicker()
                 startSponsorTicker()
             } else {
                 clearDiscordPresence()
                 stopLyricsTicker()
-                stopSponsorTicker()
+                // Only when nothing is sounding: on a speaker this callback carries the
+                // phone's own pause, and the receiver may be playing on regardless.
+                if (!isSounding()) stopSponsorTicker()
             }
         }
 
@@ -1342,6 +1358,8 @@ class PlaybackService : MediaLibraryService() {
             // already sends a listener's play to the receiver. The phone goes
             // quiet again and the receiver is asked instead.
             if (playWhenReady) player?.let(speakers::onLocalStartedPlaying)
+            // A resume may have been what a parked SponsorBlock ticker was waiting for.
+            if (playWhenReady) wakeSponsorTicker()
             publishWidgetState(playing = playWhenReady)
             // The only place the *reason* can be read. A party has to tell a
             // pause the listener asked for from one another app imposed, and
@@ -1450,8 +1468,10 @@ class PlaybackService : MediaLibraryService() {
             loadSponsorSegmentsForCurrentTrack()
             if (exoPlayer.isPlaying) {
                 startLyricsTicker()
-                startSponsorTicker()
             }
+            // Any speaker, not just the phone: SponsorBlock follows the song, and on
+            // Cast or the watch the phone's own player is held paused throughout.
+            if (isSounding()) startSponsorTicker()
             refreshCustomLayouts()
         }
 
@@ -5021,8 +5041,8 @@ class PlaybackService : MediaLibraryService() {
         loadSponsorSegmentsForCurrentTrack()
         if (exoPlayer.isPlaying) {
             startLyricsTicker()
-            startSponsorTicker()
         }
+        if (isSounding()) startSponsorTicker()
     }
 
     /** The background hunt for a better copy of whatever is playing. */
@@ -5637,6 +5657,17 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /**
+     * Puts a short line in front of the listener, in the app's own voice.
+     *
+     * A toast rather than a snackbar: this runs in the service, where there is
+     * no Compose tree to host one, and it is the same way Cast and DLNA already
+     * say things from here.
+     */
+    private fun say(message: String) {
+        Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show()
+    }
+
+    /**
      * Leave a track the resolver has ruled out and carry on down the queue.
      *
      * The item is left in place rather than removed: the listener queued it, and
@@ -5663,6 +5694,16 @@ class PlaybackService : MediaLibraryService() {
             return
         }
         TrackLog.w("Tune 13", "$reason — skipping to the next track", about = mediaId)
+        // Said out loud, once per run of failures: a track that disappears without a
+        // word reads as the app losing the listener's song rather than the song being
+        // unplayable. A queue or a connection that fails track after track would
+        // otherwise put the same line on screen for every one of them, so a notice
+        // only goes up when the last one is [SKIP_NOTICE_GAP_MS] behind.
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastSkipNoticeAt >= SKIP_NOTICE_GAP_MS) {
+            lastSkipNoticeAt = now
+            say(getString(R.string.playback_track_skipped))
+        }
         exoPlayer.seekToNextMediaItem()
         // No play() here: an error does not clear playWhenReady, so prepare()
         // resumes exactly as far as the listener had asked for. Calling play()
@@ -8050,11 +8091,6 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             SleepTimer.deadline.collectLatest { deadline ->
                 if (deadline == null) return@collectLatest
-                // The player this timer turned down, if it did. Only that one
-                // is turned back up: the crossfade owns both players' volume
-                // the rest of the time, and resetting it whenever a timer is
-                // cancelled or reset would cut into a fade it is running.
-                var faded: ExoPlayer? = null
                 try {
                     val fadeDurationMs = if (AppSettings.sleepTimerFadeOut.value) SleepTimer.FADE_OUT_DURATION_MS else 0L
                     val totalRemaining = deadline - SystemClock.elapsedRealtime()
@@ -8068,10 +8104,13 @@ class PlaybackService : MediaLibraryService() {
                         while (true) {
                             val elapsed = SystemClock.elapsedRealtime() - fadeStart
                             val remaining = (actualDuration - elapsed).coerceAtLeast(0L)
-                            player?.let {
-                                it.volume = SleepTimer.calculateFadeVolume(remaining, actualDuration, true)
-                                faded = it
-                            }
+                            val gain = SleepTimer.calculateFadeVolume(remaining, actualDuration, true)
+                            // Through the crossfade's gain, not one deck's volume: a blend
+                            // running under the timer keeps its other track's gain in there,
+                            // and turning down only the session player left that track
+                            // audible past the point the timer called silence.
+                            val mix = crossfade
+                            if (mix != null) mix.setSleepGain(gain) else player?.volume = gain
                             if (elapsed >= actualDuration) break
                             delay(100L)
                         }
@@ -8080,7 +8119,10 @@ class PlaybackService : MediaLibraryService() {
                     pauseActiveForSleep()
                     SleepTimer.cancel()
                 } finally {
-                    faded?.volume = 1f
+                    // Back to the level the fade found, whatever it was: the crossfade
+                    // hands back the gain it took over rather than assuming full volume.
+                    val mix = crossfade
+                    if (mix != null) mix.setSleepGain(1f) else player?.volume = 1f
                 }
             }
         }
@@ -9555,7 +9597,7 @@ class PlaybackService : MediaLibraryService() {
             withContext(Dispatchers.Main) {
                 if (sponsorVideoId != videoId) return@withContext
                 sponsorSegments = segments
-                if (segments.isNotEmpty() && player?.isPlaying == true) {
+                if (segments.isNotEmpty() && isSounding()) {
                     checkSponsorBlockSkip()
                     startSponsorTicker()
                 }
@@ -9568,10 +9610,47 @@ class PlaybackService : MediaLibraryService() {
         if (sponsorTickerJob?.isActive == true) return
         sponsorTickerJob = scope.launch(Dispatchers.Main) {
             while (isActive) {
+                if (!isSounding()) {
+                    // Parked: nothing is coming out of any speaker, so there is no
+                    // position to check against. [wakeSponsorTicker] resumes it the
+                    // moment playback does; the wait's own timeout is only a backstop
+                    // so a wake that never arrives cannot leave the ticker stopped.
+                    withTimeoutOrNull(SPONSOR_PARKED_STEP_MS) { sponsorWake.await() }
+                    sponsorWake = CompletableDeferred()
+                    continue
+                }
                 checkSponsorBlockSkip()
-                delay(400L)
+                delay(SPONSOR_TICK_MS)
             }
         }
+    }
+
+    /**
+     * Tells a parked SponsorBlock ticker that something may be playing again.
+     * Cheap and safe to call from any callback that could have started it.
+     */
+    private fun wakeSponsorTicker() {
+        sponsorWake.complete(Unit)
+    }
+
+    /**
+     * Whether audio is coming out of any speaker at all: the phone's own player,
+     * or a receiver (Cast, the watch, DLNA) that owns the clock while the phone's
+     * player is deliberately held paused.
+     */
+    private fun isSounding(): Boolean = player?.isPlaying == true || (speakers.active && speakers.isPlaying)
+
+    /** Where the sounding destination actually is, in its own media ms. */
+    private fun soundingPositionMs(): Long {
+        if (speakers.active) return speakers.positionMs
+        val exoPlayer = player ?: return 0L
+        return crossfade?.loopPositionMs() ?: exoPlayer.currentPosition
+    }
+
+    /** How long the sounding track is, or 0 when its length is not known. */
+    private fun soundingDurationMs(): Long {
+        val duration = if (speakers.active) speakers.durationMs else (player?.duration ?: 0L)
+        return duration.takeIf { it != C.TIME_UNSET && it > 0L } ?: 0L
     }
 
     private fun stopSponsorTicker() {
@@ -9582,19 +9661,29 @@ class PlaybackService : MediaLibraryService() {
     private fun checkSponsorBlockSkip() {
         if (!AppSettings.sponsorBlock.value || sponsorSegments.isEmpty()) return
         val exoPlayer = player ?: return
-        if (!exoPlayer.isPlaying) return
-        val pos = crossfade?.loopPositionMs() ?: exoPlayer.currentPosition
+        // On a speaker the phone's own player is held paused on purpose, so its
+        // isPlaying says nothing about whether the song is going: ask whichever
+        // destination is actually sounding, the way the listening recorder does.
+        if (!isSounding()) return
+        val pos = soundingPositionMs()
         val segment = SponsorBlockClient.findSegmentToSkip(pos, sponsorSegments, skippedSponsorKeys) ?: return
-        skippedSponsorKeys += segment.stableKey
-        val duration = exoPlayer.duration
+        val duration = soundingDurationMs()
         val target = if (duration > 0L) {
             segment.endMs.coerceAtMost((duration - 200L).coerceAtLeast(0L))
         } else {
             segment.endMs
         }
-        if (target > pos) {
-            exoPlayer.seekTo(target)
-        }
+        // A target that would not move the playhead is not a skip: leave the segment
+        // alone and let the next tick try again from wherever the song has got to.
+        if (target <= pos) return
+        // Every other transport path tells the crossfade first, and this one moves the
+        // playhead mid-track: a blend still in flight would otherwise keep the outgoing
+        // track audible over the jump.
+        crossfade?.onSkipRequested()
+        if (speakers.active) speakers.seekTo(target) else exoPlayer.seekTo(target)
+        // Marked only once the jump has been made, so a segment whose target lands
+        // nowhere stays eligible rather than being written off unseen.
+        skippedSponsorKeys += segment.stableKey
     }
 
     private fun updateLyricSubtitle() {
@@ -10113,6 +10202,10 @@ class PlaybackService : MediaLibraryService() {
         override fun seekTo(positionMs: Long) {
             if (refused()) return
             onAutoMixInterruptingIntent()
+            // Every other transport path says this too: a blend in flight has to be
+            // dropped before the playhead moves, or its outgoing tail plays on over
+            // the position the listener asked for.
+            crossfade.onSkipRequested()
             if (cast.active) {
                 cast.seekTo(positionMs)
                 return
@@ -10123,6 +10216,7 @@ class PlaybackService : MediaLibraryService() {
         override fun seekBack() {
             if (refused()) return
             onAutoMixInterruptingIntent()
+            crossfade.onSkipRequested()
             if (cast.active) {
                 cast.seekTo(cast.positionMs - seekBackIncrement)
                 return
@@ -10133,6 +10227,7 @@ class PlaybackService : MediaLibraryService() {
         override fun seekForward() {
             if (refused()) return
             onAutoMixInterruptingIntent()
+            crossfade.onSkipRequested()
             if (cast.active) {
                 cast.seekTo(cast.positionMs + seekForwardIncrement)
                 return
@@ -12030,6 +12125,15 @@ class PlaybackService : MediaLibraryService() {
         /** How often played-seconds are sampled off the player. */
         const val PROGRESS_SAMPLE_MS = 5_000L
 
+        /** How often SponsorBlock checks the position while the song is playing. */
+        const val SPONSOR_TICK_MS = 400L
+
+        /**
+         * How long a paused SponsorBlock ticker waits on its wake before looking
+         * again anyway, so a wake that never arrives cannot leave it stopped.
+         */
+        const val SPONSOR_PARKED_STEP_MS = 2_000L
+
         /** How often [driveDirectWindow] checks whether the next track's window has opened. */
         const val DIRECT_WINDOW_STEP_MS = 500L
 
@@ -12282,6 +12386,12 @@ class PlaybackService : MediaLibraryService() {
          * only failing because there is no connection behind it.
          */
         const val MAX_CONSECUTIVE_SKIPS = 4
+
+        /**
+         * How long after one "cannot play this" notice the next may go up. A run
+         * of unplayable tracks is one thing happening to the listener, not four.
+         */
+        const val SKIP_NOTICE_GAP_MS = 5_000L
 
         /**
          * How far into an exception's causes a resolver verdict is looked for.
