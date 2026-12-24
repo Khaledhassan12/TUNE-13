@@ -211,9 +211,12 @@ object PodcastSearch {
         }
         return rows.mapNotNull { row ->
             val title = row.optJSONObject("im:name")?.optString("label").orEmpty().trim()
-            if (title.isEmpty()) return@mapNotNull null
+            val id = row.optJSONObject("id")?.optJSONObject("attributes")?.optString("im:id").orEmpty().trim()
+            // Without an id there is no way from the row to its feed, so a row that cannot be
+            // opened is not a row worth showing.
+            if (title.isEmpty() || id.isEmpty()) return@mapNotNull null
             PodcastShow(
-                id = row.optJSONObject("id")?.optJSONObject("attributes")?.optString("im:id").orEmpty().trim(),
+                id = id,
                 feedUrl = "",
                 title = title,
                 author = row.optJSONObject("im:artist")?.optString("label").orEmpty().trim(),
@@ -247,6 +250,17 @@ object PodcastSearch {
             .map { it.value }
     }
 
+    /**
+     * Whether a body is a JSON object this app can read, rather than an error page or a block
+     * page served with a 200. A source that answers with something else has failed, and saying so
+     * is the difference between "nothing matched" and "we could not ask".
+     */
+    fun isJsonObject(body: String): Boolean {
+        val head = body.trimStart()
+        if (!head.startsWith("{")) return false
+        return runCatching { JSONObject(head) }.isSuccess
+    }
+
     /** Whether an address a directory handed out is one this app can subscribe to. */
     fun subscribable(feedUrl: String): Boolean = feedUrl.startsWith("http", ignoreCase = true)
 
@@ -267,6 +281,9 @@ object PodcastSearch {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>?) = size > limit
         }
 
+        // Three searches land here at once, on IO threads, and the map reorders itself on every
+        // read: an unsynchronised get is a structural change during another thread's get.
+        @Synchronized
         fun get(url: String, now: Long): String? {
             val entry = entries[url] ?: return null
             if (now - entry.at > ttlMs) {
@@ -276,10 +293,12 @@ object PodcastSearch {
             return entry.body
         }
 
+        @Synchronized
         fun put(url: String, body: String, now: Long) {
             entries[url] = Entry(body, now)
         }
 
+        @Synchronized
         fun clear() = entries.clear()
     }
 
@@ -290,13 +309,25 @@ object PodcastSearch {
     /**
      * What makes two rows the same show: its feed, since two directories listing one show are
      * listing one feed. A chart row has no feed, so it is its id instead.
+     *
+     * The address is reduced to the part that identifies the feed - host and path, without the
+     * scheme, a trailing slash or a `www.` - because one directory writes a feed as http and the
+     * other as https, and a listener does not have two of the same show.
      */
     internal fun key(show: PodcastShow): String {
-        val feed = show.feedUrl.trim().lowercase(Locale.ROOT)
+        val feed = normalize(show.feedUrl)
         if (feed.isNotEmpty()) return feed
         val id = show.id.trim()
         return if (id.isEmpty()) "" else "id:$id"
     }
+
+    /** A feed address as an identity: lower case, no scheme, no `www.`, no trailing slash. */
+    internal fun normalize(feedUrl: String): String = feedUrl.trim()
+        .lowercase(Locale.ROOT)
+        .removePrefix("https://")
+        .removePrefix("http://")
+        .removePrefix("www.")
+        .trimEnd('/')
 
     /** The copy of a show worth keeping: the one with an address, then the one that says more. */
     private fun richer(held: PodcastShow?, next: PodcastShow): PodcastShow {
