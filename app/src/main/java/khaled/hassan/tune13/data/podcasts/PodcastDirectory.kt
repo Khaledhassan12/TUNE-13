@@ -75,15 +75,15 @@ object PodcastDirectory {
 
     /** Shows Apple lists for [term]; null when the request itself failed. */
     suspend fun shows(term: String, country: String): List<PodcastShow>? =
-        readable(PodcastSearch.showsUrl(term, country))?.let(PodcastSearch::parseShows)
+        body(PodcastSearch.showsUrl(term, country))?.let(PodcastSearch::parseShows)
 
     /** Episodes Apple lists for [term], each carrying its show's feed; null when the request failed. */
     suspend fun episodes(term: String): List<PodcastEpisodeHit>? =
-        readable(PodcastSearch.episodesUrl(term))?.let(PodcastSearch::parseEpisodes)
+        body(PodcastSearch.episodesUrl(term))?.let(PodcastSearch::parseEpisodes)
 
     /** Shows the second source lists for [term]; null when it failed, which is allowed to happen. */
     suspend fun directory(term: String): List<PodcastShow>? =
-        readable(PodcastSearch.directoryUrl(term))?.let(PodcastSearch::parseShows)
+        body(PodcastSearch.directoryUrl(term))?.let(PodcastSearch::parseShows)
 
     /**
      * A country's most listened shows, or one of its shelves.
@@ -92,35 +92,31 @@ object PodcastDirectory {
      * typed, and they are the only way a listener finds a show whose name he does not know.
      */
     suspend fun chart(country: String, genre: String? = null, limit: Int = 25): List<PodcastShow> =
-        readable(PodcastSearch.chartUrl(country, limit, genre))?.let(PodcastSearch::parseChart).orEmpty()
+        body(PodcastSearch.chartUrl(country, limit, genre))?.let(PodcastSearch::parseChart).orEmpty()
 
     /** The feed behind an Apple show id, which is how a pasted Apple link becomes subscribable. */
     suspend fun feedUrlOf(id: String): String? {
         if (id.isBlank()) return null
-        val found = readable(PodcastSearch.lookupUrl(id))?.let(PodcastSearch::parseShows) ?: return null
+        val found = body(PodcastSearch.lookupUrl(id))?.let(PodcastSearch::parseShows) ?: return null
         return found.firstOrNull { PodcastSearch.subscribable(it.feedUrl) }?.feedUrl
     }
 
     /**
-     * One address, asked once a day.
+     * One address, asked once a day, and only ever answered with something this app can read.
      *
      * The directory is a public service and a search box is a person typing: a request that is
      * already answered in the cache is not made again, and a request that failed is not retried
      * in a loop. A 429 is logged and treated as a failure like any other, which is what lets the
      * page show the sources that did answer.
-     */
-    /**
-     * A body this app can read, or null.
      *
      * A 200 carrying an error page, a block page or a truncated answer is a failed source, not an
      * empty one: the caller has to be able to tell the listener that nothing was asked, rather
-     * than that nothing matched.
+     * than that nothing matched. Such a body is not kept, because a block page cached for a day
+     * would make Try again answer instantly with the same page.
      */
-    private suspend fun readable(url: String): String? =
-        body(url)?.takeIf(PodcastSearch::isJsonObject)
-
     private suspend fun body(url: String): String? = withContext(Dispatchers.IO) {
-        cache.get(url, System.currentTimeMillis())?.let { return@withContext it }
+        val now = System.currentTimeMillis()
+        cache.get(url, now)?.let { return@withContext it }
         val request = Request.Builder()
             .url(url)
             .header("Accept", "application/json")
@@ -132,7 +128,9 @@ object PodcastDirectory {
                     Log.w(TAG, "Podcast directory HTTP ${response.code}")
                     null
                 } else {
-                    response.body?.string()?.also { cache.put(url, it, System.currentTimeMillis()) }
+                    response.body?.string()
+                        ?.takeIf(PodcastSearch::isJsonObject)
+                        ?.also { cache.put(url, it, now) }
                 }
             }
         }.onFailure { failure ->
