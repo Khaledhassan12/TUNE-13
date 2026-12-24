@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">TUNE 13</string>
     <string name="playback_channel_name">Spelar nu</string>
+    <string name="playback_track_skipped">Kan inte spelas - hoppades över</string>
     <string name="download_channel_name">Nedladdningar</string>
     <string name="download_channel_description">Låtar som sparas i din Musik-mapp</string>
     <string name="download_notification_title">Laddar ner</string>

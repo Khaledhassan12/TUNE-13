@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">TUNE 13</string>
     <string name="playback_channel_name">Сейчас играет</string>
+    <string name="playback_track_skipped">Не удалось воспроизвести - пропущено</string>
     <string name="download_channel_name">Загрузки</string>
     <string name="download_channel_description">Песни сохраняются в папку «Музыка»</string>
     <string name="download_notification_title">Загрузка</string>

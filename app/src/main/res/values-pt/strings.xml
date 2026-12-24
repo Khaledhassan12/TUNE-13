@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">TUNE 13</string>
     <string name="playback_channel_name">Tocando agora</string>
+    <string name="playback_track_skipped">Não dá para tocar - pulado</string>
     <string name="download_channel_name">Downloads</string>
     <string name="download_channel_description">Músicas sendo salvas na sua pasta de Música</string>
     <string name="download_notification_title">Baixando</string>

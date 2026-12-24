@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">TUNE 13</string>
     <string name="playback_channel_name">Lecture en cours</string>
+    <string name="playback_track_skipped">Lecture impossible - passé</string>
     <string name="download_channel_name">Téléchargements</string>
     <string name="download_channel_description">Chansons enregistrées dans votre dossier Musique</string>
     <string name="download_notification_title">Téléchargement</string>

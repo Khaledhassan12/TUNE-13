@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">TUNE 13</string>
     <string name="playback_channel_name">กำลังเล่น</string>
+    <string name="playback_track_skipped">เล่นเพลงนี้ไม่ได้ - ข้ามแล้ว</string>
     <string name="download_channel_name">การดาวน์โหลด</string>
     <string name="download_channel_description">เพลงที่กำลังบันทึกลงในโฟลเดอร์เพลงของคุณ</string>
     <string name="download_notification_title">กำลังดาวน์โหลด</string>

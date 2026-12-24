@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">TUNE 13</string>
     <string name="playback_channel_name">Reproduciendo</string>
+    <string name="playback_track_skipped">No se puede reproducir - omitido</string>
     <string name="download_channel_name">Descargas</string>
     <string name="download_channel_description">Canciones guardadas en tu carpeta Música</string>
     <string name="download_notification_title">Descargando</string>

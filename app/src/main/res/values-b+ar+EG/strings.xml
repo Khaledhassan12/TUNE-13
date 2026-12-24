@@ -3,6 +3,7 @@
     <string name="app_name">لحن ١٣</string>
     <string name="arabic_egypt">العربية</string>
     <string name="playback_channel_name">بيتشغّل دلوقتي</string>
+    <string name="playback_track_skipped">مش عارف أشغّل دي - هعدّيها</string>
     <string name="download_channel_name">التنزيلات</string>
     <string name="download_channel_description">الأغاني اللي بتتحفظ في مجلد الموسيقى</string>
     <string name="download_notification_title">بيتم التنزيل</string>
