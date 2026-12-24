@@ -1420,6 +1420,18 @@
     <string name="search_source_addons">Addons</string>
     <string name="search_addons_none">Es sind keine Addons aktiviert. Füge eines unter Einstellungen → Quellen hinzu.</string>
     <string name="app_icon">App-Symbol</string>
+    <string name="app_icon_violet">Violett</string>
+    <string name="app_icon_classic">Klassisch</string>
+    <string name="app_icon_teal">Blaugrün</string>
+    <string name="app_icon_sunset">Sonnenuntergang</string>
+    <string name="app_icon_gold_emerald">Gold und Smaragd</string>
+    <string name="app_icon_crimson">Karmesinrot</string>
+    <string name="app_icon_violet_light">Hellviolett</string>
+    <string name="app_icon_teal_light">Hellblaugrün</string>
+    <string name="app_icon_emerald_glow">Smaragdglanz</string>
+    <string name="app_icon_gold">Gold</string>
+    <string name="app_icon_white">Weiß</string>
+    <string name="app_icon_mono">Einfarbig</string>
     <string name="show_queue_history">Wiedergabeverlauf anzeigen</string>
     <string name="show_queue_history_subtitle">Bis zu 25 zuletzt gespielte Songs über „Aktuelle Wiedergabe“ in der Warteschlange anzeigen</string>
     <string name="not_enough_this_week">Höre diese Woche noch ein paar Songs mehr, um dein Replay freizuschalten.</string>
@@ -1948,4 +1960,5 @@
     </plurals>
     <string name="feeds_section_expand">Podcasts einblenden</string>
     <string name="feeds_section_collapse">Podcasts ausblenden</string>
+    <string name="download_recovery_checking_interrupted_queue">Unterbrochene Warteschlange wird geprüft</string>
 </resources>
