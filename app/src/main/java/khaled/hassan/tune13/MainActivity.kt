@@ -172,7 +172,6 @@ import khaled.hassan.tune13.data.model.durationMillis
 import khaled.hassan.tune13.data.scrobbling.LastFM
 import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.data.settings.BottomTabs
-import khaled.hassan.tune13.data.settings.visibleTabs
 import khaled.hassan.tune13.data.settings.BitPerfectMode
 import khaled.hassan.tune13.ui.AddonBlockedAlert
 import khaled.hassan.tune13.data.settings.LibrarySort
@@ -185,7 +184,8 @@ import khaled.hassan.tune13.ui.components.handleDacVolumeKey
 import khaled.hassan.tune13.ui.components.VolumeHud
 import khaled.hassan.tune13.ui.navigation.AppDestination
 import khaled.hassan.tune13.ui.navigation.AppRoute
-import khaled.hassan.tune13.ui.navigation.BOTTOM_TAB_SPECS
+import khaled.hassan.tune13.ui.navigation.KeepSelectedTabOnBar
+import khaled.hassan.tune13.ui.navigation.rememberBarTabs
 import khaled.hassan.tune13.ui.screens.EqualizerPresetPage
 import khaled.hassan.tune13.ui.screens.SettingsChoicePage
 import khaled.hassan.tune13.ui.components.PlaylistImportAlert
@@ -1474,35 +1474,13 @@ private fun Tune13App(
             BottomTab(booksLabel, Tune13Icons.TabBooks),
         )
     }
-    // The bar draws the tabs the settings left on it, in the bar's own order,
-    // so the label a tap lands on has to be read back through [barTabIds]:
-    // the bar's positions are not the tabs' numbers.
+    // The bar draws the tabs the settings left on it, in the bar's own order.
+    // Held in one place — see [BarTabs] — because a tap on the bar answers with
+    // a position in that list, and the app navigates by the tab's number.
     val hiddenTabs by AppSettings.hiddenTabs.collectAsStateWithLifecycle()
-    val barLabels = mapOf(
-        BottomTabs.HOME to homeLabel,
-        BottomTabs.EXPLORE to exploreLabel,
-        BottomTabs.RADIO to radioLabel,
-        BottomTabs.LIBRARY to libraryLabel,
-        BottomTabs.BOOKS to booksLabel,
-        BottomTabs.SEARCH to searchLabel,
-    )
-    val barTabIds = remember(hiddenTabs) {
-        visibleTabs(hiddenTabs).map { TAB_NUMBERS.getValue(it) }
-    }
-    val barTabs = remember(barTabIds, homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel, booksLabel) {
-        BOTTOM_TAB_SPECS.filter { TAB_NUMBERS.getValue(it.key) in barTabIds }
-            .map { BottomTab(barLabels.getValue(it.key), it.icon) }
-    }
-    val selectedTabOnBar = barTabIds.indexOf(selectedTab).coerceAtLeast(0)
-
-    // A tab can leave the bar while it is the one on screen — switched off in
-    // Settings, or switched off on another day and this is a restart on it.
-    // Landing on the first tab left is the rule in [resolveSelectedTab]; the
-    // bar cannot be empty, so there is always somewhere to land.
-    LaunchedEffect(hiddenTabs) {
-        val shown = visibleTabs(hiddenTabs).map { TAB_NUMBERS.getValue(it) }
-        if (selectedTab !in shown) selectedTab = shown.first()
-    }
+    val bar = rememberBarTabs(hiddenTabs, TAB_NUMBERS)
+    val selectedTabOnBar = bar.positionOf(selectedTab)
+    KeepSelectedTabOnBar(hiddenTabs, TAB_NUMBERS, selectedTab) { selectedTab = it }
 
     val scope = rememberCoroutineScope()
 
@@ -4560,7 +4538,7 @@ private fun Tune13App(
                 // The bars hand back a position in what they drew; the app
                 // navigates by the tab's number.
                 val onBarTabSelected: (Int) -> Unit = { position ->
-                    barTabIds.getOrNull(position)?.let(onTabSelected)
+                    bar.tabAt(position)?.let(onTabSelected)
                 }
 
                 val haptics = rememberHaptics()
@@ -4592,7 +4570,7 @@ private fun Tune13App(
                     // controls dock into the tab bar rather than riding above it,
                     // and the pair folds together on scroll. See [GlassNavBar].
                     GlassNavBar(
-                        tabs = barTabs,
+                        tabs = bar.tabs,
                         selectedIndex = selectedTabOnBar,
                         onTabSelected = onBarTabSelected,
                         scrollConnection = navBarScroll,
@@ -4660,7 +4638,7 @@ private fun Tune13App(
                         Spacer(Modifier.height(8.dp))
                     }
                     FloatingBottomBar(
-                        tabs = barTabs,
+                        tabs = bar.tabs,
                         selectedIndex = selectedTabOnBar,
                         hazeState = hazeState,
                         onTabSelected = onBarTabSelected,
