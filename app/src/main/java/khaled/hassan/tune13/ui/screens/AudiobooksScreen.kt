@@ -609,7 +609,18 @@ private fun AudiobookCatalogue(
                 }
                 items(episodes, key = { "episode:${it.id}" }) { hit ->
                     PodcastEpisodeRow(hit, if (reduceMotion) Modifier else Modifier.animateItem()) {
-                        onPreviewFeed(hit.feedUrl)
+                        // An episode belongs to a show, so the tap goes to that show: its own page
+                        // when it is already his, and its preview when it is not. What it must not
+                        // do is drop him in front of an empty address box - he picked an episode,
+                        // not a link.
+                        // Same show, same feed: the addresses are compared the way the search
+                        // compares them, since one directory writes a feed as http and another as
+                        // https, with or without a `www.` or a trailing slash.
+                        val wanted = PodcastSearch.normalize(hit.feedUrl)
+                        val owned = if (wanted.isEmpty()) null else feeds.firstOrNull {
+                            PodcastSearch.normalize(it.feedUrl) == wanted
+                        }
+                        if (owned != null) onOpenFeed(owned.id) else onPreviewFeed(hit.feedUrl)
                     }
                 }
             }
@@ -647,7 +658,9 @@ private fun AudiobookCatalogue(
                     BooksStatusCard(
                         title = stringResource(R.string.podcasts_empty),
                         message = stringResource(R.string.podcasts_search_hint),
-                        action = stringResource(R.string.audiobooks_back),
+                        // The action clears the box, so it says so: "Back" here was a button
+                        // labelled with the way off the page that did not leave it.
+                        action = stringResource(R.string.clear_search),
                         onAction = { query = "" },
                         modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
                     )

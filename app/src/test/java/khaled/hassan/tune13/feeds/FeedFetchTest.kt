@@ -142,6 +142,35 @@ class FeedFetchTest {
     }
 
     @Test
+    fun `a feed that arrives in many chunks is read whole`() {
+        // A real podcast feed is megabytes and arrives as dozens of chunks. Reading only the
+        // first one leaves the parser half a document, which is how a perfectly good Simplecast
+        // feed answered "that address isn't a feed" in 1.16.0.
+        val padding = "x".repeat(12_000)
+        val long = rss.replace("</channel>", "<copyright>" + padding + "</copyright></channel>")
+        assertTrue(long.length > 8_192)
+        server.enqueue(MockResponse().setChunkedBody(long, 1_024))
+
+        val result = runBlocking { FeedFetch.resolve(server.url("/feed").toString()) }
+
+        val found = result as FeedLookup.Found
+        assertEquals("The Long Listen", found.feed.title)
+        assertTrue(found.feed.episodes.isNotEmpty())
+    }
+
+    @Test
+    fun `a feed that never ends is refused at the size limit`() {
+        // A chunked answer declares no length, so the limit has to hold while reading. A server
+        // that keeps talking must not be able to fill memory with a "feed".
+        val padding = "x".repeat(9_000_000)
+        server.enqueue(MockResponse().setChunkedBody(rss.replace("</channel>", "<copyright>" + padding + "</copyright></channel>"), 64 * 1_024))
+
+        val result = runBlocking { FeedFetch.resolve(server.url("/feed").toString()) }
+
+        assertTrue(result is FeedLookup.Unreachable)
+    }
+
+    @Test
     fun `a page that declares its feed is followed to it`() {
         val html = """
             <html><head>
