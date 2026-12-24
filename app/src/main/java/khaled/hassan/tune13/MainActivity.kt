@@ -4283,43 +4283,21 @@ private fun Tune13App(
                         selectedTab == TAB_SEARCH && route == null && detail == null && selectedMoodGenre == null
                     ) {
                         {
-                            // The search field lives up here in the bar, beside the
-                            // account photo, so it answers the nav bar's Search tap
-                            // itself: focus and keyboard, the way the page used to.
-                            val keyboard = LocalSoftwareKeyboardController.current
-                            LaunchedEffect(searchFocusRequested) {
-                                if (searchFocusRequested) {
-                                    searchFieldFocus.requestFocus()
-                                    keyboard?.show()
-                                    searchFocusRequested = false
-                                }
-                            }
-                            // The microphone in the field types by voice: what
-                            // it hears becomes the query, and the search runs on
-                            // it. Identifying what is playing is a different
-                            // question with a mark of its own, on Home's header.
-                            val voiceSearch = rememberVoiceSearch { heard ->
-                                viewModel.onQueryChange(heard)
-                                viewModel.submitSearch()
-                            }
-                            SearchField(
+                            // The field, and the voice search that belongs to it.
+                            // A composable of its own: this body is one JVM method
+                            // with a 64 KB ceiling, and the field, the permission,
+                            // the recogniser and the alert are all of that written
+                            // into it.
+                            SearchAccessory(
                                 query = query,
                                 onQueryChange = viewModel::onQueryChange,
                                 onSubmit = viewModel::submitSearch,
                                 focusRequester = searchFieldFocus,
-                                placeholder = org.jetbrains.compose.resources.stringResource(
-                                    if (searchSource == SearchSource.LIBRARY) {
-                                        SharedRes.string.search_library_hint
-                                    } else if (searchSource == SearchSource.ADDONS) {
-                                        SharedRes.string.search_addons_hint
-                                    } else {
-                                        SharedRes.string.search_hint
-                                    },
-                                ),
-                                onVoiceSearch = voiceSearch.toggle,
-                                listening = voiceSearch.listening,
+                                focusRequested = searchFocusRequested,
+                                onFocusHandled = { searchFocusRequested = false },
+                                searchSource = searchSource,
+                                hazeState = hazeState,
                             )
-                            VoiceSearchAlert(hazeState = hazeState, handle = voiceSearch)
                         }
                     } else null,
                     actions = {
@@ -7568,6 +7546,62 @@ private fun PlayerSheetHost(
             }
         }
     }
+}
+
+
+/**
+ * The top bar's search field, with the voice search that belongs to it.
+ *
+ * Its own composable because the app's body is a single JVM method and it sits
+ * against the 64 KB ceiling: the field, the focus the nav bar's Search tap
+ * asks for, the recogniser, and the alert a failed take raises all used to be
+ * written into that one method.
+ *
+ * [focusRequested] is the nav bar's tap, answered once and then cleared through
+ * [onFocusHandled] so a recomposition does not pull the keyboard up again.
+ */
+@Composable
+private fun SearchAccessory(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    focusRequester: FocusRequester,
+    focusRequested: Boolean,
+    onFocusHandled: () -> Unit,
+    searchSource: SearchSource,
+    hazeState: HazeState,
+) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(focusRequested) {
+        if (focusRequested) {
+            focusRequester.requestFocus()
+            keyboard?.show()
+            onFocusHandled()
+        }
+    }
+    // What it hears becomes the query, and the search runs on it.
+    val voiceSearch = rememberVoiceSearch { heard ->
+        onQueryChange(heard)
+        onSubmit()
+    }
+    SearchField(
+        query = query,
+        onQueryChange = onQueryChange,
+        onSubmit = onSubmit,
+        focusRequester = focusRequester,
+        placeholder = org.jetbrains.compose.resources.stringResource(
+            if (searchSource == SearchSource.LIBRARY) {
+                SharedRes.string.search_library_hint
+            } else if (searchSource == SearchSource.ADDONS) {
+                SharedRes.string.search_addons_hint
+            } else {
+                SharedRes.string.search_hint
+            },
+        ),
+        onVoiceSearch = voiceSearch.toggle,
+        listening = voiceSearch.listening,
+    )
+    VoiceSearchAlert(hazeState = hazeState, handle = voiceSearch)
 }
 
 /**
