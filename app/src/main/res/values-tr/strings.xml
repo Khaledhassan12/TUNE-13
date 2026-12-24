@@ -1856,5 +1856,4 @@
     <string name="audiobooks_history">Dinleme geçmişi</string>
     <string name="audiobooks_history_chapter">Bölüm %1$d / %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
-    <string name="audiobooks_history_percent_about">yaklaşık %1$d%%</string>
 </resources>

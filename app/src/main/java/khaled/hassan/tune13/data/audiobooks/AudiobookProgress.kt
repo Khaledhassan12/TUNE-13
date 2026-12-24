@@ -10,6 +10,7 @@
 package khaled.hassan.tune13.data.audiobooks
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -36,10 +37,15 @@ data class AudiobookBookmark(
  * The place reached in each book, kept on the phone. A book is remembered once it is opened, and
  * the page moves its bookmark as the chapters play, so the book resumes where it was left even
  * after another queue played in between.
+ *
+ * The chapters are kept in their own entry rather than inside each bookmark. A bookmark is
+ * rewritten every few seconds while a book plays; its chapters are written once, when the book is
+ * opened, and a sixty-chapter book would otherwise be re-encoded into the file on every tick.
  */
 object AudiobookProgress {
     private const val PREFS = "tune13_audiobooks"
     private const val KEY = "bookmarks"
+    private const val CHAPTERS = "chapters"
     private const val MAX_BOOKS = 30
 
     private val mutableBookmarks = MutableStateFlow<List<AudiobookBookmark>>(emptyList())
@@ -66,6 +72,7 @@ object AudiobookProgress {
     ) {
         load(context)
         save(context, AudiobookBookmark(book, fileName, positionMs, System.currentTimeMillis(), chapters))
+        writeChapters(context)
     }
 
     /**
@@ -81,7 +88,7 @@ object AudiobookProgress {
         mutableBookmarks.value = mutableBookmarks.value.map {
             if (it.book.id == bookId) it.copy(chapters = chapters) else it
         }
-        write(context)
+        writeChapters(context)
     }
 
     /**
@@ -105,7 +112,8 @@ object AudiobookProgress {
     fun forget(context: Context, bookId: String) {
         load(context)
         mutableBookmarks.value = mutableBookmarks.value.filterNot { it.book.id == bookId }
-        write(context)
+        writeBookmarks(context)
+        writeChapters(context)
     }
 
     /** The places kept in each book, as a backup holds them. */
@@ -115,48 +123,69 @@ object AudiobookProgress {
     fun restore(context: Context, books: List<AudiobookBookmark>) {
         load(context)
         mutableBookmarks.value = books.take(MAX_BOOKS)
-        write(context)
+        writeBookmarks(context)
+        writeChapters(context)
     }
 
     private fun save(context: Context, bookmark: AudiobookBookmark) {
         mutableBookmarks.value = (listOf(bookmark) + mutableBookmarks.value.filterNot { it.book.id == bookmark.book.id })
             .take(MAX_BOOKS)
-        write(context)
+        writeBookmarks(context)
     }
 
-    private fun write(context: Context) {
+    private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit { putString(KEY, encode(mutableBookmarks.value)) }
+
+    /** The bookmarks themselves: small, and written as the book plays. */
+    private fun writeBookmarks(context: Context) {
+        prefs(context).edit { putString(KEY, encode(mutableBookmarks.value, withChapters = false)) }
+    }
+
+    /** The chapters, in their own entry: written when a book is opened, not on every tick. */
+    private fun writeChapters(context: Context) {
+        prefs(context).edit { putString(CHAPTERS, encodeChapters(mutableBookmarks.value)) }
     }
 
     @Synchronized
     private fun load(context: Context) {
         if (loaded) return
         loaded = true
-        val raw = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY, null) ?: return
-        mutableBookmarks.value = runCatching { decode(raw) }.getOrDefault(emptyList())
+        val stored = prefs(context)
+        val raw = stored.getString(KEY, null) ?: return
+        val kept = runCatching { decode(raw) }.getOrDefault(emptyList())
+        // Chapters live beside the bookmarks; a bookmark from a build that did not
+        // keep them reads as one without, and gains them the first time its book is
+        // opened (see [adopt]).
+        val chapters = runCatching { decodeChapters(stored.getString(CHAPTERS, null)) }.getOrDefault(emptyMap())
+        mutableBookmarks.value = kept.map { mark -> chapters[mark.book.id]?.let { mark.copy(chapters = it) } ?: mark }
+        // A build before this one wrote the chapters inside each bookmark. The first
+        // read moves them to where they are kept now, before the next tick rewrites
+        // the bookmarks without them.
+        if (chapters.isEmpty() && mutableBookmarks.value.any { it.chapters.isNotEmpty() }) {
+            writeChapters(context)
+            writeBookmarks(context)
+        }
     }
 
-    internal fun encode(books: List<AudiobookBookmark>): String = JSONArray().apply {
+    /** A backup carries the chapters inside each bookmark; the file on the phone keeps them apart. */
+    internal fun encode(books: List<AudiobookBookmark>, withChapters: Boolean = true): String = JSONArray().apply {
         books.forEach { mark ->
-            put(
-                JSONObject()
-                    .put("id", mark.book.id)
-                    .put("title", mark.book.title)
-                    .put("author", mark.book.author)
-                    .put("runtime", mark.book.runtime)
-                    .put("file", mark.fileName)
-                    .put("position", mark.positionMs)
-                    .put("at", mark.updatedAt)
-                    // [file, length] a chapter: a place needs nothing else, and this
-                    // file is rewritten as the book plays.
-                    .put("chapters", JSONArray().apply {
-                        mark.chapters.forEach { chapter ->
-                            put(JSONArray().put(chapter.fileName).put(chapter.durationSec ?: JSONObject.NULL))
-                        }
-                    }),
-            )
+            val row = JSONObject()
+                .put("id", mark.book.id)
+                .put("title", mark.book.title)
+                .put("author", mark.book.author)
+                .put("runtime", mark.book.runtime)
+                .put("file", mark.fileName)
+                .put("position", mark.positionMs)
+                .put("at", mark.updatedAt)
+            if (withChapters) row.put("chapters", encodeChapterList(mark.chapters))
+            put(row)
+        }
+    }.toString()
+
+    internal fun encodeChapters(books: List<AudiobookBookmark>): String = JSONObject().apply {
+        books.forEach { mark ->
+            if (mark.chapters.isNotEmpty()) put(mark.book.id, encodeChapterList(mark.chapters))
         }
     }.toString()
 
@@ -182,6 +211,26 @@ object AudiobookProgress {
                 chapters = row.optJSONArray("chapters").toChapterMarks(),
             )
         }
+    }
+
+    /** The chapters entry: one list per book, by the book's id. */
+    internal fun decodeChapters(raw: String?): Map<String, List<AudiobookChapterMark>> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        val root = runCatching { JSONObject(raw) }.getOrNull() ?: return emptyMap()
+        val marks = mutableMapOf<String, List<AudiobookChapterMark>>()
+        val ids = root.keys()
+        while (ids.hasNext()) {
+            val id = ids.next()
+            root.optJSONArray(id)?.toChapterMarks()?.takeIf { it.isNotEmpty() }?.let { marks[id] = it }
+        }
+        return marks
+    }
+}
+
+/** A chapter list as it is written: [file, length] a chapter, and no title, which a place never needs. */
+private fun encodeChapterList(chapters: List<AudiobookChapterMark>): JSONArray = JSONArray().apply {
+    chapters.forEach { chapter ->
+        put(JSONArray().put(chapter.fileName).put(chapter.durationSec ?: JSONObject.NULL))
     }
 }
 

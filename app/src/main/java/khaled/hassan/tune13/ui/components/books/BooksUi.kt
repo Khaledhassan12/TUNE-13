@@ -255,11 +255,17 @@ fun BooksTextButton(
     }
 }
 
-/** Where the listener is in a book, as Melo draws it: a thin rounded line. */
+/**
+ * Where the listener is in a book, as Melo draws it: a thin rounded line.
+ *
+ * The value comes as a lambda so a line that is filling - the history row's,
+ * which springs to its place - redraws itself without recomposing the row on
+ * every frame of the way.
+ */
 @Composable
-fun BooksProgressBar(progress: Float, modifier: Modifier = Modifier) {
+fun BooksProgressBar(progress: () -> Float, modifier: Modifier = Modifier) {
     LinearProgressIndicator(
-        progress = { progress.coerceIn(0f, 1f) },
+        progress = { progress().coerceIn(0f, 1f) },
         modifier = modifier.height(4.dp).clip(BooksLayout.PillShape),
         color = MaterialTheme.colorScheme.primary,
         trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -289,7 +295,10 @@ fun BooksArtwork(url: String?, contentDescription: String?, shape: Shape, modifi
             .clip(shape)
             .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), shape),
     ) {
-        if (url != null && reveal < 1f) {
+        // While there is still a wait, the square is there - including the frame
+        // before a reduce-motion reveal snaps to one, which would otherwise leave
+        // the cover's place empty and its still square unreachable.
+        if (url != null && (!arrived || reveal < 1f)) {
             CoverPlaceholder(Modifier.matchParentSize())
         }
         AsyncImage(

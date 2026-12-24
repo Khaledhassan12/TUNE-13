@@ -1875,5 +1875,4 @@
     <string name="audiobooks_history">再生履歴</string>
     <string name="audiobooks_history_chapter">第%1$d章 / 全%2$d章</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
-    <string name="audiobooks_history_percent_about">約 %1$d%%</string>
 </resources>

@@ -124,6 +124,28 @@ class AudiobooksViewTest {
     }
 
     @Test
+    fun theChaptersLiveBesideTheBookmarksNotInsideThem() {
+        // The bookmark is rewritten every few seconds while a book plays, the
+        // chapters are written once when it is opened: they are kept apart so a
+        // tick does not carry a sixty-chapter book into the file with it.
+        val book = AudiobookSummary(id = "book", title = "A Book", author = "An Author", runtime = "1:40:00")
+        val kept = listOf(AudiobookChapterMark("one.mp3", 100), AudiobookChapterMark("two.mp3", 200))
+        val mark = AudiobookBookmark(book, "two.mp3", 50_000L, 1_700_000_000_000L, kept)
+
+        val bookmarkFile = AudiobookProgress.encode(listOf(mark), withChapters = false)
+        val stored = AudiobookProgress.decode(bookmarkFile).single()
+        assertTrue("the bookmark file still carried its chapters", stored.chapters.isEmpty())
+
+        val chapters = AudiobookProgress.decodeChapters(AudiobookProgress.encodeChapters(listOf(mark)))
+        val place = audiobookPlace(stored.fileName, stored.positionMs, chapters.getValue(stored.book.id))!!
+        assertEquals(1, place.chapterIndex)
+        assertEquals(2, place.chapterCount)
+        // 100 s of chapter one and 50 s into chapter two, of 300 s.
+        assertEquals(50, place.percent)
+        assertTrue(place.measured)
+    }
+
+    @Test
     fun aBookmarkWrittenBeforeChaptersWereKeptStillReads() {
         // A file from the build before this one: no chapters, and it must read as
         // a bookmark without them rather than as no bookmarks at all.
@@ -155,7 +177,6 @@ class AudiobooksViewTest {
             "audiobooks_history",
             "audiobooks_history_chapter",
             "audiobooks_history_percent",
-            "audiobooks_history_percent_about",
             "audiobooks_card_free",
         )
         val root = File(".").canonicalFile

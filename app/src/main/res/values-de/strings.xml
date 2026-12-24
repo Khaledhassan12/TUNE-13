@@ -1899,5 +1899,4 @@
     <string name="audiobooks_history">Hörverlauf</string>
     <string name="audiobooks_history_chapter">Kapitel %1$d von %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
-    <string name="audiobooks_history_percent_about">etwa %1$d%%</string>
 </resources>

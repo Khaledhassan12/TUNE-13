@@ -252,7 +252,12 @@ private fun AudiobookList(
         // with no catalogue in hand there is nothing below to go to, so the card
         // says what the page is and stops there rather than offering a dead chevron.
         val hasContinue = term.isEmpty() && bookmarks.isNotEmpty()
-        val catalogueHeader = popularHeaderIndex(hasContinue, bookmarks.size)
+        // The shelf and the history are the same recent books, so they show the
+        // same few: the shelf as covers to tap, the history as the record with the
+        // chapter, the share and the day. A history of everything is not what this
+        // page is for, and it would bury the catalogue under it.
+        val recent = remember(bookmarks) { bookmarks.take(RECENT_BOOKS) }
+        val catalogueHeader = popularHeaderIndex(hasContinue, recent.size)
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -271,7 +276,7 @@ private fun AudiobookList(
                     // somewhere else, since the books are already below it.
                     chevronRotation = 90f,
                     onClick = if (books.isNotEmpty()) {
-                        { scope.launch { listState.animateScrollToItem(catalogueHeader) } }
+                        { scope.launch { listState.scrollToItem(catalogueHeader) } }
                     } else null,
                     modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
                 )
@@ -299,10 +304,12 @@ private fun AudiobookList(
                             horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
                         ) {
                             items(
-                                bookmarks.take(CONTINUE_SHELF_MAX),
+                                recent,
                                 key = { "continue:${it.book.id}" },
                             ) { mark ->
-                                ContinueCard(mark, Modifier.animateItem()) { onOpenBook(mark.book) }
+                                ContinueCard(mark, if (reduceMotion) Modifier else Modifier.animateItem()) {
+                                    onOpenBook(mark.book)
+                                }
                             }
                         }
                     }
@@ -315,8 +322,8 @@ private fun AudiobookList(
                 item(key = "audiobook_history_title") {
                     BooksSectionHeader(stringResource(R.string.audiobooks_history))
                 }
-                items(bookmarks, key = { "history:${it.book.id}" }) { mark ->
-                    HistoryRow(mark, Modifier.animateItem()) { onOpenBook(mark.book) }
+                items(recent, key = { "history:${it.book.id}" }) { mark ->
+                    HistoryRow(mark, if (reduceMotion) Modifier else Modifier.animateItem()) { onOpenBook(mark.book) }
                 }
             }
             item(key = "audiobook_list_title") {
@@ -356,8 +363,9 @@ private fun AudiobookList(
                         modifier = Modifier
                             .fillMaxWidth()
                             // Cards arrive and move as the page changes around them,
-                            // rather than being redrawn where they now belong.
-                            .animateItem()
+                            // rather than being redrawn where they now belong - unless
+                            // the setting says the page should keep still.
+                            .then(if (reduceMotion) Modifier else Modifier.animateItem())
                             .padding(horizontal = BooksLayout.PageGutter),
                         horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
                     ) {
@@ -370,7 +378,7 @@ private fun AudiobookList(
                 }
             } else {
                 items(books, key = { "book:${it.id}" }) { book ->
-                    BookRow(book, Modifier.animateItem()) { onOpenBook(book) }
+                    BookRow(book, if (reduceMotion) Modifier else Modifier.animateItem()) { onOpenBook(book) }
                 }
             }
             if (hasMore && books.isNotEmpty()) item(key = "audiobooks_more") {
@@ -557,14 +565,14 @@ private fun AudiobookDetail(
                         },
                     )
                     if (resumeAt != null && bookmark != null) {
-                        val listened = shown.chapters.take(resumeAt).sumOf { it.durationSec ?: 0 } * 1000L
+                        val listened = shown.chapters.take(resumeAt).sumOf { it.durationSec ?: 0 } * 1000L + bookmark.positionMs
                         val total = shown.chapters.sumOf { it.durationSec ?: 0 } * 1000L
                         // Same rule as the history: a book with a chapter of unknown
                         // length has no honest total, so it gets no bar rather than a
                         // bar that claims he is further in than he is.
                         if (total > 0 && shown.chapters.all { (it.durationSec ?: 0) > 0 }) {
                             BooksProgressBar(
-                                progress = listened.toFloat() / total,
+                                progress = { listened.toFloat() / total },
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
@@ -729,11 +737,11 @@ private fun ChapterRow(number: Int, title: String, durationSec: Int?, playing: B
 private const val GRID_COLUMNS = 2
 
 /**
- * How many books the continue shelf shows before the history takes over. The
- * shelf is the quick resume, the history is the record; a row that ran to the
- * whole of it would be the record twice.
+ * How many books the shelf and the history show: the most recent few, which is
+ * what a quick resume and a record of what he listened to recently both need.
+ * A page-long history would bury the catalogue under it.
  */
-private const val CONTINUE_SHELF_MAX = 5
+private const val RECENT_BOOKS = 5
 
 /**
  * Where the catalogue's header sits in the page's column, counted from the top:
@@ -832,14 +840,12 @@ private fun HistoryRow(mark: AudiobookBookmark, modifier: Modifier = Modifier, o
         DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(mark.updatedAt))
     }
     val where = when {
-        place != null -> listOf(
+        place != null -> listOfNotNull(
             stringResource(R.string.audiobooks_history_chapter, place.chapterIndex + 1, place.chapterCount),
-            // A book with a chapter of unknown length has no exact share. It says
-            // about how far in rather than a figure that would be too high.
-            stringResource(
-                if (place.measured) R.string.audiobooks_history_percent else R.string.audiobooks_history_percent_about,
-                place.percent,
-            ),
+            // A book with a chapter of unknown length has no share that can be
+            // stood behind: the missing chapter could put the true figure either
+            // side of it. The row gives the chapter it knows and stops there.
+            if (place.measured) stringResource(R.string.audiobooks_history_percent, place.percent) else null,
         ).joinToString(" · ")
         mark.positionMs > 0 -> String.format("%d:%02d", mark.positionMs / 60000, (mark.positionMs / 1000) % 60)
         else -> ""
@@ -889,9 +895,9 @@ private fun HistoryRow(mark: AudiobookBookmark, modifier: Modifier = Modifier, o
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (place != null) {
+            if (place != null && place.measured) {
                 BooksProgressBar(
-                    progress = reached.value,
+                    progress = { reached.value },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = BooksLayout.Space1),
