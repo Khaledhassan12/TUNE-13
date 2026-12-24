@@ -113,11 +113,25 @@ fun rememberVoiceSearch(onHeard: (String) -> Unit): VoiceSearchHandle {
             problem = VoiceSearchProblem.Unavailable
             return
         }
-        val recognizer = slot.recognizer
-            ?: SpeechRecognizer.createSpeechRecognizer(context).also { slot.recognizer = it }
-        recognizer.setRecognitionListener(listener)
-        recognizer.startListening(recognitionIntent())
+        // Lit before the take begins, not after: the first frame following the
+        // tap is the one that has to say the tap was heard, and a recogniser
+        // that takes a moment to come up would otherwise leave the field
+        // looking untouched until it did.
         listening = true
+        // A recogniser that is busy, has gone away, or refuses the intent
+        // throws out of these two calls. That is the same sentence to the
+        // listener as any other take that failed, and it is not a reason to
+        // bring the app down.
+        val started = runCatching {
+            val recognizer = slot.recognizer
+                ?: SpeechRecognizer.createSpeechRecognizer(context).also { slot.recognizer = it }
+            recognizer.setRecognitionListener(listener)
+            recognizer.startListening(recognitionIntent())
+        }
+        if (started.isFailure) {
+            listening = false
+            problem = VoiceSearchProblem.Failed
+        }
     }
 
     // The grant is asked for at the tap, the way the listening sheet asks for
