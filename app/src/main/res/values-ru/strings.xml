@@ -1934,6 +1934,8 @@
     <string name="podcasts_top">Популярные подкасты</string>
     <string name="podcasts_books_shelf">Книги и аудиокниги</string>
     <string name="podcasts_empty">Подкасты и книги не найдены.</string>
+    <string name="podcasts_partial_title">Часть результатов не загрузилась</string>
+    <string name="podcasts_partial_message">Один источник не ответил, список может быть неполным.</string>
     <string name="audiobooks_loading_more">Загрузка…</string>
     <string name="audiobooks_view_grid">Показать сеткой</string>
     <string name="audiobooks_view_list">Показать списком</string>
