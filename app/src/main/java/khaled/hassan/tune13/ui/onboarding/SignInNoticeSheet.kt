@@ -77,7 +77,7 @@ fun SignInNoticeSheet(
                     .fillMaxWidth()
                     .widthIn(max = 560.dp)
                     .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                    .background(SheetColor)
+                    .background(MaterialTheme.colorScheme.surface)
                     .navigationBarsPadding()
                     .padding(start = 26.dp, end = 26.dp, top = 24.dp, bottom = 16.dp),
             ) {
@@ -149,10 +149,3 @@ private fun NoticeRow(icon: androidx.compose.ui.graphics.vector.ImageVector, tex
         )
     }
 }
-
-/**
- * Darker than the mesh it sits on rather than lighter: the welcome pages are
- * already colour, and a white sheet over them would read as a different app
- * having interrupted this one.
- */
-private val SheetColor = Color(0xFF161616)

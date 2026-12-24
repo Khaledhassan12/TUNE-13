@@ -1461,6 +1461,18 @@
     <string name="search_source_addons">Аддоны</string>
     <string name="search_addons_none">Нет включённых аддонов. Добавьте аддон в Настройки → Источники.</string>
     <string name="app_icon">Значок приложения</string>
+    <string name="app_icon_violet">Фиолетовый</string>
+    <string name="app_icon_classic">Классический</string>
+    <string name="app_icon_teal">Бирюзовый</string>
+    <string name="app_icon_sunset">Закат</string>
+    <string name="app_icon_gold_emerald">Золото и изумруд</string>
+    <string name="app_icon_crimson">Багровый</string>
+    <string name="app_icon_violet_light">Светло-фиолетовый</string>
+    <string name="app_icon_teal_light">Светло-бирюзовый</string>
+    <string name="app_icon_emerald_glow">Изумрудное сияние</string>
+    <string name="app_icon_gold">Золотой</string>
+    <string name="app_icon_white">Белый</string>
+    <string name="app_icon_mono">Монохромный</string>
     <string name="show_queue_history">Показывать историю очереди</string>
     <string name="show_queue_history_subtitle">Показывать в очереди до 25 ранее прослушанных треков над текущим</string>
     <string name="not_enough_this_week">Послушайте на этой неделе ещё несколько треков, чтобы открыть свой Replay.</string>
@@ -1999,4 +2011,5 @@
     </plurals>
     <string name="feeds_section_expand">Показать подкасты</string>
     <string name="feeds_section_collapse">Скрыть подкасты</string>
+    <string name="download_recovery_checking_interrupted_queue">Проверка очереди прерванных загрузок</string>
 </resources>

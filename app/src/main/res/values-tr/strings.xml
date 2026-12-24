@@ -1392,6 +1392,18 @@
     <string name="search_source_addons">Eklentiler</string>
     <string name="search_addons_none">Etkin eklenti yok. Ayarlar → Kaynaklar bölümünden bir tane ekleyin.</string>
     <string name="app_icon">Uygulama simgesi</string>
+    <string name="app_icon_violet">Mor</string>
+    <string name="app_icon_classic">Klasik</string>
+    <string name="app_icon_teal">Turkuaz</string>
+    <string name="app_icon_sunset">Gün batımı</string>
+    <string name="app_icon_gold_emerald">Altın ve zümrüt</string>
+    <string name="app_icon_crimson">Kızıl</string>
+    <string name="app_icon_violet_light">Açık mor</string>
+    <string name="app_icon_teal_light">Açık turkuaz</string>
+    <string name="app_icon_emerald_glow">Zümrüt ışıltısı</string>
+    <string name="app_icon_gold">Altın</string>
+    <string name="app_icon_white">Beyaz</string>
+    <string name="app_icon_mono">Tek renkli</string>
     <string name="show_queue_history">Sıra geçmişini göster</string>
     <string name="show_queue_history_subtitle">Sırada “Şimdi çalıyor” öğesinin üstünde daha önce çalınan en fazla 25 şarkıyı gösterir</string>
     <string name="not_enough_this_week">Replay’inizin kilidini açmak için bu hafta birkaç şarkı daha dinleyin.</string>
@@ -1911,4 +1923,5 @@
     </plurals>
     <string name="feeds_section_expand">Podcast\'leri göster</string>
     <string name="feeds_section_collapse">Podcast\'leri gizle</string>
+    <string name="download_recovery_checking_interrupted_queue">Kesilen indirme kuyruğu kontrol ediliyor</string>
 </resources>

@@ -320,6 +320,18 @@
     <string name="show_listen_together_button">Visa Lyssna tillsammans-knapp</string>
     <string name="show_listen_together_button_subtitle">Av visar spelaren bara ljudutgångsknappen mellan text och kön</string>
     <string name="app_icon">Appikon</string>
+    <string name="app_icon_violet">Lila</string>
+    <string name="app_icon_classic">Klassisk</string>
+    <string name="app_icon_teal">Blågrön</string>
+    <string name="app_icon_sunset">Solnedgång</string>
+    <string name="app_icon_gold_emerald">Guld och smaragd</string>
+    <string name="app_icon_crimson">Karmosinröd</string>
+    <string name="app_icon_violet_light">Ljuslila</string>
+    <string name="app_icon_teal_light">Ljusblågrön</string>
+    <string name="app_icon_emerald_glow">Smaragdglöd</string>
+    <string name="app_icon_gold">Guld</string>
+    <string name="app_icon_white">Vit</string>
+    <string name="app_icon_mono">Monokrom</string>
     <string name="theme">Tema</string>
     <string name="font">Typsnitt</string>
     <string name="font_default">Standard</string>
@@ -1737,4 +1749,5 @@
     </plurals>
     <string name="feeds_section_expand">Visa poddar</string>
     <string name="feeds_section_collapse">Dölj poddar</string>
+    <string name="download_recovery_checking_interrupted_queue">Kontrollerar kön med avbrutna nedladdningar</string>
 </resources>

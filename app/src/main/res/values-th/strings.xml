@@ -1409,6 +1409,18 @@
     <string name="search_source_addons">แอดออน</string>
     <string name="search_addons_none">ยังไม่ได้เปิดใช้แอดออน เพิ่มได้ที่ การตั้งค่า → แหล่งที่มา</string>
     <string name="app_icon">ไอคอนแอป</string>
+    <string name="app_icon_violet">สีม่วง</string>
+    <string name="app_icon_classic">คลาสสิก</string>
+    <string name="app_icon_teal">สีเขียวอมฟ้า</string>
+    <string name="app_icon_sunset">พระอาทิตย์ตก</string>
+    <string name="app_icon_gold_emerald">สีทองและมรกต</string>
+    <string name="app_icon_crimson">สีแดงเข้ม</string>
+    <string name="app_icon_violet_light">สีม่วงอ่อน</string>
+    <string name="app_icon_teal_light">สีเขียวอมฟ้าอ่อน</string>
+    <string name="app_icon_emerald_glow">ประกายมรกต</string>
+    <string name="app_icon_gold">สีทอง</string>
+    <string name="app_icon_white">สีขาว</string>
+    <string name="app_icon_mono">สีเดียว</string>
     <string name="show_queue_history">แสดงประวัติคิว</string>
     <string name="show_queue_history_subtitle">แสดงเพลงที่เล่นไปแล้วสูงสุด 25 เพลงเหนือ “กำลังเล่น” ในคิว</string>
     <string name="not_enough_this_week">ฟังเพลงอีกสักหน่อยในสัปดาห์นี้เพื่อปลดล็อก Replay ของคุณ</string>
@@ -1932,4 +1944,5 @@
     </plurals>
     <string name="feeds_section_expand">แสดงพอดแคสต์</string>
     <string name="feeds_section_collapse">ซ่อนพอดแคสต์</string>
+    <string name="download_recovery_checking_interrupted_queue">กำลังตรวจสอบคิวดาวน์โหลดที่หยุดชะงัก</string>
 </resources>

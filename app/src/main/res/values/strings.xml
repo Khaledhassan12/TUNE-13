@@ -374,18 +374,18 @@
     <string name="show_listen_together_button">Show Listen Together button</string>
     <string name="show_listen_together_button_subtitle">Off, the player shows only the audio output button between lyrics and the queue</string>
     <string name="app_icon">App icon</string>
-    <string name="app_icon_violet" translatable="false">Violet</string>
-    <string name="app_icon_classic" translatable="false">Classic</string>
-    <string name="app_icon_teal" translatable="false">Teal</string>
-    <string name="app_icon_sunset" translatable="false">Sunset</string>
-    <string name="app_icon_gold_emerald" translatable="false">Gold Emerald</string>
-    <string name="app_icon_crimson" translatable="false">Crimson</string>
-    <string name="app_icon_violet_light" translatable="false">Violet Light</string>
-    <string name="app_icon_teal_light" translatable="false">Teal Light</string>
-    <string name="app_icon_emerald_glow" translatable="false">Emerald Glow</string>
-    <string name="app_icon_gold" translatable="false">Gold</string>
-    <string name="app_icon_white" translatable="false">White</string>
-    <string name="app_icon_mono" translatable="false">Monochrome</string>
+    <string name="app_icon_violet">Violet</string>
+    <string name="app_icon_classic">Classic</string>
+    <string name="app_icon_teal">Teal</string>
+    <string name="app_icon_sunset">Sunset</string>
+    <string name="app_icon_gold_emerald">Gold Emerald</string>
+    <string name="app_icon_crimson">Crimson</string>
+    <string name="app_icon_violet_light">Violet Light</string>
+    <string name="app_icon_teal_light">Teal Light</string>
+    <string name="app_icon_emerald_glow">Emerald Glow</string>
+    <string name="app_icon_gold">Gold</string>
+    <string name="app_icon_white">White</string>
+    <string name="app_icon_mono">Monochrome</string>
     <string name="theme">Theme</string>
     <string name="font">Font</string>
     <string name="font_default">Default</string>
@@ -1830,4 +1830,5 @@
     </plurals>
     <string name="feeds_section_expand">Show podcasts</string>
     <string name="feeds_section_collapse">Hide podcasts</string>
+    <string name="download_recovery_checking_interrupted_queue">Checking the interrupted queue</string>
 </resources>

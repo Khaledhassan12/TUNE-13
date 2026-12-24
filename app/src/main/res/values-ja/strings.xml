@@ -1404,6 +1404,18 @@
     <string name="search_source_addons">アドオン</string>
     <string name="search_addons_none">有効なアドオンがありません。設定 → ソースで追加してください。</string>
     <string name="app_icon">アプリアイコン</string>
+    <string name="app_icon_violet">紫</string>
+    <string name="app_icon_classic">クラシック</string>
+    <string name="app_icon_teal">青緑</string>
+    <string name="app_icon_sunset">夕焼け</string>
+    <string name="app_icon_gold_emerald">金とエメラルド</string>
+    <string name="app_icon_crimson">深紅</string>
+    <string name="app_icon_violet_light">明るい紫</string>
+    <string name="app_icon_teal_light">明るい青緑</string>
+    <string name="app_icon_emerald_glow">エメラルドの輝き</string>
+    <string name="app_icon_gold">金色</string>
+    <string name="app_icon_white">白</string>
+    <string name="app_icon_mono">モノクロ</string>
     <string name="show_queue_history">キューの履歴を表示</string>
     <string name="show_queue_history_subtitle">キューの「再生中」の上に、再生済みの曲を最大25曲表示します</string>
     <string name="not_enough_this_week">今週もう少し曲を再生するとReplayが解放されます。</string>
@@ -1927,4 +1939,5 @@
     </plurals>
     <string name="feeds_section_expand">ポッドキャストを表示</string>
     <string name="feeds_section_collapse">ポッドキャストを隠す</string>
+    <string name="download_recovery_checking_interrupted_queue">中断したダウンロードのキューを確認中</string>
 </resources>

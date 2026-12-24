@@ -1399,6 +1399,18 @@
     <string name="search_source_addons">Addons</string>
     <string name="search_addons_none">No hay addons activados. Añade uno en Ajustes → Fuentes.</string>
     <string name="app_icon">Icono de la app</string>
+    <string name="app_icon_violet">Violeta</string>
+    <string name="app_icon_classic">Clásico</string>
+    <string name="app_icon_teal">Verde azulado</string>
+    <string name="app_icon_sunset">Atardecer</string>
+    <string name="app_icon_gold_emerald">Oro y esmeralda</string>
+    <string name="app_icon_crimson">Carmesí</string>
+    <string name="app_icon_violet_light">Violeta claro</string>
+    <string name="app_icon_teal_light">Verde azulado claro</string>
+    <string name="app_icon_emerald_glow">Brillo esmeralda</string>
+    <string name="app_icon_gold">Oro</string>
+    <string name="app_icon_white">Blanco</string>
+    <string name="app_icon_mono">Monocromo</string>
     <string name="show_queue_history">Mostrar historial de la cola</string>
     <string name="show_queue_history_subtitle">Muestra hasta 25 canciones reproducidas antes de «Reproduciendo ahora» en la cola</string>
     <string name="not_enough_this_week">Escucha unas cuantas canciones más esta semana para desbloquear tu Replay.</string>
@@ -1927,4 +1939,5 @@
     </plurals>
     <string name="feeds_section_expand">Mostrar pódcast</string>
     <string name="feeds_section_collapse">Ocultar pódcast</string>
+    <string name="download_recovery_checking_interrupted_queue">Comprobando la cola de descargas interrumpidas</string>
 </resources>

@@ -1403,6 +1403,18 @@
     <string name="search_source_addons">Addon</string>
     <string name="search_addons_none">Tidak ada addon yang aktif. Tambahkan satu di Pengaturan → Sumber.</string>
     <string name="app_icon">Ikon aplikasi</string>
+    <string name="app_icon_violet">Ungu</string>
+    <string name="app_icon_classic">Klasik</string>
+    <string name="app_icon_teal">Hijau kebiruan</string>
+    <string name="app_icon_sunset">Senja</string>
+    <string name="app_icon_gold_emerald">Emas dan zamrud</string>
+    <string name="app_icon_crimson">Merah kirmizi</string>
+    <string name="app_icon_violet_light">Ungu muda</string>
+    <string name="app_icon_teal_light">Hijau kebiruan muda</string>
+    <string name="app_icon_emerald_glow">Kilau zamrud</string>
+    <string name="app_icon_gold">Emas</string>
+    <string name="app_icon_white">Putih</string>
+    <string name="app_icon_mono">Monokrom</string>
     <string name="show_queue_history">Tampilkan riwayat antrean</string>
     <string name="show_queue_history_subtitle">Menampilkan hingga 25 lagu yang sudah diputar di atas “Sedang diputar” di antrean</string>
     <string name="not_enough_this_week">Putar beberapa lagu lagi minggu ini untuk membuka Replay Anda.</string>
@@ -1926,4 +1938,5 @@
     </plurals>
     <string name="feeds_section_expand">Tampilkan podcast</string>
     <string name="feeds_section_collapse">Sembunyikan podcast</string>
+    <string name="download_recovery_checking_interrupted_queue">Memeriksa antrean unduhan yang terputus</string>
 </resources>
