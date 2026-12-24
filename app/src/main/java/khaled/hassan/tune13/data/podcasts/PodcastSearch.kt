@@ -47,6 +47,42 @@ data class PodcastEpisodeHit(
     val durationSec: Int? = null,
 )
 
+/**
+ * What a directory already knows about a show before its feed has been read.
+ *
+ * A search row carries the cover, the name, the publisher and how many episodes there are; the
+ * feed carries them again, and its own copy wins once it arrives. Held here so a tapped row can
+ * open its page at once with what the search already said, instead of a page that has nothing on
+ * it until a feed has been fetched over the network.
+ *
+ * [episode] is the episode he tapped, when an episode is what opened the page: one real row to
+ * show under the heading while the rest of the show is still being read.
+ */
+data class KnownShow(
+    val title: String,
+    val author: String = "",
+    val coverUrl: String? = null,
+    val episodeCount: Int = 0,
+    val episode: PodcastEpisodeHit? = null,
+) {
+    companion object {
+        /** The show a search row names, with nothing guessed: a field the row leaves out stays out. */
+        fun of(show: PodcastShow): KnownShow = KnownShow(
+            title = show.title,
+            author = show.author,
+            coverUrl = show.coverUrl,
+            episodeCount = show.episodeCount,
+        )
+
+        /** The show an episode row belongs to, with the episode itself kept to be shown. */
+        fun of(hit: PodcastEpisodeHit): KnownShow = KnownShow(
+            title = hit.show,
+            coverUrl = hit.coverUrl,
+            episode = hit,
+        )
+    }
+}
+
 /** What one search found, as the page shows it. */
 data class PodcastResults(
     val shows: List<PodcastShow> = emptyList(),

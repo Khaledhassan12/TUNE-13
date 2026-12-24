@@ -46,6 +46,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -66,6 +67,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -97,6 +99,7 @@ import khaled.hassan.tune13.data.audiobooks.LibriVox
 import khaled.hassan.tune13.data.feeds.Feed
 import dev.chrisbanes.haze.HazeState
 import khaled.hassan.tune13.data.feeds.FeedStore
+import khaled.hassan.tune13.data.podcasts.KnownShow
 import khaled.hassan.tune13.data.podcasts.PodcastDirectory
 import khaled.hassan.tune13.data.podcasts.PodcastEpisodeHit
 import khaled.hassan.tune13.data.podcasts.PodcastSearch
@@ -152,6 +155,109 @@ private object AudiobookCache {
 }
 
 /**
+ * What the archive answered for one term, and the retry it answers.
+ *
+ * Tagged with its term rather than cleared by hand: the page reads an answer only while it belongs
+ * to the term in the box, so a new question shows nothing of the last one, and a question already
+ * answered shows its answer again without being asked a second time.
+ */
+internal data class BooksAnswer(
+    val term: String,
+    val retry: Int,
+    val books: List<AudiobookSummary> = emptyList(),
+    val hasMore: Boolean = false,
+    /** The page to ask for next, or null at the end of the list. */
+    val nextPage: Int? = null,
+    /** A further page of this term is on its way, so its button says so and takes no taps. */
+    val loadingMore: Boolean = false,
+    /** The further page did not arrive: the rows above it stay, and the button asks again. */
+    val loadMoreFailed: Boolean = false,
+    /** The archive could not be asked, or could not be read: not the same as finding nothing. */
+    val failed: Boolean = false,
+)
+
+/** What the podcast directories answered for one term, tagged the same way. */
+internal data class PodcastsAnswer(
+    val term: String,
+    val retry: Int,
+    val shows: List<PodcastShow> = emptyList(),
+    val episodes: List<PodcastEpisodeHit> = emptyList(),
+    val failed: Boolean = false,
+)
+
+/**
+ * The catalogue's box, its answers and its scroll, held by the page that owns the catalogue.
+ *
+ * The catalogue leaves the screen whenever something opens over it - a show's preview, a book's
+ * page - and state remembered inside it went with it, which is why Back came back to an empty
+ * search box instead of the results he had. Held here, one level up, the search and what it found
+ * are still there when he comes back, and coming back asks the directories nothing they have
+ * already answered.
+ */
+internal class CatalogueState {
+    var query by mutableStateOf("")
+
+    /** Asking again is a new question: each source counts its own, so one retry does not redo the other. */
+    var booksRetry by mutableIntStateOf(0)
+    var podcastsRetry by mutableIntStateOf(0)
+
+    var books by mutableStateOf<BooksAnswer?>(null)
+    var podcasts by mutableStateOf<PodcastsAnswer?>(null)
+
+    /** The shelves a visit opened on, kept so coming back does not chart the storefront again. */
+    var topShows by mutableStateOf(emptyList<PodcastShow>())
+    var bookShows by mutableStateOf(emptyList<PodcastShow>())
+
+    /** Where the list was: a search he comes back to is the one he left, at the row he left it on. */
+    val listState: LazyListState by lazy { LazyListState() }
+
+    /** The archive's answer for [term], or null while it has not answered that term. */
+    fun booksFor(term: String): BooksAnswer? = books?.takeIf { it.term == term }
+
+    /** The directories' answer for [term], on the same rule. */
+    fun podcastsFor(term: String): PodcastsAnswer? = podcasts?.takeIf { it.term == term }
+
+    /** Whether [term] is still what the box asks, so an answer that has just arrived is wanted. */
+    fun asksFor(term: String): Boolean = query.trim() == term
+
+    /**
+     * Whether the archive's answer in hand already answers [term] at [retry].
+     *
+     * A retry is a new question even for the same words, so the answer to the first ask does not
+     * stand in for it: the page has to be able to tell the two apart, or the retry is swallowed.
+     */
+    fun booksAnswered(term: String, retry: Int): Boolean =
+        books?.let { it.term == term && it.retry == retry } == true
+
+    /** Whether the directories' answer in hand already answers [term] at [retry], on the same rule. */
+    fun podcastsAnswered(term: String, retry: Int): Boolean =
+        podcasts?.let { it.term == term && it.retry == retry } == true
+
+    /**
+     * Writes the archive's answer, unless the box has moved on to another question while it was
+     * being fetched: a page for a term nobody is looking at any more is dropped, not written over
+     * the one on screen. That is what a load-more in flight would otherwise do.
+     */
+    fun answerBooks(answer: BooksAnswer) {
+        if (asksFor(answer.term)) books = answer
+    }
+
+    /** Writes the directories' answer, on the same rule. */
+    fun answerPodcasts(answer: PodcastsAnswer) {
+        if (asksFor(answer.term)) podcasts = answer
+    }
+}
+
+/**
+ * The catalogue's state across the activity being rebuilt: the box, which is what he typed, and
+ * nothing else. The answers are network results and are asked for again when they are gone.
+ */
+internal val catalogueStateSaver: Saver<CatalogueState, String> = Saver(
+    save = { it.query },
+    restore = { typed -> CatalogueState().apply { query = typed } },
+)
+
+/**
  * Audiobooks, read by LibriVox's volunteers and streamed from the Internet Archive.
  *
  * Three levels, as Melo builds them: the hub, which is the card and what belongs
@@ -185,6 +291,17 @@ fun AudiobooksScreen(
     // A show found by searching, held only as its feed address: the preview reads it, and the
     // listener subscribes from there, so a search result and a pasted address end in one place.
     var previewing by rememberSaveable { mutableStateOf<String?>(null) }
+    // What the search that opened the preview already knew about the show. The preview reads the
+    // feed over the network, and this is what lets it be the show from its first frame rather than
+    // a heading and a wait.
+    var previewKnown by rememberSaveable(stateSaver = KnownShowSaver) { mutableStateOf<KnownShow?>(null) }
+    // The catalogue's own state - the box, what each source answered, where the list was - kept by
+    // the page rather than by the catalogue, because the catalogue leaves the screen whenever a
+    // show or a book opens over it. This is what makes Back return to the search he left.
+    val catalogueState = rememberSaveable(saver = catalogueStateSaver) { CatalogueState() }
+    // The hub's list position, kept for the same reason: opening the catalogue must not lose
+    // where he was on the page under it.
+    val hubListState = remember { LazyListState() }
     // Leaving the page - by its own back arrow, the system's back, or the route changing under it
     // - retires what was open on it, so the next visit starts on the hub.
     DisposableEffect(Unit) {
@@ -192,6 +309,7 @@ fun AudiobooksScreen(
             adding = false
             openFeed = null
             previewing = null
+            previewKnown = null
         }
     }
     // The Library's request is taken once, so a second visit with the same id does not reopen it.
@@ -237,17 +355,27 @@ fun AudiobooksScreen(
         // the preview comes up on its own, and Subscribe is the one tap that stores anything.
         previewing != null -> AddFeedScreen(
             initialLink = previewing,
-            onBack = { previewing = null },
+            // The row he tapped, drawn under the heading until the feed itself arrives.
+            known = previewKnown,
+            onBack = {
+                previewing = null
+                previewKnown = null
+            },
             onOpenFeed = { id ->
                 previewing = null
+                previewKnown = null
                 openFeed = id
             },
             modifier = frame,
         )
         catalogue -> AudiobookCatalogue(
+            state = catalogueState,
             onOpenBook = { opened = it },
             onOpenFeed = { openFeed = it },
-            onPreviewFeed = { previewing = it },
+            onPreviewFeed = { link, known ->
+                previewKnown = known
+                previewing = link
+            },
             onBack = { catalogue = false },
             modifier = frame,
         )
@@ -257,6 +385,7 @@ fun AudiobooksScreen(
             onAddFeed = { adding = true },
             onOpenFeed = { openFeed = it },
             onBack = onBack,
+            listState = hubListState,
             modifier = frame,
         )
     }
@@ -279,6 +408,11 @@ private fun AudiobookHub(
     onAddFeed: () -> Unit,
     onOpenFeed: (String) -> Unit,
     onBack: (() -> Unit)? = null,
+    /**
+     * The page's list, held by the page rather than here: the catalogue and the books open over
+     * this one, and coming back to it has to be coming back to the row he was on.
+     */
+    listState: LazyListState,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -287,9 +421,6 @@ private fun AudiobookHub(
     // feed he brought is his in a way the archive's catalogue is not.
     val feeds by FeedStore.feeds().collectAsStateWithLifecycle()
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
-    // The page's list, held here so the frame can fade its head and its shade can sit at
-    // either end of the scroll.
-    val listState = rememberLazyListState()
 
     // A bookmark written before the page kept chapter lengths gets them the first
     // time its book is in memory, so an old history row gains its numbers without
@@ -428,47 +559,54 @@ private fun AudiobookHub(
  */
 @Composable
 private fun AudiobookCatalogue(
+    state: CatalogueState,
     onOpenBook: (AudiobookSummary) -> Unit,
     onOpenFeed: (String) -> Unit,
-    onPreviewFeed: (String) -> Unit,
+    onPreviewFeed: (String, KnownShow?) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    var query by rememberSaveable { mutableStateOf("") }
-    val term = query.trim()
+    val term = state.query.trim()
     // The listener's own feeds are searched beside the archive's, in one list: what he added is
     // part of what he can find here, and each row says which of the two it came from.
     val feeds by FeedStore.feeds().collectAsStateWithLifecycle()
     val feedHits = remember(term, feeds) { if (term.isEmpty()) emptyList() else FeedStore.matching(term) }
     val catalogueLabel = if (feedHits.isEmpty()) null else stringResource(R.string.feeds_from_catalogue)
-    val cached = AudiobookCache.pages[term]
-    var books by remember(term) { mutableStateOf(cached?.books.orEmpty()) }
-    var hasMore by remember(term) { mutableStateOf(cached?.hasMore ?: false) }
-    var nextPage by remember(term) { mutableStateOf(cached?.nextPage) }
-    var loading by remember(term) { mutableStateOf(cached == null) }
-    var loadingMore by remember { mutableStateOf(false) }
-    var loadMoreFailed by remember(term) { mutableStateOf(false) }
-    var failed by remember(term) { mutableStateOf(false) }
-    var retry by rememberSaveable { mutableIntStateOf(0) }
+    // Everything the page shows is read through the term it answers. A question already answered
+    // shows its answer, a question not yet answered shows the wait, and neither shows the last
+    // question's rows. The answers themselves live in [state], so opening a show over this page
+    // and coming back finds them still here.
+    val booksAnswer = state.booksFor(term)
+    val books = booksAnswer?.books.orEmpty()
+    val hasMore = booksAnswer?.hasMore == true
+    val nextPage = booksAnswer?.nextPage
+    val loading = booksAnswer == null
+    val failed = booksAnswer?.failed == true
+    // A further page belongs to the answer that asked for it, so it is scoped to its term like
+    // everything else: a page that failed for one term cannot leave the next term's button saying
+    // "Try again".
+    val loadingMore = booksAnswer?.loadingMore == true
+    val loadMoreFailed = booksAnswer?.loadMoreFailed == true
     // The directories' half of the same question. Held apart from the books, because the two
     // answer different questions and the page shows them as different things.
-    var shows by remember(term) { mutableStateOf(emptyList<PodcastShow>()) }
-    var episodes by remember(term) { mutableStateOf(emptyList<PodcastEpisodeHit>()) }
-    var podcastsLoading by remember(term) { mutableStateOf(term.isNotEmpty()) }
+    val podcastsAnswer = state.podcastsFor(term)
+    val shows = podcastsAnswer?.shows.orEmpty()
+    val episodes = podcastsAnswer?.episodes.orEmpty()
+    val podcastsLoading = term.isNotEmpty() && podcastsAnswer == null
     // A source that could not be asked is not a source that found nothing: the page has to be
     // able to say which happened, because "no podcasts or books found" for a name that is there
     // is the complaint this page was built to answer.
-    var podcastsFailed by remember(term) { mutableStateOf(false) }
+    val podcastsFailed = podcastsAnswer?.failed == true
     // What the page offers before anything is typed: the country's most listened shows, and the
     // books shelf of the same charts, since this is the books page.
-    var topShows by remember { mutableStateOf(emptyList<PodcastShow>()) }
-    var bookShows by remember { mutableStateOf(emptyList<PodcastShow>()) }
+    val topShows = state.topShows
+    val bookShows = state.bookShows
     val scope = rememberCoroutineScope()
     // The search box is the list's first row, so the keyboard has to be taken off the list
     // itself: edge to edge, nothing else shortens it, and the results it just fetched would
     // open underneath the keyboard.
-    val listState = rememberLazyListState()
+    val listState = state.listState
     val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
     // Cards or rows: the page's own preference, so it opens the way it was left.
     val grid by AudiobookViewMode.grid(context).collectAsStateWithLifecycle()
@@ -483,55 +621,61 @@ private fun AudiobookCatalogue(
      * its Apple id when it came from a chart, which lists ids and not addresses. The preview is
      * the same door the address box opens - nothing is stored until Subscribe - so a show found
      * here is subscribed to exactly the way a pasted one is.
+     *
+     * What the row already says about the show goes with it: the preview draws the cover, the name
+     * and the publisher from the first frame instead of waiting for the feed to arrive.
      */
     fun openShow(show: PodcastShow) {
+        val known = KnownShow.of(show)
         when {
-            PodcastSearch.subscribable(show.feedUrl) -> onPreviewFeed(show.feedUrl)
-            show.id.isNotBlank() -> onPreviewFeed("https://podcasts.apple.com/podcast/id${show.id}")
+            PodcastSearch.subscribable(show.feedUrl) -> onPreviewFeed(show.feedUrl, known)
+            show.id.isNotBlank() -> onPreviewFeed("https://podcasts.apple.com/podcast/id${show.id}", known)
         }
     }
 
-    LaunchedEffect(term, retry) {
-        if (AudiobookCache.pages[term] != null && !failed) return@LaunchedEffect
+    LaunchedEffect(term, state.booksRetry) {
+        // The retry this ask belongs to, taken before the request: a retry tapped while the page is
+        // in flight has to be able to tell its answer from this one, or it is swallowed.
+        val asked = state.booksRetry
+        if (state.booksAnswered(term, asked)) return@LaunchedEffect
+        // A page read earlier in the visit is this question already answered.
+        val cached = AudiobookCache.pages[term]
+        if (cached != null && state.books?.term != term) {
+            state.answerBooks(BooksAnswer(term, asked, cached.books, cached.hasMore, cached.nextPage))
+            return@LaunchedEffect
+        }
         // Typing is not a request: the archive is a non-profit, so only the last keystroke asks.
         if (term.isNotEmpty()) delay(SEARCH_DEBOUNCE_MS)
-        loading = true
-        failed = false
         try {
             val page = LibriVox.search(term)
-            books = page.books
-            hasMore = page.hasMore
-            nextPage = page.nextPage
-            loadMoreFailed = false
             AudiobookCache.pages[term] = page
+            state.answerBooks(BooksAnswer(term, asked, page.books, page.hasMore, page.nextPage))
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            failed = true
-        } finally {
-            loading = false
+            state.answerBooks(BooksAnswer(term, asked, failed = true))
         }
     }
 
     // The podcasts are asked on their own, so a directory that is slow or down cannot hold the
     // books back, and the books cannot hold the podcasts back either.
-    LaunchedEffect(term, retry) {
-        if (term.isEmpty()) {
-            shows = emptyList()
-            episodes = emptyList()
-            podcastsLoading = false
-            return@LaunchedEffect
-        }
+    LaunchedEffect(term, state.podcastsRetry) {
+        if (term.isEmpty()) return@LaunchedEffect
+        val asked = state.podcastsRetry
+        if (state.podcastsAnswered(term, asked)) return@LaunchedEffect
         delay(SEARCH_DEBOUNCE_MS)
-        podcastsLoading = true
-        podcastsFailed = false
         val found = runCatching { PodcastDirectory.search(term) }.getOrNull()
-        shows = found?.shows.orEmpty()
-        episodes = found?.episodes.orEmpty()
-        // Nothing back at all, or a source that answered with something unreadable: either way
-        // the page says so and offers the search again, rather than claiming there is nothing.
-        podcastsFailed = found == null || found.incomplete
-        podcastsLoading = false
+        state.answerPodcasts(
+            PodcastsAnswer(
+                term = term,
+                retry = asked,
+                shows = found?.shows.orEmpty(),
+                episodes = found?.episodes.orEmpty(),
+                // Nothing back at all, or a source that answered with something unreadable: either
+                // way the page says so and offers the search again, rather than claiming nothing.
+                failed = found == null || found.incomplete,
+            ),
+        )
     }
 
     // The shelves before a search. Asked once for the visit, and only while the box is empty:
@@ -539,8 +683,8 @@ private fun AudiobookCatalogue(
     LaunchedEffect(term) {
         if (term.isNotEmpty()) return@LaunchedEffect
         val country = PodcastDirectory.country()
-        if (topShows.isEmpty()) topShows = PodcastDirectory.chart(country)
-        if (bookShows.isEmpty()) bookShows = PodcastDirectory.chart(country, genre = BOOKS_GENRE)
+        if (state.topShows.isEmpty()) state.topShows = PodcastDirectory.chart(country)
+        if (state.bookShows.isEmpty()) state.bookShows = PodcastDirectory.chart(country, genre = BOOKS_GENRE)
     }
 
     BooksPageScaffold(
@@ -592,14 +736,14 @@ private fun AudiobookCatalogue(
         ) {
             item(key = "audiobook_search") {
                 BooksSearchField(
-                    value = query,
-                    onValueChange = { query = it },
+                    value = state.query,
+                    onValueChange = { state.query = it },
                     placeholder = stringResource(R.string.podcasts_search_hint),
                     leadingIcon = Icons.Rounded.Search,
                     modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
-                    trailing = if (query.isNotEmpty()) {
+                    trailing = if (state.query.isNotEmpty()) {
                         {
-                            BooksIconButton(Icons.Rounded.Close, stringResource(R.string.clear_search)) { query = "" }
+                            BooksIconButton(Icons.Rounded.Close, stringResource(R.string.clear_search)) { state.query = "" }
                         }
                     } else null,
                 )
@@ -653,7 +797,7 @@ private fun AudiobookCatalogue(
                         val owned = if (wanted.isEmpty()) null else feeds.firstOrNull {
                             PodcastSearch.normalize(it.feedUrl) == wanted
                         }
-                        if (owned != null) onOpenFeed(owned.id) else onPreviewFeed(hit.feedUrl)
+                        if (owned != null) onOpenFeed(owned.id) else onPreviewFeed(hit.feedUrl, KnownShow.of(hit))
                     }
                 }
             }
@@ -662,7 +806,7 @@ private fun AudiobookCatalogue(
                     title = stringResource(R.string.podcasts_partial_title),
                     message = stringResource(R.string.podcasts_partial_message),
                     action = stringResource(R.string.audiobooks_retry),
-                    onAction = { retry += 1 },
+                    onAction = { state.podcastsRetry += 1 },
                     modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
                 )
             }
@@ -682,7 +826,7 @@ private fun AudiobookCatalogue(
                         title = stringResource(R.string.audiobooks_error),
                         message = stringResource(R.string.audiobooks_empty),
                         action = stringResource(R.string.audiobooks_retry),
-                        onAction = { retry += 1 },
+                        onAction = { state.booksRetry += 1 },
                         modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
                     )
                 }
@@ -694,7 +838,7 @@ private fun AudiobookCatalogue(
                         // The action clears the box, so it says so: "Back" here was a button
                         // labelled with the way off the page that did not leave it.
                         action = stringResource(R.string.clear_search),
-                        onAction = { query = "" },
+                        onAction = { state.query = "" },
                         modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
                     )
                 }
@@ -743,23 +887,43 @@ private fun AudiobookCatalogue(
                         enabled = !loadingMore,
                         onClick = {
                             val page = nextPage ?: return@BooksTextButton
-                            loadingMore = true
+                            val extended = booksAnswer ?: return@BooksTextButton
+                            state.books = extended.copy(loadingMore = true, loadMoreFailed = false)
                             scope.launch {
                                 try {
                                     val next = LibriVox.search(term, page = page)
-                                    books = (books + next.books).distinctBy(AudiobookSummary::id)
-                                    hasMore = next.hasMore && next.books.isNotEmpty()
-                                    nextPage = next.nextPage.takeIf { hasMore }
-                                    loadMoreFailed = false
-                                    AudiobookCache.pages[term] = AudiobookPage(books, hasMore, nextPage)
+                                    val grown = (extended.books + next.books).distinctBy(AudiobookSummary::id)
+                                    val more = next.hasMore && next.books.isNotEmpty()
+                                    val following = next.nextPage.takeIf { more }
+                                    AudiobookCache.pages[term] = AudiobookPage(grown, more, following)
+                                    // The keystroke may have moved on while this page was on its
+                                    // way: it is the old term's page, and it is only written to
+                                    // the answer that asked for it.
+                                    val held = state.books
+                                    if (held != null && held.term == term) {
+                                        state.books = if (state.asksFor(term)) {
+                                            held.copy(
+                                                books = grown,
+                                                hasMore = more,
+                                                nextPage = following,
+                                                loadingMore = false,
+                                                loadMoreFailed = false,
+                                            )
+                                        } else {
+                                            // Nobody is looking at it now; it is still put down,
+                                            // so returning to that term does not find it loading.
+                                            held.copy(loadingMore = false)
+                                        }
+                                    }
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled
                                 } catch (_: Exception) {
                                     // The list already here stays; the button says the page
                                     // did not arrive and asks again on the next tap.
-                                    loadMoreFailed = true
-                                } finally {
-                                    loadingMore = false
+                                    val held = state.books
+                                    if (held != null && held.term == term) {
+                                        state.books = held.copy(loadingMore = false, loadMoreFailed = true)
+                                    }
                                 }
                             }
                         },
@@ -1079,13 +1243,21 @@ private fun PodcastShowRow(show: PodcastShow, modifier: Modifier = Modifier, onC
  * The show is on the row because an episode on its own is a recording with no home: the row says
  * which show it came from, and tapping it opens that show's preview, which is where subscribing
  * happens. It is not a player and not a subscription of its own - an episode is a way in.
+ *
+ * Drawn in two places: the results it was found in, and the top of the show's preview while that
+ * show's feed is still being read, where the row is the one thing about it already in hand. There
+ * it is a fact rather than a door, which is why [onClick] can be null.
  */
 @Composable
-private fun PodcastEpisodeRow(hit: PodcastEpisodeHit, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun PodcastEpisodeRow(
+    hit: PodcastEpisodeHit,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
     Row(
         modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .padding(horizontal = BooksLayout.PageGutter, vertical = BooksLayout.Space1)
             .semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
@@ -1458,4 +1630,58 @@ private fun HistoryRow(mark: AudiobookBookmark, modifier: Modifier = Modifier, o
 private val AudiobookSummarySaver = androidx.compose.runtime.saveable.listSaver<AudiobookSummary?, String>(
     save = { book -> book?.let { listOf(it.id, it.title, it.author, it.runtime) } ?: emptyList() },
     restore = { saved -> saved.takeIf { it.size == 4 }?.let { AudiobookSummary(it[0], it[1], it[2], it[3]) } },
+)
+
+/**
+ * Keeps the heading of a show's preview across rotation.
+ *
+ * The heading is what the page draws before its feed has been read, and a rebuild in the middle of
+ * that read would otherwise put the page back to a bare wait - the very thing the heading is
+ * there to stop. The row's facts are saved as they are, and the episode he tapped with them.
+ */
+private val KnownShowSaver = androidx.compose.runtime.saveable.listSaver<KnownShow?, String>(
+    save = { known ->
+        if (known == null) {
+            emptyList()
+        } else {
+            listOf(known.title, known.author, known.coverUrl.orEmpty(), known.episodeCount.toString()) +
+                (known.episode?.let { episode ->
+                    listOf(
+                        "episode",
+                        episode.id,
+                        episode.title,
+                        episode.show,
+                        episode.feedUrl,
+                        episode.coverUrl.orEmpty(),
+                        episode.publishedAt.toString(),
+                        episode.durationSec?.toString().orEmpty(),
+                    )
+                } ?: emptyList())
+        }
+    },
+    restore = { saved ->
+        if (saved.size < 4) {
+            null
+        } else {
+            KnownShow(
+                title = saved[0],
+                author = saved[1],
+                coverUrl = saved[2].takeIf { it.isNotEmpty() },
+                episodeCount = saved[3].toIntOrNull() ?: 0,
+                episode = if (saved.size == 12 && saved[4] == "episode") {
+                    PodcastEpisodeHit(
+                        id = saved[5],
+                        title = saved[6],
+                        show = saved[7],
+                        feedUrl = saved[8],
+                        coverUrl = saved[9].takeIf { it.isNotEmpty() },
+                        publishedAt = saved[10].toLongOrNull() ?: 0L,
+                        durationSec = saved[11].toIntOrNull(),
+                    )
+                } else {
+                    null
+                },
+            )
+        }
+    },
 )
