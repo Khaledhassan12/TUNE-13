@@ -1907,4 +1907,9 @@
     <string name="feeds_refresh">重新整理</string>
     <string name="feeds_unsubscribe_confirm_title">取消訂閱這個 Feed？</string>
     <string name="feeds_unsubscribe_confirm_message">Feed 會從書架移除，它的單集的收聽記錄也會一起消失。</string>
+    <plurals name="feeds_count">
+        <item quantity="other">%1$d 個 Feed</item>
+    </plurals>
+    <string name="feeds_section_expand">顯示播客</string>
+    <string name="feeds_section_collapse">收起播客</string>
 </resources>

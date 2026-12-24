@@ -158,6 +158,8 @@ internal fun reachedTheEnd(playedMs: Long, lengthMs: Long): Boolean =
 object FeedStore {
     private const val PREFS = "tune13_feeds"
     private const val KEY = "library"
+    /** Whether the Library's podcasts section is open. The listener's own choice, kept. */
+    private const val KEY_EXPANDED = "podcasts_expanded"
     /** Feeds, not episodes: a few hundred episodes each is still a small file. */
     private const val MAX_FEEDS = 200
 
@@ -168,6 +170,7 @@ object FeedStore {
     private var persistedAt = 0L
     private val mutableLibrary = MutableStateFlow(FeedLibrary())
     private val mutableFeeds = MutableStateFlow<List<Feed>>(emptyList())
+    private val mutableExpanded = MutableStateFlow(true)
 
     /**
      * Called once from the application, before any screen asks. Every reader below works from
@@ -178,10 +181,19 @@ object FeedStore {
         val loaded = prefs.getString(KEY, null)?.let { runCatching { decode(it) }.getOrNull() } ?: FeedLibrary()
         mutableLibrary.value = loaded
         mutableFeeds.value = loaded.feeds
+        mutableExpanded.value = prefs.getBoolean(KEY_EXPANDED, true)
     }
 
     /** Subscribed feeds, most recently fetched first. */
     fun feeds(): StateFlow<List<Feed>> = mutableFeeds.asStateFlow()
+
+    /** Whether the Library's podcasts section is open; open until the listener shuts it. */
+    fun libraryExpanded(): StateFlow<Boolean> = mutableExpanded.asStateFlow()
+
+    fun setLibraryExpanded(expanded: Boolean) {
+        mutableExpanded.value = expanded
+        if (::prefs.isInitialized) prefs.edit { putBoolean(KEY_EXPANDED, expanded) }
+    }
 
     internal fun library(): FeedLibrary = mutableLibrary.value
 

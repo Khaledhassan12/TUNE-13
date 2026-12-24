@@ -1768,4 +1768,9 @@
     <string name="feeds_refresh">새로 고침</string>
     <string name="feeds_unsubscribe_confirm_title">이 피드 구독을 취소할까요?</string>
     <string name="feeds_unsubscribe_confirm_message">피드가 서가에서 사라지고, 그 에피소드의 청취 기록도 함께 지워집니다.</string>
+    <plurals name="feeds_count">
+        <item quantity="other">피드 %1$d개</item>
+    </plurals>
+    <string name="feeds_section_expand">팟캐스트 표시</string>
+    <string name="feeds_section_collapse">팟캐스트 숨기기</string>
 </resources>

@@ -1797,4 +1797,13 @@
     <string name="feeds_refresh">حدّث</string>
     <string name="feeds_unsubscribe_confirm_title">تلغي الاشتراك في الفيد ده؟</string>
     <string name="feeds_unsubscribe_confirm_message">الفيد هيشيل من الرف، وعلامات الاستماع بتاعة حلقاته هتروح معاه.</string>
+    <plurals name="feeds_count">
+        <item quantity="one">فيد واحد</item>
+        <item quantity="two">فيدين</item>
+        <item quantity="few">%1$d فيدات</item>
+        <item quantity="many">%1$d فيد</item>
+        <item quantity="other">%1$d فيد</item>
+    </plurals>
+    <string name="feeds_section_expand">افتح البودكاست</string>
+    <string name="feeds_section_collapse">اقفل البودكاست</string>
 </resources>

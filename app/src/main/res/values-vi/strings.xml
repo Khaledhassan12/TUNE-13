@@ -1847,4 +1847,9 @@
     <string name="feeds_refresh">Làm mới</string>
     <string name="feeds_unsubscribe_confirm_title">Hủy đăng ký feed này?</string>
     <string name="feeds_unsubscribe_confirm_message">Feed sẽ rời khỏi kệ, và dấu nghe của các tập trong đó cũng mất theo.</string>
+    <plurals name="feeds_count">
+        <item quantity="other">%1$d feed</item>
+    </plurals>
+    <string name="feeds_section_expand">Hiện podcast</string>
+    <string name="feeds_section_collapse">Ẩn podcast</string>
 </resources>

@@ -1974,4 +1974,12 @@
     <string name="feeds_refresh">Обновить</string>
     <string name="feeds_unsubscribe_confirm_title">Отписаться от этой ленты?</string>
     <string name="feeds_unsubscribe_confirm_message">Лента уходит с полки, и отметки прослушивания её выпусков уходят вместе с ней.</string>
+    <plurals name="feeds_count">
+        <item quantity="one">%1$d лента</item>
+        <item quantity="few">%1$d ленты</item>
+        <item quantity="many">%1$d лент</item>
+        <item quantity="other">%1$d ленты</item>
+    </plurals>
+    <string name="feeds_section_expand">Показать подкасты</string>
+    <string name="feeds_section_collapse">Скрыть подкасты</string>
 </resources>

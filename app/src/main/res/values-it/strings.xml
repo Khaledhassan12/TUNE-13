@@ -1873,4 +1873,10 @@
     <string name="feeds_refresh">Aggiorna</string>
     <string name="feeds_unsubscribe_confirm_title">Annullare l\'iscrizione a questo feed?</string>
     <string name="feeds_unsubscribe_confirm_message">Il feed esce dalla tua raccolta, e i segni di ascolto dei suoi episodi se ne vanno con lui.</string>
+    <plurals name="feeds_count">
+        <item quantity="one">%1$d feed</item>
+        <item quantity="other">%1$d feed</item>
+    </plurals>
+    <string name="feeds_section_expand">Mostra i podcast</string>
+    <string name="feeds_section_collapse">Nascondi i podcast</string>
 </resources>

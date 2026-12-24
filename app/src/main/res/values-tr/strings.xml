@@ -1891,4 +1891,10 @@
     <string name="feeds_refresh">Yenile</string>
     <string name="feeds_unsubscribe_confirm_title">Bu akışın aboneliği kaldırılsın mı?</string>
     <string name="feeds_unsubscribe_confirm_message">Akış rafından çıkar ve bölümlerinin dinleme işaretleri de onunla gider.</string>
+    <plurals name="feeds_count">
+        <item quantity="one">%1$d akış</item>
+        <item quantity="other">%1$d akış</item>
+    </plurals>
+    <string name="feeds_section_expand">Podcast\'leri göster</string>
+    <string name="feeds_section_collapse">Podcast\'leri gizle</string>
 </resources>

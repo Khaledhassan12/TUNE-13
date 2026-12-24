@@ -1906,4 +1906,10 @@
     <string name="feeds_refresh">Actualizar</string>
     <string name="feeds_unsubscribe_confirm_title">¿Cancelar la suscripción a este feed?</string>
     <string name="feeds_unsubscribe_confirm_message">El feed sale de tu estantería y las marcas de escucha de sus episodios se van con él.</string>
+    <plurals name="feeds_count">
+        <item quantity="one">%1$d feed</item>
+        <item quantity="other">%1$d feeds</item>
+    </plurals>
+    <string name="feeds_section_expand">Mostrar pódcast</string>
+    <string name="feeds_section_collapse">Ocultar pódcast</string>
 </resources>

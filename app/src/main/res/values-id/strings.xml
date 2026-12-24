@@ -1907,4 +1907,9 @@
     <string name="feeds_refresh">Segarkan</string>
     <string name="feeds_unsubscribe_confirm_title">Berhenti berlangganan feed ini?</string>
     <string name="feeds_unsubscribe_confirm_message">Feed ini keluar dari rak Anda, dan tanda dengar untuk episode-episodenya ikut hilang.</string>
+    <plurals name="feeds_count">
+        <item quantity="other">%1$d feed</item>
+    </plurals>
+    <string name="feeds_section_expand">Tampilkan podcast</string>
+    <string name="feeds_section_collapse">Sembunyikan podcast</string>
 </resources>

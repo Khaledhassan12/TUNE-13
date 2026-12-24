@@ -1809,4 +1809,10 @@
     <string name="feeds_refresh">Refresh</string>
     <string name="feeds_unsubscribe_confirm_title">Unsubscribe from this feed?</string>
     <string name="feeds_unsubscribe_confirm_message">The feed leaves your shelf, and the listening marks for its episodes go with it.</string>
+    <plurals name="feeds_count">
+        <item quantity="one">%1$d feed</item>
+        <item quantity="other">%1$d feeds</item>
+    </plurals>
+    <string name="feeds_section_expand">Show podcasts</string>
+    <string name="feeds_section_collapse">Hide podcasts</string>
 </resources>

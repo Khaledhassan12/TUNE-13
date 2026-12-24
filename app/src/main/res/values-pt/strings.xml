@@ -1939,4 +1939,10 @@
     <string name="feeds_refresh">Atualizar</string>
     <string name="feeds_unsubscribe_confirm_title">Cancelar a subscrição deste feed?</string>
     <string name="feeds_unsubscribe_confirm_message">O feed sai da sua estante, e as marcas de escuta dos seus episódios vão com ele.</string>
+    <plurals name="feeds_count">
+        <item quantity="one">%1$d feed</item>
+        <item quantity="other">%1$d feeds</item>
+    </plurals>
+    <string name="feeds_section_expand">Mostrar podcasts</string>
+    <string name="feeds_section_collapse">Ocultar podcasts</string>
 </resources>

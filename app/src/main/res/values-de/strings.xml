@@ -1934,4 +1934,10 @@
     <string name="feeds_refresh">Aktualisieren</string>
     <string name="feeds_unsubscribe_confirm_title">Diesen Feed abbestellen?</string>
     <string name="feeds_unsubscribe_confirm_message">Der Feed verschwindet aus deiner Sammlung, und die Hörmarken seiner Folgen gehen mit.</string>
+    <plurals name="feeds_count">
+        <item quantity="one">%1$d Feed</item>
+        <item quantity="other">%1$d Feeds</item>
+    </plurals>
+    <string name="feeds_section_expand">Podcasts einblenden</string>
+    <string name="feeds_section_collapse">Podcasts ausblenden</string>
 </resources>

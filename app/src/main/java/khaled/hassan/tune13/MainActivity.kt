@@ -213,6 +213,7 @@ import khaled.hassan.tune13.ui.screens.LibraryReplayEntry
 import khaled.hassan.tune13.ui.screens.libraryDeviceItems
 import khaled.hassan.tune13.ui.screens.SPOTIFY_BROWSE_ID
 import khaled.hassan.tune13.ui.screens.libraryLinks
+import khaled.hassan.tune13.ui.screens.libraryPodcasts
 import khaled.hassan.tune13.ui.screens.CACHE_FOLDER_BROWSE_ID
 import khaled.hassan.tune13.ui.screens.ListenTogetherScreen
 import khaled.hassan.tune13.ui.screens.PartyServerEditor
@@ -4153,6 +4154,7 @@ private fun Tune13App(
                                 contentPadding = listPadding,
                                 links = libraryLinks(),
                                 deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
+                                podcasts = { libraryPodcasts(onLibraryItemClick) },
                             )
                         }
                     }

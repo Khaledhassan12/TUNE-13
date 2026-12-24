@@ -1943,4 +1943,11 @@
     <string name="feeds_refresh">רענון</string>
     <string name="feeds_unsubscribe_confirm_title">לבטל את ההרשמה לפיד הזה?</string>
     <string name="feeds_unsubscribe_confirm_message">הפיד יוצא מהמדף, וסימני ההאזנה של הפרקים שלו יורדים איתו.</string>
+    <plurals name="feeds_count">
+        <item quantity="one">פיד %1$d</item>
+        <item quantity="two">%1$d פידים</item>
+        <item quantity="other">%1$d פידים</item>
+    </plurals>
+    <string name="feeds_section_expand">הצגת הפודקאסטים</string>
+    <string name="feeds_section_collapse">הסתרת הפודקאסטים</string>
 </resources>

@@ -1982,4 +1982,12 @@
     <string name="feeds_refresh">Odśwież</string>
     <string name="feeds_unsubscribe_confirm_title">Anulować subskrypcję tego kanału?</string>
     <string name="feeds_unsubscribe_confirm_message">Kanał znika z półki, a znaczniki odsłuchu jego odcinków znikają razem z nim.</string>
+    <plurals name="feeds_count">
+        <item quantity="one">%1$d kanał</item>
+        <item quantity="few">%1$d kanały</item>
+        <item quantity="many">%1$d kanałów</item>
+        <item quantity="other">%1$d kanału</item>
+    </plurals>
+    <string name="feeds_section_expand">Pokaż podcasty</string>
+    <string name="feeds_section_collapse">Ukryj podcasty</string>
 </resources>

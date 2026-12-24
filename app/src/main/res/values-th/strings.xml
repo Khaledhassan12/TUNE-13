@@ -1913,4 +1913,9 @@
     <string name="feeds_refresh">รีเฟรช</string>
     <string name="feeds_unsubscribe_confirm_title">ยกเลิกการสมัครฟีดนี้?</string>
     <string name="feeds_unsubscribe_confirm_message">ฟีดจะออกจากชั้น และเครื่องหมายการฟังของตอนต่าง ๆ จะหายไปด้วย</string>
+    <plurals name="feeds_count">
+        <item quantity="other">%1$d ฟีด</item>
+    </plurals>
+    <string name="feeds_section_expand">แสดงพอดแคสต์</string>
+    <string name="feeds_section_collapse">ซ่อนพอดแคสต์</string>
 </resources>

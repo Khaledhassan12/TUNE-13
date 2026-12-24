@@ -1908,4 +1908,9 @@
     <string name="feeds_refresh">更新</string>
     <string name="feeds_unsubscribe_confirm_title">このフィードの登録を解除しますか？</string>
     <string name="feeds_unsubscribe_confirm_message">フィードは棚から外れ、そのエピソードの再生位置も一緒に消えます。</string>
+    <plurals name="feeds_count">
+        <item quantity="other">%1$d 件のフィード</item>
+    </plurals>
+    <string name="feeds_section_expand">ポッドキャストを表示</string>
+    <string name="feeds_section_collapse">ポッドキャストを隠す</string>
 </resources>

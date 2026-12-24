@@ -1935,4 +1935,10 @@
     <string name="feeds_refresh">Actualiser</string>
     <string name="feeds_unsubscribe_confirm_title">Se désabonner de ce flux ?</string>
     <string name="feeds_unsubscribe_confirm_message">Le flux quitte votre bibliothèque, et les repères d\'écoute de ses épisodes partent avec lui.</string>
+    <plurals name="feeds_count">
+        <item quantity="one">%1$d flux</item>
+        <item quantity="other">%1$d flux</item>
+    </plurals>
+    <string name="feeds_section_expand">Afficher les podcasts</string>
+    <string name="feeds_section_collapse">Masquer les podcasts</string>
 </resources>

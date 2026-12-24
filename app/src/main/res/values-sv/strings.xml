@@ -1716,4 +1716,10 @@
     <string name="feeds_refresh">Uppdatera</string>
     <string name="feeds_unsubscribe_confirm_title">Avsluta prenumerationen på feeden?</string>
     <string name="feeds_unsubscribe_confirm_message">Feeden lämnar hyllan, och lyssningsmarkeringarna för dess avsnitt följer med.</string>
+    <plurals name="feeds_count">
+        <item quantity="one">%1$d feed</item>
+        <item quantity="other">%1$d feeds</item>
+    </plurals>
+    <string name="feeds_section_expand">Visa poddar</string>
+    <string name="feeds_section_collapse">Dölj poddar</string>
 </resources>
