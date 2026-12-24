@@ -345,6 +345,18 @@
     <string name="show_nerd_stats">전문가 통계 표시</string>
     <string name="show_nerd_stats_subtitle">플레이어에 코덱, 비트레이트, 샘플률 표시</string>
     <string name="app_icon">앱 아이콘</string>
+    <string name="app_icon_violet">보라색</string>
+    <string name="app_icon_classic">클래식</string>
+    <string name="app_icon_teal">청록색</string>
+    <string name="app_icon_sunset">노을</string>
+    <string name="app_icon_gold_emerald">금색과 에메랄드</string>
+    <string name="app_icon_crimson">진홍색</string>
+    <string name="app_icon_violet_light">연보라</string>
+    <string name="app_icon_teal_light">연한 청록색</string>
+    <string name="app_icon_emerald_glow">에메랄드빛</string>
+    <string name="app_icon_gold">금색</string>
+    <string name="app_icon_white">흰색</string>
+    <string name="app_icon_mono">단색</string>
     <string name="theme">테마</string>
     <string name="reduce_animation">애니메이션 줄이기</string>
     <string name="reduce_animation_subtitle">메인 플레이어의 그라데이션 움직임을 멈춥니다</string>
@@ -1781,4 +1793,5 @@
     </plurals>
     <string name="feeds_section_expand">팟캐스트 표시</string>
     <string name="feeds_section_collapse">팟캐스트 숨기기</string>
+    <string name="download_recovery_checking_interrupted_queue">중단된 다운로드 대기열 확인 중</string>
 </resources>
