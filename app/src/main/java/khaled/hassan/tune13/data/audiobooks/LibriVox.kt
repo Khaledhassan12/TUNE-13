@@ -93,8 +93,12 @@ object LibriVox {
     /** The file behind a chapter, built from its id alone, without asking the network. */
     fun streamUrl(trackId: String): String? {
         val (item, file) = splitTrackId(trackId) ?: return null
-        return "$ARCHIVE/download/".toHttpUrl().newBuilder().addPathSegment(item).addPathSegments(file).build().toString()
+        return streamUrlOf(item, file)
     }
+
+    /** The same URL from the two parts, which the parser already holds apart. */
+    internal fun streamUrlOf(item: String, file: String): String =
+        "$ARCHIVE/download/".toHttpUrl().newBuilder().addPathSegment(item).addPathSegments(file).build().toString()
 
     /**
      * What the archive is serving for this chapter file.

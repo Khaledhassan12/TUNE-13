@@ -156,4 +156,46 @@ class LibriVoxTest {
         assertTrue(AudiobookProgress.decode("[]").isEmpty())
         assertTrue(AudiobookProgress.decode("""[{"file":"chapter.mp3"}]""").isEmpty())
     }
+
+    @Test
+    fun `without the original encode the smaller copy is used`() {
+        val body = """
+            {"metadata":{"title":"Emma","creator":"Jane Austen"},
+             "files":[
+              {"name":"emma_01_64kb.mp3","title":"Chapter 1","track":"1/2","length":"18:52","format":"64Kbps MP3"},
+              {"name":"emma_02_64kb.mp3","title":"Chapter 2","track":"2/2","length":"865.41","format":"64Kbps MP3"},
+              {"name":"cover.png","format":"PNG"}
+             ]}
+        """.trimIndent()
+        val book = LibriVox.parseBook("emma_librivox", body)!!
+        assertTrue(book.chapters.all { it.fileName.endsWith("_64kb.mp3") })
+        assertEquals(listOf(1132, 865), book.chapters.map { it.durationSec })
+    }
+
+    @Test
+    fun `a chapter file with spaces in its name is escaped into the url`() {
+        assertEquals(
+            "https://archive.org/download/book/disc%201/a%20b.mp3",
+            LibriVox.streamUrlOf("book", "disc 1/a b.mp3"),
+        )
+    }
+
+    @Test
+    fun `a list of creators and an html description are read as text`() {
+        val body = """
+            {"metadata":{"title":"Short Stories","creator":["A","B"],
+              "description":"<em>Pride</em> &amp; Prejudice.<br />(Summary from Wikipedia)"},
+             "files":[{"name":"s_01.mp3","title":"One","track":"1/1","length":"60","format":"VBR MP3"}]}
+        """.trimIndent()
+        val book = LibriVox.parseBook("short_stories", body)!!
+        assertEquals("A, B", book.author)
+        assertEquals("Pride & Prejudice.\n(Summary from Wikipedia)", book.description)
+    }
+
+    @Test
+    fun `an id from another source is not a chapter`() {
+        assertNull(LibriVox.chapterOf("addon:jiosaavn:abc"))
+        assertNull(LibriVox.chapterOf(""))
+        assertEquals("book" to "one.mp3", LibriVox.chapterOf("book/one.mp3"))
+    }
 }
