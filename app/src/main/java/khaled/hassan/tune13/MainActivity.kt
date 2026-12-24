@@ -77,7 +77,6 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
 import khaled.hassan.tune13.data.listentogether.ServerConnectionState
-import khaled.hassan.tune13.ui.components.BottomTab
 import khaled.hassan.tune13.ui.components.SongRecognitionDialog
 import khaled.hassan.tune13.ui.components.VoiceSearchAlert
 import khaled.hassan.tune13.ui.components.rememberVoiceSearch
@@ -155,6 +154,7 @@ import khaled.hassan.tune13.data.NerdStats
 import khaled.hassan.tune13.data.TrackLog
 import khaled.hassan.tune13.data.innertube.InnertubeParser
 import khaled.hassan.tune13.data.model.BrowseType
+import khaled.hassan.tune13.data.model.DetailPage
 import khaled.hassan.tune13.data.model.HomeShelf
 import khaled.hassan.tune13.data.model.MoodGenre
 import khaled.hassan.tune13.data.model.LikeStatus
@@ -4234,17 +4234,19 @@ private fun Tune13App(
                     trailingTitle = if (detail != null && detailActiveShelf != null) detail.title else null,
                     // Search has no large in-list header to hand the title back to —
                     // the field takes that space — so its bar title is always up.
-                    scrolled = topBarScrolled(
-                        route = route,
-                        detail = detail,
-                        detailActiveShelf = detailActiveShelf,
-                        selectedMoodGenre = selectedMoodGenre,
-                        selectedTab = selectedTab,
-                        pageScrolled = scrolled,
-                        replayScrolled = replayScrolled,
-                        khaLedHassanScrolled = khaLedHassanScrolled,
-                        detailScrolled = detailScrolled,
-                    ),
+                    scrolled = {
+                        topBarScrolled(
+                            route = route,
+                            detail = detail,
+                            detailActiveShelf = detailActiveShelf,
+                            selectedMoodGenre = selectedMoodGenre,
+                            selectedTab = selectedTab,
+                            pageScrolled = scrolled,
+                            replayScrolled = replayScrolled,
+                            khaLedHassanScrolled = khaLedHassanScrolled,
+                            detailScrolled = detailScrolled,
+                        )
+                    },
                     refreshing = currentFeed != null && currentFeed in refreshing,
                     pullFraction = { currentPull?.distanceFraction ?: 0f },
                     // The same step the back gesture takes — see [goBack] —
@@ -7593,7 +7595,7 @@ private fun SearchAccessory(
 @Composable
 private fun topBarTitle(
     route: AppRoute?,
-    detail: Song?,
+    detail: DetailPage?,
     detailActiveShelf: HomeShelf?,
     selectedMoodGenre: MoodGenre?,
     selectedTab: Int,
@@ -7640,7 +7642,7 @@ private fun topBarTitle(
  */
 private fun topBarScrolled(
     route: AppRoute?,
-    detail: Song?,
+    detail: DetailPage?,
     detailActiveShelf: HomeShelf?,
     selectedMoodGenre: MoodGenre?,
     selectedTab: Int,
