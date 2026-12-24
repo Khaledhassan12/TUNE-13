@@ -1849,7 +1849,14 @@
     <string name="audiobooks_back">Geri</string>
     <string name="audiobooks_load_more">Daha fazla yükle</string>
     <string name="audiobooks_start_over">Baştan başla</string>
-    <string name="audiobooks_card_free">Ücretsiz kamu malı kitaplar, LibriVox gönüllüleri okuyor</string>
+    <string name="audiobooks_card_free">Her dilde ücretsiz kitap ve podcast</string>
+    <string name="podcasts_search_hint">Podcast ve kitap ara</string>
+    <string name="podcasts_shows">Podcast\'ler</string>
+    <string name="podcasts_top">En çok dinlenen podcast\'ler</string>
+    <string name="podcasts_books_shelf">Kitaplar ve sesli kitaplar</string>
+    <string name="podcasts_empty">Podcast veya kitap bulunamadı.</string>
+    <string name="podcasts_partial_title">Bazı sonuçlar yüklenemedi</string>
+    <string name="podcasts_partial_message">Bir kaynak yanıt vermedi, liste eksik olabilir.</string>
     <string name="audiobooks_loading_more">Yükleniyor…</string>
     <string name="audiobooks_view_grid">Izgara olarak göster</string>
     <string name="audiobooks_view_list">Liste olarak göster</string>

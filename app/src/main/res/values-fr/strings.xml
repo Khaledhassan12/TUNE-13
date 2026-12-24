@@ -1893,7 +1893,14 @@
     <string name="audiobooks_back">Retour</string>
     <string name="audiobooks_load_more">Charger plus</string>
     <string name="audiobooks_start_over">Recommencer</string>
-    <string name="audiobooks_card_free">Livres gratuits du domaine public, lus par des bénévoles de LibriVox</string>
+    <string name="audiobooks_card_free">Livres et podcasts gratuits, dans toutes les langues</string>
+    <string name="podcasts_search_hint">Rechercher des podcasts et des livres</string>
+    <string name="podcasts_shows">Podcasts</string>
+    <string name="podcasts_top">Podcasts les plus écoutés</string>
+    <string name="podcasts_books_shelf">Livres et livres audio</string>
+    <string name="podcasts_empty">Aucun podcast ni livre trouvé.</string>
+    <string name="podcasts_partial_title">Certains résultats n\'ont pas pu se charger</string>
+    <string name="podcasts_partial_message">Une source n\'a pas répondu, la liste est peut-être incomplète.</string>
     <string name="audiobooks_loading_more">Chargement…</string>
     <string name="audiobooks_view_grid">Afficher en grille</string>
     <string name="audiobooks_view_list">Afficher en liste</string>

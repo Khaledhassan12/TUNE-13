@@ -69,6 +69,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -91,6 +92,10 @@ import khaled.hassan.tune13.data.audiobooks.LibriVox
 import khaled.hassan.tune13.data.feeds.Feed
 import dev.chrisbanes.haze.HazeState
 import khaled.hassan.tune13.data.feeds.FeedStore
+import khaled.hassan.tune13.data.podcasts.PodcastDirectory
+import khaled.hassan.tune13.data.podcasts.PodcastEpisodeHit
+import khaled.hassan.tune13.data.podcasts.PodcastSearch
+import khaled.hassan.tune13.data.podcasts.PodcastShow
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.data.sources.SourceKind
@@ -112,8 +117,20 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** How long a burst of keystrokes settles before the archive is asked. */
-private const val SEARCH_DEBOUNCE_MS = 350L
+/**
+ * How long a burst of keystrokes settles before anything is asked.
+ *
+ * Half a second, because three requests now leave on the same keystroke - the archive's, the
+ * shows', the episodes' - and a directory that is asked on every letter is a directory that
+ * starts refusing to answer.
+ */
+private const val SEARCH_DEBOUNCE_MS = 500L
+
+/**
+ * Apple's "Books" shelf under Arts, from its own genre list. A shelf, not a search: it is what
+ * the page can offer somebody who has not typed anything yet.
+ */
+private const val BOOKS_GENRE = "1482"
 
 /** The books Melo keeps in memory between visits, so a page is not fetched twice. */
 private object AudiobookCache {
@@ -154,12 +171,16 @@ fun AudiobooksScreen(
     // visit from leaking into the next one is the dispose below, not the absence of saving.
     var adding by rememberSaveable { mutableStateOf(false) }
     var openFeed by rememberSaveable { mutableStateOf<String?>(null) }
+    // A show found by searching, held only as its feed address: the preview reads it, and the
+    // listener subscribes from there, so a search result and a pasted address end in one place.
+    var previewing by rememberSaveable { mutableStateOf<String?>(null) }
     // Leaving the page - by its own back arrow, the system's back, or the route changing under it
     // - retires what was open on it, so the next visit starts on the hub.
     DisposableEffect(Unit) {
         onDispose {
             adding = false
             openFeed = null
+            previewing = null
         }
     }
     // The Library's request is taken once, so a second visit with the same id does not reopen it.
@@ -201,9 +222,21 @@ fun AudiobooksScreen(
             },
             modifier = frame,
         )
+        // A show chosen in the search opens the same door as a pasted address, already filled in:
+        // the preview comes up on its own, and Subscribe is the one tap that stores anything.
+        previewing != null -> AddFeedScreen(
+            initialLink = previewing,
+            onBack = { previewing = null },
+            onOpenFeed = { id ->
+                previewing = null
+                openFeed = id
+            },
+            modifier = frame,
+        )
         catalogue -> AudiobookCatalogue(
             onOpenBook = { opened = it },
             onOpenFeed = { openFeed = it },
+            onPreviewFeed = { previewing = it },
             onBack = { catalogue = false },
             modifier = frame,
         )
@@ -365,13 +398,19 @@ private fun AudiobookHub(
 }
 
 /**
- * The catalogue: everything the archive has, behind the card on the hub. Its own
- * screen, so the hub stays about him and this stays about the books.
+ * The catalogue: everything the archive has and everything the podcast directories have, behind
+ * the card on the hub. Its own screen, so the hub stays about him and this stays about the books.
+ *
+ * One box, several indexes. The books are LibriVox's, the shows and the episodes come from the
+ * podcast directories, and the feeds he brought are searched beside them. Each kind keeps its own
+ * group under its own heading: a row that turns out to be an episode when he wanted a book is
+ * worse than a row he never saw, and a heading is what tells them apart.
  */
 @Composable
 private fun AudiobookCatalogue(
     onOpenBook: (AudiobookSummary) -> Unit,
     onOpenFeed: (String) -> Unit,
+    onPreviewFeed: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -390,6 +429,19 @@ private fun AudiobookCatalogue(
     var loadingMore by remember { mutableStateOf(false) }
     var failed by remember(term) { mutableStateOf(false) }
     var retry by rememberSaveable { mutableIntStateOf(0) }
+    // The directories' half of the same question. Held apart from the books, because the two
+    // answer different questions and the page shows them as different things.
+    var shows by remember(term) { mutableStateOf(emptyList<PodcastShow>()) }
+    var episodes by remember(term) { mutableStateOf(emptyList<PodcastEpisodeHit>()) }
+    var podcastsLoading by remember(term) { mutableStateOf(term.isNotEmpty()) }
+    // A source that could not be asked is not a source that found nothing: the page has to be
+    // able to say which happened, because "no podcasts or books found" for a name that is there
+    // is the complaint this page was built to answer.
+    var podcastsFailed by remember(term) { mutableStateOf(false) }
+    // What the page offers before anything is typed: the country's most listened shows, and the
+    // books shelf of the same charts, since this is the books page.
+    var topShows by remember { mutableStateOf(emptyList<PodcastShow>()) }
+    var bookShows by remember { mutableStateOf(emptyList<PodcastShow>()) }
     val scope = rememberCoroutineScope()
     // Cards or rows: the page's own preference, so it opens the way it was left.
     val grid by AudiobookViewMode.grid(context).collectAsStateWithLifecycle()
@@ -398,6 +450,19 @@ private fun AudiobookCatalogue(
 
     // Back out of the catalogue to the hub, rather than off the books entirely.
     BackHandler { onBack() }
+
+    /**
+     * Opening a show: straight to its preview when the row already carries the feed, and through
+     * its Apple id when it came from a chart, which lists ids and not addresses. The preview is
+     * the same door the address box opens - nothing is stored until Subscribe - so a show found
+     * here is subscribed to exactly the way a pasted one is.
+     */
+    fun openShow(show: PodcastShow) {
+        when {
+            PodcastSearch.subscribable(show.feedUrl) -> onPreviewFeed(show.feedUrl)
+            show.id.isNotBlank() -> onPreviewFeed("https://podcasts.apple.com/podcast/id${show.id}")
+        }
+    }
 
     LaunchedEffect(term, retry) {
         if (AudiobookCache.pages[term] != null && !failed) return@LaunchedEffect
@@ -417,6 +482,36 @@ private fun AudiobookCatalogue(
         } finally {
             loading = false
         }
+    }
+
+    // The podcasts are asked on their own, so a directory that is slow or down cannot hold the
+    // books back, and the books cannot hold the podcasts back either.
+    LaunchedEffect(term, retry) {
+        if (term.isEmpty()) {
+            shows = emptyList()
+            episodes = emptyList()
+            podcastsLoading = false
+            return@LaunchedEffect
+        }
+        delay(SEARCH_DEBOUNCE_MS)
+        podcastsLoading = true
+        podcastsFailed = false
+        val found = runCatching { PodcastDirectory.search(term) }.getOrNull()
+        shows = found?.shows.orEmpty()
+        episodes = found?.episodes.orEmpty()
+        // Nothing back at all, or a source that answered with something unreadable: either way
+        // the page says so and offers the search again, rather than claiming there is nothing.
+        podcastsFailed = found == null || found.incomplete
+        podcastsLoading = false
+    }
+
+    // The shelves before a search. Asked once for the visit, and only while the box is empty:
+    // a chart is a browse, and a browse that reloads under every keystroke is a wasted request.
+    LaunchedEffect(term) {
+        if (term.isNotEmpty()) return@LaunchedEffect
+        val country = PodcastDirectory.country()
+        if (topShows.isEmpty()) topShows = PodcastDirectory.chart(country)
+        if (bookShows.isEmpty()) bookShows = PodcastDirectory.chart(country, genre = BOOKS_GENRE)
     }
 
     BooksPageScaffold(
@@ -466,7 +561,7 @@ private fun AudiobookCatalogue(
                 BooksSearchField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = stringResource(R.string.audiobooks_search_hint),
+                    placeholder = stringResource(R.string.podcasts_search_hint),
                     leadingIcon = Icons.Rounded.Search,
                     modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
                     trailing = if (query.isNotEmpty()) {
@@ -475,6 +570,17 @@ private fun AudiobookCatalogue(
                         }
                     } else null,
                 )
+            }
+            // Before anything is typed: what the country is listening to, and its books shelf.
+            if (term.isEmpty() && topShows.isNotEmpty()) {
+                item(key = "podcast_top_shelf") {
+                    PodcastShelf(stringResource(R.string.podcasts_top), topShows) { openShow(it) }
+                }
+            }
+            if (term.isEmpty() && bookShows.isNotEmpty()) {
+                item(key = "podcast_books_shelf") {
+                    PodcastShelf(stringResource(R.string.podcasts_books_shelf), bookShows) { openShow(it) }
+                }
             }
             if (feedHits.isNotEmpty()) {
                 items(feedHits, key = { "feedhit:${it.id}" }) { feed ->
@@ -486,7 +592,39 @@ private fun AudiobookCatalogue(
                     ) { onOpenFeed(feed.id) }
                 }
             }
-            item(key = "audiobook_list_title") {
+            // The shows, then the episodes, then the books: a show is the thing to subscribe to,
+            // an episode is the way into a show the show search never named, and the books keep
+            // their own group at the end of the podcasts rather than being buried under them.
+            if (term.isNotEmpty() && shows.isNotEmpty()) {
+                item(key = "podcast_shows_title") {
+                    BooksSectionHeader(stringResource(R.string.podcasts_shows))
+                }
+                items(shows, key = { "show:${PodcastSearch.key(it)}" }) { show ->
+                    PodcastShowRow(show, if (reduceMotion) Modifier else Modifier.animateItem()) { openShow(show) }
+                }
+            }
+            if (term.isNotEmpty() && episodes.isNotEmpty()) {
+                item(key = "podcast_episodes_title") {
+                    BooksSectionHeader(stringResource(R.string.feeds_episodes))
+                }
+                items(episodes, key = { "episode:${it.id}" }) { hit ->
+                    PodcastEpisodeRow(hit, if (reduceMotion) Modifier else Modifier.animateItem()) {
+                        onPreviewFeed(hit.feedUrl)
+                    }
+                }
+            }
+            if (term.isNotEmpty() && podcastsFailed) item(key = "podcasts_failed") {
+                BooksStatusCard(
+                    title = stringResource(R.string.podcasts_partial_title),
+                    message = stringResource(R.string.podcasts_partial_message),
+                    action = stringResource(R.string.audiobooks_retry),
+                    onAction = { retry += 1 },
+                    modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
+                )
+            }
+            // The books keep their heading only when there is a books group to head: a query that
+            // found shows and no books should not leave an empty "Results" hanging over nothing.
+            if (term.isEmpty() || books.isNotEmpty() || loading || failed) item(key = "audiobook_list_title") {
                 BooksSectionHeader(
                     stringResource(if (term.isEmpty()) R.string.audiobooks_popular else R.string.audiobooks_results),
                 )
@@ -504,10 +642,11 @@ private fun AudiobookCatalogue(
                         modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
                     )
                 }
-                books.isEmpty() && feedHits.isEmpty() -> item(key = "audiobooks_empty") {
+                books.isEmpty() && feedHits.isEmpty() && shows.isEmpty() && episodes.isEmpty() &&
+                    !podcastsLoading && !podcastsFailed -> item(key = "audiobooks_empty") {
                     BooksStatusCard(
-                        title = stringResource(R.string.audiobooks_empty),
-                        message = stringResource(R.string.audiobooks_search_hint),
+                        title = stringResource(R.string.podcasts_empty),
+                        message = stringResource(R.string.podcasts_search_hint),
                         action = stringResource(R.string.audiobooks_back),
                         onAction = { query = "" },
                         modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
@@ -765,6 +904,161 @@ private fun AudiobookDetail(
                     onPlay(chapters, index, 0L)
                     AudiobookProgress.start(context, summary, shown.chapters.asMarks(), chapter.fileName)
                 }
+            }
+        }
+    }
+}
+
+/**
+ * A shelf of shows the directories are charting: what the page offers somebody who has not typed
+ * anything yet, and the only way to find a show whose name he does not already know.
+ */
+@Composable
+private fun PodcastShelf(title: String, shows: List<PodcastShow>, onOpen: (PodcastShow) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3)) {
+        BooksSectionHeader(title)
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = BooksLayout.PageGutter),
+            horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+        ) {
+            // A chart row has no feed to be keyed by, and two rows with the same key would stop
+            // the list rather than show it: a shelf is a fixed order, so its place is its key.
+            items(shows.size, key = { index -> "shelf:$index" }) { index ->
+                val show = shows[index]
+                PodcastShelfCard(show) { onOpen(show) }
+            }
+        }
+    }
+}
+
+/** One show on a shelf: its cover, its name and who makes it. */
+@Composable
+private fun PodcastShelfCard(show: PodcastShow, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .width(BooksLayout.ContinueCardWidth)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(BooksLayout.ContinueCardGap),
+    ) {
+        BooksArtwork(
+            url = show.coverUrl,
+            contentDescription = null,
+            shape = BooksLayout.CardShape,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f),
+        )
+        Text(show.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (show.author.isNotBlank()) {
+            Text(
+                show.author,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** A show a search found: its cover, its name, who makes it and how much of it there is. */
+@Composable
+private fun PodcastShowRow(show: PodcastShow, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = BooksLayout.PageGutter, vertical = BooksLayout.Space1)
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BooksArtwork(
+            url = show.coverUrl,
+            contentDescription = null,
+            shape = BooksLayout.ArtworkShape,
+            modifier = Modifier.size(BooksLayout.RowArtwork),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                show.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val details = listOf(
+                show.author,
+                if (show.episodeCount > 0) {
+                    pluralStringResource(R.plurals.feeds_episode_count, show.episodeCount, show.episodeCount)
+                } else {
+                    ""
+                },
+            ).filter(String::isNotBlank).joinToString(" · ")
+            if (details.isNotEmpty()) {
+                Text(
+                    details,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * An episode a search found: its name, and the show it belongs to.
+ *
+ * The show is on the row because an episode on its own is a recording with no home: the row says
+ * which show it came from, and tapping it opens that show's preview, which is where subscribing
+ * happens. It is not a player and not a subscription of its own - an episode is a way in.
+ */
+@Composable
+private fun PodcastEpisodeRow(hit: PodcastEpisodeHit, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = BooksLayout.PageGutter, vertical = BooksLayout.Space1)
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BooksArtwork(
+            url = hit.coverUrl,
+            contentDescription = null,
+            shape = BooksLayout.ArtworkShape,
+            modifier = Modifier.size(BooksLayout.RowArtwork),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                hit.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val date = if (hit.publishedAt > 0) {
+                DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(hit.publishedAt))
+            } else {
+                ""
+            }
+            val details = listOf(
+                hit.show,
+                hit.durationSec?.let { seconds -> String.format("%d:%02d", seconds / 60, seconds % 60) }.orEmpty(),
+                date,
+            ).filter(String::isNotBlank).joinToString(" · ")
+            if (details.isNotEmpty()) {
+                Text(
+                    details,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

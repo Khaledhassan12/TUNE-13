@@ -1767,7 +1767,14 @@
     <string name="audiobooks_back">Back</string>
     <string name="audiobooks_load_more">Load more</string>    <!-- Audiobooks (LibriVox). -->
     <string name="audiobooks_start_over">Start over</string>
-    <string name="audiobooks_card_free">Free public-domain books, read by LibriVox volunteers</string>
+    <string name="audiobooks_card_free">Free books and podcasts, in any language</string>
+    <string name="podcasts_search_hint">Search podcasts and books</string>
+    <string name="podcasts_shows">Podcasts</string>
+    <string name="podcasts_top">Top podcasts</string>
+    <string name="podcasts_books_shelf">Books and audiobooks</string>
+    <string name="podcasts_empty">No podcasts or books found.</string>
+    <string name="podcasts_partial_title">Some results couldn\'t load</string>
+    <string name="podcasts_partial_message">A source didn\'t answer, so this list may be short.</string>
     <string name="audiobooks_loading_more">Loading more…</string>
     <string name="audiobooks_view_grid">Show as a grid</string>
     <string name="audiobooks_view_list">Show as a list</string>

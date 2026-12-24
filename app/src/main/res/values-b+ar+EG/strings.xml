@@ -1747,7 +1747,14 @@
     <string name="audiobooks_back">رجوع</string>
     <string name="audiobooks_load_more">هات كمان</string>
     <string name="audiobooks_start_over">ابدأ من الأول</string>
-    <string name="audiobooks_card_free">كتب ملك عام مجانًا، بقراية متطوعي LibriVox</string>
+    <string name="audiobooks_card_free">كتب وبودكاست مجانًا، بأي لغة</string>
+    <string name="podcasts_search_hint">ابحث في البودكاست والكتب</string>
+    <string name="podcasts_shows">بودكاست</string>
+    <string name="podcasts_top">الأكثر استماع</string>
+    <string name="podcasts_books_shelf">كتب وكتب صوتية</string>
+    <string name="podcasts_empty">مفيش بودكاست ولا كتب بالاسم ده</string>
+    <string name="podcasts_partial_title">فيه نتايج ماجاتش</string>
+    <string name="podcasts_partial_message">مصدر مش رد، فالقايمة ممكن تكون ناقصة.</string>
     <string name="audiobooks_loading_more">بيحمّل كمان…</string>
     <string name="audiobooks_view_grid">اعرضها شبكة</string>
     <string name="audiobooks_view_list">اعرضها قايمة</string>

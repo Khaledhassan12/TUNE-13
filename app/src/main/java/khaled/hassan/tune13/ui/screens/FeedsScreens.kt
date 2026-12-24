@@ -54,6 +54,8 @@ import khaled.hassan.tune13.data.feeds.FeedFetch
 import khaled.hassan.tune13.data.feeds.FeedLookup
 import khaled.hassan.tune13.data.feeds.FeedStore
 import khaled.hassan.tune13.data.model.Song
+import khaled.hassan.tune13.data.podcasts.PodcastDirectory
+import khaled.hassan.tune13.data.podcasts.PodcastSearch
 import khaled.hassan.tune13.data.sources.SourceKind
 import khaled.hassan.tune13.data.sources.SourceRegistry
 import dev.chrisbanes.haze.HazeState
@@ -92,8 +94,10 @@ fun AddFeedScreen(
     onBack: () -> Unit,
     onOpenFeed: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** An address to open already filled in, when a search result is what opened this page. */
+    initialLink: String? = null,
 ) {
-    var link by rememberSaveable { mutableStateOf("") }
+    var link by rememberSaveable { mutableStateOf(initialLink.orEmpty()) }
     var working by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<Feed?>(null) }
     var answer by remember { mutableStateOf<FeedLookup?>(null) }
@@ -112,7 +116,16 @@ fun AddFeedScreen(
             answer = null
             preview = null
             try {
-                val result = FeedFetch.resolve(typed)
+                // An Apple Podcasts link names a show, not a feed. The directory is asked which
+                // feed that show is, and the feed is then read the way any other address is, so
+                // there is still one door into the library and one preview behind it.
+                val appleId = PodcastSearch.appleId(typed)
+                val address = if (appleId != null && typed.contains("apple", ignoreCase = true)) {
+                    PodcastDirectory.feedUrlOf(appleId) ?: typed
+                } else {
+                    typed
+                }
+                val result = FeedFetch.resolve(address)
                 answer = result
                 preview = (result as? FeedLookup.Found)?.feed
             } catch (cancelled: CancellationException) {
@@ -123,6 +136,12 @@ fun AddFeedScreen(
                 working = false
             }
         }
+    }
+
+    // An address handed over from a search result is looked up on arrival: the show was already
+    // chosen, and asking him to press Find would be a second tap for something he has answered.
+    LaunchedEffect(initialLink) {
+        if (!initialLink.isNullOrBlank()) lookUp()
     }
 
     val shown = preview

@@ -1674,7 +1674,14 @@
     <string name="audiobooks_back">Tillbaka</string>
     <string name="audiobooks_load_more">Läs in fler</string>
     <string name="audiobooks_start_over">Börja om</string>
-    <string name="audiobooks_card_free">Gratis böcker i allmän egendom, lästa av LibriVox-volontärer</string>
+    <string name="audiobooks_card_free">Gratis böcker och poddar på alla språk</string>
+    <string name="podcasts_search_hint">Sök poddar och böcker</string>
+    <string name="podcasts_shows">Poddar</string>
+    <string name="podcasts_top">Populäraste poddarna</string>
+    <string name="podcasts_books_shelf">Böcker och ljudböcker</string>
+    <string name="podcasts_empty">Inga poddar eller böcker hittades.</string>
+    <string name="podcasts_partial_title">Vissa resultat kunde inte laddas</string>
+    <string name="podcasts_partial_message">En källa svarade inte, listan kan vara ofullständig.</string>
     <string name="audiobooks_loading_more">Läser in fler…</string>
     <string name="audiobooks_view_grid">Visa som rutnät</string>
     <string name="audiobooks_view_list">Visa som lista</string>

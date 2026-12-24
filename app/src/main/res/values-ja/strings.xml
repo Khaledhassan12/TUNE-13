@@ -1868,7 +1868,14 @@
     <string name="audiobooks_back">戻る</string>
     <string name="audiobooks_load_more">さらに読み込む</string>
     <string name="audiobooks_start_over">最初から</string>
-    <string name="audiobooks_card_free">無料のパブリックドメインの本、LibriVox のボランティアによる朗読</string>
+    <string name="audiobooks_card_free">あらゆる言語の無料の本とポッドキャスト</string>
+    <string name="podcasts_search_hint">ポッドキャストと本を検索</string>
+    <string name="podcasts_shows">ポッドキャスト</string>
+    <string name="podcasts_top">人気のポッドキャスト</string>
+    <string name="podcasts_books_shelf">本とオーディオブック</string>
+    <string name="podcasts_empty">ポッドキャストも本も見つかりませんでした。</string>
+    <string name="podcasts_partial_title">一部の結果を読み込めませんでした</string>
+    <string name="podcasts_partial_message">応答しなかった提供元があり、一覧が不完全かもしれません。</string>
     <string name="audiobooks_loading_more">読み込み中…</string>
     <string name="audiobooks_view_grid">グリッドで表示</string>
     <string name="audiobooks_view_list">リストで表示</string>

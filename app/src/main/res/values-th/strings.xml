@@ -1873,7 +1873,14 @@
     <string name="audiobooks_back">ย้อนกลับ</string>
     <string name="audiobooks_load_more">โหลดเพิ่ม</string>
     <string name="audiobooks_start_over">เริ่มใหม่</string>
-    <string name="audiobooks_card_free">หนังสือสาธารณสมบัติฟรี อ่านโดยอาสาสมัคร LibriVox</string>
+    <string name="audiobooks_card_free">หนังสือและพอดแคสต์ฟรีในทุกภาษา</string>
+    <string name="podcasts_search_hint">ค้นหาพอดแคสต์และหนังสือ</string>
+    <string name="podcasts_shows">พอดแคสต์</string>
+    <string name="podcasts_top">พอดแคสต์ยอดนิยม</string>
+    <string name="podcasts_books_shelf">หนังสือและหนังสือเสียง</string>
+    <string name="podcasts_empty">ไม่พบพอดแคสต์หรือหนังสือ</string>
+    <string name="podcasts_partial_title">ผลลัพธ์บางส่วนโหลดไม่ได้</string>
+    <string name="podcasts_partial_message">แหล่งข้อมูลหนึ่งไม่ตอบกลับ รายการอาจไม่ครบ</string>
     <string name="audiobooks_loading_more">กำลังโหลดเพิ่ม…</string>
     <string name="audiobooks_view_grid">แสดงเป็นตาราง</string>
     <string name="audiobooks_view_list">แสดงเป็นรายการ</string>
