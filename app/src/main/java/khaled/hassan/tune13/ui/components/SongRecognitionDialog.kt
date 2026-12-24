@@ -725,7 +725,6 @@ private fun ListeningContent(progress: Float, level: Float, searching: Boolean) 
         }
     }
 }
-}
 
 /**
  * The matched song. Recognition never auto-plays and no longer waits for a
