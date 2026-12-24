@@ -3746,81 +3746,82 @@ private fun Tune13App(
                                 },
                             )
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
-                            TAB_HOME -> HomeScreen(
-                                state = if (selectedHomeChip != null) visibleHomeChipFeed else visibleHomeState,
-                                listState = homeListState,
-                                currentSong = player.song,
-                                isPlaying = player.isPlaying,
-                                title = stringResource(R.string.listen_now),
-                                signedIn = signedIn,
-                                onSignIn = { webSession = WebSessionMode.SIGN_IN },
-                                onItemClick = { item, shelfTitle ->
-                                    val song = shelfSong(item)
-                                    // Hoisted because ShelfItem lives in :shared, and
-                                    // Kotlin will not smart-cast a public nullable
-                                    // property declared in another module.
-                                    val browseId = item.browseId
-                                    when {
-                                        song != null -> playRadio(
-                                            song,
-                                            QueueSource(shelfTitle, PlaybackSourceType.HOME),
-                                        )
-                                        browseId != null -> viewModel.openDetail(
-                                            browseId = browseId,
-                                            title = item.title,
-                                            subtitle = item.subtitle,
-                                            thumbnailUrl = item.thumbnailUrl,
-                                        )
-                                    }
-                                },
-                                onItemLongPress = onShelfLongPress,
-                                onRetry = {
-                                    selectedHomeChip?.let(viewModel::selectHomeChip) ?: viewModel.loadHome()
-                                },
-                                refreshing = MainViewModel.Feed.HOME in refreshing,
-                                onRefresh = { viewModel.refresh(MainViewModel.Feed.HOME) },
-                                pullState = homePull,
-                                contentPadding = listPadding,
-                                onLoadMore = if (selectedHomeChip != null) viewModel::loadMoreHomeChip else viewModel::loadMoreHome,
-                                loadingMore = if (selectedHomeChip != null) homeChipLoadingMore else homeLoadingMore,
-                                chips = homeChips,
-                                selectedChip = selectedHomeChip,
-                                onChipSelect = if (hideHomeChips) null else { chip ->
-                                    viewModel.selectHomeChip(chip)
-                                    // The chip row is at the head of the feed; a new feed starts there.
-                                    scope.launch { homeListState.scrollToItem(0) }
-                                },
-                                recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideRecents,
-                                topPicks = topPicks,
-                                topPicksLoading = topPicksLoading,
-                                listenerName = account?.name,
-                                // Neither shelf is drawn without its callback.
-                                onTopPickClick = openTopPick.takeUnless { hideTopPicks },
-                                onMoodClick = playMood.takeUnless { hideHomeMoods },
-                                onMoodsShowAll = { navigator.push(AppRoute.Moods) },
-                                // Nothing on Home is seen while the greeting covers it.
-                                artworkMotion = artworkMotion,
-                                replayYear = replayRing,
-                                onOpenRecognition = { showSongRecognition = true },
-                                homeLayout = homeLayout,
-                                onTopPickLongPress = { pick ->
-                                    pick.browseId?.let { browseId ->
-                                        onShelfLongPress(
-                                            ShelfItem(
-                                                title = pick.title,
-                                                subtitle = pick.artistName.orEmpty(),
-                                                thumbnailUrl = pick.images.firstOrNull(),
-                                                videoId = null,
+                            TAB_HOME -> {
+                                HomeScreen(
+                                    state = if (selectedHomeChip != null) visibleHomeChipFeed else visibleHomeState,
+                                    listState = homeListState,
+                                    currentSong = player.song,
+                                    isPlaying = player.isPlaying,
+                                    title = stringResource(R.string.listen_now),
+                                    signedIn = signedIn,
+                                    onSignIn = { webSession = WebSessionMode.SIGN_IN },
+                                    onItemClick = { item, shelfTitle ->
+                                        val song = shelfSong(item)
+                                        // Hoisted because ShelfItem lives in :shared, and
+                                        // Kotlin will not smart-cast a public nullable
+                                        // property declared in another module.
+                                        val browseId = item.browseId
+                                        when {
+                                            song != null -> playRadio(
+                                                song,
+                                                QueueSource(shelfTitle, PlaybackSourceType.HOME),
+                                            )
+                                            browseId != null -> viewModel.openDetail(
                                                 browseId = browseId,
-                                            ),
-                                        )
-                                    }
-                                },
-                            )
-                            // The match is a search, and results live on
-                            // Search, so the tab comes with them.
-                            if (showSongRecognition) {
-                                SongRecognitionDialog(
+                                                title = item.title,
+                                                subtitle = item.subtitle,
+                                                thumbnailUrl = item.thumbnailUrl,
+                                            )
+                                        }
+                                    },
+                                    onItemLongPress = onShelfLongPress,
+                                    onRetry = {
+                                        selectedHomeChip?.let(viewModel::selectHomeChip) ?: viewModel.loadHome()
+                                    },
+                                    refreshing = MainViewModel.Feed.HOME in refreshing,
+                                    onRefresh = { viewModel.refresh(MainViewModel.Feed.HOME) },
+                                    pullState = homePull,
+                                    contentPadding = listPadding,
+                                    onLoadMore = if (selectedHomeChip != null) viewModel::loadMoreHomeChip else viewModel::loadMoreHome,
+                                    loadingMore = if (selectedHomeChip != null) homeChipLoadingMore else homeLoadingMore,
+                                    chips = homeChips,
+                                    selectedChip = selectedHomeChip,
+                                    onChipSelect = if (hideHomeChips) null else { chip ->
+                                        viewModel.selectHomeChip(chip)
+                                        // The chip row is at the head of the feed; a new feed starts there.
+                                        scope.launch { homeListState.scrollToItem(0) }
+                                    },
+                                    recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideRecents,
+                                    topPicks = topPicks,
+                                    topPicksLoading = topPicksLoading,
+                                    listenerName = account?.name,
+                                    // Neither shelf is drawn without its callback.
+                                    onTopPickClick = openTopPick.takeUnless { hideTopPicks },
+                                    onMoodClick = playMood.takeUnless { hideHomeMoods },
+                                    onMoodsShowAll = { navigator.push(AppRoute.Moods) },
+                                    // Nothing on Home is seen while the greeting covers it.
+                                    artworkMotion = artworkMotion,
+                                    replayYear = replayRing,
+                                    onOpenRecognition = { showSongRecognition = true },
+                                    homeLayout = homeLayout,
+                                    onTopPickLongPress = { pick ->
+                                        pick.browseId?.let { browseId ->
+                                            onShelfLongPress(
+                                                ShelfItem(
+                                                    title = pick.title,
+                                                    subtitle = pick.artistName.orEmpty(),
+                                                    thumbnailUrl = pick.images.firstOrNull(),
+                                                    videoId = null,
+                                                    browseId = browseId,
+                                                ),
+                                            )
+                                        }
+                                    },
+                                )
+                                // The match is a search, and results live on
+                                // Search, so the tab comes with them.
+                                SongRecognitionSheet(
+                                    show = showSongRecognition,
                                     onDismiss = { showSongRecognition = false },
                                     onSearch = { heard ->
                                         showSongRecognition = false
@@ -3828,8 +3829,6 @@ private fun Tune13App(
                                         selectedTab = TAB_SEARCH
                                         viewModel.searchFor(heard)
                                     },
-                                    searchFieldBounds = null,
-                                    topResultBounds = null,
                                 )
                             }
                             TAB_EXPLORE -> selectedMoodGenre?.let { category ->
@@ -7569,4 +7568,30 @@ private fun PlayerSheetHost(
             }
         }
     }
+}
+
+/**
+ * The listening sheet, as Home hosts it: open or not, with the two answers it
+ * can give. Its own composable so the Home branch stays a list of calls — the
+ * branch is one arm of a `when` used as an expression, and an `if` with no else
+ * in that position is a branch with no value.
+ *
+ * A match is a search, so [onSearch] is where the tab moves to Search and the
+ * query is run; the sheet closes itself first.
+ */
+@Composable
+private fun SongRecognitionSheet(
+    show: Boolean,
+    onDismiss: () -> Unit,
+    onSearch: (String) -> Unit,
+) {
+    if (!show) return
+    SongRecognitionDialog(
+        onDismiss = onDismiss,
+        onSearch = onSearch,
+        // Neither the field's rectangle nor Search's promoted card is measured
+        // from Home, so a match hands over as a plain search.
+        searchFieldBounds = null,
+        topResultBounds = null,
+    )
 }

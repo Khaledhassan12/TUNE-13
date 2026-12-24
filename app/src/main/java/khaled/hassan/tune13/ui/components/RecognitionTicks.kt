@@ -112,7 +112,7 @@ fun RecognitionTicks(
                     val behind = (head - index + TICK_COUNT) % TICK_COUNT
                     (1f - behind / SEARCH_TAIL_TICKS).coerceIn(0f, 1f)
                 } else {
-                    (lit - index).coerceIn(0f, 1f)
+                    (lit - index).toFloat().coerceIn(0f, 1f)
                 }
                 val angle = (-90f + index * 360f / TICK_COUNT) * DEGREES
                 val direction = Offset(cos(angle), sin(angle))
