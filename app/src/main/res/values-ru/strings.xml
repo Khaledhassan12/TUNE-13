@@ -1928,4 +1928,5 @@
     <string name="audiobooks_back">Назад</string>
     <string name="audiobooks_load_more">Загрузить ещё</string>
     <string name="audiobooks_start_over">Начать сначала</string>
+    <string name="audiobooks_card_subtitle">Аудиокниги в общественном достоянии, читают волонтёры</string>
 </resources>

@@ -1864,4 +1864,5 @@
     <string name="audiobooks_back">Atrás</string>
     <string name="audiobooks_load_more">Cargar más</string>
     <string name="audiobooks_start_over">Empezar de nuevo</string>
+    <string name="audiobooks_card_subtitle">Audiolibros de dominio público, leídos por voluntarios</string>
 </resources>

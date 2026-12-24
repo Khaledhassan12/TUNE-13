@@ -1936,4 +1936,5 @@
     <string name="audiobooks_back">Wstecz</string>
     <string name="audiobooks_load_more">Wczytaj więcej</string>
     <string name="audiobooks_start_over">Zacznij od nowa</string>
+    <string name="audiobooks_card_subtitle">Audiobooki w domenie publicznej, czytane przez wolontariuszy</string>
 </resources>

@@ -1892,4 +1892,5 @@
     <string name="audiobooks_back">Zurück</string>
     <string name="audiobooks_load_more">Mehr laden</string>
     <string name="audiobooks_start_over">Von vorne beginnen</string>
+    <string name="audiobooks_card_subtitle">Gemeinfreie Hörbücher, gelesen von Freiwilligen</string>
 </resources>
