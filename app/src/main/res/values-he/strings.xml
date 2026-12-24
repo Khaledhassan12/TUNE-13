@@ -1907,4 +1907,47 @@
     <string name="audiobooks_history_chapter">פרק %1$d מתוך %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">%1$d האחרונים מתוך %2$d ספרים</string>
+    <!-- Podcasts and audiobook feeds the listener adds themselves. -->
+    <string name="feeds_add_card">הוסיפו פודקאסט משלכם</string>
+    <string name="feeds_add_card_subtitle">הדביקו כתובת פיד או כתובת אתר</string>
+    <string name="feeds_add_title">הוספת פודקאסט</string>
+    <string name="feeds_add_explain">הדביקו כתובת של פיד פודקאסט, או של אתר שיש בו כזה. שום דבר לא נשמר עד שנרשמים.</string>
+    <string name="feeds_add_hint">כתובת הפיד או האתר</string>
+    <string name="feeds_find">חיפוש</string>
+    <string name="feeds_finding">מחפשים פיד…</string>
+    <string name="feeds_not_a_link">זה לא נראה כמו קישור.</string>
+    <string name="feeds_no_feed">הדף הזה לא מקשר לפיד. נסו את הכתובת של הפיד עצמו.</string>
+    <string name="feeds_unreadable">הכתובת הזו ענתה, אבל זה לא פיד.</string>
+    <string name="feeds_unreachable">לא הצלחנו להגיע לכתובת הזו. נסו שוב.</string>
+    <string name="feeds_subscribe">הרשמה</string>
+    <string name="feeds_already">אתם כבר רשומים לפיד הזה.</string>
+    <string name="feeds_open">פתיחה</string>
+    <string name="feeds_latest">הפרקים האחרונים</string>
+    <string name="feeds_episodes">פרקים</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="one">פרק %1$d</item>
+        <item quantity="two">%1$d פרקים</item>
+        <item quantity="other">%1$d פרקים</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="one">אחד שלא נשמע</item>
+        <item quantity="two">%1$d שלא נשמעו</item>
+        <item quantity="other">%1$d שלא נשמעו</item>
+    </plurals>
+    <string name="feeds_unsubscribe">ביטול הרשמה</string>
+    <string name="feeds_yours">הפודקאסטים שלכם</string>
+    <string name="feeds_your_library">הספרייה שלכם</string>
+    <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">עודכן %1$s</string>
+    <string name="feeds_no_episodes">לא נמצאו פרקים בפיד הזה.</string>
+    <string name="feeds_refresh">רענון</string>
+    <string name="feeds_unsubscribe_confirm_title">לבטל את ההרשמה לפיד הזה?</string>
+    <string name="feeds_unsubscribe_confirm_message">הפיד יוצא מהמדף, וסימני ההאזנה של הפרקים שלו יורדים איתו.</string>
+    <plurals name="feeds_count">
+        <item quantity="one">פיד %1$d</item>
+        <item quantity="two">%1$d פידים</item>
+        <item quantity="other">%1$d פידים</item>
+    </plurals>
+    <string name="feeds_section_expand">הצגת הפודקאסטים</string>
+    <string name="feeds_section_collapse">הסתרת הפודקאסטים</string>
 </resources>

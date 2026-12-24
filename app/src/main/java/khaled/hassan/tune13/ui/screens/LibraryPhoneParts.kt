@@ -1,6 +1,29 @@
 package khaled.hassan.tune13.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
@@ -11,14 +34,24 @@ import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import khaled.hassan.tune13.R
 import khaled.hassan.tune13.sharedui.resources.Res
 import khaled.hassan.tune13.sharedui.resources.spotify_logo
+import khaled.hassan.tune13.data.feeds.Feed
+import khaled.hassan.tune13.data.feeds.FeedStore
+import khaled.hassan.tune13.ui.components.books.BooksArtwork
+import khaled.hassan.tune13.ui.icons.Tune13Icons
 import khaled.hassan.tune13.data.model.ShelfItem
 import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.download.Downloads
@@ -34,6 +67,12 @@ import khaled.hassan.tune13.ui.replay.ReplayStoryPage
 
 /** The Library card that opens the audiobooks page; not a browse page of its own. */
 const val AUDIOBOOKS_BROWSE_ID = "local:audiobooks"
+
+/**
+ * The prefix a Library row for a subscribed feed carries: the audiobooks page opens on that feed,
+ * the same way it opens on a book when a card in the search results is tapped.
+ */
+const val FEED_BROWSE_PREFIX = "feed:"
 
 /**
  * The phone's folders, drawn as a list under the Replay cards: Downloads and
@@ -57,7 +96,7 @@ fun libraryLinks(): List<LibraryLink> {
         ),
         icon = icon,
     )
-    return listOfNotNull(
+    val fixed = listOfNotNull(
         link(
             stringResource(R.string.downloads),
             stringResource(R.string.downloaded_songs),
@@ -104,6 +143,148 @@ fun libraryLinks(): List<LibraryLink> {
             stringResource(R.string.spotify_library_subtitle),
             SPOTIFY_BROWSE_ID,
         ).takeIf { spotifyConnected.isNotBlank() }?.copy(logo = Res.drawable.spotify_logo),
+    )
+    return fixed
+}
+
+/**
+ * The podcasts the listener added themselves, as their own section of the Library.
+ *
+ * A header that opens and shuts it - its name, how many feeds it holds, and a caret that turns -
+ * and under it one row per feed. Shut, it is that header alone: the fixed row above it already
+ * opens the books hub, so nothing is stranded by closing it. Rows are the fixed rows' own height,
+ * gutter and dividers; what is different is the artwork, which is the feed's own cover rather than
+ * a glyph, and the count at the end, which says what is still unheard of it in words.
+ *
+ * Open or shut is the listener's choice and outlives the app: it is kept in the feeds' own
+ * preferences. Nothing appears at all until there is a feed to show.
+ */
+@Composable
+fun libraryPodcasts(onOpen: (ShelfItem) -> Unit) {
+    val feeds by FeedStore.feeds().collectAsStateWithLifecycle()
+    if (feeds.isEmpty()) return
+    val expanded by FeedStore.libraryExpanded().collectAsStateWithLifecycle()
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    // The caret turns rather than being swapped for a second glyph, so the tap reads as the
+    // section opening under it.
+    val caret by animateFloatAsState(
+        targetValue = if (expanded) 90f else 0f,
+        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.8f, stiffness = 520f),
+        label = "podcasts-caret",
+    )
+    Column(Modifier.padding(top = 4.dp, bottom = 22.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 54.dp)
+                .clickable(role = Role.Button) { FeedStore.setLibraryExpanded(!expanded) }
+                .padding(horizontal = PAGE_GUTTER),
+        ) {
+            Text(
+                text = stringResource(R.string.feeds_yours),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = pluralStringResource(R.plurals.feeds_count, feeds.size, feeds.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                imageVector = Tune13Icons.ChevronRight,
+                contentDescription = stringResource(
+                    if (expanded) R.string.feeds_section_collapse else R.string.feeds_section_expand,
+                ),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .6f),
+                modifier = Modifier
+                    .size(20.dp)
+                    .graphicsLayer { rotationZ = caret },
+            )
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = if (reduceMotion) EnterTransition.None else expandVertically() + fadeIn(),
+            exit = if (reduceMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
+        ) {
+            Column {
+                feeds.forEachIndexed { index, feed ->
+                    PodcastRow(feed, onOpen)
+                    if (index < feeds.lastIndex) PodcastDivider()
+                }
+            }
+        }
+    }
+}
+
+/** One subscribed podcast: its own cover, round, its name, and what is still unheard of it. */
+@Composable
+private fun PodcastRow(feed: Feed, onOpen: (ShelfItem) -> Unit) {
+    val unheard = FeedStore.unheard(feed)
+    // Read here, not inside the click: a plural resource is a composable call.
+    val episodes = pluralStringResource(R.plurals.feeds_episode_count, feed.episodes.size, feed.episodes.size)
+    // The same words the shelf uses, so "3 unheard" reads the same wherever a podcast is drawn -
+    // and a lone "3" beside a title says nothing on its own.
+    val unheardText = pluralStringResource(R.plurals.feeds_unheard, unheard, unheard)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        // One row, read as one thing: title and count together, not a name followed by a number
+        // with nothing to say what it counts.
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
+            .heightIn(min = 54.dp)
+            .clickable(role = Role.Button) {
+                onOpen(
+                    ShelfItem(
+                        title = feed.title,
+                        subtitle = episodes,
+                        thumbnailUrl = feed.coverUrl,
+                        videoId = null,
+                        browseId = FEED_BROWSE_PREFIX + feed.id,
+                    ),
+                )
+            }
+            .padding(horizontal = PAGE_GUTTER),
+    ) {
+        BooksArtwork(
+            url = feed.coverUrl,
+            contentDescription = null,
+            shape = CircleShape,
+            modifier = Modifier.size(24.dp),
+        )
+        Spacer(Modifier.width(16.dp))
+        Text(
+            text = feed.title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (unheard > 0) {
+            Text(
+                text = unheardText,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/** The hairline between two podcasts, at the same inset as the fixed rows' own. */
+@Composable
+private fun PodcastDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = PAGE_GUTTER + 24.dp + 16.dp),
+        thickness = 0.5.dp,
+        color = MaterialTheme.colorScheme.outline,
     )
 }
 

@@ -118,6 +118,12 @@ fun LibraryScreen(
     deviceItems: List<ShelfItem>,
     /** The big "Library" heading; the desktop's pages carry none. */
     showTitle: Boolean = true,
+    /**
+     * The podcasts the listener added themselves, drawn under the fixed rows and above the
+     * shelves: its own section, since it collapses and its rows carry artwork the folders do not.
+     * Built by the app, which is where those feeds live.
+     */
+    podcasts: @Composable () -> Unit = {},
 ) {
     val pinnedPlaylists by AppUi.host.pinnedPlaylists.collectAsStateWithLifecycle()
     val onDevice = stringResource(Res.string.on_device)
@@ -146,6 +152,7 @@ fun LibraryScreen(
             if (links.isNotEmpty()) {
                 item(key = "links") { LibraryLinkList(links = links, onClick = onShelfItemClick) }
             }
+            item(key = "podcasts") { podcasts() }
             if (deviceItems.isNotEmpty()) {
                 item(key = "shelf:$onDevice") {
                     val onDeviceShelf = HomeShelf(title = onDevice, items = deviceItems)

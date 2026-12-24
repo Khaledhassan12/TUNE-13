@@ -1755,4 +1755,55 @@
     <string name="audiobooks_history_chapter">الفصل %1$d من %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">أحدث %1$d من %2$d كتابًا</string>
+    <!-- Podcasts and audiobook feeds the listener adds themselves. -->
+    <string name="feeds_add_card">ضيف بودكاست بتاعك</string>
+    <string name="feeds_add_card_subtitle">الصق لينك فيد أو لينك موقع</string>
+    <string name="feeds_add_title">ضيف بودكاست</string>
+    <string name="feeds_add_explain">الصق لينك فيد بودكاست، أو لينك موقع فيه فيد. مفيش حاجة بتتحفظ غير لما تشترك.</string>
+    <string name="feeds_add_hint">لينك الفيد أو الموقع</string>
+    <string name="feeds_find">دوّر</string>
+    <string name="feeds_finding">بندوّر على فيد…</string>
+    <string name="feeds_not_a_link">ده مش شكله لينك.</string>
+    <string name="feeds_no_feed">الصفحة دي مفيهاش لينك لأي فيد. جرّب لينك الفيد نفسه.</string>
+    <string name="feeds_unreadable">اللينك ده رد، بس مش فيد.</string>
+    <string name="feeds_unreachable">مش قادر أوصل للينك ده. جرّب تاني.</string>
+    <string name="feeds_subscribe">اشترك</string>
+    <string name="feeds_already">انت مشترك في الفيد ده خلاص.</string>
+    <string name="feeds_open">افتح</string>
+    <string name="feeds_latest">أحدث الحلقات</string>
+    <string name="feeds_episodes">الحلقات</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="zero">مفيش حلقات</item>
+        <item quantity="one">حلقة واحدة</item>
+        <item quantity="two">حلقتين</item>
+        <item quantity="few">%1$d حلقات</item>
+        <item quantity="many">%1$d حلقة</item>
+        <item quantity="other">%1$d حلقة</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="zero">كله اتسمع</item>
+        <item quantity="one">حلقة واحدة لسه</item>
+        <item quantity="two">حلقتين لسه</item>
+        <item quantity="few">%1$d حلقات لسه</item>
+        <item quantity="many">%1$d حلقة لسه</item>
+        <item quantity="other">%1$d حلقة لسه</item>
+    </plurals>
+    <string name="feeds_unsubscribe">إلغاء الاشتراك</string>
+    <string name="feeds_yours">البودكاست بتاعك</string>
+    <string name="feeds_your_library">مكتبتك</string>
+    <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">آخر تحديث %1$s</string>
+    <string name="feeds_no_episodes">مفيش حلقات في الفيد ده.</string>
+    <string name="feeds_refresh">حدّث</string>
+    <string name="feeds_unsubscribe_confirm_title">تلغي الاشتراك في الفيد ده؟</string>
+    <string name="feeds_unsubscribe_confirm_message">الفيد هيشيل من الرف، وعلامات الاستماع بتاعة حلقاته هتروح معاه.</string>
+    <plurals name="feeds_count">
+        <item quantity="one">فيد واحد</item>
+        <item quantity="two">فيدين</item>
+        <item quantity="few">%1$d فيدات</item>
+        <item quantity="many">%1$d فيد</item>
+        <item quantity="other">%1$d فيد</item>
+    </plurals>
+    <string name="feeds_section_expand">افتح البودكاست</string>
+    <string name="feeds_section_collapse">اقفل البودكاست</string>
 </resources>

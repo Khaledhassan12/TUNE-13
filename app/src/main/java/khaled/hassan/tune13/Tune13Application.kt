@@ -127,6 +127,9 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
         // nothing that runs after startup can see any of them half open.
         val backgroundInit = thread(name = "startup-init") {
             SourceRegistry.init(this)
+            // The listener's own feeds: opened here so the audiobooks page and the source that
+            // answers for an episode both read a library that is already in memory.
+            khaled.hassan.tune13.data.feeds.FeedStore.init(this)
             AndroidStreamHooks.initInnerTubeX(this)
             // Its own directory: canvas clips are looping video, not audio, and
             // belong in a cache AudioCache's own limit and eviction policy were

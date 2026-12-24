@@ -7293,7 +7293,12 @@ class PlaybackService : MediaLibraryService() {
         // An audiobook chapter is an ordinary queue entry, so its place is written here with the
         // rest of the playback state: pause, stop and a chapter change all land in this call.
         player.currentMediaItem?.toSong()?.let { song ->
-            khaled.hassan.tune13.data.audiobooks.AudiobookProgress.record(applicationContext, song.videoId, player.currentPosition)
+            khaled.hassan.tune13.data.audiobooks.AudiobookProgress.record(
+                applicationContext,
+                song.videoId,
+                player.currentPosition,
+                player.duration,
+            )
         }
         val range = LastPlayed.window(player.mediaItemCount, player.currentMediaItemIndex)
         persistedQueueStart = range.first
@@ -7966,10 +7971,14 @@ class PlaybackService : MediaLibraryService() {
                         // An audiobook chapter is an ordinary queue entry, and this is the loop
                         // that ticks while audio is actually coming out: it is where the book's
                         // bookmark moves while he listens, not only when the queue is saved.
+                        // The position, not the time spent: an episode paused halfway keeps its
+                        // place, so this is what can honestly say it was heard. The player's own
+                        // duration is the only length a feed that states none ever has.
                         khaled.hassan.tune13.data.audiobooks.AudiobookProgress.record(
                             applicationContext,
                             it.videoId,
                             player.currentPosition,
+                            player.duration,
                         )
                     }
                     // Only two primitive preference values. Queue JSON is
@@ -7998,6 +8007,16 @@ class PlaybackService : MediaLibraryService() {
                             val length = speakers.durationMs.takeIf { d -> d != C.TIME_UNSET && d > 0 }
                                 ?: (player?.duration ?: 0L)
                             ListeningRecorder.onSample(it, length)
+                            // The same tick the local branch makes, from the clock that is actually
+                            // running: the phone's player is held paused here, so its position would
+                            // be the place it was left at. An episode finished on a speaker is heard,
+                            // and a book's bookmark moves while it plays there.
+                            khaled.hassan.tune13.data.audiobooks.AudiobookProgress.record(
+                                applicationContext,
+                                it.videoId,
+                                speakers.positionMs,
+                                length,
+                            )
                         }
                     } else if (remoteSampling) {
                         // Paused on the speaker: close the gap like a local pause does.

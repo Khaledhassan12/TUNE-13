@@ -1901,4 +1901,44 @@
     <string name="audiobooks_history_chapter">Chapitre %1$d sur %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">Les %1$d plus récents sur %2$d livres</string>
+    <!-- Podcasts and audiobook feeds the listener adds themselves. -->
+    <string name="feeds_add_card">Ajoutez votre propre podcast</string>
+    <string name="feeds_add_card_subtitle">Collez l\'adresse d\'un flux ou d\'un site</string>
+    <string name="feeds_add_title">Ajouter un podcast</string>
+    <string name="feeds_add_explain">Collez l\'adresse d\'un flux de podcast, ou celle d\'un site qui en propose un. Rien n\'est enregistré avant l\'abonnement.</string>
+    <string name="feeds_add_hint">Adresse du flux ou du site</string>
+    <string name="feeds_find">Rechercher</string>
+    <string name="feeds_finding">Recherche d\'un flux…</string>
+    <string name="feeds_not_a_link">Cela ne ressemble pas à un lien.</string>
+    <string name="feeds_no_feed">Cette page ne renvoie vers aucun flux. Essayez l\'adresse du flux lui-même.</string>
+    <string name="feeds_unreadable">Cette adresse a répondu, mais ce n\'est pas un flux.</string>
+    <string name="feeds_unreachable">Impossible de joindre cette adresse. Réessayez.</string>
+    <string name="feeds_subscribe">S\'abonner</string>
+    <string name="feeds_already">Vous êtes déjà abonné à ce flux.</string>
+    <string name="feeds_open">Ouvrir</string>
+    <string name="feeds_latest">Derniers épisodes</string>
+    <string name="feeds_episodes">Épisodes</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="one">%1$d épisode</item>
+        <item quantity="other">%1$d épisodes</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="one">%1$d non écouté</item>
+        <item quantity="other">%1$d non écoutés</item>
+    </plurals>
+    <string name="feeds_unsubscribe">Se désabonner</string>
+    <string name="feeds_yours">Vos podcasts</string>
+    <string name="feeds_your_library">Votre bibliothèque</string>
+    <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">Mis à jour %1$s</string>
+    <string name="feeds_no_episodes">Aucun épisode n\'a été trouvé dans ce flux.</string>
+    <string name="feeds_refresh">Actualiser</string>
+    <string name="feeds_unsubscribe_confirm_title">Se désabonner de ce flux ?</string>
+    <string name="feeds_unsubscribe_confirm_message">Le flux quitte votre bibliothèque, et les repères d\'écoute de ses épisodes partent avec lui.</string>
+    <plurals name="feeds_count">
+        <item quantity="one">%1$d flux</item>
+        <item quantity="other">%1$d flux</item>
+    </plurals>
+    <string name="feeds_section_expand">Afficher les podcasts</string>
+    <string name="feeds_section_collapse">Masquer les podcasts</string>
 </resources>

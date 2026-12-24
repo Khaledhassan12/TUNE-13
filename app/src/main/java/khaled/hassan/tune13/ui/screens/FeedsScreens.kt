@@ -1,0 +1,603 @@
+/*
+ * Copyright (C) 2026 Khaled Hassan
+ *
+ * Licensed under the GNU General Public License, version 3 or later.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.gnu.org/licenses/gpl-3.0.html
+ */
+package khaled.hassan.tune13.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import khaled.hassan.tune13.R
+import khaled.hassan.tune13.data.feeds.Feed
+import khaled.hassan.tune13.data.feeds.FeedEpisode
+import khaled.hassan.tune13.data.feeds.FeedFetch
+import khaled.hassan.tune13.data.feeds.FeedLookup
+import khaled.hassan.tune13.data.feeds.FeedStore
+import khaled.hassan.tune13.data.model.Song
+import khaled.hassan.tune13.data.sources.SourceKind
+import khaled.hassan.tune13.data.sources.SourceRegistry
+import dev.chrisbanes.haze.HazeState
+import khaled.hassan.tune13.ui.components.ConfirmationAlert
+import khaled.hassan.tune13.ui.components.books.BooksArtwork
+import khaled.hassan.tune13.ui.components.books.BooksIconButton
+import khaled.hassan.tune13.ui.components.books.BooksLayout
+import khaled.hassan.tune13.ui.components.books.BooksPageScaffold
+import khaled.hassan.tune13.ui.components.books.BooksPrimaryButton
+import khaled.hassan.tune13.ui.components.books.BooksSearchField
+import khaled.hassan.tune13.ui.components.books.BooksSectionHeader
+import khaled.hassan.tune13.ui.components.books.BooksStatusCard
+import khaled.hassan.tune13.ui.components.books.BooksTextButton
+import khaled.hassan.tune13.ui.components.books.BooksTopBar
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.util.Date
+
+/** A copy fetched this recently is what the page was just opened on; it is not fetched again. */
+private const val JUST_FETCHED_MS = 120_000L
+
+/** How many of a feed's newest episodes the preview lists before subscribing. */
+private const val PREVIEW_EPISODES = 5
+
+/**
+ * The door the listener adds their own podcast or audiobook to: one address, read before anything
+ * is stored, then a preview that says exactly what subscribing would bring in.
+ *
+ * Nothing is written until Subscribe is tapped - the feed the preview shows is the feed that was
+ * fetched, held in memory only - which is what makes a wrong address cost a tap rather than a
+ * library entry to clean up afterwards.
+ */
+@Composable
+fun AddFeedScreen(
+    onBack: () -> Unit,
+    onOpenFeed: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var link by rememberSaveable { mutableStateOf("") }
+    var working by remember { mutableStateOf(false) }
+    var preview by remember { mutableStateOf<Feed?>(null) }
+    var answer by remember { mutableStateOf<FeedLookup?>(null) }
+    val scope = rememberCoroutineScope()
+    val feeds by FeedStore.feeds().collectAsStateWithLifecycle()
+
+    BackHandler { onBack() }
+
+    // The preview is a question about the address in the box; changing the address retires it
+    // rather than leaving a Subscribe button pointing at something no longer typed there.
+    fun lookUp() {
+        val typed = link.trim()
+        if (typed.isEmpty() || working) return
+        scope.launch {
+            working = true
+            answer = null
+            preview = null
+            try {
+                val result = FeedFetch.resolve(typed)
+                answer = result
+                preview = (result as? FeedLookup.Found)?.feed
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                answer = FeedLookup.Unreachable(typed)
+            } finally {
+                working = false
+            }
+        }
+    }
+
+    val shown = preview
+    val already = shown != null && feeds.any { it.feedUrl == shown.feedUrl }
+
+    BooksPageScaffold(
+        topBar = {
+            BooksTopBar(
+                title = stringResource(R.string.feeds_add_title),
+                navigationIcon = { BooksIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.audiobooks_back), onBack) },
+            )
+        },
+        modifier = modifier,
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = BooksLayout.PageGutter,
+                end = BooksLayout.PageGutter,
+                top = innerPadding.calculateTopPadding(),
+                bottom = BooksLayout.MiniPlayerInset + BooksLayout.Space6,
+            ),
+            verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+        ) {
+            item(key = "feed_link") {
+                Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3)) {
+                    Text(
+                        stringResource(R.string.feeds_add_explain),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    BooksSearchField(
+                        value = link,
+                        onValueChange = { typed ->
+                            link = typed
+                            answer = null
+                            preview = null
+                        },
+                        placeholder = stringResource(R.string.feeds_add_hint),
+                        leadingIcon = Icons.Rounded.Add,
+                    )
+                    BooksPrimaryButton(
+                        text = stringResource(if (working) R.string.feeds_finding else R.string.feeds_find),
+                        icon = null,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { if (!working) lookUp() },
+                    )
+                }
+            }
+            val outcome = answer
+            if (!working && shown == null && outcome != null) item(key = "feed_answer") {
+                val message = when (outcome) {
+                    is FeedLookup.NotALink -> stringResource(R.string.feeds_not_a_link)
+                    is FeedLookup.NoFeed -> stringResource(R.string.feeds_no_feed)
+                    is FeedLookup.Unreadable -> stringResource(R.string.feeds_unreadable)
+                    is FeedLookup.Unreachable -> stringResource(R.string.feeds_unreachable)
+                    is FeedLookup.Found -> stringResource(R.string.feeds_unreadable)
+                }
+                BooksStatusCard(
+                    title = stringResource(R.string.feeds_add_title),
+                    message = message,
+                    action = stringResource(R.string.audiobooks_retry),
+                    onAction = { lookUp() },
+                )
+            }
+            if (working) item(key = "feed_working") {
+                Text(
+                    stringResource(R.string.feeds_finding),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (shown != null) {
+                item(key = "feed_preview_header") {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space4),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BooksArtwork(
+                            url = shown.coverUrl,
+                            contentDescription = null,
+                            shape = BooksLayout.ArtworkShape,
+                            modifier = Modifier.size(BooksLayout.HeaderArtwork),
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BooksLayout.Space1)) {
+                            Text(
+                                shown.title,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (shown.author.isNotBlank()) {
+                                Text(
+                                    shown.author,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text(
+                                pluralStringResource(R.plurals.feeds_episode_count, shown.episodes.size, shown.episodes.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                if (shown.description.isNotBlank()) item(key = "feed_preview_description") {
+                    Text(
+                        shown.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 8,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                item(key = "feed_preview_action") {
+                    Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space2)) {
+                        if (already) {
+                            Text(
+                                stringResource(R.string.feeds_already),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            // What was fetched is offered as a refresh, not only as a way in: a
+                            // feed he already has is exactly the one whose new episodes he wants,
+                            // and pasting its address again is how he asks for them.
+                            BooksPrimaryButton(
+                                text = stringResource(R.string.feeds_refresh),
+                                icon = null,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    FeedStore.subscribe(shown)
+                                    onOpenFeed(shown.id)
+                                },
+                            )
+                            BooksTextButton(stringResource(R.string.feeds_open)) { onOpenFeed(shown.id) }
+                        } else if (shown.episodes.isNotEmpty()) {
+                            // Nothing to subscribe to in a feed that listed no episodes: the line
+                            // above says so, and a button that would store an empty feed is worse
+                            // than no button at all.
+                            BooksPrimaryButton(
+                                text = stringResource(R.string.feeds_subscribe),
+                                icon = null,
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    FeedStore.subscribe(shown)
+                                    onOpenFeed(shown.id)
+                                },
+                            )
+                        }
+                    }
+                }
+                if (shown.episodes.isEmpty()) item(key = "feed_preview_empty") {
+                    Text(
+                        stringResource(R.string.feeds_no_episodes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (shown.episodes.isNotEmpty()) {
+                    item(key = "feed_preview_latest") {
+                        BooksSectionHeader(stringResource(R.string.feeds_latest), contentPadding = PaddingValues(0.dp))
+                    }
+                    items(shown.episodes.take(PREVIEW_EPISODES), key = { "preview:${it.url}" }) { episode ->
+                        EpisodeRow(episode, playing = false, onClick = null)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One feed's own page: what it is, how far in the listener is, and every episode as a row that
+ * queues the feed from there - the same way a chapter of a LibriVox book does.
+ */
+@Composable
+fun FeedDetailScreen(
+    feedId: String,
+    onBack: () -> Unit,
+    onPlay: (chapters: List<Song>, startIndex: Int, startPositionMs: Long) -> Unit,
+    hazeState: HazeState,
+    modifier: Modifier = Modifier,
+) {
+    val feeds by FeedStore.feeds().collectAsStateWithLifecycle()
+    val feed = feeds.firstOrNull { it.id == feedId }
+    var confirming by remember { mutableStateOf(false) }
+    // Opening the page asks the feed for its current copy: a podcast that never refreshes is a
+    // podcast whose new episodes never appear. The stored marks survive the refresh, and the page
+    // says when it last heard from the feed, so an update is something he can see.
+    LaunchedEffect(feedId) {
+        val known = FeedStore.feed(feedId) ?: return@LaunchedEffect
+        // Subscribing reads the address, and the page opens on what was read a moment ago: asking
+        // again here would be the same request twice for nothing.
+        if (System.currentTimeMillis() - known.fetchedAt < JUST_FETCHED_MS) return@LaunchedEffect
+        val result = runCatching { FeedFetch.resolve(known.feedUrl) }.getOrNull()
+        val fresh = (result as? FeedLookup.Found)?.feed ?: return@LaunchedEffect
+        if (fresh.episodes.isNotEmpty()) FeedStore.subscribe(fresh)
+    }
+    // Unsubscribed while it was open: there is no page left to be on.
+    LaunchedEffect(feed) { if (feed == null) onBack() }
+    BackHandler { onBack() }
+
+    val shown = feed ?: return
+    val tracks = remember(shown) { feedTracks(shown) }
+    val resumed = remember(shown) {
+        shown.episodes.indexOfFirst { FeedStore.progressOf(it.url) > 0 }.takeIf { it >= 0 }
+    }
+
+    // The confirmation is an overlay, so it sits over the page rather than under the list.
+    Box(modifier.fillMaxSize()) {
+        BooksPageScaffold(
+            topBar = {
+                BooksTopBar(
+                    title = shown.title,
+                    navigationIcon = { BooksIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.audiobooks_back), onBack) },
+                )
+            },
+            modifier = Modifier.fillMaxSize(),
+        ) { innerPadding ->
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = BooksLayout.PageGutter,
+                    end = BooksLayout.PageGutter,
+                    top = innerPadding.calculateTopPadding(),
+                    bottom = BooksLayout.MiniPlayerInset + BooksLayout.Space6,
+                ),
+                verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+            ) {
+                item(key = "feed_header") {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space4),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BooksArtwork(
+                            url = shown.coverUrl,
+                            contentDescription = null,
+                            shape = BooksLayout.ArtworkShape,
+                            modifier = Modifier.size(BooksLayout.HeaderArtwork),
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BooksLayout.Space1)) {
+                            Text(
+                                shown.title,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (shown.author.isNotBlank()) {
+                                Text(shown.author, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                            Text(
+                                pluralStringResource(R.plurals.feeds_episode_count, shown.episodes.size, shown.episodes.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                item(key = "feed_play") {
+                    Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space2)) {
+                        BooksPrimaryButton(
+                            text = stringResource(if (resumed != null) R.string.audiobooks_continue_book else R.string.audiobooks_play),
+                            icon = Icons.Rounded.PlayArrow,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                if (tracks.isNotEmpty() && shown.episodes.isNotEmpty()) {
+                                    val index = resumed ?: 0
+                                    val position = if (resumed != null) FeedStore.progressOf(shown.episodes[index].url) else 0L
+                                    onPlay(tracks, index, position)
+                                }
+                            },
+                        )
+                        // One tap that wipes the marks is not a thing to do by accident: it asks
+                        // first, and says what goes with the feed.
+                        BooksTextButton(stringResource(R.string.feeds_unsubscribe)) { confirming = true }
+                    }
+                }
+                if (shown.description.isNotBlank()) item(key = "feed_description") {
+                    Text(
+                        shown.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 8,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (shown.fetchedAt > 0) item(key = "feed_updated") {
+                    Text(
+                        stringResource(
+                            R.string.feeds_updated,
+                            DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(shown.fetchedAt)),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                item(key = "feed_episodes_title") { BooksSectionHeader(stringResource(R.string.feeds_episodes)) }
+                items(shown.episodes.size, key = { shown.episodes[it].url }) { index ->
+                    val episode = shown.episodes[index]
+                    EpisodeRow(
+                        episode = episode,
+                        playing = resumed == index,
+                        onClick = { onPlay(tracks, index, FeedStore.progressOf(episode.url)) },
+                    )
+                }
+            }
+    }
+        if (confirming) {
+            ConfirmationAlert(
+                hazeState = hazeState,
+                title = stringResource(R.string.feeds_unsubscribe_confirm_title),
+                description = stringResource(R.string.feeds_unsubscribe_confirm_message),
+                confirmLabel = stringResource(R.string.feeds_unsubscribe),
+                onConfirm = {
+                    confirming = false
+                    FeedStore.unsubscribe(shown.id)
+                    onBack()
+                },
+                onDismiss = { confirming = false },
+            )
+        }
+    }
+}
+
+
+/**
+ * A feed's episodes as queue entries, pinned to the feeds source by their own addresses.
+ *
+ * The same shape as a LibriVox book's chapters: the player is handed ordinary tracks and asks the
+ * source they name for a stream URL, so nothing about the queue is special-cased for a podcast.
+ */
+internal fun feedTracks(feed: Feed): List<Song> {
+    val configId = SourceRegistry.configs.value.firstOrNull { it.kind == SourceKind.FEEDS }?.id ?: return emptyList()
+    return feed.episodes.map { episode ->
+        Song(
+            videoId = SourceRegistry.trackKey(configId, episode.url),
+            title = episode.title,
+            artist = feed.author.ifBlank { feed.title },
+            albumName = feed.title,
+            thumbnailUrl = feed.coverUrl,
+            durationText = episode.durationSec?.let { seconds -> String.format("%d:%02d", seconds / 60, seconds % 60) },
+            sourceQuality = "MP3",
+            isExplicit = false,
+        )
+    }
+}
+
+/** A subscribed feed on the audiobooks page's shelf, with how many of its episodes are unheard. */
+@Composable
+fun FeedShelfCard(feed: Feed, unheard: Int, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .width(BooksLayout.ContinueCardWidth)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(BooksLayout.ContinueCardGap),
+    ) {
+        BooksArtwork(
+            url = feed.coverUrl,
+            contentDescription = null,
+            shape = BooksLayout.CardShape,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f),
+        )
+        Text(feed.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (unheard > 0) {
+            Text(
+                pluralStringResource(R.plurals.feeds_unheard, unheard, unheard),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        } else if (feed.author.isNotBlank()) {
+            Text(
+                feed.author,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/**
+ * A subscribed feed in a list: its cover, its name, and what is left of it.
+ *
+ * [source] is the label that tells the listener where a row came from when the search results
+ * hold both their own feeds and the catalogue's; empty when there is nothing to tell apart.
+ */
+@Composable
+fun FeedRow(feed: Feed, unheard: Int, source: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = BooksLayout.Space1)
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BooksArtwork(
+            url = feed.coverUrl,
+            contentDescription = null,
+            shape = BooksLayout.ArtworkShape,
+            modifier = Modifier.size(BooksLayout.RowArtwork),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                feed.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val details = listOf(
+                feed.author,
+                pluralStringResource(R.plurals.feeds_episode_count, feed.episodes.size, feed.episodes.size),
+                if (unheard > 0) pluralStringResource(R.plurals.feeds_unheard, unheard, unheard) else "",
+                source,
+            ).filter(String::isNotBlank).joinToString(" · ")
+            if (details.isNotEmpty()) {
+                Text(
+                    details,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** One episode: its name, and how long it runs and when it came out. */
+@Composable
+private fun EpisodeRow(episode: FeedEpisode, playing: Boolean, onClick: (() -> Unit)?) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(vertical = BooksLayout.Space2),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+    ) {
+        Text(
+            episode.title,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (playing) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        val published = if (episode.publishedAt > 0) {
+            DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(episode.publishedAt))
+        } else {
+            ""
+        }
+        val facts = listOf(
+            episode.durationSec?.let { seconds -> String.format("%d:%02d", seconds / 60, seconds % 60) }.orEmpty(),
+            published,
+        ).filter(String::isNotBlank).joinToString(" · ")
+        if (facts.isNotEmpty()) {
+            Text(
+                facts,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+    }
+}

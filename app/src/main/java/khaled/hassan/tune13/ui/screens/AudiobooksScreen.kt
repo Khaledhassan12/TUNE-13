@@ -46,6 +46,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -54,6 +55,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -86,6 +88,9 @@ import khaled.hassan.tune13.data.audiobooks.AudiobookBookmark
 import khaled.hassan.tune13.data.audiobooks.AudiobookProgress
 import khaled.hassan.tune13.data.audiobooks.AudiobookSummary
 import khaled.hassan.tune13.data.audiobooks.LibriVox
+import khaled.hassan.tune13.data.feeds.Feed
+import dev.chrisbanes.haze.HazeState
+import khaled.hassan.tune13.data.feeds.FeedStore
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.data.sources.SourceKind
@@ -134,8 +139,33 @@ fun AudiobooksScreen(
     onPlay: (chapters: List<Song>, startIndex: Int, startPositionMs: Long) -> Unit,
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    /** A feed the listener picked elsewhere - the Library's own rows - to open on arrival. */
+    initialFeedId: String? = null,
+    /** The app's frosted alert state, for the one confirmation this feature asks. */
+    hazeState: HazeState,
 ) {
     var opened by rememberSaveable(stateSaver = AudiobookSummarySaver) { mutableStateOf<AudiobookSummary?>(null) }
+    // The two doors of this feature that are not the catalogue: adding a feed by its address, and
+    // opening one the listener already has. Both open over the hub, as a book does.
+    //
+    // Saveable, because the activity does not handle every configuration change itself: uiMode
+    // and locale are not in its configChanges, so a dark-mode or language switch rebuilds this
+    // page and the add flow or the open feed would otherwise drop back to the hub. What keeps a
+    // visit from leaking into the next one is the dispose below, not the absence of saving.
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var openFeed by rememberSaveable { mutableStateOf<String?>(null) }
+    // Leaving the page - by its own back arrow, the system's back, or the route changing under it
+    // - retires what was open on it, so the next visit starts on the hub.
+    DisposableEffect(Unit) {
+        onDispose {
+            adding = false
+            openFeed = null
+        }
+    }
+    // The Library's request is taken once, so a second visit with the same id does not reopen it.
+    LaunchedEffect(initialFeedId) {
+        if (initialFeedId != null && openFeed == null) openFeed = initialFeedId
+    }
     // The catalogue is a screen of this feature rather than a route of the app's:
     // it belongs to the books, it is only ever reached from the card, and it keeps
     // the app's own navigation untouched.
@@ -145,6 +175,7 @@ fun AudiobooksScreen(
     // page starts under the status bar itself rather than under a bar that is no
     // longer drawn.
     val frame = modifier.statusBarsPadding()
+    val feed = openFeed
     when {
         // A book opened from either screen closes back onto the screen it was
         // opened from: the catalogue stays behind the book it opened.
@@ -154,14 +185,33 @@ fun AudiobooksScreen(
             onPlay = onPlay,
             modifier = frame,
         )
+        // A feed and the add door both close back onto the hub, which is where they open from.
+        feed != null -> FeedDetailScreen(
+            feedId = feed,
+            onBack = { openFeed = null },
+            onPlay = onPlay,
+            hazeState = hazeState,
+            modifier = frame,
+        )
+        adding -> AddFeedScreen(
+            onBack = { adding = false },
+            onOpenFeed = { id ->
+                adding = false
+                openFeed = id
+            },
+            modifier = frame,
+        )
         catalogue -> AudiobookCatalogue(
             onOpenBook = { opened = it },
+            onOpenFeed = { openFeed = it },
             onBack = { catalogue = false },
             modifier = frame,
         )
         else -> AudiobookHub(
             onOpenCatalogue = { catalogue = true },
             onOpenBook = { opened = it },
+            onAddFeed = { adding = true },
+            onOpenFeed = { openFeed = it },
             onBack = onBack,
             modifier = frame,
         )
@@ -182,11 +232,16 @@ fun AudiobooksScreen(
 private fun AudiobookHub(
     onOpenCatalogue: () -> Unit,
     onOpenBook: (AudiobookSummary) -> Unit,
+    onAddFeed: () -> Unit,
+    onOpenFeed: (String) -> Unit,
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val bookmarks by AudiobookProgress.bookmarks(context).collectAsStateWithLifecycle()
+    // The listener's own feeds, on the hub beside his own books: this page is about him, and a
+    // feed he brought is his in a way the archive's catalogue is not.
+    val feeds by FeedStore.feeds().collectAsStateWithLifecycle()
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
 
     // A bookmark written before the page kept chapter lengths gets them the first
@@ -235,6 +290,32 @@ private fun AudiobookHub(
                     onClick = onOpenCatalogue,
                     modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
                 )
+            }
+            // The door that adds a feed of his own, and the shelf of the ones already here. Both
+            // sit on the hub with the books he is part way through, not behind the catalogue card.
+            item(key = "audiobook_add_feed") {
+                EntryCard(
+                    title = stringResource(R.string.feeds_add_card),
+                    subtitle = stringResource(R.string.feeds_add_card_subtitle),
+                    icon = Icons.Rounded.Add,
+                    onClick = onAddFeed,
+                    modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
+                )
+            }
+            if (feeds.isNotEmpty()) {
+                item(key = "audiobook_feeds_shelf") {
+                    Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3)) {
+                        BooksSectionHeader(stringResource(R.string.feeds_yours))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = BooksLayout.PageGutter),
+                            horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+                        ) {
+                            items(feeds, key = { "feed:${it.id}" }) { feed ->
+                                FeedShelfCard(feed, FeedStore.unheard(feed)) { onOpenFeed(feed.id) }
+                            }
+                        }
+                    }
+                }
             }
             if (recent.isNotEmpty()) {
                 item(key = "audiobook_continue") {
@@ -290,12 +371,18 @@ private fun AudiobookHub(
 @Composable
 private fun AudiobookCatalogue(
     onOpenBook: (AudiobookSummary) -> Unit,
+    onOpenFeed: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     val term = query.trim()
+    // The listener's own feeds are searched beside the archive's, in one list: what he added is
+    // part of what he can find here, and each row says which of the two it came from.
+    val feeds by FeedStore.feeds().collectAsStateWithLifecycle()
+    val feedHits = remember(term, feeds) { if (term.isEmpty()) emptyList() else FeedStore.matching(term) }
+    val catalogueLabel = if (feedHits.isEmpty()) null else stringResource(R.string.feeds_from_catalogue)
     val cached = AudiobookCache.pages[term]
     var books by remember(term) { mutableStateOf(cached?.first.orEmpty()) }
     var hasMore by remember(term) { mutableStateOf(cached?.second ?: false) }
@@ -389,6 +476,16 @@ private fun AudiobookCatalogue(
                     } else null,
                 )
             }
+            if (feedHits.isNotEmpty()) {
+                items(feedHits, key = { "feedhit:${it.id}" }) { feed ->
+                    FeedRow(
+                        feed = feed,
+                        unheard = FeedStore.unheard(feed),
+                        source = stringResource(R.string.feeds_your_library),
+                        modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
+                    ) { onOpenFeed(feed.id) }
+                }
+            }
             item(key = "audiobook_list_title") {
                 BooksSectionHeader(
                     stringResource(if (term.isEmpty()) R.string.audiobooks_popular else R.string.audiobooks_results),
@@ -407,7 +504,7 @@ private fun AudiobookCatalogue(
                         modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
                     )
                 }
-                books.isEmpty() -> item(key = "audiobooks_empty") {
+                books.isEmpty() && feedHits.isEmpty() -> item(key = "audiobooks_empty") {
                     BooksStatusCard(
                         title = stringResource(R.string.audiobooks_empty),
                         message = stringResource(R.string.audiobooks_search_hint),
@@ -433,7 +530,7 @@ private fun AudiobookCatalogue(
                         horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
                     ) {
                         row.forEach { book ->
-                            BookCard(book, Modifier.weight(1f)) { onOpenBook(book) }
+                            BookCard(book, Modifier.weight(1f), label = catalogueLabel) { onOpenBook(book) }
                         }
                         // The last row of an odd count keeps its card's width.
                         repeat(GRID_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
@@ -441,7 +538,7 @@ private fun AudiobookCatalogue(
                 }
             } else {
                 items(books, key = { "book:${it.id}" }) { book ->
-                    BookRow(book, if (reduceMotion) Modifier else Modifier.animateItem()) { onOpenBook(book) }
+                    BookRow(book, if (reduceMotion) Modifier else Modifier.animateItem(), label = catalogueLabel) { onOpenBook(book) }
                 }
             }
             if (hasMore && books.isNotEmpty()) item(key = "audiobooks_more") {
@@ -695,7 +792,12 @@ private fun Audiobook.tracksOf(summary: AudiobookSummary): List<Song> {
 
 /** A book in the list: its cover, its title and one line of who wrote it and how long it runs. */
 @Composable
-private fun BookRow(book: AudiobookSummary, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun BookRow(
+    book: AudiobookSummary,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    onClick: () -> Unit,
+) {
     Row(
         modifier
             .fillMaxWidth()
@@ -719,7 +821,7 @@ private fun BookRow(book: AudiobookSummary, modifier: Modifier = Modifier, onCli
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            val details = listOf(book.author, book.runtime).filter(String::isNotBlank).joinToString(" · ")
+            val details = listOf(book.author, book.runtime, label.orEmpty()).filter(String::isNotBlank).joinToString(" · ")
             if (details.isNotEmpty()) {
                 Text(
                     details,
@@ -843,7 +945,12 @@ internal fun audiobookHistory(
  * under it.
  */
 @Composable
-private fun BookCard(book: AudiobookSummary, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun BookCard(
+    book: AudiobookSummary,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    onClick: () -> Unit,
+) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -885,7 +992,7 @@ private fun BookCard(book: AudiobookSummary, modifier: Modifier = Modifier, onCl
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        val details = listOf(book.author, book.runtime).filter(String::isNotBlank).joinToString(" · ")
+        val details = listOf(book.author, book.runtime, label.orEmpty()).filter(String::isNotBlank).joinToString(" · ")
         if (details.isNotEmpty()) {
             Text(
                 details,

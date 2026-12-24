@@ -1900,4 +1900,44 @@
     <string name="audiobooks_history_chapter">अध्याय %1$d / %2$d में से</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">%2$d पुस्तकों में से नवीनतम %1$d</string>
+    <!-- Podcasts and audiobook feeds the listener adds themselves. -->
+    <string name="feeds_add_card">अपना पॉडकास्ट जोड़ें</string>
+    <string name="feeds_add_card_subtitle">फ़ीड या वेबसाइट का पता चिपकाएँ</string>
+    <string name="feeds_add_title">पॉडकास्ट जोड़ें</string>
+    <string name="feeds_add_explain">किसी पॉडकास्ट फ़ीड का पता चिपकाएँ, या ऐसी वेबसाइट का जिसमें फ़ीड हो। सब्सक्राइब करने तक कुछ भी सहेजा नहीं जाता।</string>
+    <string name="feeds_add_hint">फ़ीड या वेबसाइट का पता</string>
+    <string name="feeds_find">खोजें</string>
+    <string name="feeds_finding">फ़ीड खोजा जा रहा है…</string>
+    <string name="feeds_not_a_link">यह लिंक जैसा नहीं दिखता।</string>
+    <string name="feeds_no_feed">यह पेज किसी फ़ीड से नहीं जुड़ता। फ़ीड का अपना पता आज़माएँ।</string>
+    <string name="feeds_unreadable">उस पते ने जवाब दिया, पर वह फ़ीड नहीं है।</string>
+    <string name="feeds_unreachable">उस पते तक नहीं पहुँच सके। फिर कोशिश करें।</string>
+    <string name="feeds_subscribe">सब्सक्राइब करें</string>
+    <string name="feeds_already">आप पहले से इस फ़ीड को सब्सक्राइब कर रखते हैं।</string>
+    <string name="feeds_open">खोलें</string>
+    <string name="feeds_latest">नए एपिसोड</string>
+    <string name="feeds_episodes">एपिसोड</string>
+    <plurals name="feeds_episode_count">
+        <item quantity="one">%1$d एपिसोड</item>
+        <item quantity="other">%1$d एपिसोड</item>
+    </plurals>
+    <plurals name="feeds_unheard">
+        <item quantity="one">%1$d अनसुना</item>
+        <item quantity="other">%1$d अनसुने</item>
+    </plurals>
+    <string name="feeds_unsubscribe">सब्सक्रिप्शन हटाएँ</string>
+    <string name="feeds_yours">आपके पॉडकास्ट</string>
+    <string name="feeds_your_library">आपकी लाइब्रेरी</string>
+    <string name="feeds_from_catalogue">LibriVox</string>
+    <string name="feeds_updated">अपडेट %1$s</string>
+    <string name="feeds_no_episodes">इस फ़ीड में कोई एपिसोड नहीं मिला।</string>
+    <string name="feeds_refresh">रीफ़्रेश करें</string>
+    <string name="feeds_unsubscribe_confirm_title">इस फ़ीड की सदस्यता हटाएँ?</string>
+    <string name="feeds_unsubscribe_confirm_message">फ़ीड आपकी शेल्फ़ से हट जाएगा, और उसके एपिसोड के सुनने के निशान भी साथ जाएँगे।</string>
+    <plurals name="feeds_count">
+        <item quantity="one">%1$d फ़ीड</item>
+        <item quantity="other">%1$d फ़ीड</item>
+    </plurals>
+    <string name="feeds_section_expand">पॉडकास्ट दिखाएँ</string>
+    <string name="feeds_section_collapse">पॉडकास्ट छिपाएँ</string>
 </resources>
