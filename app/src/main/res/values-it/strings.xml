@@ -1837,6 +1837,8 @@
     <string name="podcasts_top">Podcast più ascoltati</string>
     <string name="podcasts_books_shelf">Libri e audiolibri</string>
     <string name="podcasts_empty">Nessun podcast o libro trovato.</string>
+    <string name="podcasts_partial_title">Alcuni risultati non si sono caricati</string>
+    <string name="podcasts_partial_message">Una fonte non ha risposto, l\'elenco potrebbe essere incompleto.</string>
     <string name="audiobooks_loading_more">Caricamento…</string>
     <string name="audiobooks_view_grid">Mostra come griglia</string>
     <string name="audiobooks_view_list">Mostra come elenco</string>
