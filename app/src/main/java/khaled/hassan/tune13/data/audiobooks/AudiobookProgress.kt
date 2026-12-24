@@ -125,7 +125,10 @@ object AudiobookProgress {
     }.toString()
 
     internal fun decode(raw: String): List<AudiobookBookmark> {
-        val array = JSONArray(raw)
+        // Total, not throwing: the file this reads can be anything at all - truncated, hand-edited,
+        // written by a build that stored a different shape - and a bookmark list is never worth a
+        // crash. An unreadable file reads as no bookmarks.
+        val array = runCatching { JSONArray(raw) }.getOrNull() ?: return emptyList()
         return (0 until array.length()).mapNotNull { index ->
             val row = array.optJSONObject(index) ?: return@mapNotNull null
             val id = row.optString("id").ifBlank { return@mapNotNull null }
