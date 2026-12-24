@@ -1873,6 +1873,8 @@
     <string name="podcasts_top">Podcast terpopuler</string>
     <string name="podcasts_books_shelf">Buku dan audiobook</string>
     <string name="podcasts_empty">Tidak ada podcast atau buku ditemukan.</string>
+    <string name="podcasts_partial_title">Sebagian hasil gagal dimuat</string>
+    <string name="podcasts_partial_message">Satu sumber tidak menjawab, daftar ini mungkin kurang lengkap.</string>
     <string name="audiobooks_loading_more">Memuat lagi…</string>
     <string name="audiobooks_view_grid">Tampilkan sebagai kisi</string>
     <string name="audiobooks_view_list">Tampilkan sebagai daftar</string>
