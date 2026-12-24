@@ -19,6 +19,7 @@
 package khaled.hassan.tune13.ui.components.books
 
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -48,6 +49,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +69,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 
 /** The page frame: a bar that stays, and content under it. Melo's MeloPageScaffold, simplified. */
 @Composable
@@ -258,17 +263,58 @@ fun BooksProgressBar(progress: Float, modifier: Modifier = Modifier) {
     )
 }
 
-/** A cover: cropped, rounded at Melo's artwork corner, with its thin rim. */
+/**
+ * A cover: cropped, rounded at Melo's artwork corner, with its thin rim.
+ *
+ * While the picture is on its way its place is a soft square that breathes, and
+ * the cover itself fades up when it lands, rather than the box sitting empty and
+ * then filling between one frame and the next. The pulse stops the moment there
+ * is something to look at, so a shelf of covers does not keep a page awake.
+ */
 @Composable
 fun BooksArtwork(url: String?, contentDescription: String?, shape: Shape, modifier: Modifier = Modifier) {
-    AsyncImage(
-        model = url,
-        contentDescription = contentDescription,
-        contentScale = ContentScale.Crop,
-        modifier = modifier
+    var arrived by remember(url) { mutableStateOf(false) }
+    val reveal by animateFloatAsState(
+        targetValue = if (arrived) 1f else 0f,
+        animationSpec = tween(240),
+        label = "books-cover-reveal",
+    )
+    val breathing = rememberInfiniteTransition(label = "books-cover-placeholder")
+    val breath by breathing.animateFloat(
+        initialValue = 0.28f,
+        targetValue = 0.52f,
+        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+        label = "books-cover-placeholder-alpha",
+    )
+    Box(
+        modifier
             .clip(shape)
             .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), shape),
-    )
+    ) {
+        if (url != null && reveal < 1f) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .alpha(breath)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            )
+        }
+        AsyncImage(
+            model = url,
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            // A cover that never arrives settles too: the pulse is for the wait,
+            // not a permanent heartbeat on a shelf nobody is looking at.
+            onState = { state ->
+                if (state is AsyncImagePainter.State.Success || state is AsyncImagePainter.State.Error) {
+                    arrived = true
+                }
+            },
+            modifier = Modifier
+                .matchParentSize()
+                .alpha(reveal),
+        )
+    }
 }
 
 /** The placeholder a shelf shows while it loads: three cards breathing in and out. */

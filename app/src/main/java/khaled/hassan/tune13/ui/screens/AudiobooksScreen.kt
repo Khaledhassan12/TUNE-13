@@ -16,6 +16,8 @@
 package khaled.hassan.tune13.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
@@ -200,13 +202,17 @@ private fun AudiobookList(
                 navigationIcon = backIcon,
             ) {
                 // One button, and the glyph says what the tap will do rather than
-                // what the page is showing now.
-                BooksIconButton(
-                    icon = if (grid) Tune13Icons.ViewList else Tune13Icons.ViewGrid,
-                    contentDescription = stringResource(
-                        if (grid) R.string.audiobooks_view_list else R.string.audiobooks_view_grid,
-                    ),
-                ) { AudiobookViewMode.toggle(context) }
+                // what the page is showing now. It turns over into the other one
+                // instead of being swapped between frames, so the tap reads as the
+                // page changing shape under it.
+                AnimatedContent(targetState = grid, label = "audiobooks-view-glyph") { asGrid ->
+                    BooksIconButton(
+                        icon = if (asGrid) Tune13Icons.ViewList else Tune13Icons.ViewGrid,
+                        contentDescription = stringResource(
+                            if (asGrid) R.string.audiobooks_view_list else R.string.audiobooks_view_grid,
+                        ),
+                    ) { AudiobookViewMode.toggle(context) }
+                }
             }
         },
         modifier = modifier,
@@ -262,7 +268,7 @@ private fun AudiobookList(
                             horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
                         ) {
                             items(bookmarks, key = { "continue:${it.book.id}" }) { mark ->
-                                ContinueCard(mark) { onOpenBook(mark.book) }
+                                ContinueCard(mark, Modifier.animateItem()) { onOpenBook(mark.book) }
                             }
                         }
                     }
@@ -304,6 +310,9 @@ private fun AudiobookList(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            // Cards arrive and move as the page changes around them,
+                            // rather than being redrawn where they now belong.
+                            .animateItem()
                             .padding(horizontal = BooksLayout.PageGutter),
                         horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
                     ) {
@@ -316,7 +325,7 @@ private fun AudiobookList(
                 }
             } else {
                 items(books, key = { "book:${it.id}" }) { book ->
-                    BookRow(book) { onOpenBook(book) }
+                    BookRow(book, Modifier.animateItem()) { onOpenBook(book) }
                 }
             }
             if (hasMore && books.isNotEmpty()) item(key = "audiobooks_more") {
@@ -353,7 +362,7 @@ private fun AudiobookList(
                     BooksSectionHeader(stringResource(R.string.audiobooks_history))
                 }
                 items(bookmarks, key = { "history:${it.book.id}" }) { mark ->
-                    HistoryRow(mark) { onOpenBook(mark.book) }
+                    HistoryRow(mark, Modifier.animateItem()) { onOpenBook(mark.book) }
                 }
             }
             item(key = "audiobook_credit") {
@@ -438,7 +447,20 @@ private fun AudiobookDetail(
                 return@LazyColumn
             }
             item(key = "book_header") {
+                // The book opens rather than snapping: the header fades up a
+                // little from below, once, when the page arrives.
+                var settled by remember(shown.id) { mutableStateOf(false) }
+                LaunchedEffect(shown.id) { settled = true }
+                val arrival by animateFloatAsState(
+                    targetValue = if (settled) 1f else 0f,
+                    animationSpec = spring(dampingRatio = 0.8f, stiffness = 380f),
+                    label = "book-header-arrival",
+                )
                 Row(
+                    modifier = Modifier.graphicsLayer {
+                        alpha = arrival
+                        translationY = (1f - arrival) * 24f
+                    },
                     horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space4),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -555,9 +577,9 @@ private fun Audiobook.tracksOf(summary: AudiobookSummary): List<Song> {
 
 /** A book in the list: its cover, its title and one line of who wrote it and how long it runs. */
 @Composable
-private fun BookRow(book: AudiobookSummary, onClick: () -> Unit) {
+private fun BookRow(book: AudiobookSummary, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = BooksLayout.PageGutter, vertical = BooksLayout.Space1)
@@ -595,9 +617,9 @@ private fun BookRow(book: AudiobookSummary, onClick: () -> Unit) {
 
 /** A book he is partway through, as Melo draws it in the shelf above the list. */
 @Composable
-private fun ContinueCard(mark: AudiobookBookmark, onClick: () -> Unit) {
+private fun ContinueCard(mark: AudiobookBookmark, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
-        Modifier
+        modifier
             .width(BooksLayout.ContinueCardWidth)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {},
@@ -742,7 +764,7 @@ private val CARD_ELEVATION = 6.dp
  * a book it cannot measure.
  */
 @Composable
-private fun HistoryRow(mark: AudiobookBookmark, onClick: () -> Unit) {
+private fun HistoryRow(mark: AudiobookBookmark, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val chapters = AudiobookCache.books[mark.book.id]?.chapters
     val place = chapters?.let { audiobookPlace(mark.fileName, mark.positionMs, it) }
     val date = remember(mark.updatedAt) {
@@ -756,8 +778,18 @@ private fun HistoryRow(mark: AudiobookBookmark, onClick: () -> Unit) {
         mark.positionMs > 0 -> String.format("%d:%02d", mark.positionMs / 60000, (mark.positionMs / 1000) % 60)
         else -> ""
     }
+    // How far in he is, drawn as a line that fills to its place as the row
+    // arrives: the number beside it says the same thing, but the line is what
+    // the eye reads first.
+    val reached = remember(mark.book.id, place?.percent) { Animatable(0f) }
+    LaunchedEffect(mark.book.id, place?.percent) {
+        reached.animateTo(
+            targetValue = (place?.percent ?: 0) / 100f,
+            animationSpec = spring(dampingRatio = 0.8f, stiffness = 300f),
+        )
+    }
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = BooksLayout.PageGutter, vertical = BooksLayout.Space1)
@@ -787,6 +819,14 @@ private fun HistoryRow(mark: AudiobookBookmark, onClick: () -> Unit) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (place != null) {
+                BooksProgressBar(
+                    progress = reached.value,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = BooksLayout.Space1),
+                )
+            }
         }
     }
 }
