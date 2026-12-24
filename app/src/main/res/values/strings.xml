@@ -1773,6 +1773,8 @@
     <string name="podcasts_top">Top podcasts</string>
     <string name="podcasts_books_shelf">Books and audiobooks</string>
     <string name="podcasts_empty">No podcasts or books found.</string>
+    <string name="podcasts_partial_title">Some results couldn\'t load</string>
+    <string name="podcasts_partial_message">A source didn\'t answer, so this list may be short.</string>
     <string name="audiobooks_loading_more">Loading more…</string>
     <string name="audiobooks_view_grid">Show as a grid</string>
     <string name="audiobooks_view_list">Show as a list</string>
