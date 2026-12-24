@@ -1850,7 +1850,12 @@
     <string name="audiobooks_back">返回</string>
     <string name="audiobooks_load_more">載入更多</string>
     <string name="audiobooks_start_over">由頭開始</string>
-    <string name="audiobooks_card_free">免費公共領域書籍，由 LibriVox 義工朗讀</string>
+    <string name="audiobooks_card_free">任何語言的免費書籍與播客</string>
+    <string name="podcasts_search_hint">搜尋播客與書籍</string>
+    <string name="podcasts_shows">播客</string>
+    <string name="podcasts_top">熱門播客</string>
+    <string name="podcasts_books_shelf">書籍與有聲書</string>
+    <string name="podcasts_empty">找不到播客或書籍。</string>
     <string name="audiobooks_loading_more">正在載入更多…</string>
     <string name="audiobooks_view_grid">以格線顯示</string>
     <string name="audiobooks_view_list">以清單顯示</string>
