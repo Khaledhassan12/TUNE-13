@@ -1,22 +1,20 @@
-# TUNE 13 1.15.2
+# TUNE 13 1.16.0
 
 **عربي**
 
-1. ستوري Replay بقت مليانة الشاشة، من غير حواف سودا، والمحتوى لآخر الطرف.
-2. تقدر تضيف بودكاست باللينك، تسمع حلقة قبل ما تشترك، وتلاقيه في المكتبة.
-3. قسم بودكاست في المكتبة: يتقفل ويفتح زي ما تحب، والاختيار بيفضل محفوظ.
-4. الحلقة اللي خلصتها على السبيكر بتتشال من الجديد.
-5. الكتب الصوتية: تاب كتب بقى بيفتح مكتبة لوحده، والمكتبة رجعت زي الأول.
-6. بحث بالصوت: التنبيه مش جوه خانة البحث، والنتايج بتيجي أول ما تخلص الكلام.
+1. بحث واحد في تاب كتب بيلاقي أي بودكاست وأي كتاب، عربي أو إنجليزي.
+2. النتايج بتوريك البرامج والحلقات مع بعض.
+3. قبل ما تكتب حاجة، بتلاقي أشهر البودكاست في بلدك ورف كتب.
+4. تقدر تسمع حلقة قبل ما تشترك في البودكاست.
+5. لو مصدر مش بيرد، التطبيق بيقولك بصراحة بدل ما يقول مفيش نتايج.
 
 **English**
 
-1. The Replay story fills the screen, edge to edge, with no black bands.
-2. You can add a podcast by its link, hear an episode before you subscribe, and find it in your Library.
-3. A Podcasts section in the Library that you open and close as you like, and it remembers your choice.
-4. An episode you finished on a speaker clears its new badge.
-5. Audiobooks: the Books tab opens its own catalogue, and the Library entry is a plain row again.
-6. Voice search: the alert is no longer inside the search box, and the results arrive as soon as you stop talking.
+1. One search in the Books tab finds any podcast and any book, in Arabic or English.
+2. Results show shows and episodes together.
+3. Before you type, you get the top podcasts in your country and a shelf of books.
+4. You can hear an episode before you subscribe to a podcast.
+5. If a source does not answer, the app tells you plainly instead of pretending there are no results.
 
 ---
 
