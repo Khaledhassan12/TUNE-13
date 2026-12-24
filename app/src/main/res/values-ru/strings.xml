@@ -1439,7 +1439,14 @@
     <string name="import_source_apple_music">Apple Music</string>
     <string name="import_source_amazon_music">Amazon Music</string>
     <string name="spotify_import_unmatched">%1$d треков не найдено на YouTube Music</string>
-    <string name="spotify_import_partial">Не удалось прочитать весь плейлист. Добавлено треков: %1$d.</string>
+    <plurals name="spotify_import_partial">
+        <item quantity="one">Не удалось прочитать весь плейлист. Добавлен %1$d трек.</item>
+        <item quantity="few">Не удалось прочитать весь плейлист. Добавлено %1$d трека.</item>
+        <item quantity="many">Не удалось прочитать весь плейлист. Добавлено %1$d треков.</item>
+        <item quantity="other">Не удалось прочитать весь плейлист. Добавлено %1$d трека.</item>
+    </plurals>
+    <string name="playlist_add_already">%1$d уже в списке</string>
+    <string name="playlist_add_failed">%1$d не удалось</string>
     <string name="spotify_library_subtitle">Ваши плейлисты Spotify</string>
     <string name="spotify_sign_in">Войти через Spotify</string>
     <string name="spotify_use_spdc_token">Использовать токен sp_dc</string>

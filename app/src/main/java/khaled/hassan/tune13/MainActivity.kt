@@ -5020,13 +5020,16 @@ private fun Tune13App(
                 onDismiss = { albumPlaylistTarget = null },
                 onAdd = { picked ->
                     viewModel.addSongsToPlaylists(picked, target.songs) { added, alreadyThere, failed ->
-                        // How many of the album's songs went in, and what did not:
-                        // a flat "added" over a half-done add says the wrong thing.
+                        // How many of the album's songs went in, and what did not. Only the
+                        // counts that happened: this path has no "incompatible" rows, so a
+                        // zero there would be noise.
+                        val parts = buildList {
+                            if (alreadyThere > 0) add(context.getString(R.string.playlist_add_already, alreadyThere))
+                            if (failed > 0) add(context.getString(R.string.playlist_add_failed, failed))
+                        }
                         val base = context.getString(R.string.queue_playlist_added, added, target.songs.size)
                         showQueueNotice(
-                            if (alreadyThere == 0 && failed == 0) base else context.getString(
-                                R.string.queue_playlist_partial, base, 0, alreadyThere, failed,
-                            ),
+                            if (parts.isEmpty()) base else "$base (${parts.joinToString(" · ")})",
                         )
                     }
                 },

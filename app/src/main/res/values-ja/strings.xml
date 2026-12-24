@@ -1385,7 +1385,11 @@
     <string name="import_source_apple_music">Apple Music</string>
     <string name="import_source_amazon_music">Amazon Music</string>
     <string name="spotify_import_unmatched">%1$d 曲が YouTube Music で見つかりませんでした</string>
-    <string name="spotify_import_partial">プレイリスト全体を読み込めませんでした。%1$d曲を追加しました。</string>
+    <plurals name="spotify_import_partial">
+        <item quantity="other">プレイリスト全体を読み込めませんでした。%1$d曲を追加しました。</item>
+    </plurals>
+    <string name="playlist_add_already">%1$d は追加済み</string>
+    <string name="playlist_add_failed">%1$d 失敗</string>
     <string name="spotify_library_subtitle">あなたの Spotify プレイリスト</string>
     <string name="spotify_sign_in">Spotify でサインイン</string>
     <string name="spotify_use_spdc_token">sp_dc トークンを使用</string>

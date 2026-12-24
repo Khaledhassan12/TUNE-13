@@ -1384,7 +1384,11 @@
     <string name="import_source_apple_music">Apple Music</string>
     <string name="import_source_amazon_music">Amazon Music</string>
     <string name="spotify_import_unmatched">%1$d 首歌曲未在 YouTube Music 上找到</string>
-    <string name="spotify_import_partial">无法读取整个播放列表，已添加 %1$d 首歌。</string>
+    <plurals name="spotify_import_partial">
+        <item quantity="other">无法读取整个播放列表，已添加 %1$d 首歌。</item>
+    </plurals>
+    <string name="playlist_add_already">%1$d 已存在</string>
+    <string name="playlist_add_failed">%1$d 失败</string>
     <string name="spotify_library_subtitle">你的 Spotify 播放列表</string>
     <string name="spotify_sign_in">使用 Spotify 登录</string>
     <string name="spotify_use_spdc_token">使用 sp_dc 令牌</string>

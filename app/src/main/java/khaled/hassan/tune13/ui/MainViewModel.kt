@@ -145,6 +145,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val homeSeenTitles = mutableSetOf<String>()
 
     /**
+     * The rows a later page brought in. Kept apart from the first page so that a
+     * supplement still arriving can re-publish the first page under them instead of
+     * replacing the list the listener is already scrolling.
+     */
+    private var homeTail: List<HomeShelf> = emptyList()
+
+    /**
      * YouTube Music's chips across the top of Home (Energize, Workout,
      * Relax…), from the unfiltered feed. Declared ahead of [init] with the
      * rest of Home's state, which [loadHome] reaches synchronously.
@@ -1921,6 +1928,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _home.value = UiState.Loading
         homeContinuation = null
         homeSeenTitles.clear()
+        homeTail = emptyList()
         homeLoadMoreRetry = null
         _homeLoadMoreError.value = null
         // A new listener, or a retry: start from the whole feed again.
@@ -1977,12 +1985,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             supplements.forEachIndexed { index, browseId ->
                 launch {
                     try {
-                        YtMusicRepository.homeSupplement(browseId).onSuccess { shelves ->
-                            if (isCurrentHomeLoad(identity, generation)) {
-                                slots[index + 1] = shelves
-                                publishFirstPage(slots, recentlyPlayed)
+                        YtMusicRepository.homeSupplement(browseId)
+                            .onSuccess { shelves ->
+                                if (isCurrentHomeLoad(identity, generation)) {
+                                    slots[index + 1] = shelves
+                                    publishFirstPage(slots, recentlyPlayed)
+                                }
                             }
-                        }
+                            .onFailure {
+                                // A browse that failed is settled, not pending: an empty
+                                // slot lets the rows after it through instead of holding
+                                // them behind a hole nothing would ever fill.
+                                if (isCurrentHomeLoad(identity, generation)) {
+                                    slots[index + 1] = emptyList()
+                                    publishFirstPage(slots, recentlyPlayed)
+                                }
+                            }
                     } finally {
                         homeShelfRequestSettled(identity, generation)
                     }
@@ -2005,11 +2023,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         if (assembled.isEmpty() && slots[0] == null && recentlyPlayed == null) return
         homeSeenTitles.clear()
-        val ordered = buildList {
+        val head = buildList {
             recentlyPlayed?.let { add(it) }
             addAll(assembled)
         }.filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
-        _home.value = UiState.Success(ordered)
+        // What a load-more already brought in stays under the first page. Those rows
+        // are on screen and the continuation has moved past them, so publishing the
+        // first page over them would lose them until a full reload.
+        homeTail = homeTail.filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
+        _home.value = UiState.Success(head + homeTail)
     }
 
     /**
@@ -2164,7 +2186,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             homeSeenTitles.clear()
             val shelves = feed.shelves.withoutRepeatsOf(emptyList())
                 .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
-            if (shelves.isNotEmpty()) _home.value = UiState.Success(shelves)
+            if (shelves.isNotEmpty()) {
+                homeTail = emptyList()
+                _home.value = UiState.Success(shelves)
+            }
         }
         recent?.await()?.onSuccess { shelf ->
             if (identity == listenerKey()) shelf?.let { publishHomeShelves(listOf(it), prepend = true) }
@@ -2195,7 +2220,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         // itself rather than run dry with a token still attached —
                         // treat it the same as exhausted so scrolling can't spin here.
                         homeContinuation = feed.continuation.takeIf { added.isNotEmpty() }
-                        if (added.isNotEmpty()) _home.value = UiState.Success(existing + added)
+                        if (added.isNotEmpty()) {
+                            homeTail = homeTail + added
+                            _home.value = UiState.Success(existing + added)
+                        }
                     }
                     .onFailure { failure ->
                         if (identity != listenerKey()) return@onFailure

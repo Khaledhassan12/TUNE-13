@@ -139,7 +139,11 @@ fun PlaylistImportAlert(
                 when {
                     got.declared != null && got.declared > got.read ->
                         context.getString(R.string.queue_playlist_added, got.read, got.declared)
-                    got.stopped -> context.getString(R.string.spotify_import_partial, got.read)
+                    got.stopped -> context.resources.getQuantityString(
+                        R.plurals.spotify_import_partial,
+                        got.read,
+                        got.read,
+                    )
                     else -> null
                 }
             }
