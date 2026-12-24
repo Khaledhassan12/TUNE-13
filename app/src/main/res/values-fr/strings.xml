@@ -1421,6 +1421,18 @@
     <string name="search_source_addons">Addons</string>
     <string name="search_addons_none">Aucun addon n\'est activé. Ajoutez-en un dans Réglages → Sources.</string>
     <string name="app_icon">Icône de l\'app</string>
+    <string name="app_icon_violet">Violet</string>
+    <string name="app_icon_classic">Classique</string>
+    <string name="app_icon_teal">Bleu sarcelle</string>
+    <string name="app_icon_sunset">Coucher de soleil</string>
+    <string name="app_icon_gold_emerald">Or et émeraude</string>
+    <string name="app_icon_crimson">Cramoisi</string>
+    <string name="app_icon_violet_light">Violet clair</string>
+    <string name="app_icon_teal_light">Sarcelle clair</string>
+    <string name="app_icon_emerald_glow">Éclat émeraude</string>
+    <string name="app_icon_gold">Or</string>
+    <string name="app_icon_white">Blanc</string>
+    <string name="app_icon_mono">Monochrome</string>
     <string name="show_queue_history">Afficher l\'historique de la file</string>
     <string name="show_queue_history_subtitle">Affiche jusqu\'à 25 titres déjà écoutés au-dessus de « En cours de lecture » dans la file</string>
     <string name="not_enough_this_week">Écoutez encore quelques titres cette semaine pour débloquer votre Replay.</string>
@@ -1949,4 +1961,5 @@
     </plurals>
     <string name="feeds_section_expand">Afficher les podcasts</string>
     <string name="feeds_section_collapse">Masquer les podcasts</string>
+    <string name="download_recovery_checking_interrupted_queue">Vérification de la file des téléchargements interrompus</string>
 </resources>
