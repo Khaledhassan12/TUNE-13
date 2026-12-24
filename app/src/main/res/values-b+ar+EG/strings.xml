@@ -1743,7 +1743,7 @@
     <string name="audiobooks_play">شغّل</string>
     <string name="audiobooks_continue_book">كمّل</string>
     <string name="audiobooks_chapters">الفصول</string>
-    <string name="audiobooks_credit">الكتب دي قراها متطوعين LibriVox ومحفوظة في Internet Archive، وملك عام.</string>
+    <string name="audiobooks_credit">الكتب دي قراها متطوعو LibriVox ومحفوظة في Internet Archive، وفي الملك العام.</string>
     <string name="audiobooks_back">رجوع</string>
     <string name="audiobooks_load_more">هات كمان</string>
 </resources>

@@ -1851,6 +1851,19 @@
 
     <string name="tab_bar">Bilah bawah</string>
     <string name="tab_bar_last_tab">Bilah menyisakan satu tab</string>
-    <string name="nav_tab_books">Buku</string>
-    <string name="nav_tab_books_soon">Buku audio segera hadir.</string>
+    <string name="nav_tab_books">Buku</string>    <string name="audiobooks_title">Buku audio</string>
+    <string name="audiobooks_search_hint">Cari buku audio</string>
+    <string name="audiobooks_continue">Lanjutkan mendengarkan</string>
+    <string name="audiobooks_popular">Buku audio populer</string>
+    <string name="audiobooks_results">Hasil</string>
+    <string name="audiobooks_empty">Tidak ada buku ditemukan.</string>
+    <string name="audiobooks_error">LibriVox tidak dapat dihubungi.</string>
+    <string name="audiobooks_book_error">Buku ini gagal dimuat.</string>
+    <string name="audiobooks_retry">Coba lagi</string>
+    <string name="audiobooks_play">Putar</string>
+    <string name="audiobooks_continue_book">Lanjutkan</string>
+    <string name="audiobooks_chapters">Bab</string>
+    <string name="audiobooks_credit">Buku audio dibacakan relawan LibriVox dan disimpan di Internet Archive. Domain publik.</string>
+    <string name="audiobooks_back">Kembali</string>
+    <string name="audiobooks_load_more">Muat lebih banyak</string>
 </resources>

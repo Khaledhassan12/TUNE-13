@@ -1883,6 +1883,19 @@
 
     <string name="tab_bar">סרגל תחתון</string>
     <string name="tab_bar_last_tab">הסרגל תמיד שומר על לשונית אחת</string>
-    <string name="nav_tab_books">ספרים</string>
-    <string name="nav_tab_books_soon">ספרי שמע בדרך.</string>
+    <string name="nav_tab_books">ספרים</string>    <string name="audiobooks_title">ספרי שמע</string>
+    <string name="audiobooks_search_hint">חיפוש ספרי שמע</string>
+    <string name="audiobooks_continue">המשך האזנה</string>
+    <string name="audiobooks_popular">ספרי שמע פופולריים</string>
+    <string name="audiobooks_results">תוצאות</string>
+    <string name="audiobooks_empty">לא נמצאו ספרים.</string>
+    <string name="audiobooks_error">לא ניתן להגיע אל LibriVox.</string>
+    <string name="audiobooks_book_error">לא ניתן לטעון את הספר.</string>
+    <string name="audiobooks_retry">נסה שוב</string>
+    <string name="audiobooks_play">נגן</string>
+    <string name="audiobooks_continue_book">המשך</string>
+    <string name="audiobooks_chapters">פרקים</string>
+    <string name="audiobooks_credit">ספרי השמע נקראים בידי מתנדבי LibriVox ונשמרים ב-Internet Archive. נחלת הכלל.</string>
+    <string name="audiobooks_back">חזרה</string>
+    <string name="audiobooks_load_more">טען עוד</string>
 </resources>

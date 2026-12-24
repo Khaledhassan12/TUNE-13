@@ -1712,6 +1712,19 @@
 
     <string name="tab_bar">하단 바</string>
     <string name="tab_bar_last_tab">바에는 탭 하나가 남습니다</string>
-    <string name="nav_tab_books">책</string>
-    <string name="nav_tab_books_soon">오디오북이 곧 제공됩니다.</string>
+    <string name="nav_tab_books">책</string>    <string name="audiobooks_title">오디오북</string>
+    <string name="audiobooks_search_hint">오디오북 검색</string>
+    <string name="audiobooks_continue">이어 듣기</string>
+    <string name="audiobooks_popular">인기 오디오북</string>
+    <string name="audiobooks_results">결과</string>
+    <string name="audiobooks_empty">책을 찾지 못했습니다.</string>
+    <string name="audiobooks_error">LibriVox에 연결할 수 없습니다.</string>
+    <string name="audiobooks_book_error">이 책을 불러오지 못했습니다.</string>
+    <string name="audiobooks_retry">다시 시도</string>
+    <string name="audiobooks_play">재생</string>
+    <string name="audiobooks_continue_book">계속</string>
+    <string name="audiobooks_chapters">장</string>
+    <string name="audiobooks_credit">오디오북은 LibriVox 자원봉사자가 낭독하며 Internet Archive에 보관됩니다. 퍼블릭 도메인.</string>
+    <string name="audiobooks_back">뒤로</string>
+    <string name="audiobooks_load_more">더 불러오기</string>
 </resources>

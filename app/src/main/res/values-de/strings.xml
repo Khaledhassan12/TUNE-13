@@ -1876,6 +1876,19 @@
 
     <string name="tab_bar">Untere Leiste</string>
     <string name="tab_bar_last_tab">Ein Tab bleibt immer</string>
-    <string name="nav_tab_books">Bücher</string>
-    <string name="nav_tab_books_soon">Hörbücher sind unterwegs.</string>
+    <string name="nav_tab_books">Bücher</string>    <string name="audiobooks_title">Hörbücher</string>
+    <string name="audiobooks_search_hint">Hörbücher suchen</string>
+    <string name="audiobooks_continue">Weiterhören</string>
+    <string name="audiobooks_popular">Beliebte Hörbücher</string>
+    <string name="audiobooks_results">Ergebnisse</string>
+    <string name="audiobooks_empty">Keine Bücher gefunden.</string>
+    <string name="audiobooks_error">LibriVox ist nicht erreichbar.</string>
+    <string name="audiobooks_book_error">Dieses Buch konnte nicht geladen werden.</string>
+    <string name="audiobooks_retry">Erneut versuchen</string>
+    <string name="audiobooks_play">Abspielen</string>
+    <string name="audiobooks_continue_book">Fortsetzen</string>
+    <string name="audiobooks_chapters">Kapitel</string>
+    <string name="audiobooks_credit">Hörbücher werden von LibriVox-Freiwilligen gelesen und im Internet Archive aufbewahrt. Gemeinfrei.</string>
+    <string name="audiobooks_back">Zurück</string>
+    <string name="audiobooks_load_more">Mehr laden</string>
 </resources>

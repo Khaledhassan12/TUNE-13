@@ -1658,6 +1658,19 @@
 
     <string name="tab_bar">Nedre fältet</string>
     <string name="tab_bar_last_tab">Fältet behåller en flik</string>
-    <string name="nav_tab_books">Böcker</string>
-    <string name="nav_tab_books_soon">Ljudböcker är på väg.</string>
+    <string name="nav_tab_books">Böcker</string>    <string name="audiobooks_title">Ljudböcker</string>
+    <string name="audiobooks_search_hint">Sök ljudböcker</string>
+    <string name="audiobooks_continue">Fortsätt lyssna</string>
+    <string name="audiobooks_popular">Populära ljudböcker</string>
+    <string name="audiobooks_results">Resultat</string>
+    <string name="audiobooks_empty">Inga böcker hittades.</string>
+    <string name="audiobooks_error">LibriVox kunde inte nås.</string>
+    <string name="audiobooks_book_error">Det gick inte att läsa in boken.</string>
+    <string name="audiobooks_retry">Försök igen</string>
+    <string name="audiobooks_play">Spela</string>
+    <string name="audiobooks_continue_book">Fortsätt</string>
+    <string name="audiobooks_chapters">Kapitel</string>
+    <string name="audiobooks_credit">Ljudböckerna läses av LibriVox-volontärer och finns i Internet Archive. Allmän egendom.</string>
+    <string name="audiobooks_back">Tillbaka</string>
+    <string name="audiobooks_load_more">Läs in fler</string>
 </resources>

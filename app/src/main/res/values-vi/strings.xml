@@ -1791,6 +1791,19 @@
 
     <string name="tab_bar">Thanh dưới</string>
     <string name="tab_bar_last_tab">Thanh luôn giữ một tab</string>
-    <string name="nav_tab_books">Sách</string>
-    <string name="nav_tab_books_soon">Sách nói sắp ra mắt.</string>
+    <string name="nav_tab_books">Sách</string>    <string name="audiobooks_title">Sách nói</string>
+    <string name="audiobooks_search_hint">Tìm sách nói</string>
+    <string name="audiobooks_continue">Tiếp tục nghe</string>
+    <string name="audiobooks_popular">Sách nói phổ biến</string>
+    <string name="audiobooks_results">Kết quả</string>
+    <string name="audiobooks_empty">Không tìm thấy sách nào.</string>
+    <string name="audiobooks_error">Không kết nối được với LibriVox.</string>
+    <string name="audiobooks_book_error">Không tải được sách này.</string>
+    <string name="audiobooks_retry">Thử lại</string>
+    <string name="audiobooks_play">Phát</string>
+    <string name="audiobooks_continue_book">Tiếp tục</string>
+    <string name="audiobooks_chapters">Chương</string>
+    <string name="audiobooks_credit">Sách nói do tình nguyện viên LibriVox đọc và lưu trong Internet Archive. Phạm vi công cộng.</string>
+    <string name="audiobooks_back">Quay lại</string>
+    <string name="audiobooks_load_more">Tải thêm</string>
 </resources>
