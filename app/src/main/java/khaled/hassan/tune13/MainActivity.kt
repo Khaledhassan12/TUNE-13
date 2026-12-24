@@ -78,6 +78,8 @@ import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
 import khaled.hassan.tune13.data.listentogether.ServerConnectionState
 import khaled.hassan.tune13.ui.components.SongRecognitionDialog
+import khaled.hassan.tune13.ui.components.VoiceSearchAlert
+import khaled.hassan.tune13.ui.components.rememberVoiceSearch
 import khaled.hassan.tune13.ui.haptics.Haptic
 import khaled.hassan.tune13.ui.haptics.rememberHaptics
 import androidx.compose.material3.DropdownMenu
@@ -2674,6 +2676,10 @@ private fun Tune13App(
     val replayRing = khaled.hassan.tune13.ui.replay.year.rememberReplayRing(replayYear) {
         yearStoryOpen = true
     }
+    // The listening sheet. Its entry is on Home's header now, beside the mark,
+    // so it is opened and hosted there; the search field's microphone types by
+    // voice instead — see [rememberVoiceSearch].
+    var showSongRecognition by remember { mutableStateOf(false) }
     // The story has its own soundtrack: whatever was playing stops for it, and
     // stays stopped after, rather than coming back in under the last card.
     LaunchedEffect(yearStoryOpen) { if (yearStoryOpen) controller?.pause() }
@@ -3795,6 +3801,7 @@ private fun Tune13App(
                                 // Nothing on Home is seen while the greeting covers it.
                                 artworkMotion = artworkMotion,
                                 replayYear = replayRing,
+                                onOpenRecognition = { showSongRecognition = true },
                                 homeLayout = homeLayout,
                                 onTopPickLongPress = { pick ->
                                     pick.browseId?.let { browseId ->
@@ -3810,6 +3817,21 @@ private fun Tune13App(
                                     }
                                 },
                             )
+                            // The match is a search, and results live on
+                            // Search, so the tab comes with them.
+                            if (showSongRecognition) {
+                                SongRecognitionDialog(
+                                    onDismiss = { showSongRecognition = false },
+                                    onSearch = { heard ->
+                                        showSongRecognition = false
+                                        navigator.clear()
+                                        selectedTab = TAB_SEARCH
+                                        viewModel.searchFor(heard)
+                                    },
+                                    searchFieldBounds = null,
+                                    topResultBounds = null,
+                                )
+                            }
                             TAB_EXPLORE -> selectedMoodGenre?.let { category ->
                                 MoodGenrePlaylistsScreen(
                                     title = category.title,
@@ -4273,9 +4295,14 @@ private fun Tune13App(
                                     searchFocusRequested = false
                                 }
                             }
-                            // The microphone in the field opens the listening
-                            // sheet; a match comes back here as a search.
-                            var showSongRecognition by remember { mutableStateOf(false) }
+                            // The microphone in the field types by voice: what
+                            // it hears becomes the query, and the search runs on
+                            // it. Identifying what is playing is a different
+                            // question with a mark of its own, on Home's header.
+                            val voiceSearch = rememberVoiceSearch { heard ->
+                                viewModel.onQueryChange(heard)
+                                viewModel.submitSearch()
+                            }
                             SearchField(
                                 query = query,
                                 onQueryChange = viewModel::onQueryChange,
@@ -4290,23 +4317,10 @@ private fun Tune13App(
                                         SharedRes.string.search_hint
                                     },
                                 ),
-                                onOpenRecognition = { showSongRecognition = true },
+                                onVoiceSearch = voiceSearch.toggle,
+                                listening = voiceSearch.listening,
                             )
-                            if (showSongRecognition) {
-                                SongRecognitionDialog(
-                                    onDismiss = { showSongRecognition = false },
-                                    onSearch = { heard ->
-                                        showSongRecognition = false
-                                        viewModel.onQueryChange(heard)
-                                        viewModel.submitSearch()
-                                    },
-                                    // The field's rectangle and Search's promoted
-                                    // card are not measured here, so a match
-                                    // hands over as a plain search.
-                                    searchFieldBounds = null,
-                                    topResultBounds = null,
-                                )
-                            }
+                            VoiceSearchAlert(hazeState = hazeState, handle = voiceSearch)
                         }
                     } else null,
                     actions = {

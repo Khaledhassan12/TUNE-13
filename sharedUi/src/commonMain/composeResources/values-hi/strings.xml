@@ -223,4 +223,11 @@
     <string name="mixes_yours">आपके मिक्स</string>
     <string name="mixes_none">अभी कोई मिक्स नहीं है। सुनते रहें, YouTube Music आपके लिए मिक्स बनाएगा।</string>
     <string name="home_chip_empty">अभी यहाँ कुछ नहीं है।</string>
+    <string name="search_by_voice">आवाज़ से खोजें</string>
+    <string name="voice_search_stop">सुनना बंद करें</string>
+    <string name="voice_search_title">आवाज़ से खोज</string>
+    <string name="voice_search_permission">बोलकर खोजने के लिए माइक्रोफ़ोन की अनुमति दें।</string>
+    <string name="voice_search_no_speech">मुझे कुछ सुनाई नहीं दिया। फिर कोशिश करें।</string>
+    <string name="voice_search_unavailable">इस फ़ोन में आवाज़ से खोज नहीं है।</string>
+    <string name="voice_search_failed">आवाज़ से खोज काम नहीं कर पाई। फिर कोशिश करें।</string>
 </resources>

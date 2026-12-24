@@ -223,4 +223,11 @@
     <string name="mixes_yours">המיקסים שלך</string>
     <string name="mixes_none">עדיין אין מיקסים. המשיכו להאזין ו-YouTube Music ייצור עבורכם מיקסים.</string>
     <string name="home_chip_empty">אין כאן כלום כרגע.</string>
+    <string name="search_by_voice">חיפוש בקול</string>
+    <string name="voice_search_stop">להפסיק להקשיב</string>
+    <string name="voice_search_title">חיפוש קולי</string>
+    <string name="voice_search_permission">אפשר למיקרופון כדי לחפש בדיבור.</string>
+    <string name="voice_search_no_speech">לא שמעתי כלום. נסה שוב.</string>
+    <string name="voice_search_unavailable">לטלפון הזה אין חיפוש קולי.</string>
+    <string name="voice_search_failed">החיפוש הקולי לא עבד. נסה שוב.</string>
 </resources>

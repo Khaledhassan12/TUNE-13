@@ -223,4 +223,11 @@
     <string name="mixes_yours">Mix Anda</string>
     <string name="mixes_none">Belum ada mix. Terus dengarkan dan YouTube Music akan membuatkannya untuk Anda.</string>
     <string name="home_chip_empty">Belum ada apa pun di sini.</string>
+    <string name="search_by_voice">Cari dengan suara</string>
+    <string name="voice_search_stop">Berhenti mendengarkan</string>
+    <string name="voice_search_title">Pencarian suara</string>
+    <string name="voice_search_permission">Izinkan mikrofon agar kamu bisa mencari dengan bicara.</string>
+    <string name="voice_search_no_speech">Aku tidak mendengar apa pun. Coba lagi.</string>
+    <string name="voice_search_unavailable">Ponsel ini tidak punya pencarian suara.</string>
+    <string name="voice_search_failed">Pencarian suara tidak berhasil. Coba lagi.</string>
 </resources>

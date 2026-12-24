@@ -317,4 +317,11 @@
     <string name="queue_selection_remove">Ta bort</string>
     <string name="queue_add_all_to_playlist">Lägg till alla i spellista</string>
     <string name="home_chip_empty">Inget här för den här just nu.</string>
+    <string name="search_by_voice">Sök med rösten</string>
+    <string name="voice_search_stop">Sluta lyssna</string>
+    <string name="voice_search_title">Röstsökning</string>
+    <string name="voice_search_permission">Tillåt mikrofonen så att du kan söka genom att prata.</string>
+    <string name="voice_search_no_speech">Jag hörde ingenting. Försök igen.</string>
+    <string name="voice_search_unavailable">Den här telefonen har ingen röstsökning.</string>
+    <string name="voice_search_failed">Röstsökningen fungerade inte. Försök igen.</string>
 </resources>

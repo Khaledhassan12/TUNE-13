@@ -223,4 +223,11 @@
     <string name="mixes_yours">Deine Mixe</string>
     <string name="mixes_none">Noch keine Mixe. Hör weiter Musik, dann erstellt YouTube Music welche für dich.</string>
     <string name="home_chip_empty">Hierzu gibt es gerade nichts.</string>
+    <string name="search_by_voice">Mit Stimme suchen</string>
+    <string name="voice_search_stop">Zuhören beenden</string>
+    <string name="voice_search_title">Sprachsuche</string>
+    <string name="voice_search_permission">Erlaube das Mikrofon, damit du per Sprache suchen kannst.</string>
+    <string name="voice_search_no_speech">Ich habe nichts gehört. Versuch es noch einmal.</string>
+    <string name="voice_search_unavailable">Dieses Telefon hat keine Sprachsuche.</string>
+    <string name="voice_search_failed">Die Sprachsuche hat nicht funktioniert. Versuch es noch einmal.</string>
 </resources>

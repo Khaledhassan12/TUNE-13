@@ -223,4 +223,11 @@
     <string name="mixes_yours">มิกซ์ของคุณ</string>
     <string name="mixes_none">ยังไม่มีมิกซ์ ฟังต่อไปแล้ว YouTube Music จะสร้างมิกซ์ให้คุณ</string>
     <string name="home_chip_empty">ตอนนี้ยังไม่มีอะไรที่นี่</string>
+    <string name="search_by_voice">ค้นหาด้วยเสียง</string>
+    <string name="voice_search_stop">หยุดฟัง</string>
+    <string name="voice_search_title">ค้นหาด้วยเสียง</string>
+    <string name="voice_search_permission">อนุญาตให้ใช้ไมโครโฟนเพื่อค้นหาด้วยการพูด</string>
+    <string name="voice_search_no_speech">ไม่ได้ยินเสียงอะไรเลย ลองอีกครั้ง</string>
+    <string name="voice_search_unavailable">โทรศัพท์เครื่องนี้ไม่มีการค้นหาด้วยเสียง</string>
+    <string name="voice_search_failed">ค้นหาด้วยเสียงไม่สำเร็จ ลองอีกครั้ง</string>
 </resources>

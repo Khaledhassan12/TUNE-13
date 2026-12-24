@@ -297,4 +297,11 @@
     <string name="queue_download">تنزيل</string>
     <string name="queue_selection_remove">إزالة</string>
     <string name="queue_add_all_to_playlist">إضافة الكل لقائمة تشغيل</string>
+    <string name="search_by_voice">ابحث بصوتك</string>
+    <string name="voice_search_stop">اقفل الاستماع</string>
+    <string name="voice_search_title">البحث بالصوت</string>
+    <string name="voice_search_permission">اسمح باستخدام المايك عشان تقدر تبحث وانت بتتكلم.</string>
+    <string name="voice_search_no_speech">مسمعتش حاجة. جرّب تاني.</string>
+    <string name="voice_search_unavailable">الموبايل ده مفيهوش بحث بالصوت.</string>
+    <string name="voice_search_failed">البحث بالصوت ماشتغلش. جرّب تاني.</string>
 </resources>

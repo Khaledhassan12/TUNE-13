@@ -223,4 +223,11 @@
     <string name="mixes_yours">Ваши миксы</string>
     <string name="mixes_none">Миксов пока нет. Продолжайте слушать, и YouTube Music создаст их для вас.</string>
     <string name="home_chip_empty">Здесь пока ничего нет.</string>
+    <string name="search_by_voice">Поиск голосом</string>
+    <string name="voice_search_stop">Остановить прослушивание</string>
+    <string name="voice_search_title">Голосовой поиск</string>
+    <string name="voice_search_permission">Разрешите микрофон, чтобы искать голосом.</string>
+    <string name="voice_search_no_speech">Я ничего не услышал. Попробуйте ещё раз.</string>
+    <string name="voice_search_unavailable">На этом телефоне нет голосового поиска.</string>
+    <string name="voice_search_failed">Голосовой поиск не сработал. Попробуйте ещё раз.</string>
 </resources>
