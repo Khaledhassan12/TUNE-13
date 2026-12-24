@@ -223,4 +223,11 @@
     <string name="mixes_yours">你的混音</string>
     <string name="mixes_none">暂无混音。继续收听，YouTube Music 会为你生成混音。</string>
     <string name="home_chip_empty">这里暂时没有内容。</string>
+    <string name="search_by_voice">语音搜索</string>
+    <string name="voice_search_stop">停止聆听</string>
+    <string name="voice_search_title">语音搜索</string>
+    <string name="voice_search_permission">允许使用麦克风，用说话来搜索。</string>
+    <string name="voice_search_no_speech">我什么都没听到，再试一次。</string>
+    <string name="voice_search_unavailable">这台手机没有语音搜索。</string>
+    <string name="voice_search_failed">语音搜索没有成功，再试一次。</string>
 </resources>

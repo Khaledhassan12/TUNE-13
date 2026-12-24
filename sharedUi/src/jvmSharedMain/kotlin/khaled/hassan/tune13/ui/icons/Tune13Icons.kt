@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Thick-stroke, round-capped icons in the spirit of Telegram's modern icon set.
@@ -964,4 +966,63 @@ object Tune13Icons {
     private const val AIRPLAY_INSET = AIRPLAY_TRIANGLE_STROKE / 2f
     private const val AIRPLAY_WIDTH = 25.9668f + AIRPLAY_INSET * 2f
     private const val AIRPLAY_HEIGHT = 25.6348f + AIRPLAY_INSET * 2f
+
+    /**
+     * Recognition: something heard at the middle of the room, with two pairs
+     * of rings leaving it.
+     *
+     * Drawn here rather than taken from anyone: a filled dot, then four arcs
+     * opening away from it in pairs, the outer pair shorter than the inner so
+     * the mark reads as sound spreading out rather than as a target. Stroked
+     * at the family's own weight and kept clear of the box's edge, so a
+     * circular button can hold it without shaving the outermost arc.
+     */
+    val Recognize: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "tune13_recognize", defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            path(fill = stroke) {
+                moveTo(RECOGNIZE_CENTRE + RECOGNIZE_DOT, RECOGNIZE_CENTRE)
+                arcToRelative(
+                    RECOGNIZE_DOT, RECOGNIZE_DOT, 0f, false, true,
+                    -RECOGNIZE_DOT * 2f, 0f,
+                )
+                arcToRelative(
+                    RECOGNIZE_DOT, RECOGNIZE_DOT, 0f, false, true,
+                    RECOGNIZE_DOT * 2f, 0f,
+                )
+                close()
+            }
+            path(
+                stroke = stroke, strokeLineWidth = RECOGNIZE_STROKE,
+                strokeLineCap = StrokeCap.Round,
+            ) {
+                listOf(
+                    RECOGNIZE_INNER_RADIUS to RECOGNIZE_INNER_SPREAD,
+                    RECOGNIZE_OUTER_RADIUS to RECOGNIZE_OUTER_SPREAD,
+                ).forEach { (radius, spread) ->
+                    val reach = Math.toRadians(spread.toDouble()).toFloat()
+                    val dx = radius * cos(reach)
+                    val dy = radius * sin(reach)
+                    // Right of the dot, then its mirror on the left, each one
+                    // sweeping through the widest point of its own side.
+                    moveTo(RECOGNIZE_CENTRE + dx, RECOGNIZE_CENTRE - dy)
+                    arcTo(radius, radius, 0f, false, true, RECOGNIZE_CENTRE + dx, RECOGNIZE_CENTRE + dy)
+                    moveTo(RECOGNIZE_CENTRE - dx, RECOGNIZE_CENTRE + dy)
+                    arcTo(radius, radius, 0f, false, true, RECOGNIZE_CENTRE - dx, RECOGNIZE_CENTRE - dy)
+                }
+            }
+        }.build()
+    }
+
+    private const val RECOGNIZE_CENTRE = 12f
+    private const val RECOGNIZE_DOT = 2.3f
+    private const val RECOGNIZE_STROKE = 1.9f
+    private const val RECOGNIZE_INNER_RADIUS = 6.4f
+    private const val RECOGNIZE_OUTER_RADIUS = 9.6f
+
+    /** How far round each arc reaches, in degrees either side of the dot. */
+    private const val RECOGNIZE_INNER_SPREAD = 54f
+    private const val RECOGNIZE_OUTER_SPREAD = 46f
 }

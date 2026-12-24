@@ -138,8 +138,6 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private val RecognitionTop = Color(0xFF1D1D20)
-private val RecognitionBottom = Color(0xFF0A0A0B)
 // The sheet is always dark, so the orb uses the same faint white lift as the
 // dark-theme nav bar. A black tint would read as a hole rather than glass.
 private val RecognitionGlassTint = Color.White.copy(alpha = 0.10f)
@@ -158,8 +156,15 @@ private const val SHEET_FALLBACK_HEIGHT_DP = 800f
 /** How fast a downward flick has to be, in dp per second, to close on its own. */
 private const val SHEET_FLING_DP = 720f
 
-/** The rounded top edge, matching the sheets elsewhere in the app. */
-private val RecognitionSheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+/**
+ * How far the app behind is dimmed while the ring is up.
+ *
+ * The listening layer is not a sheet with a surface of its own: the page stays
+ * visible and the ring floats over it, so the scrim is only as deep as white
+ * text on a busy cover needs it to be — enough to read the percentage against,
+ * not enough to hide what the app was showing.
+ */
+private const val RECOGNITION_SCRIM = 0.34f
 
 /** Air between the status bar and the sheet, so it reads as a sheet, not a page. */
 private val SHEET_TOP_GAP = 16.dp
@@ -320,6 +325,7 @@ fun SongRecognitionDialog(
         onDispose { session.stop() }
     }
     val level by session.level.collectAsStateWithLifecycle()
+    val captured by session.captured.collectAsStateWithLifecycle()
     val state by session.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         session.stop()
@@ -446,7 +452,7 @@ fun SongRecognitionDialog(
     // rectangles for the handoff.
     BackHandler(enabled = true) { dismiss() }
     LaunchedEffect(Unit) {
-        animate(0f, 0.5f) { v, _ -> scrimAlpha = v }
+        animate(0f, RECOGNITION_SCRIM) { v, _ -> scrimAlpha = v }
     }
     Box(
         modifier = Modifier
@@ -498,22 +504,8 @@ fun SongRecognitionDialog(
                                 }
                             }
                         },
-                    )
-                    .clip(RecognitionSheetShape)
-                    .recognitionSheetSurface(RecognitionSheetShape),
+                    ),
             ) {
-                // A soft halo under the control, so the glass orb does not sit on
-                // a flat black field while the rings travel out from it.
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .size(360.dp)
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(Color.White.copy(alpha = 0.07f), Color.Transparent),
-                            ),
-                        ),
-                )
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -575,9 +567,17 @@ fun SongRecognitionDialog(
                         when (access) {
                             MicrophoneAccess.Waiting, MicrophoneAccess.Granted -> when (val current = state) {
                                 RecognitionSessionState.Listening ->
-                                    ListeningContent(level = level, searching = false)
+                                    ListeningContent(
+                                        progress = captured,
+                                        level = level,
+                                        searching = false,
+                                    )
                                 RecognitionSessionState.Searching ->
-                                    ListeningContent(level = 0f, searching = true)
+                                    ListeningContent(
+                                        progress = 1f,
+                                        level = 0f,
+                                        searching = true,
+                                    )
                                 is RecognitionSessionState.Found -> if (handoff == null) {
                                     // Measured once and handed to the flight
                                     // overlay when the dwell ends. While the
@@ -695,185 +695,32 @@ fun SongRecognitionDialog(
 }
 
 /**
- * The listening orb. The pulse keeps time, but [level] decides how bright and
- * wide the rings travel, how much the orb swells, and how high the live bars
- * inside it jump. [searching] swaps the bars for a spinner once the microphone
- * has been released and the last fingerprint is on its way to Shazam.
+ * The listening state: the ring, and what the microphone is doing right now.
+ *
+ * [progress] is the take's own fill, from [RecognitionSession.captured], so the
+ * percentage in the middle counts the twelve seconds that are actually being
+ * recorded. [level] is the room, which the ring answers tick by tick, and
+ * [searching] hands the middle over to the lookup once the microphone has been
+ * released.
  */
 @Composable
-private fun ListeningContent(level: Float, searching: Boolean) {
-    // The level itself is feedback, so it keeps moving even under "reduce
-    // animation" — but it snaps rather than eases, and the decorative pulse,
-    // breathing and idle bar wobble stop.
-    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val animatedLevel by animateFloatAsState(
-        targetValue = level.coerceIn(0f, 1f),
-        animationSpec = if (reduceAnimation) {
-            snap()
-        } else {
-            spring(
-                stiffness = Spring.StiffnessMediumLow,
-                dampingRatio = 0.78f,
-            )
-        },
-        label = "recognition-level",
-    )
-    val transition = rememberInfiniteTransition(label = "song-recognition")
-    val pulseState = if (reduceAnimation) {
-        null
-    } else {
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 2400, easing = LinearEasing),
-            ),
-            label = "pulse",
-        )
-    }
-    val breatheState = if (reduceAnimation) {
-        null
-    } else {
-        transition.animateFloat(
-            initialValue = 0.99f,
-            targetValue = 1.03f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "breathe",
-        )
-    }
-    val pulse = pulseState?.value ?: 0f
-    val breathe = breatheState?.value ?: 1f
-    val microphoneDescription = stringResource(R.string.recognition_microphone)
-
+private fun ListeningContent(progress: Float, level: Float, searching: Boolean) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            modifier = Modifier.size(340.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(Modifier.fillMaxSize()) {
-                val inner = size.minDimension * 0.22f
-                val outer = size.minDimension * 0.49f
-                // The glow behind the orb rises with the room, so even the
-                // quietest reading still leaves a soft footprint.
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.04f + animatedLevel * 0.12f),
-                            Color.Transparent,
-                        ),
-                        center = center,
-                        radius = size.minDimension * 0.36f,
-                    ),
-                    radius = size.minDimension * 0.36f,
-                )
-                repeat(3) { index ->
-                    val progress = (pulse + index / 3f) % 1f
-                    val radius = inner + (outer - inner) * progress
-                    val alpha = (0.10f + animatedLevel * 0.30f) * (1f - progress)
-                    drawCircle(
-                        color = Color.White.copy(alpha = alpha),
-                        radius = radius,
-                    )
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .size(168.dp)
-                    .graphicsLayer {
-                        val scale = breathe + animatedLevel * 0.06f
-                        scaleX = scale
-                        scaleY = scale
-                    }
-                    .recognitionGlass(CircleShape)
-                    .semantics { contentDescription = microphoneDescription },
-                contentAlignment = Alignment.Center,
-            ) {
-                Canvas(Modifier.fillMaxSize()) {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.08f + animatedLevel * 0.22f),
-                                Color.Transparent,
-                            ),
-                            center = center,
-                            radius = size.minDimension * 0.50f,
-                        ),
-                        radius = size.minDimension * 0.50f,
-                    )
-                }
-                if (searching) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(52.dp),
-                        color = Color.White.copy(alpha = 0.82f),
-                        strokeWidth = 3.dp,
-                    )
-                } else {
-                    LiveWaveform(
-                        level = animatedLevel,
-                        animate = !reduceAnimation,
-                        modifier = Modifier.size(width = 84.dp, height = 58.dp),
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(24.dp))
-        Text(
-            text = stringResource(
+        RecognitionTicks(
+            progress = progress,
+            level = level,
+            searching = searching,
+            label = stringResource(
                 if (searching) R.string.recognition_searching else R.string.recognition_listening,
             ),
-            color = Color.White,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
         )
         if (!searching) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(14.dp))
             Text(
                 text = stringResource(R.string.recognition_hint),
-                color = Color.White.copy(alpha = 0.6f),
+                color = Color.White.copy(alpha = 0.62f),
                 fontSize = 15.sp,
                 textAlign = TextAlign.Center,
-            )
-        }
-    }
-}
-
-/** Five rounded bars that move with the live level; never completely still. */
-@Composable
-private fun LiveWaveform(level: Float, animate: Boolean, modifier: Modifier = Modifier) {
-    val transition = rememberInfiniteTransition(label = "recognition-waveform")
-    val phaseState = if (animate) {
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = (2 * PI).toFloat(),
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1400, easing = LinearEasing),
-            ),
-            label = "waveform-phase",
-        )
-    } else {
-        null
-    }
-    val phase = phaseState?.value ?: 0f
-    Canvas(modifier) {
-        val bars = 5
-        val gap = size.width * 0.10f
-        val barWidth = (size.width - gap * (bars - 1)) / bars
-        val maxHeight = size.height * 0.94f
-        val alpha = 0.62f + level * 0.38f
-        repeat(bars) { index ->
-            val wave = 0.30f + 0.70f * abs(sin(phase + index * 0.85f))
-            val idleHeight = size.height * (0.22f + 0.12f * wave)
-            val height = idleHeight + (maxHeight - idleHeight) * level * wave
-            val left = index * (barWidth + gap)
-            drawRoundRect(
-                color = Color.White.copy(alpha = alpha),
-                topLeft = Offset(left, (size.height - height) / 2f),
-                size = Size(barWidth, height),
-                cornerRadius = CornerRadius(barWidth / 2f),
             )
         }
     }
@@ -1219,44 +1066,6 @@ private fun MicrophoneDeniedContent(canAskAgain: Boolean, onEnable: () -> Unit) 
             )
         }
     }
-}
-
-/**
- * A pale frosted layer across the whole sheet, not just the orb. It samples the
- * page the dialog covers at the same low resolution the other glass surfaces
- * use, then keeps most of the sheet's dark weight on top so the blur reads as
- * texture rather than as another picture behind the text.
- */
-@Composable
-private fun Modifier.recognitionSheetSurface(shape: Shape): Modifier {
-    val glass = LocalLiquidGlassEnabled.current && isGlassSupported()
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    if (!glass || reduceDynamicBlur) {
-        return background(Brush.verticalGradient(listOf(RecognitionTop, RecognitionBottom)))
-    }
-    val density = LocalDensity.current
-    val blurPx = with(density) { 18.dp.toPx() * 0.33f }
-    return drawBackdrop(
-        backdrop = LocalAppBackdrop.current,
-        shape = { shape },
-        effects = {
-            colorControls(saturation = 1.12f)
-            blur(blurPx)
-        },
-        highlight = null,
-        shadow = null,
-        onDrawSurface = {
-            drawRect(Color.Black.copy(alpha = 0.42f))
-        },
-        backdropScale = 0.33f,
-    ).background(
-        Brush.verticalGradient(
-            listOf(
-                RecognitionTop.copy(alpha = 0.70f),
-                RecognitionBottom.copy(alpha = 0.86f),
-            ),
-        ),
-    )
 }
 
 /**

@@ -1,0 +1,206 @@
+package khaled.hassan.tune13.ui.components
+
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import dev.chrisbanes.haze.HazeState
+import khaled.hassan.tune13.sharedui.resources.Res as SharedRes
+import khaled.hassan.tune13.sharedui.resources.voice_search_failed
+import khaled.hassan.tune13.sharedui.resources.voice_search_no_speech
+import khaled.hassan.tune13.sharedui.resources.voice_search_permission
+import khaled.hassan.tune13.sharedui.resources.voice_search_title
+import khaled.hassan.tune13.sharedui.resources.voice_search_unavailable
+import org.jetbrains.compose.resources.stringResource
+import java.util.Locale
+
+/**
+ * The search field's microphone, as the app runs it.
+ *
+ * [listening] is true between the tap and the answer, which is what the field's
+ * own icon follows; [problem] is set when a take ended without words and stays
+ * set until the listener has read it, which is what [VoiceSearchAlert] draws.
+ * [toggle] starts a take or stops the one running — the same tap both ways,
+ * because the microphone in the field is the only control there is.
+ */
+class VoiceSearchHandle internal constructor(
+    val listening: Boolean,
+    val problem: VoiceSearchProblem?,
+    val toggle: () -> Unit,
+    val dismissProblem: () -> Unit,
+)
+
+/**
+ * Listening for words rather than for a song.
+ *
+ * Android's own recogniser does the listening, so there is nothing to add and
+ * nothing to download: [SpeechRecognizer] is in the platform. What this owns is
+ * the three things the platform leaves to the app — the microphone grant, a
+ * phone with no recogniser at all, and a take that hears nothing — each of
+ * which ends in a sentence on screen rather than a crash or a tap that does
+ * nothing at all.
+ *
+ * A take is cancelled when the app leaves the foreground: a microphone that
+ * keeps listening behind the home screen is not something anyone asked for.
+ */
+@Composable
+fun rememberVoiceSearch(onHeard: (String) -> Unit): VoiceSearchHandle {
+    val context = LocalContext.current
+    // The field's query changes with every keystroke; the callback a take
+    // answers must be the newest one, not the one this composable started with.
+    val heard = rememberUpdatedState(onHeard)
+    var listening by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<VoiceSearchProblem?>(null) }
+    // Made once and kept: building a recogniser per tap costs a connection to
+    // the recognition service, and the first take of a fresh one is clipped.
+    // Not Compose state — nothing draws from it.
+    val slot = remember { SpeechRecognizerSlot() }
+
+    val listener = remember {
+        object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) = Unit
+            override fun onBeginningOfSpeech() = Unit
+            override fun onRmsChanged(rmsdB: Float) = Unit
+            override fun onBufferReceived(buffer: ByteArray?) = Unit
+            override fun onPartialResults(partialResults: Bundle?) = Unit
+            override fun onEvent(eventType: Int, params: Bundle?) = Unit
+
+            override fun onEndOfSpeech() = Unit
+
+            override fun onResults(results: Bundle?) {
+                listening = false
+                val words = voiceSearchQuery(
+                    results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION),
+                )
+                if (words == null) {
+                    problem = VoiceSearchProblem.NoSpeech
+                } else {
+                    heard.value(words)
+                }
+            }
+
+            override fun onError(error: Int) {
+                listening = false
+                problem = voiceSearchProblemFor(error)
+            }
+        }
+    }
+
+    fun stop() {
+        slot.recognizer?.cancel()
+        listening = false
+    }
+
+    fun start() {
+        if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+            problem = VoiceSearchProblem.Unavailable
+            return
+        }
+        val recognizer = slot.recognizer
+            ?: SpeechRecognizer.createSpeechRecognizer(context).also { slot.recognizer = it }
+        recognizer.setRecognitionListener(listener)
+        recognizer.startListening(recognitionIntent())
+        listening = true
+    }
+
+    // The grant is asked for at the tap, the way the listening sheet asks for
+    // it: that is the moment a microphone makes sense, and the only moment the
+    // request reads as an answer to something the listener did.
+    val askForMicrophone = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) start() else problem = VoiceSearchProblem.Permission
+    }
+
+    val toggle = {
+        if (listening) {
+            stop()
+        } else {
+            problem = null
+            when {
+                !SpeechRecognizer.isRecognitionAvailable(context) ->
+                    problem = VoiceSearchProblem.Unavailable
+                !context.hasMicrophone() ->
+                    askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)
+                else -> start()
+            }
+        }
+    }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (listening) stop()
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            slot.recognizer?.destroy()
+            slot.recognizer = null
+        }
+    }
+
+    return VoiceSearchHandle(
+        listening = listening,
+        problem = problem,
+        toggle = toggle,
+        dismissProblem = { problem = null },
+    )
+}
+
+/**
+ * Says why a take came back empty, in the app's own alert rather than a toast:
+ * "allow the microphone" is an instruction, and it is gone before it is read if
+ * it flashes at the bottom of the screen for two seconds.
+ */
+@Composable
+fun VoiceSearchAlert(hazeState: HazeState, handle: VoiceSearchHandle) {
+    val problem = handle.problem ?: return
+    InfoAlert(
+        hazeState = hazeState,
+        title = stringResource(SharedRes.string.voice_search_title),
+        description = when (problem) {
+            VoiceSearchProblem.NoSpeech -> stringResource(SharedRes.string.voice_search_no_speech)
+            VoiceSearchProblem.Permission -> stringResource(SharedRes.string.voice_search_permission)
+            VoiceSearchProblem.Unavailable -> stringResource(SharedRes.string.voice_search_unavailable)
+            VoiceSearchProblem.Failed -> stringResource(SharedRes.string.voice_search_failed)
+        },
+        onDismiss = handle.dismissProblem,
+    )
+}
+
+/** The one recogniser this field talks to, held outside Compose's own state. */
+private class SpeechRecognizerSlot {
+    var recognizer: SpeechRecognizer? = null
+}
+
+/**
+ * What the recogniser is asked for: free-form words in the language the app is
+ * being read in, and one answer, which is all a search field needs.
+ */
+private fun recognitionIntent(): Intent =
+    Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+        putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+    }
+
+private fun Context.hasMicrophone(): Boolean =
+    ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+        PackageManager.PERMISSION_GRANTED

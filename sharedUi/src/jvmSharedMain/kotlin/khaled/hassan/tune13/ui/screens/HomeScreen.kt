@@ -12,6 +12,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import khaled.hassan.tune13.ui.components.longPressMenuClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -173,6 +174,12 @@ fun HomeScreen(
     /** The Replay year story's entry beside the mark, or null for none. See [replayRing]. */
     replayYear: ReplayRing? = null,
     /**
+     * The recognition entry in the header, right after the mark and its ring.
+     * Null leaves it out, which is what a screen with no microphone to offer
+     * does by having none.
+     */
+    onOpenRecognition: (() -> Unit)? = null,
+    /**
      * YouTube Music's chips across the top of Home (Energize, Workout,
      * Relax…). The row is only drawn when [onChipSelect] is set. While one is
      * [selectedChip], [state] is that chip's feed and the page's own shelves
@@ -228,7 +235,7 @@ fun HomeScreen(
             },
         ) {
             if (title != null) {
-                item { HomeTitle(title, replayYear) }
+                item { HomeTitle(title, replayYear, onOpenRecognition) }
             }
             if (!signedIn && onSignIn != null) {
                 item {
@@ -673,6 +680,7 @@ fun CompactTrackRow(
 private fun HomeTitle(
     title: String,
     replayYear: ReplayRing? = null,
+    onOpenRecognition: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val style = MaterialTheme.typography.displayLarge
@@ -696,6 +704,14 @@ private fun HomeTitle(
                     .aspectRatio(LOGO_ASPECT)
                     .then(ring),
             )
+            // The ear beside the mark: the story is a year of listening, and
+            // this is the one-off question — what is playing right now. It
+            // comes before the hint's words so it never moves when they are
+            // gone, and it keeps clear of the ring's own overhang.
+            if (onOpenRecognition != null) {
+                Spacer(Modifier.width(RECOGNITION_GAP))
+                RecognitionButton(onClick = onOpenRecognition)
+            }
             replayYear?.hint?.let { text ->
                 Spacer(Modifier.width(9.dp))
                 ReplayRingHint(text)
@@ -709,6 +725,51 @@ private fun HomeTitle(
         // )
     }
 }
+
+/**
+ * The recognition entry in Home's header: a filled circle holding the
+ * listening mark, sized to the row rather than to a tap target of its own.
+ *
+ * A circle rather than a bare glyph because it is the one thing in this row
+ * that is not the app's mark, and the fill is what says "this one is a
+ * button". Its colour is the same quiet surface the field's icons sit on, so
+ * it does not compete with the ring, which is the only coloured thing here.
+ */
+@Composable
+private fun RecognitionButton(onClick: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    Box(
+        modifier = Modifier
+            .size(RECOGNITION_BUTTON_SIZE)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(role = Role.Button) {
+                if (HapticsSettings.enabled) {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
+                onClick()
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Tune13Icons.Recognize,
+            contentDescription = stringResource(Res.string.mic_search),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(RECOGNITION_GLYPH_SIZE),
+        )
+    }
+}
+
+/**
+ * How far the button stands off the mark's box. The ring is drawn outside that
+ * box, so this is measured from where the ring's own edge lands: the two never
+ * touch, and the button keeps a thumb's width of its own.
+ */
+private val RECOGNITION_GAP = 10.dp
+
+/** As tall as the wordmark it sits beside, and never under a fingertip. */
+private val RECOGNITION_BUTTON_SIZE = 40.dp
+private val RECOGNITION_GLYPH_SIZE = 22.dp
 
 /** The wordmark's height against the heading's font size. */
 private const val LOGO_TO_FONT = 0.9f

@@ -306,4 +306,11 @@
     <string name="best_part_description">베스트 파트로 건너뛰기</string>
     <string name="automix_overview_unavailable">예정된 Automix 전환 없음</string>
     <string name="home_chip_empty">지금은 여기에 아무것도 없어요.</string>
+    <string name="search_by_voice">음성으로 검색</string>
+    <string name="voice_search_stop">듣기 중지</string>
+    <string name="voice_search_title">음성 검색</string>
+    <string name="voice_search_permission">말로 검색할 수 있게 마이크를 허용하세요.</string>
+    <string name="voice_search_no_speech">아무 소리도 들리지 않았어요. 다시 시도하세요.</string>
+    <string name="voice_search_unavailable">이 휴대전화에는 음성 검색이 없어요.</string>
+    <string name="voice_search_failed">음성 검색이 되지 않았어요. 다시 시도하세요.</string>
 </resources>

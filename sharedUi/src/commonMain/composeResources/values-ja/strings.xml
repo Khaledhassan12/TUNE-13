@@ -223,4 +223,11 @@
     <string name="mixes_yours">あなたのミックス</string>
     <string name="mixes_none">まだミックスはありません。聴き続けると、YouTube Music があなた向けのミックスを作成します。</string>
     <string name="home_chip_empty">今はここに何もありません。</string>
+    <string name="search_by_voice">声で検索</string>
+    <string name="voice_search_stop">聞き取りを止める</string>
+    <string name="voice_search_title">音声検索</string>
+    <string name="voice_search_permission">話して検索できるようにマイクを許可してください。</string>
+    <string name="voice_search_no_speech">何も聞こえませんでした。もう一度お試しください。</string>
+    <string name="voice_search_unavailable">この端末には音声検索がありません。</string>
+    <string name="voice_search_failed">音声検索ができませんでした。もう一度お試しください。</string>
 </resources>

@@ -78,6 +78,8 @@ import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
 import khaled.hassan.tune13.data.listentogether.ServerConnectionState
 import khaled.hassan.tune13.ui.components.SongRecognitionDialog
+import khaled.hassan.tune13.ui.components.VoiceSearchAlert
+import khaled.hassan.tune13.ui.components.rememberVoiceSearch
 import khaled.hassan.tune13.ui.haptics.Haptic
 import khaled.hassan.tune13.ui.haptics.rememberHaptics
 import androidx.compose.material3.DropdownMenu
@@ -152,7 +154,9 @@ import khaled.hassan.tune13.data.NerdStats
 import khaled.hassan.tune13.data.TrackLog
 import khaled.hassan.tune13.data.innertube.InnertubeParser
 import khaled.hassan.tune13.data.model.BrowseType
+import khaled.hassan.tune13.data.model.DetailPage
 import khaled.hassan.tune13.data.model.HomeShelf
+import khaled.hassan.tune13.data.model.MoodGenre
 import khaled.hassan.tune13.data.model.LikeStatus
 import khaled.hassan.tune13.data.model.PlaybackSourceType
 import khaled.hassan.tune13.data.model.SearchFilter
@@ -2674,6 +2678,10 @@ private fun Tune13App(
     val replayRing = khaled.hassan.tune13.ui.replay.year.rememberReplayRing(replayYear) {
         yearStoryOpen = true
     }
+    // The listening sheet. Its entry is on Home's header now, beside the mark,
+    // so it is opened and hosted there; the search field's microphone types by
+    // voice instead — see [rememberVoiceSearch].
+    var showSongRecognition by remember { mutableStateOf(false) }
     // The story has its own soundtrack: whatever was playing stops for it, and
     // stays stopped after, rather than coming back in under the last card.
     LaunchedEffect(yearStoryOpen) { if (yearStoryOpen) controller?.pause() }
@@ -3740,76 +3748,91 @@ private fun Tune13App(
                                 },
                             )
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
-                            TAB_HOME -> HomeScreen(
-                                state = if (selectedHomeChip != null) visibleHomeChipFeed else visibleHomeState,
-                                listState = homeListState,
-                                currentSong = player.song,
-                                isPlaying = player.isPlaying,
-                                title = stringResource(R.string.listen_now),
-                                signedIn = signedIn,
-                                onSignIn = { webSession = WebSessionMode.SIGN_IN },
-                                onItemClick = { item, shelfTitle ->
-                                    val song = shelfSong(item)
-                                    // Hoisted because ShelfItem lives in :shared, and
-                                    // Kotlin will not smart-cast a public nullable
-                                    // property declared in another module.
-                                    val browseId = item.browseId
-                                    when {
-                                        song != null -> playRadio(
-                                            song,
-                                            QueueSource(shelfTitle, PlaybackSourceType.HOME),
-                                        )
-                                        browseId != null -> viewModel.openDetail(
-                                            browseId = browseId,
-                                            title = item.title,
-                                            subtitle = item.subtitle,
-                                            thumbnailUrl = item.thumbnailUrl,
-                                        )
-                                    }
-                                },
-                                onItemLongPress = onShelfLongPress,
-                                onRetry = {
-                                    selectedHomeChip?.let(viewModel::selectHomeChip) ?: viewModel.loadHome()
-                                },
-                                refreshing = MainViewModel.Feed.HOME in refreshing,
-                                onRefresh = { viewModel.refresh(MainViewModel.Feed.HOME) },
-                                pullState = homePull,
-                                contentPadding = listPadding,
-                                onLoadMore = if (selectedHomeChip != null) viewModel::loadMoreHomeChip else viewModel::loadMoreHome,
-                                loadingMore = if (selectedHomeChip != null) homeChipLoadingMore else homeLoadingMore,
-                                chips = homeChips,
-                                selectedChip = selectedHomeChip,
-                                onChipSelect = if (hideHomeChips) null else { chip ->
-                                    viewModel.selectHomeChip(chip)
-                                    // The chip row is at the head of the feed; a new feed starts there.
-                                    scope.launch { homeListState.scrollToItem(0) }
-                                },
-                                recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideRecents,
-                                topPicks = topPicks,
-                                topPicksLoading = topPicksLoading,
-                                listenerName = account?.name,
-                                // Neither shelf is drawn without its callback.
-                                onTopPickClick = openTopPick.takeUnless { hideTopPicks },
-                                onMoodClick = playMood.takeUnless { hideHomeMoods },
-                                onMoodsShowAll = { navigator.push(AppRoute.Moods) },
-                                // Nothing on Home is seen while the greeting covers it.
-                                artworkMotion = artworkMotion,
-                                replayYear = replayRing,
-                                homeLayout = homeLayout,
-                                onTopPickLongPress = { pick ->
-                                    pick.browseId?.let { browseId ->
-                                        onShelfLongPress(
-                                            ShelfItem(
-                                                title = pick.title,
-                                                subtitle = pick.artistName.orEmpty(),
-                                                thumbnailUrl = pick.images.firstOrNull(),
-                                                videoId = null,
+                            TAB_HOME -> {
+                                HomeScreen(
+                                    state = if (selectedHomeChip != null) visibleHomeChipFeed else visibleHomeState,
+                                    listState = homeListState,
+                                    currentSong = player.song,
+                                    isPlaying = player.isPlaying,
+                                    title = stringResource(R.string.listen_now),
+                                    signedIn = signedIn,
+                                    onSignIn = { webSession = WebSessionMode.SIGN_IN },
+                                    onItemClick = { item, shelfTitle ->
+                                        val song = shelfSong(item)
+                                        // Hoisted because ShelfItem lives in :shared, and
+                                        // Kotlin will not smart-cast a public nullable
+                                        // property declared in another module.
+                                        val browseId = item.browseId
+                                        when {
+                                            song != null -> playRadio(
+                                                song,
+                                                QueueSource(shelfTitle, PlaybackSourceType.HOME),
+                                            )
+                                            browseId != null -> viewModel.openDetail(
                                                 browseId = browseId,
-                                            ),
-                                        )
-                                    }
-                                },
-                            )
+                                                title = item.title,
+                                                subtitle = item.subtitle,
+                                                thumbnailUrl = item.thumbnailUrl,
+                                            )
+                                        }
+                                    },
+                                    onItemLongPress = onShelfLongPress,
+                                    onRetry = {
+                                        selectedHomeChip?.let(viewModel::selectHomeChip) ?: viewModel.loadHome()
+                                    },
+                                    refreshing = MainViewModel.Feed.HOME in refreshing,
+                                    onRefresh = { viewModel.refresh(MainViewModel.Feed.HOME) },
+                                    pullState = homePull,
+                                    contentPadding = listPadding,
+                                    onLoadMore = if (selectedHomeChip != null) viewModel::loadMoreHomeChip else viewModel::loadMoreHome,
+                                    loadingMore = if (selectedHomeChip != null) homeChipLoadingMore else homeLoadingMore,
+                                    chips = homeChips,
+                                    selectedChip = selectedHomeChip,
+                                    onChipSelect = if (hideHomeChips) null else { chip ->
+                                        viewModel.selectHomeChip(chip)
+                                        // The chip row is at the head of the feed; a new feed starts there.
+                                        scope.launch { homeListState.scrollToItem(0) }
+                                    },
+                                    recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideRecents,
+                                    topPicks = topPicks,
+                                    topPicksLoading = topPicksLoading,
+                                    listenerName = account?.name,
+                                    // Neither shelf is drawn without its callback.
+                                    onTopPickClick = openTopPick.takeUnless { hideTopPicks },
+                                    onMoodClick = playMood.takeUnless { hideHomeMoods },
+                                    onMoodsShowAll = { navigator.push(AppRoute.Moods) },
+                                    // Nothing on Home is seen while the greeting covers it.
+                                    artworkMotion = artworkMotion,
+                                    replayYear = replayRing,
+                                    onOpenRecognition = { showSongRecognition = true },
+                                    homeLayout = homeLayout,
+                                    onTopPickLongPress = { pick ->
+                                        pick.browseId?.let { browseId ->
+                                            onShelfLongPress(
+                                                ShelfItem(
+                                                    title = pick.title,
+                                                    subtitle = pick.artistName.orEmpty(),
+                                                    thumbnailUrl = pick.images.firstOrNull(),
+                                                    videoId = null,
+                                                    browseId = browseId,
+                                                ),
+                                            )
+                                        }
+                                    },
+                                )
+                                // The match is a search, and results live on
+                                // Search, so the tab comes with them.
+                                SongRecognitionSheet(
+                                    show = showSongRecognition,
+                                    onDismiss = { showSongRecognition = false },
+                                    onSearch = { heard ->
+                                        showSongRecognition = false
+                                        navigator.clear()
+                                        selectedTab = TAB_SEARCH
+                                        viewModel.searchFor(heard)
+                                    },
+                                )
+                            }
                             TAB_EXPLORE -> selectedMoodGenre?.let { category ->
                                 MoodGenrePlaylistsScreen(
                                     title = category.title,
@@ -4195,38 +4218,14 @@ private fun Tune13App(
                 }
 
                 if (!audiobooksPageVisible) FrostedTopBar(
-                    title = when (route) {
-                        AppRoute.Spotify -> stringResource(R.string.spotify)
-                        AppRoute.Audiobooks -> stringResource(R.string.audiobooks_title)
-                        AppRoute.Downloads -> stringResource(R.string.downloads)
-                        AppRoute.Discord -> "Discord"
-                        AppRoute.History -> stringResource(R.string.history)
-                        is AppRoute.LibraryShowAll -> route.shelf.title
-                        is AppRoute.ArtistShelf -> route.shelf.title
-                        AppRoute.Moods -> stringResource(R.string.find_your_mood)
-                        AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
-                        AppRoute.Sources -> stringResource(R.string.sources)
-                        AppRoute.ListenTogether -> stringResource(R.string.listen_together)
-                        AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
-                        AppRoute.Connect -> stringResource(R.string.connect_to_pc)
-                        AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
-                        AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)
-                        AppRoute.Equalizer -> stringResource(R.string.equalizer)
-                        AppRoute.Settings -> stringResource(R.string.settings)
-                        AppRoute.KhaLedHassan -> "Kha Led Hassan"
-                        is AppRoute.SettingsSection -> stringResource(route.category.title)
-                        is AppRoute.SettingsChoice -> stringResource(route.choice.title)
-                        AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
-                        AppRoute.Replay -> stringResource(R.string.replay)
-                        null -> when {
-                            detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
-                            detail != null -> detail.title
-                            selectedMoodGenre != null -> selectedMoodGenre?.title.orEmpty()
-                            else -> tabs[selectedTab].let {
-                                if (it.label == "Play") stringResource(R.string.listen_now) else it.label
-                            }
-                        }
-                    },
+                    title = topBarTitle(
+                        route = route,
+                        detail = detail,
+                        detailActiveShelf = detailActiveShelf,
+                        selectedMoodGenre = selectedMoodGenre,
+                        selectedTab = selectedTab,
+                        tabs = tabs,
+                    ),
                     // Every page, in either material, uses separated floating
                     // circles over the shared gradient — no full-width pane.
                     transparentBackdrop = true,
@@ -4236,17 +4235,17 @@ private fun Tune13App(
                     // Search has no large in-list header to hand the title back to —
                     // the field takes that space — so its bar title is always up.
                     scrolled = {
-                        when {
-                            // The page leads with its own large "Replay", so the bar
-                            // stays out of the way until that has been scrolled off.
-                            route == AppRoute.Replay -> replayScrolled
-                            route == AppRoute.KhaLedHassan -> khaLedHassanScrolled
-                            route != null -> true
-                            detail != null && detailActiveShelf != null -> true
-                            detail != null -> detailScrolled
-                            selectedMoodGenre != null -> true
-                            else -> scrolled || selectedTab == TAB_SEARCH
-                        }
+                        topBarScrolled(
+                            route = route,
+                            detail = detail,
+                            detailActiveShelf = detailActiveShelf,
+                            selectedMoodGenre = selectedMoodGenre,
+                            selectedTab = selectedTab,
+                            pageScrolled = scrolled,
+                            replayScrolled = replayScrolled,
+                            khaLedHassanScrolled = khaLedHassanScrolled,
+                            detailScrolled = detailScrolled,
+                        )
                     },
                     refreshing = currentFeed != null && currentFeed in refreshing,
                     pullFraction = { currentPull?.distanceFraction ?: 0f },
@@ -4262,51 +4261,21 @@ private fun Tune13App(
                         selectedTab == TAB_SEARCH && route == null && detail == null && selectedMoodGenre == null
                     ) {
                         {
-                            // The search field lives up here in the bar, beside the
-                            // account photo, so it answers the nav bar's Search tap
-                            // itself: focus and keyboard, the way the page used to.
-                            val keyboard = LocalSoftwareKeyboardController.current
-                            LaunchedEffect(searchFocusRequested) {
-                                if (searchFocusRequested) {
-                                    searchFieldFocus.requestFocus()
-                                    keyboard?.show()
-                                    searchFocusRequested = false
-                                }
-                            }
-                            // The microphone in the field opens the listening
-                            // sheet; a match comes back here as a search.
-                            var showSongRecognition by remember { mutableStateOf(false) }
-                            SearchField(
+                            // The field, and the voice search that belongs to it.
+                            // A composable of its own: this body is one JVM method
+                            // with a 64 KB ceiling, and the field, the permission,
+                            // the recogniser and the alert are all of that written
+                            // into it.
+                            SearchAccessory(
                                 query = query,
                                 onQueryChange = viewModel::onQueryChange,
                                 onSubmit = viewModel::submitSearch,
                                 focusRequester = searchFieldFocus,
-                                placeholder = org.jetbrains.compose.resources.stringResource(
-                                    if (searchSource == SearchSource.LIBRARY) {
-                                        SharedRes.string.search_library_hint
-                                    } else if (searchSource == SearchSource.ADDONS) {
-                                        SharedRes.string.search_addons_hint
-                                    } else {
-                                        SharedRes.string.search_hint
-                                    },
-                                ),
-                                onOpenRecognition = { showSongRecognition = true },
+                                focusRequested = searchFocusRequested,
+                                onFocusHandled = { searchFocusRequested = false },
+                                searchSource = searchSource,
+                                hazeState = hazeState,
                             )
-                            if (showSongRecognition) {
-                                SongRecognitionDialog(
-                                    onDismiss = { showSongRecognition = false },
-                                    onSearch = { heard ->
-                                        showSongRecognition = false
-                                        viewModel.onQueryChange(heard)
-                                        viewModel.submitSearch()
-                                    },
-                                    // The field's rectangle and Search's promoted
-                                    // card are not measured here, so a match
-                                    // hands over as a plain search.
-                                    searchFieldBounds = null,
-                                    topResultBounds = null,
-                                )
-                            }
                         }
                     } else null,
                     actions = {
@@ -7555,4 +7524,166 @@ private fun PlayerSheetHost(
             }
         }
     }
+}
+
+
+/**
+ * The top bar's search field, with the voice search that belongs to it.
+ *
+ * Its own composable because the app's body is a single JVM method and it sits
+ * against the 64 KB ceiling: the field, the focus the nav bar's Search tap
+ * asks for, the recogniser, and the alert a failed take raises all used to be
+ * written into that one method.
+ *
+ * [focusRequested] is the nav bar's tap, answered once and then cleared through
+ * [onFocusHandled] so a recomposition does not pull the keyboard up again.
+ */
+@Composable
+private fun SearchAccessory(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSubmit: () -> Unit,
+    focusRequester: FocusRequester,
+    focusRequested: Boolean,
+    onFocusHandled: () -> Unit,
+    searchSource: SearchSource,
+    hazeState: HazeState,
+) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(focusRequested) {
+        if (focusRequested) {
+            focusRequester.requestFocus()
+            keyboard?.show()
+            onFocusHandled()
+        }
+    }
+    // What it hears becomes the query, and the search runs on it.
+    val voiceSearch = rememberVoiceSearch { heard ->
+        onQueryChange(heard)
+        onSubmit()
+    }
+    SearchField(
+        query = query,
+        onQueryChange = onQueryChange,
+        onSubmit = onSubmit,
+        focusRequester = focusRequester,
+        placeholder = org.jetbrains.compose.resources.stringResource(
+            if (searchSource == SearchSource.LIBRARY) {
+                SharedRes.string.search_library_hint
+            } else if (searchSource == SearchSource.ADDONS) {
+                SharedRes.string.search_addons_hint
+            } else {
+                SharedRes.string.search_hint
+            },
+        ),
+        onVoiceSearch = voiceSearch.toggle,
+        listening = voiceSearch.listening,
+    )
+    VoiceSearchAlert(hazeState = hazeState, handle = voiceSearch)
+}
+
+
+
+/**
+ * The top bar's title, for whatever is on screen: a pushed page's own name, a
+ * detail's, a mood's, or the tab's.
+ *
+ * Its own function because the app's body is one JVM method against the 64 KB
+ * ceiling, and this is a long `when` of string lookups that has nothing to do
+ * with the composition around it.
+ */
+@Composable
+private fun topBarTitle(
+    route: AppRoute?,
+    detail: DetailPage?,
+    detailActiveShelf: HomeShelf?,
+    selectedMoodGenre: MoodGenre?,
+    selectedTab: Int,
+    tabs: List<BottomTab>,
+): String = when (route) {
+    AppRoute.Spotify -> stringResource(R.string.spotify)
+    AppRoute.Audiobooks -> stringResource(R.string.audiobooks_title)
+    AppRoute.Downloads -> stringResource(R.string.downloads)
+    AppRoute.Discord -> "Discord"
+    AppRoute.History -> stringResource(R.string.history)
+    is AppRoute.LibraryShowAll -> route.shelf.title
+    is AppRoute.ArtistShelf -> route.shelf.title
+    AppRoute.Moods -> stringResource(R.string.find_your_mood)
+    AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
+    AppRoute.Sources -> stringResource(R.string.sources)
+    AppRoute.ListenTogether -> stringResource(R.string.listen_together)
+    AppRoute.WearOs -> stringResource(R.string.wear_os_page_title)
+    AppRoute.Connect -> stringResource(R.string.connect_to_pc)
+    AppRoute.DriveBackup -> stringResource(R.string.drive_backup_title)
+    AppRoute.DriveDevices -> stringResource(R.string.drive_devices_title)
+    AppRoute.Equalizer -> stringResource(R.string.equalizer)
+    AppRoute.Settings -> stringResource(R.string.settings)
+    AppRoute.KhaLedHassan -> "Kha Led Hassan"
+    is AppRoute.SettingsSection -> stringResource(route.category.title)
+    is AppRoute.SettingsChoice -> stringResource(route.choice.title)
+    AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
+    AppRoute.Replay -> stringResource(R.string.replay)
+    null -> when {
+        detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
+        detail != null -> detail.title
+        selectedMoodGenre != null -> selectedMoodGenre?.title.orEmpty()
+        else -> tabs[selectedTab].let {
+            if (it.label == "Play") stringResource(R.string.listen_now) else it.label
+        }
+    }
+}
+
+/**
+ * Whether the bar's title has been scrolled up to, for the page that is open.
+ *
+ * Plain rather than composable: it reads four already-collected booleans and
+ * decides between them, and it lives out here for the same reason the title
+ * does — the app's body has no room for it.
+ */
+private fun topBarScrolled(
+    route: AppRoute?,
+    detail: DetailPage?,
+    detailActiveShelf: HomeShelf?,
+    selectedMoodGenre: MoodGenre?,
+    selectedTab: Int,
+    pageScrolled: Boolean,
+    replayScrolled: Boolean,
+    khaLedHassanScrolled: Boolean,
+    detailScrolled: Boolean,
+): Boolean = when {
+    // The page leads with its own large "Replay", so the bar stays out of the
+    // way until that has been scrolled off.
+    route == AppRoute.Replay -> replayScrolled
+    route == AppRoute.KhaLedHassan -> khaLedHassanScrolled
+    route != null -> true
+    detail != null && detailActiveShelf != null -> true
+    detail != null -> detailScrolled
+    selectedMoodGenre != null -> true
+    else -> pageScrolled || selectedTab == TAB_SEARCH
+}
+
+/**
+ * The listening sheet, as Home hosts it: open or not, with the two answers it
+ * can give. Its own composable so the Home branch stays a list of calls — the
+ * branch is one arm of a `when` used as an expression, and an `if` with no else
+ * in that position is a branch with no value.
+ *
+ * A match is a search, so [onSearch] is where the tab moves to Search and the
+ * query is run; the sheet closes itself first.
+ */
+@Composable
+private fun SongRecognitionSheet(
+    show: Boolean,
+    onDismiss: () -> Unit,
+    onSearch: (String) -> Unit,
+) {
+    if (!show) return
+    SongRecognitionDialog(
+        onDismiss = onDismiss,
+        onSearch = onSearch,
+        // Neither the field's rectangle nor Search's promoted card is measured
+        // from Home, so a match hands over as a plain search.
+        searchFieldBounds = null,
+        topResultBounds = null,
+    )
 }

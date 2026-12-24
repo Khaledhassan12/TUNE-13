@@ -49,6 +49,18 @@ class RecognitionSession(
     private val _state = MutableStateFlow<RecognitionSessionState>(RecognitionSessionState.Listening)
     val state: StateFlow<RecognitionSessionState> = _state.asStateFlow()
 
+    private val _captured = MutableStateFlow(0f)
+
+    /**
+     * How much of the twelve-second take is in hand, from 0 to 1.
+     *
+     * The sheet's ring fills from this rather than from a timer: it is the
+     * number of samples the microphone has actually handed over, so a take
+     * that is cut short shows a short take instead of a ring that reached the
+     * end and then had nothing to show for it.
+     */
+    val captured: StateFlow<Float> = _captured.asStateFlow()
+
     @Volatile
     private var recorder: AudioRecord? = null
 
@@ -85,6 +97,7 @@ class RecognitionSession(
         recorder = audioRecord
         capture = take
         _level.value = 0f
+        _captured.value = 0f
         _state.value = RecognitionSessionState.Listening
         readJob = scope.launch(Dispatchers.IO) {
             readSamples(audioRecord, take)
@@ -101,6 +114,7 @@ class RecognitionSession(
         releaseRecorder(recorder)
         recorder = null
         _level.value = 0f
+        _captured.value = 0f
     }
 
     private fun readSamples(audioRecord: AudioRecord, take: Capture) {
@@ -120,6 +134,7 @@ class RecognitionSession(
                 if (writable > 0) {
                     buffer.copyInto(take.samples, take.sampleCount, 0, writable)
                     take.sampleCount += writable
+                    _captured.value = take.sampleCount.toFloat() / MAX_SAMPLES
                 }
                 maybeSearch(take)
             }
@@ -196,6 +211,7 @@ class RecognitionSession(
         capture = null
         searchJob = null
         _level.value = 0f
+        _captured.value = 0f
         _state.value = state
     }
 

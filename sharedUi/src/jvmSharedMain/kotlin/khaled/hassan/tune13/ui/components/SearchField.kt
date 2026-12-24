@@ -63,10 +63,20 @@ fun SearchField(
     /** What the empty field says it is for — the one part that changes per screen. */
     placeholder: String = stringResource(Res.string.search_hint),
     /**
-     * The microphone that opens song recognition, where the screen has one.
-     * Null leaves it out: not every field that searches also listens.
+     * The microphone that turns speech into the query, where the screen has
+     * one. Null leaves it out: not every field that searches is also spoken
+     * to.
+     *
+     * This is typing by voice. Identifying what is playing around you is a
+     * different question with a different mark, and it lives on Home's header
+     * rather than in this field.
      */
-    onOpenRecognition: (() -> Unit)? = null,
+    onVoiceSearch: (() -> Unit)? = null,
+    /**
+     * True while this field is listening. The microphone takes the accent
+     * colour and a second tap stops the take instead of starting another.
+     */
+    listening: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
@@ -162,25 +172,36 @@ fun SearchField(
                 )
             }
         }
-        // The microphone: what is playing around you is a search too, and the
-        // field is where a search is asked for.
-        if (onOpenRecognition != null) {
+        // The microphone: some searches are easier said than typed, and for a
+        // listener who cannot type at all it is the only way into the field.
+        // What comes back is words in the box, not a match.
+        if (onVoiceSearch != null) {
             Spacer(Modifier.width(4.dp))
             Box(
                 modifier = Modifier
                     .size(28.dp)
                     .clip(CircleShape)
                     .clickable {
-                        focusManager.clearFocus()
-                        keyboardController?.hide()
-                        onOpenRecognition()
+                        if (!listening) {
+                            // The keyboard would only cover the words about to
+                            // arrive, and it is not how they are being typed.
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
+                        }
+                        onVoiceSearch()
                     },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     Icons.Rounded.Mic,
-                    contentDescription = stringResource(Res.string.mic_search),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    contentDescription = stringResource(
+                        if (listening) Res.string.voice_search_stop else Res.string.search_by_voice,
+                    ),
+                    tint = if (listening) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     modifier = Modifier.size(19.dp),
                 )
             }

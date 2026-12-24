@@ -223,4 +223,11 @@
     <string name="mixes_yours">Mikslerin</string>
     <string name="mixes_none">Henüz miks yok. Dinlemeye devam et, YouTube Music senin için miksler oluşturacak.</string>
     <string name="home_chip_empty">Şu anda burada bir şey yok.</string>
+    <string name="search_by_voice">Sesle ara</string>
+    <string name="voice_search_stop">Dinlemeyi durdur</string>
+    <string name="voice_search_title">Sesli arama</string>
+    <string name="voice_search_permission">Konuşarak aramak için mikrofona izin ver.</string>
+    <string name="voice_search_no_speech">Hiçbir şey duymadım. Tekrar dene.</string>
+    <string name="voice_search_unavailable">Bu telefonda sesli arama yok.</string>
+    <string name="voice_search_failed">Sesli arama çalışmadı. Tekrar dene.</string>
 </resources>

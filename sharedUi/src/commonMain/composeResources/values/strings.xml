@@ -323,4 +323,11 @@
     <string name="queue_selection_remove">Remove</string>
     <string name="queue_add_all_to_playlist">Add all to playlist</string>
     <string name="home_chip_empty">Nothing here for this one right now.</string>
+    <string name="search_by_voice">Search by voice</string>
+    <string name="voice_search_stop">Stop listening</string>
+    <string name="voice_search_title">Voice search</string>
+    <string name="voice_search_permission">Allow the microphone so you can search by speaking.</string>
+    <string name="voice_search_no_speech">I didn’t hear anything. Try again.</string>
+    <string name="voice_search_unavailable">This phone has no voice search.</string>
+    <string name="voice_search_failed">Voice search didn’t work. Try again.</string>
 </resources>
