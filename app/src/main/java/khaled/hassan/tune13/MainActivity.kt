@@ -191,6 +191,7 @@ import khaled.hassan.tune13.ui.screens.SettingsChoicePage
 import khaled.hassan.tune13.ui.components.PlaylistImportAlert
 import khaled.hassan.tune13.ui.screens.WearOsScreen
 import khaled.hassan.tune13.ui.screens.ConnectScreen
+import khaled.hassan.tune13.ui.screens.AUDIOBOOKS_BROWSE_ID
 import khaled.hassan.tune13.ui.screens.AudiobooksScreen
 import khaled.hassan.tune13.ui.screens.DriveBackupScreen
 import khaled.hassan.tune13.ui.screens.DriveDevicesScreen
@@ -1656,33 +1657,6 @@ private fun Tune13App(
         }
     }
 
-    /**
-     * Plays a book's chapters from [index], at [positionMs] when the book was left partway.
-     *
-     * The queue is handed to the service asynchronously by [playFrom], so the seek waits for the
-     * chapter list it just sent to become the live one rather than guessing at a delay.
-     */
-    fun playAudiobook(chapters: List<Song>, index: Int, positionMs: Long) {
-        if (chapters.isEmpty()) return
-        val start = index.coerceIn(chapters.indices)
-        playFrom(
-            chapters,
-            start,
-            QueueSource(getString(R.string.audiobooks_title), PlaybackSourceType.BROWSE),
-        )
-        if (positionMs <= 0L) return
-        scope.launch {
-            repeat(20) {
-                val c = controller
-                if (c != null && c.mediaItemCount == chapters.size) {
-                    c.seekTo(start, positionMs)
-                    return@launch
-                }
-                delay(100)
-            }
-        }
-    }
-
     fun playFrom(
         allSongs: List<Song>,
         allIndex: Int,
@@ -1744,6 +1718,33 @@ private fun Tune13App(
                 }
             }
             // Start playback in the mini-player; the user opens the full view by tapping it.
+        }
+    }
+
+    /**
+     * Plays a book's chapters from [index], at [positionMs] when the book was left partway.
+     *
+     * The queue is handed to the service asynchronously by [playFrom], so the seek waits for the
+     * chapter list it just sent to become the live one rather than guessing at a delay.
+     */
+    fun playAudiobook(chapters: List<Song>, index: Int, positionMs: Long) {
+        if (chapters.isEmpty()) return
+        val start = index.coerceIn(chapters.indices)
+        playFrom(
+            chapters,
+            start,
+            QueueSource(context.getString(R.string.audiobooks_title), PlaybackSourceType.BROWSE),
+        )
+        if (positionMs <= 0L) return
+        scope.launch {
+            repeat(20) {
+                val c = controller
+                if (c != null && c.mediaItemCount == chapters.size) {
+                    c.seekTo(start, positionMs)
+                    return@launch
+                }
+                delay(100)
+            }
         }
     }
     // Kept for entry points whose rows already carry their origin (notably a
@@ -4183,6 +4184,7 @@ private fun Tune13App(
                 FrostedTopBar(
                     title = when (route) {
                         AppRoute.Spotify -> stringResource(R.string.spotify)
+                        AppRoute.Audiobooks -> stringResource(R.string.audiobooks_title)
                         AppRoute.Downloads -> stringResource(R.string.downloads)
                         AppRoute.Discord -> "Discord"
                         AppRoute.History -> stringResource(R.string.history)

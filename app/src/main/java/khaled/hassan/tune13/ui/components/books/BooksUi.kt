@@ -333,7 +333,7 @@ fun BooksStatusCard(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        BooksTextButton(action, onAction)
+        BooksTextButton(action, onClick = onAction)
     }
 }
 
