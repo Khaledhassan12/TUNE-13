@@ -67,6 +67,12 @@ private val IMPORT_LANGUAGES = listOf(
 private enum class ImportSource { SPOTIFY, APPLE_MUSIC, AMAZON_MUSIC }
 
 /**
+ * How much of a playlist the service let us read: the songs that arrived, the size it states,
+ * and whether something cut the read short before the end.
+ */
+private data class PlaylistRead(val read: Int, val declared: Int?, val stopped: Boolean)
+
+/**
  * Bring a playlist in from Spotify, Apple Music or Amazon Music: read its songs, match them on
  * YouTube Music, keep the result.
  *
@@ -102,6 +108,8 @@ fun PlaylistImportAlert(
     var status by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
     var unmatched by remember { mutableStateOf<List<SpotifyImportTrack>?>(null) }
+    // What the dialog says about the playlist it just made when it did not read all of it.
+    var notice by remember { mutableStateOf<String?>(null) }
 
     val amazon = source == ImportSource.AMAZON_MUSIC
     val appleMusic = source == ImportSource.APPLE_MUSIC
@@ -109,9 +117,15 @@ fun PlaylistImportAlert(
     /**
      * Matches [tracks] on YouTube Music and hands the result on, from whichever stage got here.
      * A service that read no songs at all is reported as an error rather than as an import of
-     * nothing; the songs that matched nothing are listed instead of being dropped.
+     * nothing; the songs that matched nothing are listed instead of being dropped, and a
+     * playlist the service only let us read part of says how much of it arrived.
      */
-    suspend fun match(title: String, tracks: List<SpotifyImportTrack>, language: String?) {
+    suspend fun match(
+        title: String,
+        tracks: List<SpotifyImportTrack>,
+        language: String?,
+        read: PlaylistRead? = null,
+    ) {
         try {
             status = context.getString(R.string.spotify_import_matching, 0, tracks.size)
             val (songs, missed) = SpotifyImporter.resolveToSongs(tracks, language) { done, total ->
@@ -119,11 +133,24 @@ fun PlaylistImportAlert(
             }
             if (songs.isEmpty()) error(context.getString(R.string.spotify_import_none))
             onImported(title, privacy, songs)
-            if (missed.isEmpty()) onDismiss() else unmatched = missed
+            // How much of the playlist was read: the count when the service said how
+            // many songs it holds, a plain line when it cut us off without saying.
+            val partial = read?.let { got ->
+                when {
+                    got.declared != null && got.declared > got.read ->
+                        context.getString(R.string.queue_playlist_added, got.read, got.declared)
+                    got.stopped -> context.getString(R.string.spotify_import_partial, got.read)
+                    else -> null
+                }
+            }
+            if (missed.isEmpty() && partial == null) onDismiss() else {
+                unmatched = missed
+                notice = partial
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            status = context.getString(R.string.spotify_import_failed, e.message.orEmpty())
+            status = context.getString(R.string.spotify_import_failed, context.getString(R.string.something_went_wrong))
             failed = true
         }
         working = false
@@ -173,18 +200,16 @@ fun PlaylistImportAlert(
         }
 
         scope.launch {
-            val (name, tracks) = try {
+            val fetched = try {
                 if (appleUrl != null) {
                     status = context.getString(R.string.apple_music_import_fetching)
-                    val playlist = AppleMusicImporter.fetchAll(appleUrl) { read, total ->
+                    AppleMusicImporter.fetchAll(appleUrl) { read, total ->
                         status = if (total != null) {
                             context.getString(R.string.apple_music_import_reading, read, total)
                         } else {
                             context.getString(R.string.apple_music_import_reading_unknown, read)
                         }
                     }
-                    if (playlist.tracks.isEmpty()) error(context.getString(R.string.spotify_import_empty_playlist))
-                    playlist.title to playlist.tracks
                 } else {
                     SpotifyImporter.fetchPlaylistTracks(spotifyId!!)
                 }
@@ -192,11 +217,22 @@ fun PlaylistImportAlert(
                 throw e
             } catch (e: Exception) {
                 working = false
-                status = context.getString(R.string.spotify_import_failed, e.message.orEmpty())
+                status = context.getString(R.string.spotify_import_failed, context.getString(R.string.something_went_wrong))
                 failed = true
                 return@launch
             }
-            match(name, tracks, effectiveLanguage)
+            if (fetched.tracks.isEmpty()) {
+                working = false
+                status = context.getString(R.string.spotify_import_empty_playlist)
+                failed = true
+                return@launch
+            }
+            match(
+                title = fetched.title,
+                tracks = fetched.tracks,
+                language = effectiveLanguage,
+                read = PlaylistRead(fetched.tracks.size, fetched.declared, fetched.stoppedBy != null),
+            )
         }
     }
 
@@ -222,30 +258,42 @@ fun PlaylistImportAlert(
                 textAlign = TextAlign.Center,
             )
             val missed = unmatched
-            if (missed != null) {
-                Text(
-                    text = stringResource(R.string.spotify_import_unmatched, missed.size),
-                    modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 200.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    missed.forEach { track ->
-                        Text(
-                            text = if (track.artist.isBlank()) track.title else "${track.title} · ${track.artist}",
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+            val partial = notice
+            if (missed != null || partial != null) {
+                if (partial != null) {
+                    Text(
+                        text = partial,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                if (!missed.isNullOrEmpty()) {
+                    Text(
+                        text = stringResource(R.string.spotify_import_unmatched, missed.size),
+                        modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 200.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        missed.forEach { track ->
+                            Text(
+                                text = if (track.artist.isBlank()) track.title else "${track.title} · ${track.artist}",
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             } else {
@@ -432,7 +480,7 @@ fun PlaylistImportAlert(
             }
         }
         AlertRule()
-        if (unmatched != null) {
+        if (unmatched != null || notice != null) {
             AlertAction(label = stringResource(R.string.done), emphasised = true, onClick = onDismiss)
         } else {
             AlertAction(

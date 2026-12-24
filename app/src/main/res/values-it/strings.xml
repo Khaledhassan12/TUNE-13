@@ -1346,6 +1346,7 @@
     <string name="import_source_apple_music">Apple Music</string>
     <string name="import_source_amazon_music">Amazon Music</string>
     <string name="spotify_import_unmatched">%1$d brani non sono stati trovati su YouTube Music</string>
+    <string name="spotify_import_partial">Non è stato possibile leggere tutta la playlist. Aggiunti %1$d brani.</string>
     <string name="spotify_library_subtitle">Le tue playlist Spotify</string>
     <string name="spotify_sign_in">Accedi con Spotify</string>
     <string name="spotify_use_spdc_token">Usa token sp_dc</string>

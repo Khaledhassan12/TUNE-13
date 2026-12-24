@@ -93,6 +93,7 @@ import khaled.hassan.tune13.data.model.arrange
 import java.util.Locale
 import khaled.hassan.tune13.data.model.artworkAt
 import khaled.hassan.tune13.ui.components.MessageState
+import khaled.hassan.tune13.ui.components.FeedRetryRow
 import khaled.hassan.tune13.ui.components.PAGE_GUTTER
 import khaled.hassan.tune13.ui.components.RowMoreButton
 import khaled.hassan.tune13.ui.components.PullToRefresh
@@ -151,6 +152,10 @@ fun HomeScreen(
     // Explore doesn't page — only Home has a continuation worth following.
     onLoadMore: (() -> Unit)? = null,
     loadingMore: Boolean = false,
+    /** The page that failed at the tail of the feed, or null when there is nothing to say. */
+    loadMoreError: String? = null,
+    /** Asks for that page again; drawn as the retry under [loadMoreError]. */
+    onRetryLoadMore: (() -> Unit)? = null,
     recentlyPlayedLoading: Boolean = false,
     currentSong: Song? = null,
     isPlaying: Boolean = false,
@@ -315,6 +320,11 @@ fun HomeScreen(
                         speedDialGrid = speedDialOn && !chipFeed,
                     )
                     if (loadingMore) feedMoreSkeleton()
+                    val tailError = loadMoreError
+                    val retry = onRetryLoadMore
+                    if (tailError != null && retry != null) {
+                        item(key = "home-more-error") { FeedRetryRow(tailError, retry) }
+                    }
                 }
             }
         }

@@ -225,6 +225,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _searchLoadingMore = MutableStateFlow(false)
     val searchLoadingMore: StateFlow<Boolean> = _searchLoadingMore.asStateFlow()
 
+    /**
+     * The page that failed at the tail of a list, said where the list ends. Null
+     * while there is nothing to say. Each feed keeps its own, because each has its
+     * own continuation and its own retry.
+     */
+    private val _homeLoadMoreError = MutableStateFlow<String?>(null)
+    val homeLoadMoreError: StateFlow<String?> = _homeLoadMoreError.asStateFlow()
+    private val _homeChipLoadMoreError = MutableStateFlow<String?>(null)
+    val homeChipLoadMoreError: StateFlow<String?> = _homeChipLoadMoreError.asStateFlow()
+    private val _searchLoadMoreError = MutableStateFlow<String?>(null)
+    val searchLoadMoreError: StateFlow<String?> = _searchLoadMoreError.asStateFlow()
+
+    /** The token of a page that failed, kept so the retry asks for that page again. */
+    private var homeLoadMoreRetry: String? = null
+    private var homeChipLoadMoreRetry: String? = null
+    private var searchLoadMoreRetry: String? = null
+
     /** Increments once per first-page request so the UI can reset its list. */
     private val _searchScrollReset = MutableStateFlow(0)
     val searchScrollReset: StateFlow<Int> = _searchScrollReset.asStateFlow()
@@ -1904,6 +1921,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _home.value = UiState.Loading
         homeContinuation = null
         homeSeenTitles.clear()
+        homeLoadMoreRetry = null
+        _homeLoadMoreError.value = null
         // A new listener, or a retry: start from the whole feed again.
         clearHomeChip()
         _homeLoadingMore.value = false
@@ -1912,6 +1931,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // out: it has its own skeleton at the head of the page rather than the
         // one at the tail.
         _homePendingShelves.value = 1 + YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.size
+        // The first page is assembled in a fixed order and published in it: the core
+        // feed first, then one slot per supplement in the order they are listed. A
+        // request that answers early waits for the ones before it instead of jumping
+        // the queue, which is what made Home's row order a race between sockets.
+        val supplements = YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS
+        val slots = arrayOfNulls<List<HomeShelf>>(1 + supplements.size)
+        var recentlyPlayed: HomeShelf? = null
         loadTopPicks(identity, rebuild = false)
         viewModelScope.launch {
             launch {
@@ -1921,7 +1947,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             if (!isCurrentHomeLoad(identity, generation)) return@onSuccess
                             homeContinuation = feed.continuation
                             if (feed.chips.isNotEmpty()) _homeChips.value = feed.chips
-                            publishHomeShelves(feed.shelves)
+                            slots[0] = feed.shelves
+                            publishFirstPage(slots, recentlyPlayed)
                         }
                         .onFailure { failure ->
                             if (isCurrentHomeLoad(identity, generation) && _home.value !is UiState.Success) {
@@ -1938,7 +1965,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         .onSuccess { shelf ->
                             if (isCurrentHomeLoad(identity, generation)) {
                                 _homeRecentlyPlayedLoading.value = false
-                                shelf?.let { publishHomeShelves(listOf(it), prepend = true) }
+                                recentlyPlayed = shelf
+                                publishFirstPage(slots, recentlyPlayed)
                             }
                         }
                         .onFailure {
@@ -1946,11 +1974,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         }
                 }
             }
-            YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.forEach { browseId ->
+            supplements.forEachIndexed { index, browseId ->
                 launch {
                     try {
                         YtMusicRepository.homeSupplement(browseId).onSuccess { shelves ->
-                            if (isCurrentHomeLoad(identity, generation)) publishHomeShelves(shelves)
+                            if (isCurrentHomeLoad(identity, generation)) {
+                                slots[index + 1] = shelves
+                                publishFirstPage(slots, recentlyPlayed)
+                            }
                         }
                     } finally {
                         homeShelfRequestSettled(identity, generation)
@@ -1958,6 +1989,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
+    }
+
+    /**
+     * Publishes Home's first page in its fixed order — the core feed, then each
+     * supplement, after the shelf of recently played songs at the head — up to the
+     * first request still in flight. A gap is never stepped over, so a row cannot
+     * move because its request answered before the one above it.
+     */
+    private fun publishFirstPage(slots: Array<List<HomeShelf>?>, recentlyPlayed: HomeShelf?) {
+        val assembled = mutableListOf<HomeShelf>()
+        for (slot in slots) {
+            val shelves = slot ?: break
+            assembled += shelves
+        }
+        if (assembled.isEmpty() && slots[0] == null && recentlyPlayed == null) return
+        homeSeenTitles.clear()
+        val ordered = buildList {
+            recentlyPlayed?.let { add(it) }
+            addAll(assembled)
+        }.filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
+        _home.value = UiState.Success(ordered)
     }
 
     /**
@@ -2034,10 +2086,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         "${now.toLocalDate()}T%02d".format(now.hour)
 
     private suspend fun buildTopPicks(stored: TopPicks.Stored?): TopPicks.Build? {
-        // Home's first page may already hold the account's mixes; give it a
-        // moment to land so the builder reads them off it instead of asking.
-        val shelves = withTimeoutOrNull(8_000L) { _home.first { it !is UiState.Loading } }
-            .let { (it as? UiState.Success)?.data.orEmpty() }
+        // Built from the settled first page: the picks are drawn from the account's
+        // mixes and the feed's own rows, so building from whichever half had landed
+        // made the row depend on the order the requests answered in.
+        withTimeoutOrNull(8_000L) { _homePendingShelves.first { it == 0 } }
+        val shelves = (_home.value as? UiState.Success)?.data.orEmpty()
         return try {
             TopPicks.build(
                 homeShelves = shelves,
@@ -2129,20 +2182,44 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val identity = listenerKey()
         _homeLoadingMore.value = true
         viewModelScope.launch {
-            YtMusicRepository.moreHome(token).onSuccess { feed ->
-                if (identity == listenerKey()) {
-                    val existing = (_home.value as? UiState.Success)?.data ?: emptyList()
-                    val added = feed.shelves.withoutRepeatsOf(existing)
-                        .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
-                    // A page with nothing new signals the feed has looped back on
-                    // itself rather than run dry with a token still attached —
-                    // treat it the same as exhausted so scrolling can't spin here.
-                    homeContinuation = feed.continuation.takeIf { added.isNotEmpty() }
-                    if (added.isNotEmpty()) _home.value = UiState.Success(existing + added)
-                }
+            try {
+                YtMusicRepository.moreHome(token)
+                    .onSuccess { feed ->
+                        if (identity != listenerKey()) return@onSuccess
+                        homeLoadMoreRetry = null
+                        _homeLoadMoreError.value = null
+                        val existing = (_home.value as? UiState.Success)?.data ?: emptyList()
+                        val added = feed.shelves.withoutRepeatsOf(existing)
+                            .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
+                        // A page with nothing new signals the feed has looped back on
+                        // itself rather than run dry with a token still attached —
+                        // treat it the same as exhausted so scrolling can't spin here.
+                        homeContinuation = feed.continuation.takeIf { added.isNotEmpty() }
+                        if (added.isNotEmpty()) _home.value = UiState.Success(existing + added)
+                    }
+                    .onFailure { failure ->
+                        if (identity != listenerKey()) return@onFailure
+                        // Dropped rather than kept: the tail trigger asks again on the
+                        // very next layout change, and with the token still in hand that
+                        // is an endless retry nothing on screen ever answers. The retry
+                        // row below the list asks for this same page by hand.
+                        homeContinuation = null
+                        homeLoadMoreRetry = token
+                        _homeLoadMoreError.value = failure.friendly()
+                    }
+            } finally {
+                if (identity == listenerKey()) _homeLoadingMore.value = false
             }
-            if (identity == listenerKey()) _homeLoadingMore.value = false
         }
+    }
+
+    /** The page that failed at Home's tail, asked for again. */
+    fun retryLoadMoreHome() {
+        val token = homeLoadMoreRetry ?: return
+        if (_homeLoadingMore.value) return
+        _homeLoadMoreError.value = null
+        homeContinuation = token
+        loadMoreHome()
     }
 
     /**
@@ -2168,6 +2245,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         homeChipContinuation = null
         homeChipSeenTitles.clear()
         _homeChipLoadingMore.value = false
+        homeChipLoadMoreRetry = null
+        _homeChipLoadMoreError.value = null
     }
 
     /**
@@ -2179,6 +2258,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _homeChipFeed.value = UiState.Loading
             homeChipContinuation = null
             _homeChipLoadingMore.value = false
+            homeChipLoadMoreRetry = null
+            _homeChipLoadMoreError.value = null
         }
         val result = YtMusicRepository.home(chip.params)
         if (identity != listenerKey() || _selectedHomeChip.value != chip) return
@@ -2210,18 +2291,38 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _homeChipLoadingMore.value = true
         homeChipJob = viewModelScope.launch {
             try {
-                YtMusicRepository.moreHome(token).onSuccess { feed ->
-                    if (identity != listenerKey() || _selectedHomeChip.value != chip) return@onSuccess
-                    val existing = (_homeChipFeed.value as? UiState.Success)?.data.orEmpty()
-                    val added = feed.shelves.withoutRepeatsOf(existing)
-                        .filter { homeChipSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
-                    homeChipContinuation = feed.continuation.takeIf { added.isNotEmpty() }
-                    if (added.isNotEmpty()) _homeChipFeed.value = UiState.Success(existing + added)
-                }
+                YtMusicRepository.moreHome(token)
+                    .onSuccess { feed ->
+                        if (identity != listenerKey() || _selectedHomeChip.value != chip) return@onSuccess
+                        homeChipLoadMoreRetry = null
+                        _homeChipLoadMoreError.value = null
+                        val existing = (_homeChipFeed.value as? UiState.Success)?.data.orEmpty()
+                        val added = feed.shelves.withoutRepeatsOf(existing)
+                            .filter { homeChipSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
+                        homeChipContinuation = feed.continuation.takeIf { added.isNotEmpty() }
+                        if (added.isNotEmpty()) _homeChipFeed.value = UiState.Success(existing + added)
+                    }
+                    .onFailure { failure ->
+                        if (identity != listenerKey() || _selectedHomeChip.value != chip) return@onFailure
+                        // As on Home: the token goes so the tail trigger stops asking,
+                        // and the row at the end of the list carries the retry.
+                        homeChipContinuation = null
+                        homeChipLoadMoreRetry = token
+                        _homeChipLoadMoreError.value = failure.friendly()
+                    }
             } finally {
                 if (_selectedHomeChip.value == chip) _homeChipLoadingMore.value = false
             }
         }
+    }
+
+    /** The page that failed at the selected chip's tail, asked for again. */
+    fun retryLoadMoreHomeChip() {
+        val token = homeChipLoadMoreRetry ?: return
+        if (_homeChipLoadingMore.value) return
+        _homeChipLoadMoreError.value = null
+        homeChipContinuation = token
+        loadMoreHomeChip()
     }
 
     fun loadLibrary() {
@@ -2591,6 +2692,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             newestRequestId.incrementAndGet()
             searchSession = null
             _searchLoadingMore.value = false
+            searchLoadMoreRetry = null
+            _searchLoadMoreError.value = null
             _results.value = null
             return
         }
@@ -2598,6 +2701,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _searchScrollReset.value += 1
         searchSession = null
         _searchLoadingMore.value = false
+        searchLoadMoreRetry = null
+        _searchLoadMoreError.value = null
         searchRequests.tryEmit(SearchRequest(query, _filter.value, id, refresh))
     }
 
@@ -2677,20 +2782,45 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (_searchLoadingMore.value) return
         _searchLoadingMore.value = true
         viewModelScope.launch {
-            val next = YtMusicRepository.searchContinuation(token, session.filter)
-            val stillCurrent = searchSession == session && session.requestId == newestRequestId.get()
-            if (stillCurrent) {
+            try {
+                val next = YtMusicRepository.searchContinuation(token, session.filter)
+                val stillCurrent = searchSession == session && session.requestId == newestRequestId.get()
+                if (!stillCurrent) return@launch
                 next.onSuccess { page ->
                     val current = (_results.value as? UiState.Success)?.data.orEmpty()
                     val merged = (current + page.rows).distinctBy(::searchResultKey)
                     searchCache.put(session.key, SearchCacheEntry(merged, page.continuation))
                     searchSession = session.copy(continuation = page.continuation)
                     _results.value = UiState.Success(merged)
+                    searchLoadMoreRetry = null
+                    _searchLoadMoreError.value = null
+                }.onFailure { failure ->
+                    // The token goes so the tail trigger stops asking for a page that
+                    // keeps failing, and the row under the results carries the retry.
+                    searchSession = session.copy(continuation = null)
+                    searchLoadMoreRetry = token
+                    _searchLoadMoreError.value = failure.friendly()
                 }
+            } finally {
+                // Cleared whatever happened to the session: a flag left true here is
+                // a search that can never load another page.
                 _searchLoadingMore.value = false
             }
         }
     }
+
+    /** The next page of the visible search, asked for again after it failed. */
+    fun retryLoadMoreSearch() {
+        val token = searchLoadMoreRetry ?: return
+        val session = searchSession ?: return
+        if (_searchLoadingMore.value) return
+        _searchLoadMoreError.value = null
+        searchSession = session.copy(continuation = token)
+        loadMoreSearchResults()
+    }
+
+    /** The search that failed, asked for again from its first page. */
+    fun retrySearch() = runSearch(refresh = true)
 
     /**
      * The typeahead pipeline, alongside [startSearchPipeline] and for the same
@@ -2772,10 +2902,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         requestId: Long,
     ): UiState<List<SearchResult>> {
         val rows = page.rows
-        if (rows.isEmpty()) return UiState.Error(text(R.string.no_results))
+        // Nothing found is an answer, not a failure: the page has a line for an empty
+        // search, and an Error here dressed it up as a broken request with no way back.
         searchCache.put(key, SearchCacheEntry(rows, page.continuation))
         searchSession = SearchSession(key, requestId, _filter.value, page.continuation)
-        prefetchTopResult(rows)
+        searchLoadMoreRetry = null
+        _searchLoadMoreError.value = null
+        if (rows.isNotEmpty()) prefetchTopResult(rows)
         return UiState.Success(rows)
     }
 
@@ -4182,7 +4315,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             message?.contains("Unable to resolve", true) == true -> text(R.string.no_internet_connection)
         message?.contains("401") == true || message?.contains("403") == true ->
             text(R.string.youtube_request_rejected)
-        else -> message ?: text(R.string.something_went_wrong)
+        // Anything else is the network's own wording, which tells a listener nothing
+        // they can act on: one plain line instead of it.
+        else -> text(R.string.something_went_wrong)
     }
 
     private fun text(id: Int): String = getApplication<Application>().getString(id)

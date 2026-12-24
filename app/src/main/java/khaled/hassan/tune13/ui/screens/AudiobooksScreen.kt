@@ -86,6 +86,7 @@ import java.util.Date
 import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.audiobooks.Audiobook
 import khaled.hassan.tune13.data.audiobooks.AudiobookBookmark
+import khaled.hassan.tune13.data.audiobooks.AudiobookPage
 import khaled.hassan.tune13.data.audiobooks.AudiobookProgress
 import khaled.hassan.tune13.data.audiobooks.AudiobookSummary
 import khaled.hassan.tune13.data.audiobooks.LibriVox
@@ -134,7 +135,11 @@ private const val BOOKS_GENRE = "1482"
 
 /** The books Melo keeps in memory between visits, so a page is not fetched twice. */
 private object AudiobookCache {
-    val pages = HashMap<String, Pair<List<AudiobookSummary>, Boolean>>()
+    // Both capped, as a visit is not a lifetime: a listener who searches all evening
+    // would otherwise keep every page he ever read in memory.
+    val pages = object : LinkedHashMap<String, AudiobookPage>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, AudiobookPage>?) = size > 12
+    }
     val books = object : LinkedHashMap<String, Audiobook>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Audiobook>?) = size > 12
     }
@@ -423,10 +428,12 @@ private fun AudiobookCatalogue(
     val feedHits = remember(term, feeds) { if (term.isEmpty()) emptyList() else FeedStore.matching(term) }
     val catalogueLabel = if (feedHits.isEmpty()) null else stringResource(R.string.feeds_from_catalogue)
     val cached = AudiobookCache.pages[term]
-    var books by remember(term) { mutableStateOf(cached?.first.orEmpty()) }
-    var hasMore by remember(term) { mutableStateOf(cached?.second ?: false) }
+    var books by remember(term) { mutableStateOf(cached?.books.orEmpty()) }
+    var hasMore by remember(term) { mutableStateOf(cached?.hasMore ?: false) }
+    var nextPage by remember(term) { mutableStateOf(cached?.nextPage) }
     var loading by remember(term) { mutableStateOf(cached == null) }
     var loadingMore by remember { mutableStateOf(false) }
+    var loadMoreFailed by remember(term) { mutableStateOf(false) }
     var failed by remember(term) { mutableStateOf(false) }
     var retry by rememberSaveable { mutableIntStateOf(0) }
     // The directories' half of the same question. Held apart from the books, because the two
@@ -474,7 +481,9 @@ private fun AudiobookCatalogue(
             val page = LibriVox.search(term)
             books = page.books
             hasMore = page.hasMore
-            AudiobookCache.pages[term] = page.books to page.hasMore
+            nextPage = page.nextPage
+            loadMoreFailed = false
+            AudiobookCache.pages[term] = page
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -699,21 +708,32 @@ private fun AudiobookCatalogue(
                     // arrives - not a second dead button while the request is in flight.
                     BooksTextButton(
                         text = stringResource(
-                            if (loadingMore) R.string.audiobooks_loading_more else R.string.audiobooks_load_more,
+                            when {
+                                loadingMore -> R.string.audiobooks_loading_more
+                                // A page that failed says so on the button itself: the list
+                                // above it stays, and this is the tap that asks again.
+                                loadMoreFailed -> R.string.audiobooks_retry
+                                else -> R.string.audiobooks_load_more
+                            },
                         ),
                         enabled = !loadingMore,
                         onClick = {
+                            val page = nextPage ?: return@BooksTextButton
                             loadingMore = true
                             scope.launch {
                                 try {
-                                    val next = LibriVox.search(term, page = books.size / LibriVox.PAGE_SIZE + 1)
+                                    val next = LibriVox.search(term, page = page)
                                     books = (books + next.books).distinctBy(AudiobookSummary::id)
                                     hasMore = next.hasMore && next.books.isNotEmpty()
-                                    AudiobookCache.pages[term] = books to hasMore
+                                    nextPage = next.nextPage.takeIf { hasMore }
+                                    loadMoreFailed = false
+                                    AudiobookCache.pages[term] = AudiobookPage(books, hasMore, nextPage)
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled
                                 } catch (_: Exception) {
-                                    // The list already here stays; the button can be pressed again.
+                                    // The list already here stays; the button says the page
+                                    // did not arrive and asks again on the next tap.
+                                    loadMoreFailed = true
                                 } finally {
                                     loadingMore = false
                                 }

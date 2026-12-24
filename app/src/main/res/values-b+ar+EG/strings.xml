@@ -1049,6 +1049,7 @@
     <string name="spotify_import_local_fallback">ماقدرناش ننشئها على YouTube Music، فحفظنا «%1$s» على الجهاز ده بدلًا من كده.</string>
     <string name="spotify_import_done">تم استيراد «%1$s»</string>
     <string name="spotify_import_unmatched">%1$d أغنية مالقينالهاش نتيجة على YouTube Music</string>
+    <string name="spotify_import_partial">مقدرناش نقرا البلايليست كلها. اتضاف %1$d أغنية.</string>
     <string name="local_playlist_subtitle">%1$d أغنية · على الجهاز ده</string>
     <string name="folders">المجلدات</string>
     <string name="folder">مجلد</string>
