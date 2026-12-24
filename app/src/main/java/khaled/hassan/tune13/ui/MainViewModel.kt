@@ -2302,6 +2302,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _homeChipFeed.value = UiState.Loading
             homeChipContinuation = null
             _homeChipLoadingMore.value = false
+            // Bumped as the page is dropped, not when the new one arrives: re-tapping
+            // the same chip mid-load would otherwise leave a window in which the page
+            // still in flight is the current version and lands over the new first page.
+            homeChipFeedVersion++
             homeChipLoadMoreRetry = null
             _homeChipLoadMoreError.value = null
         }
