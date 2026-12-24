@@ -120,6 +120,22 @@ internal data class FeedLibrary(
     fun stoppedAt(url: String, positionMs: Long): FeedLibrary =
         copy(progress = progress + (url to positionMs.coerceAtLeast(0L)))
 
+    /**
+     * One tick of the player: where it got to, and the length the decoder reports for the file.
+     *
+     * [decodedLengthMs] is zero when the player has not resolved a length yet, and the feed's own
+     * duration stands in for it then. A listener who pauses halfway and comes back has a position
+     * that picks up where it left off, which is what makes this the honest test of "heard" - the
+     * wall-clock the sampler counts is reset by every pause.
+     */
+    fun tick(url: String, positionMs: Long, decodedLengthMs: Long, now: Long): FeedLibrary {
+        val (_, episode) = episode(url) ?: return this
+        val length = decodedLengthMs.takeIf { it > 0 } ?: (episode.durationSec?.times(1000L) ?: 0L)
+        var next = stoppedAt(url, positionMs)
+        if (reachedTheEnd(positionMs, length)) next = next.heard(url, now)
+        return next
+    }
+
     /** Feeds whose title, author or description holds every word of [query]. */
     fun matching(query: String): List<Feed> {
         val words = query.lowercase().split(Regex("[^\\p{L}\\p{N}']+")).filter { it.isNotBlank() }
@@ -138,15 +154,19 @@ internal data class FeedLibrary(
 internal const val FEED_END_SLACK_MS = 5_000L
 
 /**
- * Whether playback that covered [playedMs] of an episode whose real length is [lengthMs] reached
+ * Whether playback that reached [positionMs] of an episode whose real length is [lengthMs] got to
  * its end.
+ *
+ * The figure is the player's own position, not the time spent listening: a paused episode keeps
+ * its position and loses its wall-clock, so a rule counting seconds would only ever fire for an
+ * episode played start to finish in one sitting.
  *
  * The length is the decoder's own figure whenever there is one, because a feed's duration is
  * missing often enough that a rule which needed it would leave the badge on for ever. A length of
  * zero means nobody knows how long the episode is, and nothing is claimed then.
  */
-internal fun reachedTheEnd(playedMs: Long, lengthMs: Long): Boolean =
-    lengthMs > 0 && playedMs >= lengthMs - FEED_END_SLACK_MS
+internal fun reachedTheEnd(positionMs: Long, lengthMs: Long): Boolean =
+    lengthMs > 0 && positionMs >= lengthMs - FEED_END_SLACK_MS
 
 /**
  * The listener's own feeds, kept on the phone.
@@ -223,19 +243,6 @@ object FeedStore {
 
     fun isHeard(url: String): Boolean = mutableLibrary.value.isHeard(url)
 
-    /**
-     * Marks an episode heard.
-     *
-     * Called when playback has covered the episode's whole length - by [record] when the feed says
-     * how long it is, and from the player's own sampler when only the decoder knows, which is the
-     * common case for a podcast. Nothing marks it on a tap: starting an episode is not hearing it.
-     */
-    fun markFinished(url: String) {
-        if (!knowsEpisode(url)) return
-        if (mutableLibrary.value.isHeard(url)) return
-        publish(mutableLibrary.value.heard(url, System.currentTimeMillis()))
-    }
-
     fun unheard(feed: Feed): Int = mutableLibrary.value.unheard(feed)
 
     /**
@@ -243,19 +250,21 @@ object FeedStore {
      * see [khaled.hassan.tune13.data.audiobooks.AudiobookProgress.record], which is the one place
      * the app already turns a queue id into a place.
      *
-     * An episode played to within a few seconds of its end counts as heard, so the badge comes off
-     * without the listener having to do anything else.
+     * An episode the player reached the end of counts as heard, so the badge comes off without
+     * the listener having to do anything else. [decodedLengthMs] is the player's own figure for the
+     * file, and is what makes this work for the feeds that state no duration at all.
      */
-    fun record(url: String, positionMs: Long) {
-        val (_, episode) = episode(url) ?: return
-        val known = mutableLibrary.value.progress[url]
-        if (known != null && kotlin.math.abs(known - positionMs) < 4_000) return
-        var next = mutableLibrary.value.stoppedAt(url, positionMs)
-        // The feed's own duration, when it gave one. A feed that gave none is covered by
-        // [markFinished], which the player's sampler calls with the decoder's figure instead.
-        val length = episode.durationSec?.times(1000L) ?: 0L
-        val finished = reachedTheEnd(positionMs, length)
-        if (finished) next = next.heard(url, System.currentTimeMillis())
+    fun record(url: String, positionMs: Long, decodedLengthMs: Long = 0L) {
+        if (episode(url) == null) return
+        val before = mutableLibrary.value
+        val next = before.tick(url, positionMs, decodedLengthMs, System.currentTimeMillis())
+        // A feed that stated no duration is covered here by the decoder's figure, which is the
+        // length the player actually has; the position is the player's own, so a pause in the
+        // middle does not lose it.
+        val finished = !before.isHeard(url) && next.isHeard(url)
+        val known = before.progress[url]
+        val moved = known == null || kotlin.math.abs(known - positionMs) >= 4_000
+        if (!finished && !moved) return
         // The player reports a position about once a second. Re-encoding the whole library that
         // often would be a file write every second of every episode, so a moving position is
         // written every [PROGRESS_PERSIST_MS] and anything that changes the library at all - a

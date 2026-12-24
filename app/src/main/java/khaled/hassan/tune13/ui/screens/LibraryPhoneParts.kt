@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
@@ -150,10 +151,10 @@ fun libraryLinks(): List<LibraryLink> {
  * The podcasts the listener added themselves, as their own section of the Library.
  *
  * A header that opens and shuts it - its name, how many feeds it holds, and a caret that turns -
- * and under it one row per feed, or, while it is shut, the one row that still opens the books hub
- * so nothing is lost by closing it. Rows are the fixed rows' own height, gutter and dividers; what
- * is different is the artwork, which is the feed's own cover rather than a glyph, and the count at
- * the end, which is what is still unheard of it.
+ * and under it one row per feed. Shut, it is that header alone: the fixed row above it already
+ * opens the books hub, so nothing is stranded by closing it. Rows are the fixed rows' own height,
+ * gutter and dividers; what is different is the artwork, which is the feed's own cover rather than
+ * a glyph, and the count at the end, which says what is still unheard of it in words.
  *
  * Open or shut is the listener's choice and outlives the app: it is kept in the feeds' own
  * preferences. Nothing appears at all until there is a feed to show.
@@ -218,52 +219,6 @@ fun libraryPodcasts(onOpen: (ShelfItem) -> Unit) {
                 }
             }
         }
-        if (!expanded) {
-            // Shut, the section is still a way in: the row that opens the books hub.
-            // Read here, not inside the click: a string resource is a composable call.
-            val hubTitle = stringResource(R.string.audiobooks_title)
-            val hubSubtitle = stringResource(R.string.feeds_yours)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 54.dp)
-                    .clickable(role = Role.Button) {
-                        onOpen(
-                            ShelfItem(
-                                title = hubTitle,
-                                subtitle = hubSubtitle,
-                                thumbnailUrl = null,
-                                videoId = null,
-                                browseId = AUDIOBOOKS_BROWSE_ID,
-                            ),
-                        )
-                    }
-                    .padding(horizontal = PAGE_GUTTER),
-            ) {
-                Icon(
-                    imageVector = Tune13Icons.TabBooks,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp),
-                )
-                Spacer(Modifier.width(16.dp))
-                Text(
-                    text = stringResource(R.string.audiobooks_title),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    imageVector = Tune13Icons.ChevronRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .6f),
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
     }
 }
 
@@ -273,10 +228,16 @@ private fun PodcastRow(feed: Feed, onOpen: (ShelfItem) -> Unit) {
     val unheard = FeedStore.unheard(feed)
     // Read here, not inside the click: a plural resource is a composable call.
     val episodes = pluralStringResource(R.plurals.feeds_episode_count, feed.episodes.size, feed.episodes.size)
+    // The same words the shelf uses, so "3 unheard" reads the same wherever a podcast is drawn -
+    // and a lone "3" beside a title says nothing on its own.
+    val unheardText = pluralStringResource(R.plurals.feeds_unheard, unheard, unheard)
     Row(
         verticalAlignment = Alignment.CenterVertically,
+        // One row, read as one thing: title and count together, not a name followed by a number
+        // with nothing to say what it counts.
         modifier = Modifier
             .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
             .heightIn(min = 54.dp)
             .clickable(role = Role.Button) {
                 onOpen(
@@ -308,7 +269,7 @@ private fun PodcastRow(feed: Feed, onOpen: (ShelfItem) -> Unit) {
         )
         if (unheard > 0) {
             Text(
-                text = unheard.toString(),
+                text = unheardText,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
                 maxLines = 1,

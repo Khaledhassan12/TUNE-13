@@ -7293,7 +7293,12 @@ class PlaybackService : MediaLibraryService() {
         // An audiobook chapter is an ordinary queue entry, so its place is written here with the
         // rest of the playback state: pause, stop and a chapter change all land in this call.
         player.currentMediaItem?.toSong()?.let { song ->
-            khaled.hassan.tune13.data.audiobooks.AudiobookProgress.record(applicationContext, song.videoId, player.currentPosition)
+            khaled.hassan.tune13.data.audiobooks.AudiobookProgress.record(
+                applicationContext,
+                song.videoId,
+                player.currentPosition,
+                player.duration,
+            )
         }
         val range = LastPlayed.window(player.mediaItemCount, player.currentMediaItemIndex)
         persistedQueueStart = range.first
@@ -7966,10 +7971,14 @@ class PlaybackService : MediaLibraryService() {
                         // An audiobook chapter is an ordinary queue entry, and this is the loop
                         // that ticks while audio is actually coming out: it is where the book's
                         // bookmark moves while he listens, not only when the queue is saved.
+                        // The position, not the time spent: an episode paused halfway keeps its
+                        // place, so this is what can honestly say it was heard. The player's own
+                        // duration is the only length a feed that states none ever has.
                         khaled.hassan.tune13.data.audiobooks.AudiobookProgress.record(
                             applicationContext,
                             it.videoId,
                             player.currentPosition,
+                            player.duration,
                         )
                     }
                     // Only two primitive preference values. Queue JSON is

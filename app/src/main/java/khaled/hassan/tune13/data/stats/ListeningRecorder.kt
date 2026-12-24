@@ -84,14 +84,6 @@ object ListeningRecorder {
 
         ListeningStats.record(enriched(song), step, counts)
 
-        // A podcast episode's feed often states no duration, so the only length there is is the
-        // decoder's - and this loop is the one place that has it while audio is coming out. When
-        // the episode has been played through, it is heard; the badge on its feed comes off.
-        val episode = khaled.hassan.tune13.data.sources.SourceRegistry.parseTrackKey(song.videoId)?.second
-        if (episode != null && length > 0 && playedThisTrack >= length - khaled.hassan.tune13.data.feeds.FEED_END_SLACK_MS) {
-            khaled.hassan.tune13.data.feeds.FeedStore.markFinished(episode)
-        }
-
         if (++samplesSinceFlush >= FLUSH_EVERY) {
             samplesSinceFlush = 0
             ListeningStats.flush()

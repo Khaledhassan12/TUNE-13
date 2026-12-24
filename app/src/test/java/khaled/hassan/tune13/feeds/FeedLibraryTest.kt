@@ -179,6 +179,37 @@ class FeedLibraryTest {
     }
 
     @Test
+    fun `an episode paused halfway still clears from the badge when it is finished`() {
+        // A pause in the middle is what the sampler could not survive: it counts the seconds spent
+        // and resets them on every pause, so a listener who comes back tomorrow starts again at
+        // zero. The player's position does not reset, and that is what these ticks carry.
+        val paused = feed("https://example.com/four.xml", "Four", "Hana", episode("p", seconds = null))
+        val url = paused.episodes[0].url
+        var library = FeedLibrary().with(paused)
+
+        // First sitting: ten minutes in, then a pause.
+        library = library.tick(url, 600_000L, 3_600_000L, 1L)
+        assertFalse(library.isHeard(url))
+        assertEquals(600_000L, library.progress[url])
+
+        // Second sitting: resumed where it stopped, not at the beginning.
+        library = library.tick(url, 602_000L, 3_600_000L, 2L)
+        assertFalse("ten minutes into an hour is not the end", library.isHeard(url))
+
+        library = library.tick(url, 3_597_000L, 3_600_000L, 3L)
+        assertTrue("the position, not the seconds spent, says heard", library.isHeard(url))
+        assertEquals(0, library.unheard(paused))
+    }
+
+    @Test
+    fun `with no length from the decoder the feed's own stands in`() {
+        val library = FeedLibrary().with(one)
+        val url = one.episodes[0].url
+        assertFalse(library.tick(url, 300_000L, 0L, 1L).isHeard(url))
+        assertTrue(library.tick(url, 598_000L, 0L, 2L).isHeard(url))
+    }
+
+    @Test
     fun `a feed keeps the id its address gives it`() {
         assertEquals(feedIdOf("https://example.com/one.xml"), feedIdOf(" https://example.com/one.xml "))
         assertNotEquals(feedIdOf("https://example.com/one.xml"), feedIdOf("https://example.com/two.xml"))
