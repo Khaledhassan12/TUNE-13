@@ -881,6 +881,8 @@ private fun SourceRow(
                 // The same book the Books tab and the Library card carry, so the
                 // feature reads as one thing wherever it is named.
                 SourceKind.LIBRIVOX -> Tune13Icons.TabBooks
+                // The listener's own feeds live with the audiobooks, so they carry the same mark.
+                SourceKind.FEEDS -> Tune13Icons.TabBooks
             },
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onBackground,

@@ -1905,4 +1905,27 @@
     <string name="audiobooks_history_chapter">Capítulo %1$d de %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">Os %1$d mais recentes de %2$d livros</string>
+    <!-- Podcasts and audiobook feeds the listener adds themselves. -->
+    <string name="feeds_add_card">Adicione o seu próprio podcast</string>
+    <string name="feeds_add_card_subtitle">Cole o endereço de um feed ou de um site</string>
+    <string name="feeds_add_title">Adicionar um podcast</string>
+    <string name="feeds_add_explain">Cole o endereço de um feed de podcast, ou de um site que tenha um. Nada é guardado até você se inscrever.</string>
+    <string name="feeds_add_hint">Endereço do feed ou do site</string>
+    <string name="feeds_find">Procurar</string>
+    <string name="feeds_finding">À procura de um feed…</string>
+    <string name="feeds_not_a_link">Isso não parece um link.</string>
+    <string name="feeds_no_feed">Essa página não tem ligação para nenhum feed. Tente o endereço do próprio feed.</string>
+    <string name="feeds_unreadable">Esse endereço respondeu, mas não é um feed.</string>
+    <string name="feeds_unreachable">Não foi possível chegar a esse endereço. Tente de novo.</string>
+    <string name="feeds_subscribe">Inscrever-se</string>
+    <string name="feeds_already">Já está inscrito neste feed.</string>
+    <string name="feeds_open">Abrir</string>
+    <string name="feeds_latest">Episódios recentes</string>
+    <string name="feeds_episodes">Episódios</string>
+    <string name="feeds_episode_count">%1$d episódios</string>
+    <string name="feeds_unheard">%1$d por ouvir</string>
+    <string name="feeds_unsubscribe">Cancelar inscrição</string>
+    <string name="feeds_yours">Os seus podcasts</string>
+    <string name="feeds_your_library">A sua biblioteca</string>
+    <string name="feeds_from_catalogue">LibriVox</string>
 </resources>

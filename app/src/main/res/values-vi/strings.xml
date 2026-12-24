@@ -1815,4 +1815,27 @@
     <string name="audiobooks_history_chapter">Chương %1$d trên %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">%1$d gần đây nhất trong %2$d sách</string>
+    <!-- Podcasts and audiobook feeds the listener adds themselves. -->
+    <string name="feeds_add_card">Thêm podcast của bạn</string>
+    <string name="feeds_add_card_subtitle">Dán địa chỉ feed hoặc trang web</string>
+    <string name="feeds_add_title">Thêm podcast</string>
+    <string name="feeds_add_explain">Dán địa chỉ feed podcast, hoặc địa chỉ trang web có feed. Không có gì được lưu cho đến khi bạn đăng ký.</string>
+    <string name="feeds_add_hint">Địa chỉ feed hoặc trang web</string>
+    <string name="feeds_find">Tìm</string>
+    <string name="feeds_finding">Đang tìm feed…</string>
+    <string name="feeds_not_a_link">Đó có vẻ không phải là liên kết.</string>
+    <string name="feeds_no_feed">Trang đó không liên kết tới feed nào. Hãy thử địa chỉ của chính feed.</string>
+    <string name="feeds_unreadable">Địa chỉ đó có phản hồi, nhưng không phải feed.</string>
+    <string name="feeds_unreachable">Không kết nối được tới địa chỉ đó. Hãy thử lại.</string>
+    <string name="feeds_subscribe">Đăng ký</string>
+    <string name="feeds_already">Bạn đã đăng ký feed này rồi.</string>
+    <string name="feeds_open">Mở</string>
+    <string name="feeds_latest">Tập mới nhất</string>
+    <string name="feeds_episodes">Tập</string>
+    <string name="feeds_episode_count">%1$d tập</string>
+    <string name="feeds_unheard">%1$d chưa nghe</string>
+    <string name="feeds_unsubscribe">Hủy đăng ký</string>
+    <string name="feeds_yours">Podcast của bạn</string>
+    <string name="feeds_your_library">Thư viện của bạn</string>
+    <string name="feeds_from_catalogue">LibriVox</string>
 </resources>

@@ -169,6 +169,24 @@ enum class SourceKind(
         canServeLossless = false,
         rank = 4,
     ),
+
+    /**
+     * Podcasts and audiobook feeds the listener added themselves.
+     *
+     * The one kind whose catalogue is not a server but the list on the phone: the audiobooks page
+     * matches the feeds the listener subscribed to against what they type, and an episode plays
+     * from the enclosure address the feed published. Last in the walk, like [LIBRIVOX], and only
+     * ever reached by a track that came from it, since an episode is pinned to this source.
+     */
+    FEEDS(
+        label = "Podcasts",
+        detail = "Podcasts and audiobook feeds you added yourself, played from the address the " +
+            "feed publishes. Nothing is downloaded until you play it.",
+        labels = listOf("Podcasts", "Your feeds"),
+        needsServer = false,
+        canServeLossless = false,
+        rank = 5,
+    ),
     ;
 
     /** Whether this is a source the user configured, rather than one that ships. */

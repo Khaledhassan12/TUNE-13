@@ -1682,4 +1682,27 @@
     <string name="audiobooks_history_chapter">Kapitel %1$d av %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">De %1$d senaste av %2$d böcker</string>
+    <!-- Podcasts and audiobook feeds the listener adds themselves. -->
+    <string name="feeds_add_card">Lägg till din egen podd</string>
+    <string name="feeds_add_card_subtitle">Klistra in en feed- eller webbadress</string>
+    <string name="feeds_add_title">Lägg till en podd</string>
+    <string name="feeds_add_explain">Klistra in adressen till en poddfeed, eller till en webbplats som har en. Inget sparas förrän du prenumererar.</string>
+    <string name="feeds_add_hint">Feed- eller webbadress</string>
+    <string name="feeds_find">Sök</string>
+    <string name="feeds_finding">Letar efter en feed…</string>
+    <string name="feeds_not_a_link">Det ser inte ut som en länk.</string>
+    <string name="feeds_no_feed">Den sidan länkar inte till någon feed. Prova feedens egen adress.</string>
+    <string name="feeds_unreadable">Adressen svarade, men det är ingen feed.</string>
+    <string name="feeds_unreachable">Kunde inte nå adressen. Försök igen.</string>
+    <string name="feeds_subscribe">Prenumerera</string>
+    <string name="feeds_already">Du prenumererar redan på den här feeden.</string>
+    <string name="feeds_open">Öppna</string>
+    <string name="feeds_latest">Senaste avsnitten</string>
+    <string name="feeds_episodes">Avsnitt</string>
+    <string name="feeds_episode_count">%1$d avsnitt</string>
+    <string name="feeds_unheard">%1$d olyssnade</string>
+    <string name="feeds_unsubscribe">Avsluta prenumeration</string>
+    <string name="feeds_yours">Dina poddar</string>
+    <string name="feeds_your_library">Ditt bibliotek</string>
+    <string name="feeds_from_catalogue">LibriVox</string>
 </resources>

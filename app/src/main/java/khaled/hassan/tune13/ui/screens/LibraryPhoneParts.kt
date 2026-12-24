@@ -19,6 +19,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import khaled.hassan.tune13.R
 import khaled.hassan.tune13.sharedui.resources.Res
 import khaled.hassan.tune13.sharedui.resources.spotify_logo
+import khaled.hassan.tune13.data.feeds.FeedStore
 import khaled.hassan.tune13.data.model.ShelfItem
 import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.download.Downloads
@@ -34,6 +35,12 @@ import khaled.hassan.tune13.ui.replay.ReplayStoryPage
 
 /** The Library card that opens the audiobooks page; not a browse page of its own. */
 const val AUDIOBOOKS_BROWSE_ID = "local:audiobooks"
+
+/**
+ * The prefix a Library row for a subscribed feed carries: the audiobooks page opens on that feed,
+ * the same way it opens on a book when a card in the search results is tapped.
+ */
+const val FEED_BROWSE_PREFIX = "feed:"
 
 /**
  * The phone's folders, drawn as a list under the Replay cards: Downloads and
@@ -57,7 +64,8 @@ fun libraryLinks(): List<LibraryLink> {
         ),
         icon = icon,
     )
-    return listOfNotNull(
+    val feeds by FeedStore.feeds().collectAsStateWithLifecycle()
+    val fixed = listOfNotNull(
         link(
             stringResource(R.string.downloads),
             stringResource(R.string.downloaded_songs),
@@ -105,6 +113,20 @@ fun libraryLinks(): List<LibraryLink> {
             SPOTIFY_BROWSE_ID,
         ).takeIf { spotifyConnected.isNotBlank() }?.copy(logo = Res.drawable.spotify_logo),
     )
+    // The podcasts and audiobook feeds the listener added themselves, as their own rows under
+    // the audiobooks card: the Library is where their library lives, and this is part of it.
+    return fixed + feeds.map { feed ->
+        LibraryLink(
+            item = ShelfItem(
+                title = feed.title,
+                subtitle = stringResource(R.string.feeds_episode_count, feed.episodes.size),
+                thumbnailUrl = feed.coverUrl,
+                videoId = null,
+                browseId = FEED_BROWSE_PREFIX + feed.id,
+            ),
+            icon = khaled.hassan.tune13.ui.icons.Tune13Icons.TabBooks,
+        )
+    }
 }
 
 /**

@@ -1858,4 +1858,27 @@
     <string name="audiobooks_history_chapter">第 %1$d 章，共 %2$d 章</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">最近 %1$d 本，共 %2$d 本</string>
+    <!-- Podcasts and audiobook feeds the listener adds themselves. -->
+    <string name="feeds_add_card">加入你自己的播客</string>
+    <string name="feeds_add_card_subtitle">貼上 Feed 或網站地址</string>
+    <string name="feeds_add_title">加入播客</string>
+    <string name="feeds_add_explain">貼上播客 Feed 的地址，或者有 Feed 嘅網站地址。訂閱之前唔會儲存任何內容。</string>
+    <string name="feeds_add_hint">Feed 或網站地址</string>
+    <string name="feeds_find">搵</string>
+    <string name="feeds_finding">搵緊 Feed…</string>
+    <string name="feeds_not_a_link">呢個唔似係連結。</string>
+    <string name="feeds_no_feed">呢頁冇連結去任何 Feed。試下 Feed 本身嘅地址。</string>
+    <string name="feeds_unreadable">呢個地址有回應，但唔係 Feed。</string>
+    <string name="feeds_unreachable">連唔到呢個地址。再試一次。</string>
+    <string name="feeds_subscribe">訂閱</string>
+    <string name="feeds_already">你已經訂閱咗呢個 Feed。</string>
+    <string name="feeds_open">打開</string>
+    <string name="feeds_latest">最新集數</string>
+    <string name="feeds_episodes">集數</string>
+    <string name="feeds_episode_count">%1$d 集</string>
+    <string name="feeds_unheard">%1$d 集未聽</string>
+    <string name="feeds_unsubscribe">取消訂閱</string>
+    <string name="feeds_yours">你嘅播客</string>
+    <string name="feeds_your_library">你嘅資料庫</string>
+    <string name="feeds_from_catalogue">LibriVox</string>
 </resources>

@@ -1876,4 +1876,27 @@
     <string name="audiobooks_history_chapter">第%1$d章 / 全%2$d章</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">全%2$d冊のうち新しい%1$d冊</string>
+    <!-- Podcasts and audiobook feeds the listener adds themselves. -->
+    <string name="feeds_add_card">自分のポッドキャストを追加</string>
+    <string name="feeds_add_card_subtitle">フィードかサイトのアドレスを貼り付け</string>
+    <string name="feeds_add_title">ポッドキャストを追加</string>
+    <string name="feeds_add_explain">ポッドキャストのフィードのアドレス、またはフィードがあるサイトのアドレスを貼り付けてください。登録するまで何も保存されません。</string>
+    <string name="feeds_add_hint">フィードかサイトのアドレス</string>
+    <string name="feeds_find">検索</string>
+    <string name="feeds_finding">フィードを探しています…</string>
+    <string name="feeds_not_a_link">リンクではないようです。</string>
+    <string name="feeds_no_feed">このページにはフィードのリンクがありません。フィード自体のアドレスをお試しください。</string>
+    <string name="feeds_unreadable">そのアドレスは応答しましたが、フィードではありません。</string>
+    <string name="feeds_unreachable">そのアドレスに接続できませんでした。もう一度お試しください。</string>
+    <string name="feeds_subscribe">登録</string>
+    <string name="feeds_already">このフィードはすでに登録済みです。</string>
+    <string name="feeds_open">開く</string>
+    <string name="feeds_latest">最新のエピソード</string>
+    <string name="feeds_episodes">エピソード</string>
+    <string name="feeds_episode_count">%1$d 件のエピソード</string>
+    <string name="feeds_unheard">未再生 %1$d 件</string>
+    <string name="feeds_unsubscribe">登録を解除</string>
+    <string name="feeds_yours">あなたのポッドキャスト</string>
+    <string name="feeds_your_library">あなたのライブラリ</string>
+    <string name="feeds_from_catalogue">LibriVox</string>
 </resources>

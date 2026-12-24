@@ -197,6 +197,7 @@ import khaled.hassan.tune13.ui.components.PlaylistImportAlert
 import khaled.hassan.tune13.ui.screens.WearOsScreen
 import khaled.hassan.tune13.ui.screens.ConnectScreen
 import khaled.hassan.tune13.ui.screens.AUDIOBOOKS_BROWSE_ID
+import khaled.hassan.tune13.ui.screens.FEED_BROWSE_PREFIX
 import khaled.hassan.tune13.ui.screens.AudiobooksScreen
 import khaled.hassan.tune13.ui.screens.DriveBackupScreen
 import khaled.hassan.tune13.ui.screens.DriveDevicesScreen
@@ -2401,6 +2402,10 @@ private fun Tune13App(
         }
         viewModel.setSearchSource(source)
     }
+    // A feed row in the Library opens the audiobooks page on that feed: the id waits here until
+    // the page is composed, and is cleared when the page is left, so the next visit opens the
+    // page where it always did.
+    var pendingFeedId by remember { mutableStateOf<String?>(null) }
     // Shared by the Library tab itself and by a shelf's "Show all" page, so a
     // card opens the same way from either.
     val onLibraryItemClick: (ShelfItem) -> Unit = { item ->
@@ -2410,6 +2415,11 @@ private fun Tune13App(
                 return@let
             }
             if (id == AUDIOBOOKS_BROWSE_ID) {
+                navigator.push(AppRoute.Audiobooks)
+                return@let
+            }
+            if (id.startsWith(FEED_BROWSE_PREFIX)) {
+                pendingFeedId = id.removePrefix(FEED_BROWSE_PREFIX)
                 navigator.push(AppRoute.Audiobooks)
                 return@let
             }
@@ -3382,8 +3392,12 @@ private fun Tune13App(
                             // tab there is nothing to go back to.
                             AudiobooksScreen(
                                 onPlay = { chapters, index, positionMs -> playAudiobook(chapters, index, positionMs) },
-                                onBack = { navigator.pop() },
+                                onBack = {
+                                    pendingFeedId = null
+                                    navigator.pop()
+                                },
                                 modifier = Modifier.fillMaxSize(),
+                                initialFeedId = pendingFeedId,
                             )
                         } else if (pageRoute == AppRoute.Sources) {
                             SourcesScreen(

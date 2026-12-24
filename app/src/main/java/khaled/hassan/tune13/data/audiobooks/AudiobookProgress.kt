@@ -100,6 +100,12 @@ object AudiobookProgress {
         // The queue carries a source track key (`src:<config>::<item>/<file>`), so the chapter id
         // is the part after the key; a bare id is accepted too, for callers that already hold one.
         val chapterId = khaled.hassan.tune13.data.sources.SourceRegistry.parseTrackKey(queueId)?.second ?: queueId
+        // A feed episode arrives through this same ticker and is kept by its own feed, where the
+        // heard and resume marks live; it is not a LibriVox chapter and never becomes a bookmark.
+        if (khaled.hassan.tune13.data.feeds.FeedStore.knowsEpisode(chapterId)) {
+            khaled.hassan.tune13.data.feeds.FeedStore.record(chapterId, positionMs)
+            return
+        }
         val (bookId, file) = LibriVox.chapterOf(chapterId) ?: return
         load(context)
         val known = mutableBookmarks.value.firstOrNull { it.book.id == bookId } ?: return
