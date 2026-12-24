@@ -12,16 +12,17 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
@@ -213,66 +214,88 @@ fun ReplayStories(
     // one — see [storyHue].
     val palette = rememberArtworkColors(artwork).rotated(storyHue(page))
 
-    // The system bars are kept outside the frame rather than padded for inside
-    // it: the card is a fixed canvas and its own margins are part of the
-    // design, so an inset applied within would move the headline on one phone
-    // and not another. Fitting the whole card into the safe area instead leaves
-    // it identical everywhere and puts the letterboxing where the bars are.
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentAlignment = Alignment.Center,
-    ) {
-        StoryFrame {
-            Stage(
-                pages = pages,
-                pagerState = pagerState,
-                summary = summary,
-                current = current,
-                progress = progress,
-                onHold = { held = it },
-                onStep = ::step,
-                onClose = onClose,
-                onShare = onShare,
-                palette = palette,
-                artwork = artwork,
-                page = page,
-            )
-        }
+    // The story is painted edge to edge, under both system bars, the way every
+    // other surface of the app is. A card fitted to 9:16 inside the safe area
+    // left a black band above and another below on any phone taller than that
+    // shape, so the story read as a picture in a frame rather than as a screen.
+    // The bars stay legible because the card's own gradient runs behind them,
+    // and the furniture steps in by the bars themselves — see [StoryChrome] and
+    // [StoryPage].
+    StoryFrame {
+        Stage(
+            pages = pages,
+            pagerState = pagerState,
+            summary = summary,
+            current = current,
+            progress = progress,
+            onHold = { held = it },
+            onStep = ::step,
+            onClose = onClose,
+            onShare = onShare,
+            palette = palette,
+            artwork = artwork,
+            page = page,
+        )
     }
 }
 
 /**
- * Holds a story to 9:16 whatever shape the screen is.
+ * The frame a story is drawn in: the whole window, under both system bars.
  *
- * A story is a fixed canvas, not a responsive layout: the type sizes, the
- * collage offsets and the room the headline is allowed are all set against one
- * set of proportions, and a 20:9 phone stretches that into a column with a hole
- * in the middle while a tablet flattens it. It is also the shape the shared
- * image comes out as, so a card the user sends looks like the card they were
- * looking at when they tapped share.
+ * It used to be the largest 9:16 rectangle that fitted the safe area, with the
+ * rest of the window black — held to that shape on the argument that a card the
+ * user sends should look like the card they were looking at, and that a fixed
+ * canvas keeps the type sizes and the collage offsets in proportion. What it
+ * produced on a phone taller than 9:16 was a card with a black band above and
+ * below it, and a story that filled about nine tenths of the screen it was
+ * opened on. A story is a screen of the app, so it fills the screen.
  *
- * Fitted rather than filled — whichever of width and height runs out first is
- * the one that sets the size, and the rest is black. Letterboxing is the honest
- * failure here: cropping would take the headline or the share button off the
- * edge of the screen on the exact devices most likely to be running this.
+ * The one window it cannot fill is a wide one, which [storyCardSize] handles.
+ *
+ * The shared picture is still 9:16 (see `renderReplayPoster`): a messaging app's
+ * story surface is that shape, and a 9:19.5 picture is not.
  */
 @Composable
 internal fun StoryFrame(content: @Composable () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val fitsByWidth = maxWidth / maxHeight < STORY_ASPECT
-        Box(
-            Modifier
-                .then(if (fitsByWidth) Modifier.fillMaxWidth() else Modifier.fillMaxHeight())
-                .aspectRatio(STORY_ASPECT),
-        ) {
+    BoxWithConstraints(
+        Modifier.fillMaxSize().background(Color.Black),
+        contentAlignment = Alignment.Center,
+    ) {
+        val card = storyCardSize(maxWidth.value, maxHeight.value)
+        Box(Modifier.size(width = card.width.dp, height = card.height.dp)) {
             content()
         }
     }
 }
+
+/** A story card's size, in dp. */
+internal data class StoryCardSize(val width: Float, val height: Float)
+
+/**
+ * The size a story card takes in a window [windowWidth] × [windowHeight], in dp.
+ *
+ * The card fills the window, which is right on a phone held upright and wrong on
+ * the same phone turned sideways: a story is a portrait canvas, and filled edge
+ * to edge across a wide short window its bottom is crushed off the screen. So a
+ * window that is wider than it is tall gets the card at its own height in the
+ * 9:16 shape, centred, with the window black either side.
+ *
+ * The height is part of the answer, not just the width: the frame this replaced
+ * fitted a 9:16 card inside the safe area, which on a tall phone came out the
+ * full width and 162dp short of the full height. That shortfall is the thing
+ * being fixed, so it is what the test on this function asserts.
+ *
+ * Holding the app to portrait while a story is open answers the same question,
+ * but not on the screens where it matters: from Android 16 an app targeting API
+ * 36 has its orientation restrictions ignored on any display whose smallest
+ * width is 600dp or more, which is every tablet and every unfolded foldable.
+ */
+internal fun storyCardSize(windowWidth: Float, windowHeight: Float): StoryCardSize =
+    if (windowWidth <= windowHeight) {
+        StoryCardSize(width = windowWidth, height = windowHeight)
+    } else {
+        StoryCardSize(width = windowHeight * STORY_ASPECT, height = windowHeight)
+    }
 
 /** The story card itself, inside whatever box [StoryFrame] gave it. */
 @Composable
@@ -370,7 +393,10 @@ private fun StoryChrome(
     progress: Float,
     onClose: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+    // The card underneath runs under the status bar, so the chrome steps in by
+    // it: the cross, the segments and the two words land below the clock rather
+    // than through it.
+    Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
             Icon(
                 imageVector = Icons.Rounded.Close,
@@ -455,11 +481,15 @@ private fun StoryPage(
     summary: ReplaySummary,
     onShare: (ReplayStoryPage) -> Unit,
 ) {
+    val room = storyRoom(
+        statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
+        navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
+    )
     Column(
         Modifier
             .fillMaxSize()
             .padding(horizontal = 20.dp)
-            .padding(top = CHROME_HEIGHT, bottom = 18.dp),
+            .padding(top = room.top, bottom = room.bottom),
     ) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Column(Modifier.fillMaxSize()) {
@@ -911,17 +941,38 @@ internal fun MeshPalette.rotated(degrees: Float): MeshPalette {
  * How much room [StoryChrome] takes above a card's content — the cross, the
  * segments and the two words, measured rather than guessed at because the
  * chrome is drawn over the pager and cannot push anything down.
+ *
+ * The status bar is not counted in here: the chrome steps in by it on its own
+ * (`statusBarsPadding()`), so what a card owes the chrome is this plus the bar
+ * — see [storyRoom].
  */
 internal val CHROME_HEIGHT = 96.dp
 
 /** How far down a chart a card goes. */
 private const val STORY_ROWS = 5
 
-/**
- * The shape of a story card, everywhere. See [StoryFrame] for why it is fixed
- * rather than following the screen.
- */
+/** How far above the window's bottom edge a card's last row sits. */
+private val STORY_FOOT = 18.dp
+
+/** The shape a story card keeps when the window is wider than it is tall. */
 private const val STORY_ASPECT = 9f / 16f
+
+/**
+ * Where a story card's content starts and ends, in from the window's edges.
+ *
+ * The card runs under both system bars now, so its content has to step in by
+ * the bars themselves. The chrome above it steps in by the same top inset, and
+ * this is the one place that says by how much, so the two cannot drift apart
+ * and leave the first line of a card under the progress segments.
+ */
+private data class StoryRoom(val top: Dp, val bottom: Dp)
+
+/**
+ * The room a card takes at the top and the bottom, given what the system bars
+ * cover on this window.
+ */
+private fun storyRoom(statusBar: Dp, navigationBar: Dp): StoryRoom =
+    StoryRoom(top = CHROME_HEIGHT + statusBar, bottom = STORY_FOOT + navigationBar)
 
 /** How long a card holds before moving on, unless a finger is on the screen. */
 private const val PAGE_MILLIS = 14_000f

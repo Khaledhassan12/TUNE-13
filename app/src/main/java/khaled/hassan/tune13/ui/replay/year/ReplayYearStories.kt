@@ -235,99 +235,109 @@ fun ReplayYearStories(
 
     val palette = paletteFor(year, slide)
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentAlignment = Alignment.Center,
-    ) {
-        StoryFrame {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF17171A))
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onPress = {
-                                held = true
-                                tryAwaitRelease()
-                                held = false
-                            },
-                            // See ReplayStories: without it every press is a tap.
-                            onLongPress = {},
-                            onTap = { offset -> if (ready) step(offset.x >= size.width * BACK_ZONE) },
-                        )
-                    }
-                    .pointerInput(Unit) {
-                        var dragged = 0f
-                        detectHorizontalDragGestures(
-                            onDragStart = { dragged = 0f },
-                            onHorizontalDrag = { change, amount ->
-                                dragged += amount
-                                change.consume()
-                            },
-                            onDragEnd = {
-                                if (ready && abs(dragged) > SWIPE_PX) step(ahead = dragged < 0)
-                            },
-                        )
-                    },
-            ) {
-                YearBackdrop(slide, palette)
+    // The story is painted edge to edge, under both system bars, the way every
+    // other surface of the app is: the card used to be fitted to 9:16 inside the
+    // safe area, which left a black band above and another below on any phone
+    // taller than that shape. The bars stay legible because the card's own
+    // gradient runs behind them. The chrome and the share button step in by the
+    // bars themselves.
+    StoryFrame {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color(0xFF17171A))
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onPress = {
+                            held = true
+                            tryAwaitRelease()
+                            held = false
+                        },
+                        // See ReplayStories: without it every press is a tap.
+                        onLongPress = {},
+                        onTap = { offset -> if (ready) step(offset.x >= size.width * BACK_ZONE) },
+                    )
+                }
+                .pointerInput(Unit) {
+                    var dragged = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragged = 0f },
+                        onHorizontalDrag = { change, amount ->
+                            dragged += amount
+                            change.consume()
+                        },
+                        onDragEnd = {
+                            if (ready && abs(dragged) > SWIPE_PX) step(ahead = dragged < 0)
+                        },
+                    )
+                },
+        ) {
+            YearBackdrop(slide, palette)
 
-                if (!ready) {
-                    Building()
-                } else {
-                    AnimatedContent(
-                        targetState = index,
-                        transitionSpec = { transitionInto(slides[targetState], forward, reduceMotion) },
-                        label = "year-slide",
-                    ) { shown ->
-                        val live = shown == index
-                        val clock = remember(live, reduceMotion, beats) {
-                            // A card on its way out stays as it finished rather
-                            // than replaying its entrance as it leaves.
-                            if (live) SlideClock({ progress * PAGE_MS }, reduceMotion, beats)
-                            else SlideClock({ Float.MAX_VALUE / 4f }, reduceMotion)
-                        }
-                        androidx.compose.runtime.CompositionLocalProvider(LocalSlideClock provides clock) {
-                            YearSlideContent(slides[shown], year, palette)
-                        }
+            if (!ready) {
+                Building()
+            } else {
+                AnimatedContent(
+                    targetState = index,
+                    transitionSpec = { transitionInto(slides[targetState], forward, reduceMotion) },
+                    label = "year-slide",
+                ) { shown ->
+                    val live = shown == index
+                    val clock = remember(live, reduceMotion, beats) {
+                        // A card on its way out stays as it finished rather
+                        // than replaying its entrance as it leaves.
+                        if (live) SlideClock({ progress * PAGE_MS }, reduceMotion, beats)
+                        else SlideClock({ Float.MAX_VALUE / 4f }, reduceMotion)
+                    }
+                    androidx.compose.runtime.CompositionLocalProvider(LocalSlideClock provides clock) {
+                        YearSlideContent(
+                            slides[shown],
+                            year,
+                            palette,
+                            // The card runs under both bars, so what it draws
+                            // steps in by them.
+                            modifier = Modifier.statusBarsPadding().navigationBarsPadding(),
+                        )
                     }
                 }
+            }
 
-                YearChrome(
-                    year = year.year,
-                    count = slides.size,
-                    current = index,
-                    progress = { progress },
-                    muted = muted,
-                    onMute = {
-                        muted = !muted
-                        writeMuted(context, muted)
-                    },
-                    onClose = onClose,
-                )
+            YearChrome(
+                year = year.year,
+                count = slides.size,
+                current = index,
+                progress = { progress },
+                muted = muted,
+                onMute = {
+                    muted = !muted
+                    writeMuted(context, muted)
+                },
+                onClose = onClose,
+                // Under the status bar rather than in it: the segments and the
+                // two buttons are the first thing a thumb reaches for.
+                modifier = Modifier.statusBarsPadding(),
+            )
 
-                if (ready) {
-                    Box(
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 20.dp, bottom = 18.dp)
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.18f))
-                            .clickable { onShare(slide) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.IosShare,
-                            contentDescription = stringResource(R.string.share_my_replay),
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+            if (ready) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = 20.dp, bottom = 18.dp)
+                        // The card reaches the bottom edge now, so the button
+                        // lifts clear of the gesture bar.
+                        .navigationBarsPadding()
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.18f))
+                        .clickable { onShare(slide) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.IosShare,
+                        contentDescription = stringResource(R.string.share_my_replay),
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
             }
         }
@@ -417,9 +427,14 @@ private fun YearChrome(
      * is laid out exactly as it was seen.
      */
     still: Boolean = false,
+    /**
+     * The system bars, for the story on screen. Left off for the shared picture,
+     * which has no bars of its own and is the same card whatever phone made it.
+     */
+    modifier: Modifier = Modifier,
 ) {
     val controls = if (still) Modifier.alpha(0f) else Modifier
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(top = 10.dp).then(controls),
             horizontalArrangement = Arrangement.End,

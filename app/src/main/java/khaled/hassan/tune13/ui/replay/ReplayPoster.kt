@@ -49,9 +49,9 @@ import java.util.Locale
  * API. A canvas is a canvas on every version, and the layout below is fixed —
  * nothing here reflows, so nothing here needs a layout system.
  *
- * The size is 1080 × 1920: exactly the 9:16 the story cards are held to (see
- * `StoryFrame`), so what gets shared is the shape of what was being looked at,
- * and it is the size every messaging app and story surface expects.
+ * The size is 1080 × 1920: 9:16, the shape every messaging app's story surface
+ * expects. The story on screen fills the phone instead (see `StoryFrame`), so
+ * what gets shared is a card of the story rather than a screenshot of it.
  */
 suspend fun renderReplayPoster(
     context: Context,
@@ -761,7 +761,7 @@ internal suspend fun loadBitmap(context: Context, url: String): Bitmap? = runCat
     (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
 }.getOrNull()
 
-/** 9:16, the shape the story cards are held to — see `StoryFrame`. */
+/** 9:16, the shape a shared card comes out as — see `renderReplayPoster`. */
 private const val POSTER_W = 1080
 private const val POSTER_H = 1920
 
