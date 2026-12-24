@@ -877,6 +877,8 @@ private fun SourceRow(
                 SourceKind.MODULE -> SfIcons.Extension
                 SourceKind.JIOSAAVN -> SfIcons.GraphicEq // or some other icon
                 SourceKind.YOUTUBE -> SfIcons.PlayCircle
+                // Books rather than streams: the nearest symbol this icon set has.
+                SourceKind.LIBRIVOX -> SfIcons.LibraryMusic
             },
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onBackground,

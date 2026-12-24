@@ -1745,4 +1745,5 @@
     <string name="audiobooks_chapters">الفصول</string>
     <string name="audiobooks_credit">الكتب دي قراها متطوعين LibriVox ومحفوظة في Internet Archive، وملك عام.</string>
     <string name="audiobooks_back">رجوع</string>
+    <string name="audiobooks_load_more">هات كمان</string>
 </resources>

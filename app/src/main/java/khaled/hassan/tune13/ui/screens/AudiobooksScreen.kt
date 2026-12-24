@@ -115,18 +115,22 @@ private fun AudiobookList(
     var query by rememberSaveable { mutableStateOf("") }
     var books by remember { mutableStateOf<List<AudiobookSummary>>(emptyList()) }
     var hasMore by remember { mutableStateOf(false) }
+    var page by remember { mutableStateOf(1) }
+    var loadingMore by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
     var retry by remember { mutableStateOf(0) }
     val bookmarks by AudiobookProgress.bookmarks(context).collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(query, retry) {
         loading = true
         failed = false
         try {
-            val page = LibriVox.search(query.trim())
-            books = page.books
-            hasMore = page.hasMore
+            val found = LibriVox.search(query.trim())
+            books = found.books
+            hasMore = found.hasMore
+            page = 1
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -199,6 +203,42 @@ private fun AudiobookList(
         }
         items(books, key = { it.id }) { book ->
             BookRow(book) { onOpenBook(book) }
+        }
+        if (hasMore && books.isNotEmpty()) {
+            item("more") {
+                Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.Center) {
+                    TextButton(
+                        enabled = !loadingMore,
+                        onClick = {
+                            loadingMore = true
+                            scope.launch {
+                                try {
+                                    val next = LibriVox.search(query.trim(), page = page + 1)
+                                    if (next.books.isEmpty()) {
+                                        hasMore = false
+                                    } else {
+                                        books = (books + next.books).distinctBy(AudiobookSummary::id)
+                                        hasMore = next.hasMore
+                                        page += 1
+                                    }
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (_: Exception) {
+                                    // The list that is already here stays; the button can be pressed again.
+                                } finally {
+                                    loadingMore = false
+                                }
+                            }
+                        },
+                    ) {
+                        if (loadingMore) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text(stringResource(R.string.audiobooks_load_more))
+                        }
+                    }
+                }
+            }
         }
         item("credit") {
             Text(
