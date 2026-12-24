@@ -1,5 +1,4 @@
 /*
- * Copyright (C) 2026 Melo Project
  * Copyright (C) 2026 Khaled Hassan
  *
  * Licensed under the GNU General Public License, version 3 or later.
@@ -71,7 +70,13 @@ class LibriVoxSource(
             TrackLog.w(TAG, "  ✗ LibriVox does not recognise chapter $trackId")
             return null
         }
-        return SourceStream(url = url, format = StreamFormat(codec = "mp3", kbps = CHAPTER_KBPS))
+        val chapter = LibriVox.chapterOf(trackId)?.second.orEmpty()
+        return SourceStream(
+            url = url,
+            format = StreamFormat(codec = "mp3", kbps = LibriVox.kbpsOf(chapter)),
+            // A 64 kbps copy is what the archive had, not what was asked for.
+            belowRequest = LibriVox.kbpsOf(chapter) < 128,
+        )
     }
 
     private fun songOf(
@@ -95,8 +100,5 @@ class LibriVoxSource(
     private companion object {
         /** How many books one search opens to reach its chapters: three catalogue calls at most. */
         const val BOOKS_TO_OPEN = 3
-
-        /** LibriVox serves 128 kbps (or a 64 kbps copy); the row says so rather than claiming more. */
-        const val CHAPTER_KBPS = 128
     }
 }

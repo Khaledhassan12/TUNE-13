@@ -84,7 +84,7 @@ fun AudiobooksScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var opened by remember { mutableStateOf<AudiobookSummary?>(null) }
+    var opened by rememberSaveable(stateSaver = AudiobookSummarySaver) { mutableStateOf<AudiobookSummary?>(null) }
     val open = opened
     if (open == null) {
         AudiobookList(
@@ -105,6 +105,15 @@ fun AudiobooksScreen(
     }
 }
 
+/** Keeps the open book across rotation: an id, a title, an author and a runtime. */
+private val AudiobookSummarySaver = androidx.compose.runtime.saveable.listSaver<AudiobookSummary?, String>(
+    save = { book -> book?.let { listOf(it.id, it.title, it.author, it.runtime) } ?: emptyList() },
+    restore = { saved -> saved.takeIf { it.size == 4 }?.let { AudiobookSummary(it[0], it[1], it[2], it[3]) } },
+)
+
+/** How long a burst of keystrokes settles before the catalogue is asked. */
+private const val SEARCH_DEBOUNCE_MS = 350L
+
 @Composable
 private fun AudiobookList(
     contentPadding: PaddingValues,
@@ -124,6 +133,9 @@ private fun AudiobookList(
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(query, retry) {
+        // Typing is not a request: the archive is a non-profit with a public API, so a burst of
+        // keystrokes waits here and only the last one is asked.
+        if (query.isNotBlank()) kotlinx.coroutines.delay(SEARCH_DEBOUNCE_MS)
         loading = true
         failed = false
         try {
@@ -265,7 +277,8 @@ private fun AudiobookDetail(
     var failed by remember(summary.id) { mutableStateOf(false) }
     var retry by remember(summary.id) { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
-    val bookmark = remember(summary.id) { AudiobookProgress.bookmarkOf(context, summary.id) }
+    val marks by AudiobookProgress.bookmarks(context).collectAsStateWithLifecycle()
+    val bookmark = marks.firstOrNull { it.book.id == summary.id }
 
     LaunchedEffect(summary.id, retry) {
         loading = true
@@ -383,10 +396,12 @@ private fun AudiobookDetail(
 /** The book's chapters as queue entries, each pinned to the LibriVox source by its id. */
 private fun Audiobook.tracksOf(summary: AudiobookSummary): List<Song> {
     val config = SourceRegistry.configs.value.firstOrNull { it.kind == khaled.hassan.tune13.data.sources.SourceKind.LIBRIVOX }
-    val configId = config?.id
+    // The kind is seeded by SourceRegistry.init, so its absence is a wiring bug. Falling back to a
+    // bare item/file id would queue a "video" the resolver cannot open and fail quietly; say so.
+    val configId = checkNotNull(config?.id) { "LibriVox source is not registered with SourceRegistry" }
     return chapters.map { chapter ->
         Song(
-            videoId = if (configId != null) SourceRegistry.trackKey(configId, LibriVox.trackIdOf(id, chapter.fileName)) else LibriVox.trackIdOf(id, chapter.fileName),
+            videoId = SourceRegistry.trackKey(configId, LibriVox.trackIdOf(id, chapter.fileName)),
             title = chapter.title,
             artist = author.ifBlank { summary.author },
             albumName = title,

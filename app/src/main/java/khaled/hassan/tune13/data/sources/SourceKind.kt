@@ -143,6 +143,16 @@ enum class SourceKind(
      * [SourceRegistry]. Nothing else in the app can supply a home feed, a
      * radio station or a related-tracks queue.
      */
+    YOUTUBE(
+        label = "YouTube Music",
+        detail = "The full catalogue, at Opus up to about 171 kbps. Lossy — there is no " +
+            "lossless rendition to ask for.",
+        labels = listOf("Lossy", "Full catalogue", "Radio"),
+        needsServer = false,
+        canServeLossless = false,
+        rank = 3,
+    ),
+
     /**
      * Public-domain audiobooks, read by volunteers and kept in the Internet Archive.
      *
@@ -158,16 +168,6 @@ enum class SourceKind(
         needsServer = false,
         canServeLossless = false,
         rank = 4,
-    ),
-
-    YOUTUBE(
-        label = "YouTube Music",
-        detail = "The full catalogue, at Opus up to about 171 kbps. Lossy — there is no " +
-            "lossless rendition to ask for.",
-        labels = listOf("Lossy", "Full catalogue", "Radio"),
-        needsServer = false,
-        canServeLossless = false,
-        rank = 3,
     ),
     ;
 

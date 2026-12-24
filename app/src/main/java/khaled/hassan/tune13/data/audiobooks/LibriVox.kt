@@ -96,6 +96,15 @@ object LibriVox {
         return "$ARCHIVE/download/".toHttpUrl().newBuilder().addPathSegment(item).addPathSegments(file).build().toString()
     }
 
+    /**
+     * What the archive is serving for this chapter file.
+     *
+     * LibriVox keeps the original encode beside a 64 kbps copy, and a book recorded only once may
+     * have nothing but the copy. The file name says which, so the row claims what it will really
+     * get rather than a flat 128.
+     */
+    fun kbpsOf(fileName: String): Int = if (fileName.contains("_64kb", ignoreCase = true)) 64 else 128
+
     /** This source's own id for one chapter, which travels through the queue as a source track key. */
     fun trackIdOf(item: String, fileName: String): String = "$item/$fileName"
 
@@ -210,6 +219,10 @@ object LibriVox {
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) { Log.w(TAG, "LibriVox HTTP ${response.code}"); null } else response.body?.string()
             }
-        }.onFailure { Log.w(TAG, "LibriVox request: ${it.javaClass.simpleName}") }.getOrNull()
+        }.onFailure { failure ->
+            // A cancelled search is not a failed one: the caller is gone and wants the cancellation.
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            Log.w(TAG, "LibriVox request: ${failure.javaClass.simpleName}")
+        }.getOrNull()
     }
 }
