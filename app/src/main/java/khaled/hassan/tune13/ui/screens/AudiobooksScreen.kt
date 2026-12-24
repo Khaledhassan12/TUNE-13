@@ -615,8 +615,8 @@ private fun AudiobookCatalogue(
             }
             if (term.isNotEmpty() && podcastsFailed) item(key = "podcasts_failed") {
                 BooksStatusCard(
-                    title = stringResource(R.string.podcasts_shows),
-                    message = stringResource(R.string.feeds_unreachable),
+                    title = stringResource(R.string.podcasts_partial_title),
+                    message = stringResource(R.string.podcasts_partial_message),
                     action = stringResource(R.string.audiobooks_retry),
                     onAction = { retry += 1 },
                     modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
