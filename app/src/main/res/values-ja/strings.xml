@@ -1874,6 +1874,8 @@
     <string name="podcasts_top">人気のポッドキャスト</string>
     <string name="podcasts_books_shelf">本とオーディオブック</string>
     <string name="podcasts_empty">ポッドキャストも本も見つかりませんでした。</string>
+    <string name="podcasts_partial_title">一部の結果を読み込めませんでした</string>
+    <string name="podcasts_partial_message">応答しなかった提供元があり、一覧が不完全かもしれません。</string>
     <string name="audiobooks_loading_more">読み込み中…</string>
     <string name="audiobooks_view_grid">グリッドで表示</string>
     <string name="audiobooks_view_list">リストで表示</string>
