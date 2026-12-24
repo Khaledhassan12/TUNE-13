@@ -1420,6 +1420,18 @@
     <string name="search_source_addons">ऐडऑन</string>
     <string name="search_addons_none">कोई ऐडऑन चालू नहीं है। सेटिंग → स्रोत में जाकर एक जोड़ें।</string>
     <string name="app_icon">ऐप आइकन</string>
+    <string name="app_icon_violet">बैंगनी</string>
+    <string name="app_icon_classic">क्लासिक</string>
+    <string name="app_icon_teal">हरा-नीला</string>
+    <string name="app_icon_sunset">सूर्यास्त</string>
+    <string name="app_icon_gold_emerald">सुनहरा पन्ना</string>
+    <string name="app_icon_crimson">किरमिज़ी</string>
+    <string name="app_icon_violet_light">हल्का बैंगनी</string>
+    <string name="app_icon_teal_light">हल्का हरा-नीला</string>
+    <string name="app_icon_emerald_glow">पन्ना चमक</string>
+    <string name="app_icon_gold">सुनहरा</string>
+    <string name="app_icon_white">सफ़ेद</string>
+    <string name="app_icon_mono">एकरंगी</string>
     <string name="show_queue_history">कतार का इतिहास दिखाएँ</string>
     <string name="show_queue_history_subtitle">कतार में “अभी चल रहा है” के ऊपर पहले चले 25 तक गाने दिखाएँ</string>
     <string name="not_enough_this_week">अपना Replay अनलॉक करने के लिए इस हफ़्ते कुछ और गाने सुनें।</string>
@@ -1948,4 +1960,5 @@
     </plurals>
     <string name="feeds_section_expand">पॉडकास्ट दिखाएँ</string>
     <string name="feeds_section_collapse">पॉडकास्ट छिपाएँ</string>
+    <string name="download_recovery_checking_interrupted_queue">रुके हुए डाउनलोड की सूची जाँची जा रही है</string>
 </resources>
