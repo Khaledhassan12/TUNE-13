@@ -252,12 +252,14 @@ private fun AudiobookList(
         // with no catalogue in hand there is nothing below to go to, so the card
         // says what the page is and stops there rather than offering a dead chevron.
         val hasContinue = term.isEmpty() && bookmarks.isNotEmpty()
-        // The shelf and the history are the same recent books, so they show the
-        // same few: the shelf as covers to tap, the history as the record with the
-        // chapter, the share and the day. A history of everything is not what this
-        // page is for, and it would bury the catalogue under it.
+        // The shelf is the most recent few, as covers to tap. The history is the
+        // record beyond it - the books the shelf is not already showing, with the
+        // chapter, the share and the day - and it is left off entirely when there
+        // is nothing left over, rather than heading the same five books again. A
+        // history of everything is not what this page is for either.
         val recent = remember(bookmarks) { bookmarks.take(RECENT_BOOKS) }
-        val catalogueHeader = popularHeaderIndex(hasContinue, recent.size)
+        val older = remember(bookmarks) { bookmarks.drop(recent.size).take(RECENT_BOOKS) }
+        val catalogueHeader = popularHeaderIndex(hasContinue, older.size)
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -318,11 +320,11 @@ private fun AudiobookList(
             // The full record, right under the shelf that is its short form: what he
             // has listened to, and how far in, without going past the catalogue to
             // find it. The shelf stays the quick resume of the most recent few.
-            if (hasContinue) {
+            if (older.isNotEmpty()) {
                 item(key = "audiobook_history_title") {
                     BooksSectionHeader(stringResource(R.string.audiobooks_history))
                 }
-                items(recent, key = { "history:${it.book.id}" }) { mark ->
+                items(older, key = { "history:${it.book.id}" }) { mark ->
                     HistoryRow(mark, if (reduceMotion) Modifier else Modifier.animateItem()) { onOpenBook(mark.book) }
                 }
             }
@@ -746,11 +748,12 @@ private const val RECENT_BOOKS = 5
 /**
  * Where the catalogue's header sits in the page's column, counted from the top:
  * the card at the head, the search box, the continue shelf when it is showing,
- * and then the history's header and one row per book. The card's chevron scrolls
+ * and then the history's header and one row per book - the header only when
+ * there are books the shelf is not already showing. The card's chevron scrolls
  * to it, so it has to stay true to the order the items are added in below.
  */
 internal fun popularHeaderIndex(hasContinue: Boolean, historyRows: Int): Int =
-    if (hasContinue) 2 + 2 + historyRows else 2
+    2 + (if (hasContinue) 1 else 0) + (if (historyRows > 0) 1 + historyRows else 0)
 
 /**
  * One book as a card: the cover, its title, its author, lifted off the page on

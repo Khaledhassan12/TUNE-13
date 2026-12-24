@@ -160,12 +160,15 @@ class AudiobooksViewTest {
     @Test
     fun theCardAtTheHeadOfThePagePointsAtTheCatalogueHeader() {
         // The card and the search box stand above the catalogue's header; the
-        // continue shelf, the history's header and one row per book stand between
-        // them when there is something to continue. The chevron scrolls to this
-        // index, so an item added above the header without being counted here
-        // lands the tap short of the section it names.
+        // continue shelf, then the history's header and one row per book, stand
+        // between them when there is something to continue and something left over
+        // for the history. The chevron scrolls to this index, so an item added
+        // above the header without being counted here lands the tap short of the
+        // section it names.
         assertEquals(2, popularHeaderIndex(hasContinue = false, historyRows = 0))
-        assertEquals(7, popularHeaderIndex(hasContinue = true, historyRows = 3))
+        // The shelf, but no history: the shelf is showing every book there is.
+        assertEquals(3, popularHeaderIndex(hasContinue = true, historyRows = 0))
+        assertEquals(6, popularHeaderIndex(hasContinue = true, historyRows = 2))
         assertEquals(9, popularHeaderIndex(hasContinue = true, historyRows = 5))
     }
 
