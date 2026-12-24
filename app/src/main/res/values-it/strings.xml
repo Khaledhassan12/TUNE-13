@@ -1359,6 +1359,18 @@
     <string name="search_source_addons">Addon</string>
     <string name="search_addons_none">Nessun addon attivo. Aggiungine uno in Impostazioni → Fonti.</string>
     <string name="app_icon">Icona dell’app</string>
+    <string name="app_icon_violet">Viola</string>
+    <string name="app_icon_classic">Classico</string>
+    <string name="app_icon_teal">Verde petrolio</string>
+    <string name="app_icon_sunset">Tramonto</string>
+    <string name="app_icon_gold_emerald">Oro e smeraldo</string>
+    <string name="app_icon_crimson">Cremisi</string>
+    <string name="app_icon_violet_light">Viola chiaro</string>
+    <string name="app_icon_teal_light">Verde petrolio chiaro</string>
+    <string name="app_icon_emerald_glow">Bagliore smeraldo</string>
+    <string name="app_icon_gold">Oro</string>
+    <string name="app_icon_white">Bianco</string>
+    <string name="app_icon_mono">Monocromatico</string>
     <string name="show_queue_history">Mostra cronologia della coda</string>
     <string name="show_queue_history_subtitle">Mostra fino a 25 brani riprodotti sopra «In riproduzione» nella coda</string>
     <string name="not_enough_this_week">Ascolta ancora qualche brano questa settimana per sbloccare il tuo Replay.</string>
@@ -1887,4 +1899,5 @@
     </plurals>
     <string name="feeds_section_expand">Mostra i podcast</string>
     <string name="feeds_section_collapse">Nascondi i podcast</string>
+    <string name="download_recovery_checking_interrupted_queue">Controllo della coda dei download interrotti</string>
 </resources>
