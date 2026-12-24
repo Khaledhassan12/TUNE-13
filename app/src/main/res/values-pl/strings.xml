@@ -1460,6 +1460,18 @@
     <string name="search_source_addons">Dodatki</string>
     <string name="search_addons_none">Brak włączonych dodatków. Dodaj jeden w Ustawienia → Źródła.</string>
     <string name="app_icon">Ikona aplikacji</string>
+    <string name="app_icon_violet">Fioletowy</string>
+    <string name="app_icon_classic">Klasyczny</string>
+    <string name="app_icon_teal">Morski</string>
+    <string name="app_icon_sunset">Zachód słońca</string>
+    <string name="app_icon_gold_emerald">Złoto i szmaragd</string>
+    <string name="app_icon_crimson">Karmazynowy</string>
+    <string name="app_icon_violet_light">Jasnofioletowy</string>
+    <string name="app_icon_teal_light">Jasnomorski</string>
+    <string name="app_icon_emerald_glow">Szmaragdowy blask</string>
+    <string name="app_icon_gold">Złoty</string>
+    <string name="app_icon_white">Biały</string>
+    <string name="app_icon_mono">Monochromatyczny</string>
     <string name="show_queue_history">Pokaż historię kolejki</string>
     <string name="show_queue_history_subtitle">Pokazuje do 25 wcześniej odtworzonych utworów nad pozycją „Teraz odtwarzane” w kolejce</string>
     <string name="not_enough_this_week">Posłuchaj w tym tygodniu jeszcze kilku utworów, aby odblokować swój Replay.</string>
@@ -1998,4 +2010,5 @@
     </plurals>
     <string name="feeds_section_expand">Pokaż podcasty</string>
     <string name="feeds_section_collapse">Ukryj podcasty</string>
+    <string name="download_recovery_checking_interrupted_queue">Sprawdzanie kolejki przerwanych pobrań</string>
 </resources>
