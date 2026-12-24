@@ -1735,4 +1735,5 @@
     <string name="audiobooks_history">듣기 기록</string>
     <string name="audiobooks_history_chapter">%2$d장 중 %1$d장</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
+    <string name="audiobooks_history_capped">%2$d권 중 최근 %1$d권</string>
 </resources>

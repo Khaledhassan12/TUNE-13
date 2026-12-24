@@ -1857,4 +1857,5 @@
     <string name="audiobooks_history">收聽記錄</string>
     <string name="audiobooks_history_chapter">第 %1$d 章，共 %2$d 章</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
+    <string name="audiobooks_history_capped">最近 %1$d 本，共 %2$d 本</string>
 </resources>

@@ -173,6 +173,10 @@ fun AudiobooksScreen(
  * to the archive - the books he is part way through, and the record of what he
  * has listened to. The catalogue is behind the card, not under it: this page has
  * no search box and no list of books, because the card is the way to them.
+ *
+ * The shelf and the history are both the bookmarks, the shelf as the five covers
+ * to resume from and the history as the full record with its numbers. The same
+ * book can be in both: they answer different questions.
  */
 @Composable
 private fun AudiobookHub(
@@ -195,12 +199,10 @@ private fun AudiobookHub(
         }
     }
 
-    // The shelf is the most recent few, as covers to tap. The history is the
-    // record beyond it - the books the shelf is not already showing, with the
-    // chapter, the share and the day - and it is left off entirely when there is
-    // nothing left over, rather than heading the same five books again.
+    // The shelf is the most recent few, as covers to tap. The history is every
+    // book he has listened to, with the chapter, the share and the day.
     val recent = remember(bookmarks) { bookmarks.take(RECENT_BOOKS) }
-    val older = remember(bookmarks) { bookmarks.drop(recent.size).take(RECENT_BOOKS) }
+    val history = remember(bookmarks) { audiobookHistory(bookmarks) }
 
     val backIcon: (@Composable () -> Unit)? = onBack?.let { back ->
         { BooksIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.audiobooks_back), back) }
@@ -251,13 +253,29 @@ private fun AudiobookHub(
                     }
                 }
             }
-            if (older.isNotEmpty()) {
+            if (history.rows.isNotEmpty()) {
                 item(key = "audiobook_history_title") {
                     BooksSectionHeader(stringResource(R.string.audiobooks_history))
                 }
-                items(older, key = { "history:${it.book.id}" }) { mark ->
+                items(history.rows, key = { "history:${it.book.id}" }) { mark ->
                     HistoryRow(mark, if (reduceMotion) Modifier else Modifier.animateItem()) {
                         onOpenBook(mark.book)
+                    }
+                }
+                // A record long enough to be cut says it was cut, rather than
+                // ending at ten as if those were all the books there were.
+                if (history.capped) {
+                    item(key = "audiobook_history_capped") {
+                        Text(
+                            text = stringResource(
+                                R.string.audiobooks_history_capped,
+                                history.rows.size,
+                                history.total,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
+                        )
                     }
                 }
             }
@@ -782,11 +800,37 @@ private fun ChapterRow(number: Int, title: String, durationSec: Int?, playing: B
 private const val GRID_COLUMNS = 2
 
 /**
- * How many books the shelf and the history show: the most recent few, which is
- * what a quick resume and a record of what he listened to recently both need.
- * A page-long history would bury the catalogue under it.
+ * How many covers the shelf shows: the most recent few, which is what a quick
+ * resume needs.
  */
 private const val RECENT_BOOKS = 5
+
+/**
+ * How far the history runs before it stops and says it has stopped. Thirty books
+ * is a page of its own, and a record that pushes the page down that far stops
+ * being a record and becomes the page.
+ */
+private const val HISTORY_BOOKS = 10
+
+/**
+ * The listening history: every book he has listened to, most recently first.
+ *
+ * The bookmarks themselves, not what is left over after the shelf. The leftover
+ * version left the record empty for anyone with fewer than six books, which is
+ * exactly the listener who has only just started and most wants to see where he
+ * got to. A cover in a carousel and a row that says the chapter, the share and
+ * the day are not the same list twice. [capped] says whether a long record was
+ * cut, so the page can say so rather than quietly dropping the tail.
+ */
+internal data class AudiobookHistory(val rows: List<AudiobookBookmark>, val total: Int) {
+    val capped: Boolean get() = total > rows.size
+}
+
+/** The history of [bookmarks], most recently listened first, at most [limit] rows. */
+internal fun audiobookHistory(
+    bookmarks: List<AudiobookBookmark>,
+    limit: Int = HISTORY_BOOKS,
+): AudiobookHistory = AudiobookHistory(bookmarks.take(limit), bookmarks.size)
 
 /**
  * One book as a card: the cover, its title, its author, lifted off the page on

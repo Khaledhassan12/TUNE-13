@@ -1774,4 +1774,5 @@
     <string name="audiobooks_history">Listening history</string>
     <string name="audiobooks_history_chapter">Chapter %1$d of %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
+    <string name="audiobooks_history_capped">The %1$d most recent of %2$d books</string>
 </resources>
