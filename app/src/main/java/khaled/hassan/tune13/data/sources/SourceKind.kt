@@ -143,6 +143,23 @@ enum class SourceKind(
      * [SourceRegistry]. Nothing else in the app can supply a home feed, a
      * radio station or a related-tracks queue.
      */
+    /**
+     * Public-domain audiobooks, read by volunteers and kept in the Internet Archive.
+     *
+     * A built-in source with no server to configure: it exists so a chapter can be an ordinary
+     * queued track with a real MP3 behind it, resolved by [LibriVoxSource]. Last in the walk, and
+     * only ever reached by a track that came from it, since a chapter id is pinned to this source.
+     */
+    LIBRIVOX(
+        label = "LibriVox",
+        detail = "Public-domain audiobooks read by volunteers, streamed from the Internet Archive. " +
+            "No account, no cost, plain MP3.",
+        labels = listOf("Audiobooks", "MP3"),
+        needsServer = false,
+        canServeLossless = false,
+        rank = 4,
+    ),
+
     YOUTUBE(
         label = "YouTube Music",
         detail = "The full catalogue, at Opus up to about 171 kbps. Lossy — there is no " +

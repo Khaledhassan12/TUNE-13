@@ -1,0 +1,116 @@
+/*
+ * Copyright (C) 2026 Melo Project
+ * Copyright (C) 2026 Khaled Hassan
+ *
+ * Licensed under the GNU General Public License, version 3 or later.
+ * You may obtain a copy of the License at
+ *
+ *      https://www.gnu.org/licenses/gpl-3.0.html
+ */
+package khaled.hassan.tune13.data.audiobooks
+
+import android.content.Context
+import androidx.core.content.edit
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Where the listener is in a book: the chapter file and the position in it. */
+data class AudiobookBookmark(
+    val book: AudiobookSummary,
+    val fileName: String,
+    val positionMs: Long,
+    val updatedAt: Long,
+)
+
+/**
+ * The place reached in each book, kept on the phone. A book is remembered once it is opened, and
+ * the page moves its bookmark as the chapters play, so the book resumes where it was left even
+ * after another queue played in between.
+ */
+object AudiobookProgress {
+    private const val PREFS = "tune13_audiobooks"
+    private const val KEY = "bookmarks"
+    private const val MAX_BOOKS = 30
+
+    private val mutableBookmarks = MutableStateFlow<List<AudiobookBookmark>>(emptyList())
+    private var loaded = false
+
+    /** Most recently listened first. */
+    fun bookmarks(context: Context): StateFlow<List<AudiobookBookmark>> {
+        load(context)
+        return mutableBookmarks.asStateFlow()
+    }
+
+    fun bookmarkOf(context: Context, bookId: String): AudiobookBookmark? {
+        load(context)
+        return mutableBookmarks.value.firstOrNull { it.book.id == bookId }
+    }
+
+    fun save(context: Context, bookmark: AudiobookBookmark) {
+        load(context)
+        val next = (listOf(bookmark.copy(updatedAt = System.currentTimeMillis())) +
+            mutableBookmarks.value.filterNot { it.book.id == bookmark.book.id })
+            .take(MAX_BOOKS)
+        mutableBookmarks.value = next
+        write(context, next)
+    }
+
+    fun clear(context: Context, bookId: String) {
+        load(context)
+        val next = mutableBookmarks.value.filterNot { it.book.id == bookId }
+        mutableBookmarks.value = next
+        write(context, next)
+    }
+
+    private fun write(context: Context, books: List<AudiobookBookmark>) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit { putString(KEY, encode(books)) }
+    }
+
+    @Synchronized
+    private fun load(context: Context) {
+        if (loaded) return
+        loaded = true
+        val raw = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(KEY, null) ?: return
+        mutableBookmarks.value = runCatching { decode(raw) }.getOrDefault(emptyList())
+    }
+
+    internal fun encode(books: List<AudiobookBookmark>): String = JSONArray().apply {
+        books.forEach { mark ->
+            put(
+                JSONObject()
+                    .put("id", mark.book.id)
+                    .put("title", mark.book.title)
+                    .put("author", mark.book.author)
+                    .put("runtime", mark.book.runtime)
+                    .put("file", mark.fileName)
+                    .put("position", mark.positionMs)
+                    .put("at", mark.updatedAt),
+            )
+        }
+    }.toString()
+
+    internal fun decode(raw: String): List<AudiobookBookmark> {
+        val array = JSONArray(raw)
+        return (0 until array.length()).mapNotNull { index ->
+            val row = array.optJSONObject(index) ?: return@mapNotNull null
+            val id = row.optString("id").ifBlank { return@mapNotNull null }
+            val file = row.optString("file").ifBlank { return@mapNotNull null }
+            AudiobookBookmark(
+                book = AudiobookSummary(
+                    id = id,
+                    title = row.optString("title"),
+                    author = row.optString("author"),
+                    runtime = row.optString("runtime"),
+                ),
+                fileName = file,
+                positionMs = row.optLong("position", 0L),
+                updatedAt = row.optLong("at", 0L),
+            )
+        }
+    }
+}
