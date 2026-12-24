@@ -252,7 +252,7 @@ private fun AudiobookList(
         // with no catalogue in hand there is nothing below to go to, so the card
         // says what the page is and stops there rather than offering a dead chevron.
         val hasContinue = term.isEmpty() && bookmarks.isNotEmpty()
-        val catalogueHeader = popularHeaderIndex(hasContinue)
+        val catalogueHeader = popularHeaderIndex(hasContinue, bookmarks.size)
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -298,11 +298,25 @@ private fun AudiobookList(
                             contentPadding = PaddingValues(horizontal = BooksLayout.PageGutter),
                             horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
                         ) {
-                            items(bookmarks, key = { "continue:${it.book.id}" }) { mark ->
+                            items(
+                                bookmarks.take(CONTINUE_SHELF_MAX),
+                                key = { "continue:${it.book.id}" },
+                            ) { mark ->
                                 ContinueCard(mark, Modifier.animateItem()) { onOpenBook(mark.book) }
                             }
                         }
                     }
+                }
+            }
+            // The full record, right under the shelf that is its short form: what he
+            // has listened to, and how far in, without going past the catalogue to
+            // find it. The shelf stays the quick resume of the most recent few.
+            if (hasContinue) {
+                item(key = "audiobook_history_title") {
+                    BooksSectionHeader(stringResource(R.string.audiobooks_history))
+                }
+                items(bookmarks, key = { "history:${it.book.id}" }) { mark ->
+                    HistoryRow(mark, Modifier.animateItem()) { onOpenBook(mark.book) }
                 }
             }
             item(key = "audiobook_list_title") {
@@ -386,14 +400,6 @@ private fun AudiobookList(
                             }
                         },
                     )
-                }
-            }
-            if (hasContinue) {
-                item(key = "audiobook_history_title") {
-                    BooksSectionHeader(stringResource(R.string.audiobooks_history))
-                }
-                items(bookmarks, key = { "history:${it.book.id}" }) { mark ->
-                    HistoryRow(mark, Modifier.animateItem()) { onOpenBook(mark.book) }
                 }
             }
             item(key = "audiobook_credit") {
@@ -723,12 +729,20 @@ private fun ChapterRow(number: Int, title: String, durationSec: Int?, playing: B
 private const val GRID_COLUMNS = 2
 
 /**
- * Where the catalogue's header sits in the page's column, counted from the top:
- * the card at the head, the search box, and "Continue listening" when it is
- * showing. The card's chevron scrolls to it, so it has to stay true to the
- * order the items are added in below.
+ * How many books the continue shelf shows before the history takes over. The
+ * shelf is the quick resume, the history is the record; a row that ran to the
+ * whole of it would be the record twice.
  */
-internal fun popularHeaderIndex(hasContinue: Boolean): Int = if (hasContinue) 3 else 2
+private const val CONTINUE_SHELF_MAX = 5
+
+/**
+ * Where the catalogue's header sits in the page's column, counted from the top:
+ * the card at the head, the search box, the continue shelf when it is showing,
+ * and then the history's header and one row per book. The card's chevron scrolls
+ * to it, so it has to stay true to the order the items are added in below.
+ */
+internal fun popularHeaderIndex(hasContinue: Boolean, historyRows: Int): Int =
+    if (hasContinue) 2 + 2 + historyRows else 2
 
 /**
  * One book as a card: the cover, its title, its author, lifted off the page on
