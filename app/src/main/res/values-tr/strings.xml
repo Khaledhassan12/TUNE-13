@@ -1839,13 +1839,13 @@
     <string name="audiobooks_popular">Popüler sesli kitaplar</string>
     <string name="audiobooks_results">Sonuçlar</string>
     <string name="audiobooks_empty">Kitap bulunamadı.</string>
-    <string name="audiobooks_error">LibriVox'a ulaşılamadı.</string>
+    <string name="audiobooks_error">LibriVox\'a ulaşılamadı.</string>
     <string name="audiobooks_book_error">Bu kitap yüklenemedi.</string>
     <string name="audiobooks_retry">Tekrar dene</string>
     <string name="audiobooks_play">Çal</string>
     <string name="audiobooks_continue_book">Devam et</string>
     <string name="audiobooks_chapters">Bölümler</string>
-    <string name="audiobooks_credit">Sesli kitapları LibriVox gönüllüleri okuyor ve Internet Archive'da saklanıyor. Kamu malı.</string>
+    <string name="audiobooks_credit">Sesli kitapları LibriVox gönüllüleri okuyor ve Internet Archive\'da saklanıyor. Kamu malı.</string>
     <string name="audiobooks_back">Geri</string>
     <string name="audiobooks_load_more">Daha fazla yükle</string>
 </resources>

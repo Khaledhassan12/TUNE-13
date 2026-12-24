@@ -1879,7 +1879,7 @@
     <string name="tab_bar_last_tab">La barre garde un onglet</string>
     <string name="nav_tab_books">Livres</string>    <string name="audiobooks_title">Livres audio</string>
     <string name="audiobooks_search_hint">Rechercher des livres audio</string>
-    <string name="audiobooks_continue">Continuer l'écoute</string>
+    <string name="audiobooks_continue">Continuer l\'écoute</string>
     <string name="audiobooks_popular">Livres audio populaires</string>
     <string name="audiobooks_results">Résultats</string>
     <string name="audiobooks_empty">Aucun livre trouvé.</string>
