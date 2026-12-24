@@ -67,7 +67,9 @@ object AudiobookProgress {
         val (bookId, file) = LibriVox.chapterOf(chapterId) ?: return
         load(context)
         val known = mutableBookmarks.value.firstOrNull { it.book.id == bookId } ?: return
-        if (known.fileName == file && kotlin.math.abs(known.positionMs - positionMs) < 1_000) return
+        // Written from a ticker that runs about once a second: four seconds of movement is
+        // enough to keep the page honest without rewriting the file on every tick.
+        if (known.fileName == file && kotlin.math.abs(known.positionMs - positionMs) < 4_000) return
         save(context, known.copy(fileName = file, positionMs = positionMs.coerceAtLeast(0), updatedAt = System.currentTimeMillis()))
     }
 
