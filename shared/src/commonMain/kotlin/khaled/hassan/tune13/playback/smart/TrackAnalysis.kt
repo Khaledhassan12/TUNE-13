@@ -27,15 +27,16 @@ import kotlin.math.pow
 /**
  * Stored offline analysis for one track, in that track's own timeline seconds.
  *
- * This is the contract between [TrackAnalyzer] and [MixPlanner]. Nothing
- * here is PCM: the planner reads these fields and their confidences, and
- * never touches audio. Every field is optional, because the planner degrades
- * on missing evidence rather than requiring it; an all-defaults instance is a
- * legitimate input that simply plans a plain crossfade.
+ * This is the contract between [TrackAnalyzer] and the transition policy.
+ * Nothing here is PCM: the policy and planner read these fields and their
+ * confidences, and never touch audio. Every field is optional, because the
+ * ladder in [assessTransitionTier] is built to degrade on missing evidence
+ * rather than to require it; an all-defaults instance is a legitimate input
+ * that simply lands on the bottom rung.
  *
  * Phase 1 fills every field from DSP alone (see native/analyzer/), so
  * [beatConfidence] and [vocalActivityMask] are heuristics rather than a
- * trained model's output — the planner already treats them with the same
+ * trained model's output — the policy already treats them with the same
  * scrutiny it would a model that failed to load.
  */
 data class TrackAnalysis(
@@ -105,7 +106,7 @@ data class TrackAnalysis(
     /**
      * The open-unmix model's own output over each window it ran on, unresampled.
      * Unlike [vocalActivityMask] this says where nothing was measured, which is
-     * what Automix must not read as instrumental. See [MixPlanner.sungShare].
+     * what a loop must not be cut from. See [LoopMix.maskStats].
      */
     val vocalWindows: List<CurveWindow> = emptyList(),
     /**
@@ -122,7 +123,7 @@ data class TrackAnalysis(
      * track nothing has looked at yet has a blank [status], while one whose
      * decode failed is recorded [STATUS_READY] with every field at its default
      * so it is not retried forever. A zero [bpm] is what separates the second
-     * from a real result — and it is also the threshold the planner uses, since
+     * from a real result — and it is also the threshold the policy uses, since
      * a tempo outside 40–220 drops a pairing to a plain crossfade anyway.
      */
     val isUsable: Boolean get() = status == STATUS_READY && bpm > 0
@@ -141,6 +142,51 @@ data class EnergySample(val time: Double, val energy: Double)
  * own weight during ranking.
  */
 data class MixCandidate(val time: Double, val score: Double, val type: String)
+
+/** A ranked [MixCandidate], carrying the score the policy actually ordered it by. */
+data class RankedMixCandidate(
+    val time: Double,
+    val score: Double,
+    val type: String,
+    val rankScore: Double,
+    /**
+     * Seconds of audible music this candidate would skip by ending the
+     * transition before the content does. Mix-out only; always 0 for mix-in.
+     */
+    val discardedMusicSeconds: Double = 0.0,
+    /** False when there was no energy curve and [discardedMusicSeconds] is the raw gap instead. */
+    val measured: Boolean = true,
+)
+
+/** Where a transition should end on the outgoing track, and what it costs to end there. */
+data class MixOutAnchor(
+    val time: Double,
+    val type: String,
+    val discardedMusicSeconds: Double,
+)
+
+/** The verdict on how ambitious a transition the stored evidence supports. */
+data class TransitionPolicyVerdict(
+    val tier: TransitionTier,
+    /** Ordered most-disqualifying first, so `reasons.first()` is the routing verdict. */
+    val reasons: List<String>,
+    val beatConfidence: Double,
+)
+
+/**
+ * The degradation ladder. Ambition falls in explicit steps as certainty does,
+ * rather than letting one engine quietly do beat math on junk data.
+ */
+enum class TransitionTier {
+    /** Both grids trusted and the tempi sit within the transparent stretch window. */
+    BEATMATCHED,
+
+    /** Beat-quantized anchors and EQ handoffs are allowed; time-stretching is not. */
+    DJ_ASSISTED,
+
+    /** The evidence supports nothing beyond an equal-power fade at the analyzed anchor. */
+    PLAIN_CROSSFADE,
+}
 
 /**
  * The model's beats over one stretch of a track, in its own seconds.
