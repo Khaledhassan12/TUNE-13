@@ -562,6 +562,18 @@
     <string name="tester_code_saved">اتحفظ كود الاختبار</string>
     <string name="tester_code_removed">اتمسح كود الاختبار</string>
     <string name="app_icon">لوجو الـ Tune 13</string>
+    <string name="app_icon_violet">بنفسجي</string>
+    <string name="app_icon_classic">كلاسيكي</string>
+    <string name="app_icon_teal">تركوازي</string>
+    <string name="app_icon_sunset">غروب الشمس</string>
+    <string name="app_icon_gold_emerald">ذهبي زمردي</string>
+    <string name="app_icon_crimson">قرمزي</string>
+    <string name="app_icon_violet_light">بنفسجي فاتح</string>
+    <string name="app_icon_teal_light">تركوازي فاتح</string>
+    <string name="app_icon_emerald_glow">وهج زمردي</string>
+    <string name="app_icon_gold">ذهبي</string>
+    <string name="app_icon_white">أبيض</string>
+    <string name="app_icon_mono">أحادي اللون</string>
     <string name="font_default_subtitle">خط SF Pro Display بأوزان Apple Music</string>
     <string name="font_legacy_subtitle">خط SF Pro Display بالأوزان الأصلية التقيلة</string>
     <string name="font_footer">الوضع الكلاسيكي بيرجّع الخط التقيل والمضغوط اللي كان في التطبيق قبل ما يتظبط زي Apple Music.</string>
@@ -1491,6 +1503,7 @@
     <string name="replay_ring_unwatched">Replay %1$s، فاضل %2$d من %3$d فصول</string>
     <string name="replay_ring_watched">Replay %1$s، كل الفصول اتفرجت</string>
     <plurals name="replay_ring_left">
+        <item quantity="zero">مفيش فصول متبقية</item>
         <item quantity="one">فاضل فصل واحد</item>
         <item quantity="two">فاضل فصلين</item>
         <item quantity="few">فاضل %1$d فصول</item>
@@ -1806,6 +1819,7 @@
     <string name="feeds_unsubscribe_confirm_title">تلغي الاشتراك في الفيد ده؟</string>
     <string name="feeds_unsubscribe_confirm_message">الفيد هيشيل من الرف، وعلامات الاستماع بتاعة حلقاته هتروح معاه.</string>
     <plurals name="feeds_count">
+        <item quantity="zero">مفيش فيدات</item>
         <item quantity="one">فيد واحد</item>
         <item quantity="two">فيدين</item>
         <item quantity="few">%1$d فيدات</item>
@@ -1814,4 +1828,5 @@
     </plurals>
     <string name="feeds_section_expand">افتح البودكاست</string>
     <string name="feeds_section_collapse">اقفل البودكاست</string>
+    <string name="download_recovery_checking_interrupted_queue">جارٍ فحص قائمة التنزيلات المتوقفة</string>
 </resources>
