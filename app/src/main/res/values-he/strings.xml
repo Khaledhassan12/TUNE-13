@@ -1429,6 +1429,18 @@
     <string name="search_source_addons">תוספים</string>
     <string name="search_addons_none">אין תוספים מופעלים. אפשר להוסיף אחד בהגדרות ← מקורות.</string>
     <string name="app_icon">סמל האפליקציה</string>
+    <string name="app_icon_violet">סגול</string>
+    <string name="app_icon_classic">קלאסי</string>
+    <string name="app_icon_teal">טורקיז</string>
+    <string name="app_icon_sunset">שקיעה</string>
+    <string name="app_icon_gold_emerald">זהב ואזמרגד</string>
+    <string name="app_icon_crimson">ארגמן</string>
+    <string name="app_icon_violet_light">סגול בהיר</string>
+    <string name="app_icon_teal_light">טורקיז בהיר</string>
+    <string name="app_icon_emerald_glow">זוהר אזמרגד</string>
+    <string name="app_icon_gold">זהב</string>
+    <string name="app_icon_white">לבן</string>
+    <string name="app_icon_mono">מונוכרום</string>
     <string name="show_queue_history">הצגת היסטוריית התור</string>
     <string name="show_queue_history_subtitle">מציג עד 25 שירים שהושמעו מעל \"מתנגן עכשיו\" בתור</string>
     <string name="not_enough_this_week">השמיעו עוד כמה שירים השבוע כדי לפתוח את ה-Replay שלכם.</string>
@@ -1958,4 +1970,5 @@
     </plurals>
     <string name="feeds_section_expand">הצגת הפודקאסטים</string>
     <string name="feeds_section_collapse">הסתרת הפודקאסטים</string>
+    <string name="download_recovery_checking_interrupted_queue">בודק את תור ההורדות שהופסקו</string>
 </resources>
