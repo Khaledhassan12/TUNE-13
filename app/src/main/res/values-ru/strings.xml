@@ -1930,4 +1930,9 @@
     <string name="audiobooks_start_over">Начать сначала</string>
     <string name="audiobooks_card_subtitle">Аудиокниги в общественном достоянии, читают волонтёры</string>
     <string name="audiobooks_loading_more">Загрузка…</string>
+    <string name="audiobooks_view_grid">Показать сеткой</string>
+    <string name="audiobooks_view_list">Показать списком</string>
+    <string name="audiobooks_history">История прослушивания</string>
+    <string name="audiobooks_history_chapter">Глава %1$d из %2$d</string>
+    <string name="audiobooks_history_percent">%1$d%%</string>
 </resources>

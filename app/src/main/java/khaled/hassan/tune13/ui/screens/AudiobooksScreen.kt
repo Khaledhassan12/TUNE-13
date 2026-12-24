@@ -16,7 +16,11 @@
 package khaled.hassan.tune13.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -51,6 +55,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -58,6 +64,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import khaled.hassan.tune13.data.audiobooks.AudiobookViewMode
+import khaled.hassan.tune13.data.audiobooks.audiobookPlace
+import khaled.hassan.tune13.ui.icons.Tune13Icons
+import java.text.DateFormat
+import java.util.Date
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.audiobooks.Audiobook
@@ -150,6 +162,8 @@ private fun AudiobookList(
     var retry by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val bookmarks by AudiobookProgress.bookmarks(context).collectAsStateWithLifecycle()
+    // Cards or rows: the page's own preference, so it opens the way it was left.
+    val grid by AudiobookViewMode.grid(context).collectAsStateWithLifecycle()
 
     LaunchedEffect(term, retry) {
         if (AudiobookCache.pages[term] != null && !failed) return@LaunchedEffect
@@ -181,7 +195,16 @@ private fun AudiobookList(
                 title = stringResource(R.string.audiobooks_title),
                 // Only when the page was pushed: as a tab there is nothing behind it.
                 navigationIcon = backIcon,
-            )
+            ) {
+                // One button, and the glyph says what the tap will do rather than
+                // what the page is showing now.
+                BooksIconButton(
+                    icon = if (grid) Tune13Icons.ViewList else Tune13Icons.ViewGrid,
+                    contentDescription = stringResource(
+                        if (grid) R.string.audiobooks_view_list else R.string.audiobooks_view_grid,
+                    ),
+                ) { AudiobookViewMode.toggle(context) }
+            }
         },
         modifier = modifier,
     ) { innerPadding ->
@@ -250,8 +273,28 @@ private fun AudiobookList(
                     )
                 }
             }
-            items(books, key = { "book:${it.id}" }) { book ->
-                BookRow(book) { onOpenBook(book) }
+            if (grid) {
+                // Two to a row, as cards. Chunked here rather than in a second lazy
+                // grid: the page is one column of sections, and a grid of its own
+                // inside it would need a height nobody can give it.
+                items(books.chunked(GRID_COLUMNS), key = { row -> "grid:${row.first().id}" }) { row ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = BooksLayout.PageGutter),
+                        horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+                    ) {
+                        row.forEach { book ->
+                            BookCard(book, Modifier.weight(1f)) { onOpenBook(book) }
+                        }
+                        // The last row of an odd count keeps its card's width.
+                        repeat(GRID_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            } else {
+                items(books, key = { "book:${it.id}" }) { book ->
+                    BookRow(book) { onOpenBook(book) }
+                }
             }
             if (hasMore && books.isNotEmpty()) item(key = "audiobooks_more") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
@@ -280,6 +323,14 @@ private fun AudiobookList(
                             }
                         },
                     )
+                }
+            }
+            if (term.isEmpty() && bookmarks.isNotEmpty()) {
+                item(key = "audiobook_history_title") {
+                    BooksSectionHeader(stringResource(R.string.audiobooks_history))
+                }
+                items(bookmarks, key = { "history:${it.book.id}" }) { mark ->
+                    HistoryRow(mark) { onOpenBook(mark.book) }
                 }
             }
             item(key = "audiobook_credit") {
@@ -576,6 +627,134 @@ private fun ChapterRow(number: Int, title: String, durationSec: Int?, playing: B
                 String.format("%d:%02d", durationSec / 60, durationSec % 60),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+
+/** How many cards fit across the grid. Two, at the page's gutters. */
+private const val GRID_COLUMNS = 2
+
+/**
+ * One book as a card: the cover, its title, its author, lifted off the page on
+ * a shadow and dipping under a finger.
+ *
+ * A card rather than a wider row, because that is the whole point of the grid:
+ * the cover is the thing being browsed, and a row shrinks it to a thumbnail.
+ * The press is the same shape the app uses elsewhere — a small scale, no
+ * ripple — so the card answers the finger without a Material splash appearing
+ * under it.
+ */
+@Composable
+private fun BookCard(book: AudiobookSummary, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = 700f),
+        label = "book-card-press",
+    )
+    Column(
+        modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(BooksLayout.Space1),
+    ) {
+        BooksArtwork(
+            url = LibriVox.coverOf(book.id),
+            contentDescription = null,
+            shape = BooksLayout.CardShape,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .shadow(CARD_ELEVATION, BooksLayout.CardShape, clip = false),
+        )
+        Text(
+            book.title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        val details = listOf(book.author, book.runtime).filter(String::isNotBlank).joinToString(" · ")
+        if (details.isNotEmpty()) {
+            Text(
+                details,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** The lift under a grid card, and under nothing else on the page. */
+private val CARD_ELEVATION = 6.dp
+
+/**
+ * One book in the listening history: where he got to, and when.
+ *
+ * The place is worked out from the book's own chapters when they are still in
+ * hand — the page keeps the last few books it opened — and falls back to the
+ * time inside the chapter when they are not, rather than inventing a share of
+ * a book it cannot measure.
+ */
+@Composable
+private fun HistoryRow(mark: AudiobookBookmark, onClick: () -> Unit) {
+    val chapters = AudiobookCache.books[mark.book.id]?.chapters
+    val place = chapters?.let { audiobookPlace(mark.fileName, mark.positionMs, it) }
+    val date = remember(mark.updatedAt) {
+        DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(mark.updatedAt))
+    }
+    val where = when {
+        place != null -> listOf(
+            stringResource(R.string.audiobooks_history_chapter, place.chapterIndex + 1, place.chapterCount),
+            stringResource(R.string.audiobooks_history_percent, place.percent),
+        ).joinToString(" · ")
+        mark.positionMs > 0 -> String.format("%d:%02d", mark.positionMs / 60000, (mark.positionMs / 1000) % 60)
+        else -> ""
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = BooksLayout.PageGutter, vertical = BooksLayout.Space1)
+            .semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BooksArtwork(
+            url = LibriVox.coverOf(mark.book.id),
+            contentDescription = null,
+            shape = BooksLayout.ArtworkShape,
+            modifier = Modifier.size(BooksLayout.RowArtwork),
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                mark.book.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val line = listOf(where, date).filter(String::isNotBlank).joinToString(" · ")
+            Text(
+                line,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

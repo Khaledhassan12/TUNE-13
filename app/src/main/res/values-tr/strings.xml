@@ -1851,4 +1851,9 @@
     <string name="audiobooks_start_over">Baştan başla</string>
     <string name="audiobooks_card_subtitle">Kamu malı sesli kitaplar, gönüllüler okuyor</string>
     <string name="audiobooks_loading_more">Yükleniyor…</string>
+    <string name="audiobooks_view_grid">Izgara olarak göster</string>
+    <string name="audiobooks_view_list">Liste olarak göster</string>
+    <string name="audiobooks_history">Dinleme geçmişi</string>
+    <string name="audiobooks_history_chapter">Bölüm %1$d / %2$d</string>
+    <string name="audiobooks_history_percent">%1$d%%</string>
 </resources>

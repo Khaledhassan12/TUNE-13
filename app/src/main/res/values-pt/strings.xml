@@ -1899,4 +1899,9 @@
     <string name="audiobooks_start_over">Começar de novo</string>
     <string name="audiobooks_card_subtitle">Audiolivros de domínio público, lidos por voluntários</string>
     <string name="audiobooks_loading_more">A carregar mais…</string>
+    <string name="audiobooks_view_grid">Mostrar como grelha</string>
+    <string name="audiobooks_view_list">Mostrar como lista</string>
+    <string name="audiobooks_history">Histórico de escuta</string>
+    <string name="audiobooks_history_chapter">Capítulo %1$d de %2$d</string>
+    <string name="audiobooks_history_percent">%1$d%%</string>
 </resources>

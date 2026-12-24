@@ -1875,4 +1875,9 @@
     <string name="audiobooks_start_over">เริ่มใหม่</string>
     <string name="audiobooks_card_subtitle">หนังสือเสียงสาธารณสมบัติ อ่านโดยอาสาสมัคร</string>
     <string name="audiobooks_loading_more">กำลังโหลดเพิ่ม…</string>
+    <string name="audiobooks_view_grid">แสดงเป็นตาราง</string>
+    <string name="audiobooks_view_list">แสดงเป็นรายการ</string>
+    <string name="audiobooks_history">ประวัติการฟัง</string>
+    <string name="audiobooks_history_chapter">บทที่ %1$d จาก %2$d</string>
+    <string name="audiobooks_history_percent">%1$d%%</string>
 </resources>

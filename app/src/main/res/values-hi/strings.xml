@@ -1894,4 +1894,9 @@
     <string name="audiobooks_start_over">फिर से शुरू करें</string>
     <string name="audiobooks_card_subtitle">सार्वजनिक डोमेन की ऑडियोबुक, स्वयंसेवकों द्वारा पढ़ी गई</string>
     <string name="audiobooks_loading_more">और लोड हो रहा है…</string>
+    <string name="audiobooks_view_grid">ग्रिड में दिखाएँ</string>
+    <string name="audiobooks_view_list">सूची में दिखाएँ</string>
+    <string name="audiobooks_history">सुनने का इतिहास</string>
+    <string name="audiobooks_history_chapter">अध्याय %1$d / %2$d में से</string>
+    <string name="audiobooks_history_percent">%1$d%%</string>
 </resources>

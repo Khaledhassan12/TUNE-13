@@ -1901,4 +1901,9 @@
     <string name="audiobooks_start_over">להתחיל מהתחלה</string>
     <string name="audiobooks_card_subtitle">ספרי שמע בנחלת הכלל, בקריאת מתנדבים</string>
     <string name="audiobooks_loading_more">טוען עוד…</string>
+    <string name="audiobooks_view_grid">הצג כרשת</string>
+    <string name="audiobooks_view_list">הצג כרשימה</string>
+    <string name="audiobooks_history">היסטוריית האזנה</string>
+    <string name="audiobooks_history_chapter">פרק %1$d מתוך %2$d</string>
+    <string name="audiobooks_history_percent">%1$d%%</string>
 </resources>

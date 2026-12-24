@@ -1833,4 +1833,9 @@
     <string name="audiobooks_start_over">Ricomincia</string>
     <string name="audiobooks_card_subtitle">Audiolibri di pubblico dominio, letti da volontari</string>
     <string name="audiobooks_loading_more">Caricamento…</string>
+    <string name="audiobooks_view_grid">Mostra come griglia</string>
+    <string name="audiobooks_view_list">Mostra come elenco</string>
+    <string name="audiobooks_history">Cronologia di ascolto</string>
+    <string name="audiobooks_history_chapter">Capitolo %1$d di %2$d</string>
+    <string name="audiobooks_history_percent">%1$d%%</string>
 </resources>

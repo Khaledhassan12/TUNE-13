@@ -1749,4 +1749,9 @@
     <string name="audiobooks_start_over">ابدأ من الأول</string>
     <string name="audiobooks_card_subtitle">كتب صوتية ملك عام، بقراية متطوعين</string>
     <string name="audiobooks_loading_more">بيحمّل كمان…</string>
+    <string name="audiobooks_view_grid">اعرضها شبكة</string>
+    <string name="audiobooks_view_list">اعرضها قايمة</string>
+    <string name="audiobooks_history">سجل الاستماع</string>
+    <string name="audiobooks_history_chapter">الفصل %1$d من %2$d</string>
+    <string name="audiobooks_history_percent">%1$d%%</string>
 </resources>

@@ -1676,4 +1676,9 @@
     <string name="audiobooks_start_over">Börja om</string>
     <string name="audiobooks_card_subtitle">Ljudböcker i allmän egendom, lästa av volontärer</string>
     <string name="audiobooks_loading_more">Läser in fler…</string>
+    <string name="audiobooks_view_grid">Visa som rutnät</string>
+    <string name="audiobooks_view_list">Visa som lista</string>
+    <string name="audiobooks_history">Lyssnarhistorik</string>
+    <string name="audiobooks_history_chapter">Kapitel %1$d av %2$d</string>
+    <string name="audiobooks_history_percent">%1$d%%</string>
 </resources>

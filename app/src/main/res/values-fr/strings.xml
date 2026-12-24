@@ -1895,4 +1895,9 @@
     <string name="audiobooks_start_over">Recommencer</string>
     <string name="audiobooks_card_subtitle">Livres audio du domaine public, lus par des bénévoles</string>
     <string name="audiobooks_loading_more">Chargement…</string>
+    <string name="audiobooks_view_grid">Afficher en grille</string>
+    <string name="audiobooks_view_list">Afficher en liste</string>
+    <string name="audiobooks_history">Historique d’écoute</string>
+    <string name="audiobooks_history_chapter">Chapitre %1$d sur %2$d</string>
+    <string name="audiobooks_history_percent">%1$d%%</string>
 </resources>

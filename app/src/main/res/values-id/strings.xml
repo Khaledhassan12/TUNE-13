@@ -1869,4 +1869,9 @@
     <string name="audiobooks_start_over">Mulai dari awal</string>
     <string name="audiobooks_card_subtitle">Buku audio domain publik, dibacakan relawan</string>
     <string name="audiobooks_loading_more">Memuat lagi…</string>
+    <string name="audiobooks_view_grid">Tampilkan sebagai kisi</string>
+    <string name="audiobooks_view_list">Tampilkan sebagai daftar</string>
+    <string name="audiobooks_history">Riwayat mendengarkan</string>
+    <string name="audiobooks_history_chapter">Bab %1$d dari %2$d</string>
+    <string name="audiobooks_history_percent">%1$d%%</string>
 </resources>

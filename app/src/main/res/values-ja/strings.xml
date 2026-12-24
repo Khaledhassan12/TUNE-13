@@ -1870,4 +1870,9 @@
     <string name="audiobooks_start_over">最初から</string>
     <string name="audiobooks_card_subtitle">パブリックドメインのオーディオブック、ボランティアの朗読</string>
     <string name="audiobooks_loading_more">読み込み中…</string>
+    <string name="audiobooks_view_grid">グリッドで表示</string>
+    <string name="audiobooks_view_list">リストで表示</string>
+    <string name="audiobooks_history">再生履歴</string>
+    <string name="audiobooks_history_chapter">第%1$d章 / 全%2$d章</string>
+    <string name="audiobooks_history_percent">%1$d%%</string>
 </resources>
