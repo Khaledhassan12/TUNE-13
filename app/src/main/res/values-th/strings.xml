@@ -1874,4 +1874,5 @@
     <string name="audiobooks_load_more">โหลดเพิ่ม</string>
     <string name="audiobooks_start_over">เริ่มใหม่</string>
     <string name="audiobooks_card_subtitle">หนังสือเสียงสาธารณสมบัติ อ่านโดยอาสาสมัคร</string>
+    <string name="audiobooks_loading_more">กำลังโหลดเพิ่ม…</string>
 </resources>

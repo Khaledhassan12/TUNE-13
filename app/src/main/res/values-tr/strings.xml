@@ -1850,4 +1850,5 @@
     <string name="audiobooks_load_more">Daha fazla yükle</string>
     <string name="audiobooks_start_over">Baştan başla</string>
     <string name="audiobooks_card_subtitle">Kamu malı sesli kitaplar, gönüllüler okuyor</string>
+    <string name="audiobooks_loading_more">Yükleniyor…</string>
 </resources>

@@ -240,10 +240,14 @@ private fun AudiobookList(
             }
             if (hasMore && books.isNotEmpty()) item(key = "audiobooks_more") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    if (loadingMore) {
-                        BooksTextButton(stringResource(R.string.audiobooks_load_more), onClick = {})
-                    } else {
-                        BooksTextButton(stringResource(R.string.audiobooks_load_more)) {
+                    // Melo's: one button, its label saying it is loading, disabled until the page
+                    // arrives - not a second dead button while the request is in flight.
+                    BooksTextButton(
+                        text = stringResource(
+                            if (loadingMore) R.string.audiobooks_loading_more else R.string.audiobooks_load_more,
+                        ),
+                        enabled = !loadingMore,
+                        onClick = {
                             loadingMore = true
                             scope.launch {
                                 try {
@@ -259,8 +263,8 @@ private fun AudiobookList(
                                     loadingMore = false
                                 }
                             }
-                        }
-                    }
+                        },
+                    )
                 }
             }
             item(key = "audiobook_credit") {

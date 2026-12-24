@@ -228,12 +228,18 @@ fun BooksPrimaryButton(
 
 /** Melo's text button: the label alone, at the same height so the row does not jump. */
 @Composable
-fun BooksTextButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun BooksTextButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
     Box(
         modifier = modifier
             .heightIn(min = BooksLayout.ControlSize)
             .clip(BooksLayout.PillShape)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.5f)
             .padding(horizontal = BooksLayout.Space4),
         contentAlignment = Alignment.Center,
     ) {
