@@ -2,6 +2,7 @@ package khaled.hassan.tune13.audiobooks
 
 import khaled.hassan.tune13.data.audiobooks.AudiobookChapter
 import khaled.hassan.tune13.data.audiobooks.audiobookPlace
+import khaled.hassan.tune13.ui.screens.popularHeaderIndex
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -74,6 +75,16 @@ class AudiobooksViewTest {
     }
 
     @Test
+    fun theCardAtTheHeadOfThePagePointsAtTheCatalogueHeader() {
+        // The card and the search box stand above the catalogue's header, and
+        // "Continue listening" adds a third when there is a book to continue.
+        // The chevron scrolls to this index: an item slipped in above the header
+        // without being counted here lands the tap short of the section it names.
+        assertEquals(2, popularHeaderIndex(hasContinue = false))
+        assertEquals(3, popularHeaderIndex(hasContinue = true))
+    }
+
+    @Test
     fun everyLanguageHasTheViewAndHistoryStrings() {
         val keys = listOf(
             "audiobooks_view_grid",
@@ -81,6 +92,7 @@ class AudiobooksViewTest {
             "audiobooks_history",
             "audiobooks_history_chapter",
             "audiobooks_history_percent",
+            "audiobooks_card_free",
         )
         val root = File(".").canonicalFile
         val res = listOf(File(root, "app/src/main/res"), File(root, "src/main/res"))

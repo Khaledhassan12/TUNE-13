@@ -1850,7 +1850,7 @@
     <string name="audiobooks_back">返回</string>
     <string name="audiobooks_load_more">載入更多</string>
     <string name="audiobooks_start_over">從頭開始</string>
-    <string name="audiobooks_card_subtitle">公共領域有聲書，志工朗讀</string>
+    <string name="audiobooks_card_free">免費公共領域書籍，由 LibriVox 志工朗讀</string>
     <string name="audiobooks_loading_more">正在載入更多…</string>
     <string name="audiobooks_view_grid">以格線顯示</string>
     <string name="audiobooks_view_list">以清單顯示</string>

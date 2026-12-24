@@ -1747,7 +1747,7 @@
     <string name="audiobooks_back">رجوع</string>
     <string name="audiobooks_load_more">هات كمان</string>
     <string name="audiobooks_start_over">ابدأ من الأول</string>
-    <string name="audiobooks_card_subtitle">كتب صوتية ملك عام، بقراية متطوعين</string>
+    <string name="audiobooks_card_free">كتب ملك عام مجانًا، بقراية متطوعي LibriVox</string>
     <string name="audiobooks_loading_more">بيحمّل كمان…</string>
     <string name="audiobooks_view_grid">اعرضها شبكة</string>
     <string name="audiobooks_view_list">اعرضها قايمة</string>

@@ -1807,7 +1807,7 @@
     <string name="audiobooks_back">Quay lại</string>
     <string name="audiobooks_load_more">Tải thêm</string>
     <string name="audiobooks_start_over">Bắt đầu lại</string>
-    <string name="audiobooks_card_subtitle">Sách nói thuộc phạm vi công cộng, tình nguyện viên đọc</string>
+    <string name="audiobooks_card_free">Sách thuộc phạm vi công cộng miễn phí, tình nguyện viên LibriVox đọc</string>
     <string name="audiobooks_loading_more">Đang tải thêm…</string>
     <string name="audiobooks_view_grid">Xem dạng lưới</string>
     <string name="audiobooks_view_list">Xem dạng danh sách</string>

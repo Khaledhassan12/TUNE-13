@@ -1849,7 +1849,7 @@
     <string name="audiobooks_back">Geri</string>
     <string name="audiobooks_load_more">Daha fazla yükle</string>
     <string name="audiobooks_start_over">Baştan başla</string>
-    <string name="audiobooks_card_subtitle">Kamu malı sesli kitaplar, gönüllüler okuyor</string>
+    <string name="audiobooks_card_free">Ücretsiz kamu malı kitaplar, LibriVox gönüllüleri okuyor</string>
     <string name="audiobooks_loading_more">Yükleniyor…</string>
     <string name="audiobooks_view_grid">Izgara olarak göster</string>
     <string name="audiobooks_view_list">Liste olarak göster</string>

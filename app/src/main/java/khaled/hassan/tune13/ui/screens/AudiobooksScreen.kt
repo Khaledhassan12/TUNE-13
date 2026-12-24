@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
@@ -80,6 +81,7 @@ import khaled.hassan.tune13.data.audiobooks.LibriVox
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.data.sources.SourceKind
 import khaled.hassan.tune13.data.sources.SourceRegistry
+import khaled.hassan.tune13.ui.components.EntryCard
 import khaled.hassan.tune13.ui.components.books.BooksArtwork
 import khaled.hassan.tune13.ui.components.books.BooksIconButton
 import khaled.hassan.tune13.ui.components.books.BooksLayout
@@ -164,6 +166,7 @@ private fun AudiobookList(
     val bookmarks by AudiobookProgress.bookmarks(context).collectAsStateWithLifecycle()
     // Cards or rows: the page's own preference, so it opens the way it was left.
     val grid by AudiobookViewMode.grid(context).collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
 
     LaunchedEffect(term, retry) {
         if (AudiobookCache.pages[term] != null && !failed) return@LaunchedEffect
@@ -208,7 +211,13 @@ private fun AudiobookList(
         },
         modifier = modifier,
     ) { innerPadding ->
+        // What the card at the head of the page scrolls to, and whether it can:
+        // with no catalogue in hand there is nothing below to go to, so the card
+        // says what the page is and stops there rather than offering a dead chevron.
+        val hasContinue = term.isEmpty() && bookmarks.isNotEmpty()
+        val catalogueHeader = popularHeaderIndex(hasContinue)
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding(),
@@ -216,6 +225,20 @@ private fun AudiobookList(
             ),
             verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
         ) {
+            item(key = "audiobook_entry") {
+                EntryCard(
+                    title = stringResource(R.string.audiobooks_title),
+                    subtitle = stringResource(R.string.audiobooks_card_free),
+                    icon = Tune13Icons.TabBooks,
+                    // Down the page, to the catalogue this page is: not a door to
+                    // somewhere else, since the books are already below it.
+                    chevronRotation = 90f,
+                    onClick = if (books.isNotEmpty()) {
+                        { scope.launch { listState.animateScrollToItem(catalogueHeader) } }
+                    } else null,
+                    modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
+                )
+            }
             item(key = "audiobook_search") {
                 BooksSearchField(
                     value = query,
@@ -230,7 +253,7 @@ private fun AudiobookList(
                     } else null,
                 )
             }
-            if (term.isEmpty() && bookmarks.isNotEmpty()) {
+            if (hasContinue) {
                 item(key = "audiobook_continue") {
                     Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3)) {
                         BooksSectionHeader(stringResource(R.string.audiobooks_continue))
@@ -325,7 +348,7 @@ private fun AudiobookList(
                     )
                 }
             }
-            if (term.isEmpty() && bookmarks.isNotEmpty()) {
+            if (hasContinue) {
                 item(key = "audiobook_history_title") {
                     BooksSectionHeader(stringResource(R.string.audiobooks_history))
                 }
@@ -635,6 +658,14 @@ private fun ChapterRow(number: Int, title: String, durationSec: Int?, playing: B
 
 /** How many cards fit across the grid. Two, at the page's gutters. */
 private const val GRID_COLUMNS = 2
+
+/**
+ * Where the catalogue's header sits in the page's column, counted from the top:
+ * the card at the head, the search box, and "Continue listening" when it is
+ * showing. The card's chevron scrolls to it, so it has to stay true to the
+ * order the items are added in below.
+ */
+internal fun popularHeaderIndex(hasContinue: Boolean): Int = if (hasContinue) 3 else 2
 
 /**
  * One book as a card: the cover, its title, its author, lifted off the page on
