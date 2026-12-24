@@ -1905,6 +1905,8 @@
     <string name="podcasts_top">הפודקאסטים הנשמעים ביותר</string>
     <string name="podcasts_books_shelf">ספרים וספרי שמע</string>
     <string name="podcasts_empty">לא נמצאו פודקאסטים או ספרים.</string>
+    <string name="podcasts_partial_title">חלק מהתוצאות לא נטענו</string>
+    <string name="podcasts_partial_message">מקור אחד לא הגיב, ייתכן שהרשימה חסרה.</string>
     <string name="audiobooks_loading_more">טוען עוד…</string>
     <string name="audiobooks_view_grid">הצג כרשת</string>
     <string name="audiobooks_view_list">הצג כרשימה</string>
