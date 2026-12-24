@@ -1210,20 +1210,8 @@ internal fun SourceEditorAlert(
             // that was true before and is why Test was never mandatory — while
             // a URL nothing can be made of is not.
             if (thenSave) {
-                // Storing a source rebuilds its client and reconfigures the
-                // proxy, and a throw from either must not take the app down
-                // from a settings dialog: it is reported in place, like a
-                // failed test, and nothing is half-saved.
-                val stored = runCatching {
-                    if (isNew) SourceRegistry.add(found) else SourceRegistry.update(found)
-                }
-                if (stored.isSuccess) {
-                    onSaved()
-                } else {
-                    statusIsGood = false
-                    status = stored.exceptionOrNull()?.message ?: unreadable
-                    busy = false
-                }
+                if (isNew) SourceRegistry.add(found) else SourceRegistry.update(found)
+                onSaved()
             }
         }
     }
