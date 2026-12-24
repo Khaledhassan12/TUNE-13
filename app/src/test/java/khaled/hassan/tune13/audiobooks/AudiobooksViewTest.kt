@@ -5,7 +5,6 @@ import khaled.hassan.tune13.data.audiobooks.AudiobookChapterMark
 import khaled.hassan.tune13.data.audiobooks.AudiobookProgress
 import khaled.hassan.tune13.data.audiobooks.AudiobookSummary
 import khaled.hassan.tune13.data.audiobooks.audiobookPlace
-import khaled.hassan.tune13.ui.screens.popularHeaderIndex
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -155,21 +154,6 @@ class AudiobooksViewTest {
         assertEquals("book", read.book.id)
         assertEquals(5_000L, read.positionMs)
         assertTrue(read.chapters.isEmpty())
-    }
-
-    @Test
-    fun theCardAtTheHeadOfThePagePointsAtTheCatalogueHeader() {
-        // The card and the search box stand above the catalogue's header; the
-        // continue shelf, then the history's header and one row per book, stand
-        // between them when there is something to continue and something left over
-        // for the history. The chevron scrolls to this index, so an item added
-        // above the header without being counted here lands the tap short of the
-        // section it names.
-        assertEquals(2, popularHeaderIndex(hasContinue = false, historyRows = 0))
-        // The shelf, but no history: the shelf is showing every book there is.
-        assertEquals(3, popularHeaderIndex(hasContinue = true, historyRows = 0))
-        assertEquals(6, popularHeaderIndex(hasContinue = true, historyRows = 2))
-        assertEquals(9, popularHeaderIndex(hasContinue = true, historyRows = 5))
     }
 
     @Test

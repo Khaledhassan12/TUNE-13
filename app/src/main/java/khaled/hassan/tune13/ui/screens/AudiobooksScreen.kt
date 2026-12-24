@@ -45,7 +45,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
@@ -122,10 +121,13 @@ private object AudiobookCache {
 /**
  * Audiobooks, read by LibriVox's volunteers and streamed from the Internet Archive.
  *
- * Two levels, as Melo builds them: the list with its search box, its "continue listening" shelf
- * and its load-more, and a book's own page with its cover, its resume line and its chapters. The
- * chapters are queued as ordinary tracks pinned to the LibriVox source, so the player, the
- * notification and the watch all treat them as they treat music.
+ * Three levels, as Melo builds them: the hub, which is the card and what belongs
+ * to him - the books he is part way through and the record of what he has
+ * listened to; the catalogue the card opens, with its search box, its popular
+ * shelf and its load-more; and a book's own page with its cover, its resume line
+ * and its chapters. The chapters are queued as ordinary tracks pinned to the
+ * LibriVox source, so the player, the notification and the watch all treat them
+ * as they treat music.
  */
 @Composable
 fun AudiobooksScreen(
@@ -133,33 +135,144 @@ fun AudiobooksScreen(
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     var opened by rememberSaveable(stateSaver = AudiobookSummarySaver) { mutableStateOf<AudiobookSummary?>(null) }
+    // The catalogue is a screen of this feature rather than a route of the app's:
+    // it belongs to the books, it is only ever reached from the card, and it keeps
+    // the app's own navigation untouched.
+    var catalogue by rememberSaveable { mutableStateOf(false) }
     val open = opened
     // The app's own top bar stands down on this page (see MainActivity), so the
     // page starts under the status bar itself rather than under a bar that is no
     // longer drawn.
     val frame = modifier.statusBarsPadding()
-    if (open == null) {
-        AudiobookList(
-            onOpenBook = { opened = it },
-            onBack = onBack,
-            modifier = frame,
-        )
-    } else {
-        AudiobookDetail(
+    when {
+        // A book opened from either screen closes back onto the screen it was
+        // opened from: the catalogue stays behind the book it opened.
+        open != null -> AudiobookDetail(
             summary = open,
             onBack = { opened = null },
             onPlay = onPlay,
             modifier = frame,
         )
+        catalogue -> AudiobookCatalogue(
+            onOpenBook = { opened = it },
+            onBack = { catalogue = false },
+            modifier = frame,
+        )
+        else -> AudiobookHub(
+            onOpenCatalogue = { catalogue = true },
+            onOpenBook = { opened = it },
+            onBack = onBack,
+            modifier = frame,
+        )
     }
 }
 
+/**
+ * The hub: Melo's card at the head, and under it what belongs to him rather than
+ * to the archive - the books he is part way through, and the record of what he
+ * has listened to. The catalogue is behind the card, not under it: this page has
+ * no search box and no list of books, because the card is the way to them.
+ */
 @Composable
-private fun AudiobookList(
+private fun AudiobookHub(
+    onOpenCatalogue: () -> Unit,
     onOpenBook: (AudiobookSummary) -> Unit,
     onBack: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val bookmarks by AudiobookProgress.bookmarks(context).collectAsStateWithLifecycle()
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+
+    // A bookmark written before the page kept chapter lengths gets them the first
+    // time its book is in memory, so an old history row gains its numbers without
+    // the book having to be played again.
+    LaunchedEffect(bookmarks) {
+        bookmarks.forEach { mark ->
+            val held = AudiobookCache.books[mark.book.id]?.chapters ?: return@forEach
+            AudiobookProgress.adopt(context, mark.book.id, held.asMarks())
+        }
+    }
+
+    // The shelf is the most recent few, as covers to tap. The history is the
+    // record beyond it - the books the shelf is not already showing, with the
+    // chapter, the share and the day - and it is left off entirely when there is
+    // nothing left over, rather than heading the same five books again.
+    val recent = remember(bookmarks) { bookmarks.take(RECENT_BOOKS) }
+    val older = remember(bookmarks) { bookmarks.drop(recent.size).take(RECENT_BOOKS) }
+
+    val backIcon: (@Composable () -> Unit)? = onBack?.let { back ->
+        { BooksIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.audiobooks_back), back) }
+    }
+
+    BooksPageScaffold(
+        topBar = {
+            BooksTopBar(
+                title = stringResource(R.string.audiobooks_title),
+                // Only when the page was pushed: as a tab there is nothing behind it.
+                navigationIcon = backIcon,
+            )
+        },
+        modifier = modifier,
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = innerPadding.calculateTopPadding(),
+                bottom = BooksLayout.MiniPlayerInset + BooksLayout.Space6,
+            ),
+            verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+        ) {
+            item(key = "audiobook_entry") {
+                EntryCard(
+                    title = stringResource(R.string.audiobooks_title),
+                    subtitle = stringResource(R.string.audiobooks_card_free),
+                    icon = Tune13Icons.TabBooks,
+                    // A door, not a scroll: the catalogue has a screen of its own.
+                    onClick = onOpenCatalogue,
+                    modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
+                )
+            }
+            if (recent.isNotEmpty()) {
+                item(key = "audiobook_continue") {
+                    Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3)) {
+                        BooksSectionHeader(stringResource(R.string.audiobooks_continue))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = BooksLayout.PageGutter),
+                            horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+                        ) {
+                            items(recent, key = { "continue:${it.book.id}" }) { mark ->
+                                ContinueCard(mark, if (reduceMotion) Modifier else Modifier.animateItem()) {
+                                    onOpenBook(mark.book)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if (older.isNotEmpty()) {
+                item(key = "audiobook_history_title") {
+                    BooksSectionHeader(stringResource(R.string.audiobooks_history))
+                }
+                items(older, key = { "history:${it.book.id}" }) { mark ->
+                    HistoryRow(mark, if (reduceMotion) Modifier else Modifier.animateItem()) {
+                        onOpenBook(mark.book)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The catalogue: everything the archive has, behind the card on the hub. Its own
+ * screen, so the hub stays about him and this stays about the books.
+ */
+@Composable
+private fun AudiobookCatalogue(
+    onOpenBook: (AudiobookSummary) -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -173,22 +286,13 @@ private fun AudiobookList(
     var failed by remember(term) { mutableStateOf(false) }
     var retry by rememberSaveable { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    val bookmarks by AudiobookProgress.bookmarks(context).collectAsStateWithLifecycle()
     // Cards or rows: the page's own preference, so it opens the way it was left.
     val grid by AudiobookViewMode.grid(context).collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
     // Settings has a switch for this; the page keeps still when it is on.
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
 
-    // A bookmark written before the page kept chapter lengths gets them the first
-    // time its book is in memory, so an old history row gains its numbers without
-    // the book having to be played again.
-    LaunchedEffect(bookmarks) {
-        bookmarks.forEach { mark ->
-            val held = AudiobookCache.books[mark.book.id]?.chapters ?: return@forEach
-            AudiobookProgress.adopt(context, mark.book.id, held.asMarks())
-        }
-    }
+    // Back out of the catalogue to the hub, rather than off the books entirely.
+    BackHandler { onBack() }
 
     LaunchedEffect(term, retry) {
         if (AudiobookCache.pages[term] != null && !failed) return@LaunchedEffect
@@ -210,16 +314,13 @@ private fun AudiobookList(
         }
     }
 
-    val backIcon: (@Composable () -> Unit)? = onBack?.let { back ->
-        { BooksIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.audiobooks_back), back) }
-    }
-
     BooksPageScaffold(
         topBar = {
             BooksTopBar(
                 title = stringResource(R.string.audiobooks_title),
-                // Only when the page was pushed: as a tab there is nothing behind it.
-                navigationIcon = backIcon,
+                navigationIcon = {
+                    BooksIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.audiobooks_back), onBack)
+                },
             ) {
                 // One button, and the glyph says what the tap will do rather than
                 // what the page is showing now. It turns over into the other one
@@ -248,20 +349,7 @@ private fun AudiobookList(
         },
         modifier = modifier,
     ) { innerPadding ->
-        // What the card at the head of the page scrolls to, and whether it can:
-        // with no catalogue in hand there is nothing below to go to, so the card
-        // says what the page is and stops there rather than offering a dead chevron.
-        val hasContinue = term.isEmpty() && bookmarks.isNotEmpty()
-        // The shelf is the most recent few, as covers to tap. The history is the
-        // record beyond it - the books the shelf is not already showing, with the
-        // chapter, the share and the day - and it is left off entirely when there
-        // is nothing left over, rather than heading the same five books again. A
-        // history of everything is not what this page is for either.
-        val recent = remember(bookmarks) { bookmarks.take(RECENT_BOOKS) }
-        val older = remember(bookmarks) { bookmarks.drop(recent.size).take(RECENT_BOOKS) }
-        val catalogueHeader = popularHeaderIndex(hasContinue, older.size)
         LazyColumn(
-            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 top = innerPadding.calculateTopPadding(),
@@ -269,20 +357,6 @@ private fun AudiobookList(
             ),
             verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
         ) {
-            item(key = "audiobook_entry") {
-                EntryCard(
-                    title = stringResource(R.string.audiobooks_title),
-                    subtitle = stringResource(R.string.audiobooks_card_free),
-                    icon = Tune13Icons.TabBooks,
-                    // Down the page, to the catalogue this page is: not a door to
-                    // somewhere else, since the books are already below it.
-                    chevronRotation = 90f,
-                    onClick = if (books.isNotEmpty()) {
-                        { scope.launch { listState.scrollToItem(catalogueHeader) } }
-                    } else null,
-                    modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
-                )
-            }
             item(key = "audiobook_search") {
                 BooksSearchField(
                     value = query,
@@ -296,37 +370,6 @@ private fun AudiobookList(
                         }
                     } else null,
                 )
-            }
-            if (hasContinue) {
-                item(key = "audiobook_continue") {
-                    Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3)) {
-                        BooksSectionHeader(stringResource(R.string.audiobooks_continue))
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = BooksLayout.PageGutter),
-                            horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
-                        ) {
-                            items(
-                                recent,
-                                key = { "continue:${it.book.id}" },
-                            ) { mark ->
-                                ContinueCard(mark, if (reduceMotion) Modifier else Modifier.animateItem()) {
-                                    onOpenBook(mark.book)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            // The full record, right under the shelf that is its short form: what he
-            // has listened to, and how far in, without going past the catalogue to
-            // find it. The shelf stays the quick resume of the most recent few.
-            if (older.isNotEmpty()) {
-                item(key = "audiobook_history_title") {
-                    BooksSectionHeader(stringResource(R.string.audiobooks_history))
-                }
-                items(older, key = { "history:${it.book.id}" }) { mark ->
-                    HistoryRow(mark, if (reduceMotion) Modifier else Modifier.animateItem()) { onOpenBook(mark.book) }
-                }
             }
             item(key = "audiobook_list_title") {
                 BooksSectionHeader(
@@ -744,16 +787,6 @@ private const val GRID_COLUMNS = 2
  * A page-long history would bury the catalogue under it.
  */
 private const val RECENT_BOOKS = 5
-
-/**
- * Where the catalogue's header sits in the page's column, counted from the top:
- * the card at the head, the search box, the continue shelf when it is showing,
- * and then the history's header and one row per book - the header only when
- * there are books the shelf is not already showing. The card's chevron scrolls
- * to it, so it has to stay true to the order the items are added in below.
- */
-internal fun popularHeaderIndex(hasContinue: Boolean, historyRows: Int): Int =
-    2 + (if (hasContinue) 1 else 0) + (if (historyRows > 0) 1 + historyRows else 0)
 
 /**
  * One book as a card: the cover, its title, its author, lifted off the page on
