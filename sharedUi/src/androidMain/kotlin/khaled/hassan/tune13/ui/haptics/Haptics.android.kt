@@ -30,6 +30,11 @@ actual class Haptics internal constructor(context: Context) {
         if (HapticDevice.of(app)?.play(haptic) == true) PlaybackHapticGate.mark()
     }
 
+    actual fun playMoment(haptic: Haptic) {
+        if (!HapticsSettings.enabled) return
+        HapticDevice.of(app)?.play(haptic, asTouch = false)
+    }
+
     actual fun playPlayback(haptic: Haptic) {
         if (!HapticsSettings.enabled) return
         // The player reports a state change after the control that caused it
@@ -169,17 +174,18 @@ private class HapticDevice private constructor(
 ) {
     private val compiled = HashMap<Haptic, VibrationEffect>()
 
-    fun play(haptic: Haptic): Boolean {
-        // The system-wide touch-feedback switch is the user's answer to this
-        // whole feature, and going through Vibrator rather than the View means
-        // nothing else is checking it for us.
-        if (!systemHapticsEnabled()) return false
+    fun play(haptic: Haptic, asTouch: Boolean = true): Boolean {
+        // The system-wide touch-feedback switch is the user's answer to touch
+        // feedback, and going through Vibrator rather than the View means
+        // nothing else is checking it for us. A moment of the app's own is not
+        // touch feedback and is not asked to be one — see [Haptics.playMoment].
+        if (asTouch && !systemHapticsEnabled()) return false
 
         val effect = synchronized(compiled) {
             compiled.getOrPut(haptic) { compile(rhythmOf(haptic)) }
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            TouchVibration.send(vibrator, effect)
+            TouchVibration.send(vibrator, effect, asTouch)
         } else {
             @Suppress("DEPRECATION")
             vibrator.vibrate(effect, LEGACY_ATTRIBUTES)
@@ -371,7 +377,21 @@ private object TouchVibration {
         .setUsage(VibrationAttributes.USAGE_TOUCH)
         .build()
 
-    fun send(vibrator: Vibrator, effect: VibrationEffect) {
-        vibrator.vibrate(effect, attributes)
+    /**
+     * A moment of the app's own, sent as media rather than as touch.
+     *
+     * [VibrationAttributes.USAGE_MEDIA] is the platform's own answer for "an
+     * animation, not touch feedback", which is what a card landing is — its
+     * neighbour [VibrationAttributes.USAGE_PHYSICAL_EMULATION] says as much in
+     * its own docs, sending on-screen physical animations to media. It is also
+     * the only class that survives a listener who has turned touch feedback
+     * off, which is the case this exists for.
+     */
+    private val moment: VibrationAttributes = VibrationAttributes.Builder()
+        .setUsage(VibrationAttributes.USAGE_MEDIA)
+        .build()
+
+    fun send(vibrator: Vibrator, effect: VibrationEffect, asTouch: Boolean) {
+        vibrator.vibrate(effect, if (asTouch) attributes else moment)
     }
 }

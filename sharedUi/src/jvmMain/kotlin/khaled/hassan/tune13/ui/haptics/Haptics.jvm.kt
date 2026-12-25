@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 actual class Haptics {
     actual fun play(haptic: Haptic) = Unit
     actual fun playPlayback(haptic: Haptic) = Unit
+    actual fun playMoment(haptic: Haptic) = Unit
 }
 
 private val NoHaptics = Haptics()
