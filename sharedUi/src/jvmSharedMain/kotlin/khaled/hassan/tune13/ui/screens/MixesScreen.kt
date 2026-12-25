@@ -104,7 +104,7 @@ fun MixesScreen(
             contentPadding = contentPadding,
         ) {
             if (title != null) {
-                item(key = "title") {
+                item(key = "title", contentType = "title") {
                     Text(
                         text = title,
                         style = MaterialTheme.typography.displayLarge,
@@ -123,25 +123,30 @@ fun MixesScreen(
             // Every mix here is made from an account's listening; signed out
             // there is nothing to show but the way in.
             if (!signedIn) {
-                item(key = "sign-in") { SignInBanner(onSignIn = onSignIn) }
+                item(key = "sign-in", contentType = "sign-in") { SignInBanner(onSignIn = onSignIn) }
                 return@LazyColumn
             }
             when (state) {
                 is UiState.Loading -> feedSkeleton()
-                is UiState.Error -> item(key = "error") {
+                is UiState.Error -> item(key = "error", contentType = "message") {
                     MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
                 }
                 is UiState.Success -> {
                     if (sections == null || sections.isEmpty) {
-                        item(key = "empty") { MessageState(stringResource(Res.string.mixes_none)) }
+                        item(
+                            key = "empty",
+                            contentType = "message",
+                        ) {
+                            MessageState(stringResource(Res.string.mixes_none))
+                        }
                     } else {
                         if (sections.stations.isNotEmpty()) {
-                            item(key = "stations") {
+                            item(key = "stations", contentType = "station-grid") {
                                 StationGrid(sections.stations, onItemClick, onItemLongPress)
                             }
                         }
                         if (sections.yours.isNotEmpty()) {
-                            item(key = "yours") {
+                            item(key = "yours", contentType = "carousel") {
                                 FeatureCarousel(
                                     title = stringResource(Res.string.mixes_yours),
                                     items = sections.yours,
@@ -153,7 +158,7 @@ fun MixesScreen(
                         // A shelf per mood, its Supermix first — Home's own shelf,
                         // so these rows read exactly like the feed's.
                         sections.moods.forEach { mood ->
-                            item(key = "mood:${mood.key}") {
+                            item(key = "mood:${mood.key}", contentType = "shelf") {
                                 Shelf(
                                     shelf = HomeShelf(title = mood.name, items = mood.items),
                                     onItemClick = onItemClick,
@@ -303,7 +308,11 @@ private fun FeatureCarousel(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            items(items.take(SHELF_MAX_CARDS), key = { it.browseId ?: it.title }) { item ->
+            items(
+                items.take(SHELF_MAX_CARDS),
+                key = { it.browseId ?: it.title },
+                contentType = { _ -> "feature-card" },
+            ) { item ->
                 FeatureCard(
                     item = item,
                     onClick = { onItemClick(item) },

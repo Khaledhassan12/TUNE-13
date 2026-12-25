@@ -182,7 +182,7 @@ fun TranslationLanguageDialog(
                         )
                     }
                 }
-                items(shown, key = { it.first.code }) { (language, name) ->
+                items(shown, key = { it.first.code }, contentType = { _ -> "language-row" }) { (language, name) ->
                     AlertRule()
                     LanguageChoiceRow(
                         label = name,

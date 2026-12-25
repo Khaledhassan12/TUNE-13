@@ -65,7 +65,7 @@ fun HistoryScreen(
         when (state) {
             is UiState.Loading -> songListSkeleton(count = 10, keyPrefix = "skeleton:history")
 
-            is UiState.Error -> item(key = "history:message") {
+            is UiState.Error -> item(key = "history:message", contentType = "message") {
                 MessageState(
                     message = state.message,
                     actionLabel = stringResource(R.string.try_again),
@@ -109,6 +109,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexed(
 ) = items(
     count = songs.size,
     key = { "${songs[it].videoId}:$it" },
+    contentType = { _ -> "song-row" },
 ) { index -> row(index, songs[index]) }
 
 private val sampleHistorySongs = listOf(

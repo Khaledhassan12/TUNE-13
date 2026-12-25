@@ -217,7 +217,7 @@ fun libraryPodcasts(onOpen: (ShelfItem) -> Unit) {
             // shelf of cards, and that one stops at thirteen.
             Column {
                 feeds.forEachIndexed { index, feed ->
-                    PodcastRow(feed, onOpen)
+                    PodcastRow(feed, reduceMotion, onOpen)
                     if (index < feeds.lastIndex) PodcastDivider()
                 }
             }
@@ -227,7 +227,7 @@ fun libraryPodcasts(onOpen: (ShelfItem) -> Unit) {
 
 /** One subscribed podcast: its own cover, round, its name, and what is still unheard of it. */
 @Composable
-private fun PodcastRow(feed: Feed, onOpen: (ShelfItem) -> Unit) {
+private fun PodcastRow(feed: Feed, reduceMotion: Boolean, onOpen: (ShelfItem) -> Unit) {
     val unheard = FeedStore.unheard(feed)
     // Read here, not inside the click: a plural resource is a composable call.
     val episodes = pluralStringResource(R.plurals.feeds_episode_count, feed.episodes.size, feed.episodes.size)
@@ -259,6 +259,7 @@ private fun PodcastRow(feed: Feed, onOpen: (ShelfItem) -> Unit) {
             url = feed.coverUrl,
             contentDescription = null,
             shape = CircleShape,
+            reduceMotion = reduceMotion,
             modifier = Modifier.size(24.dp),
         )
         Spacer(Modifier.width(16.dp))
