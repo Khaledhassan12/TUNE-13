@@ -13,6 +13,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.chrisbanes.haze.HazeState
 import khaled.hassan.tune13.data.YtMusicRepository
 import khaled.hassan.tune13.data.audiobooks.AudiobookCache
 import khaled.hassan.tune13.data.audiobooks.AudiobookSummary
@@ -21,7 +22,10 @@ import khaled.hassan.tune13.data.audiobooks.tracksOf
 import khaled.hassan.tune13.data.luck.LuckDeck
 import khaled.hassan.tune13.data.luck.LuckKind
 import khaled.hassan.tune13.data.luck.LuckPick
+import khaled.hassan.tune13.data.luck.LuckSignals
 import khaled.hassan.tune13.data.model.PlaybackSourceType
+import khaled.hassan.tune13.data.model.TopPick
+import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.playback.QueueSource
 import khaled.hassan.tune13.ui.screens.LuckCardActions
@@ -48,6 +52,11 @@ import kotlinx.coroutines.launch
 class LuckCardController(
     context: Context,
     private val scope: CoroutineScope,
+    /**
+     * The page's haze, so the card on Home is the same glass as the one the
+     * ceremony draws. Null where there is no page to sample.
+     */
+    private val pageHaze: HazeState? = null,
 ) {
     private val deck = LuckDeck(context)
 
@@ -59,6 +68,13 @@ class LuckCardController(
         private set
 
     /**
+     * What Home has already loaded, as last handed over. Held only to tell one
+     * handover from the next: the card itself reads the converted pool from the
+     * deck.
+     */
+    private var feedPicks: List<TopPick>? = null
+
+    /**
      * The track the player has now, so the card never offers what is already
      * playing. Kept here rather than passed to every action, so the card's
      * three actions need no parameters from the app's body.
@@ -67,8 +83,8 @@ class LuckCardController(
         private set
 
     /**
-     * The card's three actions, made once. They read [nowPlayingId] when they
-     * run, so the app never has to rebuild them.
+     * The card's actions, made once, and the state it shows beside them. They
+     * read [nowPlayingId] when they run, so the app never has to rebuild them.
      */
     val actions: LuckCardActions = LuckCardActions(
         onOpen = { open() },
@@ -77,6 +93,7 @@ class LuckCardController(
             play(pick)
         },
         onAnother = { another() },
+        onFeed = { picks -> feed(picks) },
     )
 
     /** A track starts a station. */
@@ -114,6 +131,26 @@ class LuckCardController(
         this.playBook = playBook
         this.openAlbum = openAlbum
         this.openBooks = openBooks
+        // The card on Home is frosted unless the app is told not to blur; the
+        // setting is read here because the card's own screen has no way to see
+        // it, and because this runs on every recomposition anyway.
+        actions.frostedFrom(pageHaze.takeUnless { AppSettings.reduceDynamicBlur.value })
+    }
+
+    /**
+     * Takes what Home has already loaded, as the page hands it over.
+     *
+     * The feed lands after the first draw on a cold start — Home is still
+     * loading when the card draws — so a card that has already found nothing
+     * draws again now that there is something to draw from. The list is
+     * compared by identity: the page passes its own state, so the same feed
+     * arriving on every recomposition is the same object.
+     */
+    private fun feed(picks: List<TopPick>) {
+        if (picks === feedPicks) return
+        feedPicks = picks
+        deck.feed = LuckSignals.feedOf(picks)
+        if (deck.feed.isNotEmpty() && actions.empty) scope.launch { drawOnce() }
     }
 
     /**
@@ -122,7 +159,21 @@ class LuckCardController(
      * Nothing is revealed here: the ceremony belongs to the tap.
      */
     suspend fun draw() {
+        drawOnce()
+    }
+
+    /**
+     * One draw, and the state that belongs to it.
+     *
+     * The second draw is only ever a draw that ran before the feed had landed:
+     * it found an empty pool because there was nothing to fall back on yet, and
+     * the feed is there now. It cannot loop — the feed is either empty, in
+     * which case there is nothing to try again with, or it has been tried.
+     */
+    private suspend fun drawOnce() {
         deck.draw(nowPlayingId)
+        if (deck.pick.value == null && deck.feed.isNotEmpty()) deck.draw(nowPlayingId)
+        actions.drawn(seed = deck.seed, empty = deck.pick.value == null)
     }
 
     /**
@@ -135,14 +186,14 @@ class LuckCardController(
      */
     fun open() {
         scope.launch {
-            deck.draw(nowPlayingId)
+            drawOnce()
             revealing = deck.pick.value != null
         }
     }
 
     /** Draws the next pick, leaving the ceremony out of it: it has already happened. */
     fun another() {
-        scope.launch { deck.draw(nowPlayingId) }
+        scope.launch { drawOnce() }
     }
 
     fun close() {

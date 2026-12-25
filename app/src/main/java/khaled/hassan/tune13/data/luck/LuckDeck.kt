@@ -12,6 +12,8 @@ import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * The card's memory for one run of the app: the pick on it, and everything it
@@ -28,6 +30,13 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class LuckDeck(private val context: Context) {
 
+    /**
+     * One draw at a time. Two taps, or a first draw racing the Home feed
+     * landing, would otherwise read the history twice and write the card twice
+     * in an order nobody chose.
+     */
+    private val drawing = Mutex()
+
     private val _pick = MutableStateFlow<LuckPick?>(null)
 
     /** The pick on the card, or null before the first draw and when there is nothing to offer. */
@@ -40,15 +49,35 @@ class LuckDeck(private val context: Context) {
     private var draws = 0
 
     /**
+     * What Home has already loaded, for a listener whose history holds nothing.
+     *
+     * Set by the card's controller as the feed lands; empty until then, and
+     * empty for good offline, which is what the card's quiet face is for.
+     */
+    var feed: List<LuckCandidate> = emptyList()
+
+    /**
+     * The seed the last draw used. The card's own wording is chosen from it, so
+     * the sentence and the pick it belongs to always move together.
+     */
+    var seed: Int = 0
+        private set
+
+    /** Whether a draw has finished at least once, so "nothing to offer" can be told from "not drawn yet". */
+    var drawn: Boolean = false
+        private set
+
+    /**
      * Draws the next pick, holding back [nowPlayingId] along with the rest of
      * the recent plays.
      *
      * When every candidate has been shown already the deck starts again rather
      * than running dry: a second round beats a card that has stopped answering.
      */
-    suspend fun draw(nowPlayingId: String? = null) {
-        val library = LuckSignals.library(context, nowPlayingId)
+    suspend fun draw(nowPlayingId: String? = null) = drawing.withLock {
+        val library = LuckSignals.library(context, nowPlayingId).copy(feed = feed)
         val seed = library.seed + draws
+        this.seed = seed
         var pick = LuckPicker.pick(library, seed = seed, exclude = shown)
         if (pick == null && shown.isNotEmpty()) {
             shown.clear()
@@ -57,5 +86,6 @@ class LuckDeck(private val context: Context) {
         draws++
         pick?.let { shown += it.candidate.key }
         _pick.value = pick
+        drawn = true
     }
 }

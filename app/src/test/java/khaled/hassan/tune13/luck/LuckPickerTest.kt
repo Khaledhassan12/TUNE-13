@@ -1,6 +1,7 @@
 package khaled.hassan.tune13.luck
 
 import khaled.hassan.tune13.data.luck.LuckCandidate
+import khaled.hassan.tune13.data.luck.LuckCopy
 import khaled.hassan.tune13.data.luck.LuckKind
 import khaled.hassan.tune13.data.luck.LuckLibrary
 import khaled.hassan.tune13.data.luck.LuckPicker
@@ -234,5 +235,75 @@ class LuckPickerTest {
         val pool = library(track, book)
         val picked = LuckPicker.pick(pool, seed = 5, exclude = setOf(track.key))
         assertEquals(LuckKind.CHAPTER, picked?.candidate?.kind)
+    }
+
+    // ── A listener with no history ──────────────────────────────────────────
+
+    @Test
+    fun anEmptyHistoryDrawsFromWhatHomeAlreadyHas() {
+        val pool = LuckLibrary(
+            candidates = emptyList(),
+            feed = listOf(song("onHome", plays = 0, listenedMs = 0)),
+            seed = 1,
+            nowMs = now,
+        )
+        val pick = LuckPicker.pick(pool, seed = 3)
+        assertEquals("onHome", pick?.candidate?.id)
+        // Never "because you play it a lot" about something never played.
+        assertEquals(LuckReason.TODAY, pick?.reason)
+    }
+
+    @Test
+    fun anEmptyPoolAndAnEmptyFeedNeverProduceAPick() {
+        assertNull(LuckPicker.pick(LuckLibrary(seed = 1, nowMs = now), seed = 1))
+        // A feed whose every card has already been shown is the same nothing.
+        val feed = listOf(song("only", plays = 0, listenedMs = 0))
+        val pool = LuckLibrary(feed = feed, seed = 1, nowMs = now)
+        assertNull(LuckPicker.pick(pool, seed = 1, exclude = setOf(feed[0].key)))
+    }
+
+    @Test
+    fun theFeedDrawHoldsStillForItsSeed() {
+        val feed = (1..9).map { song("f$it", plays = 0, listenedMs = 0) }
+        val pool = LuckLibrary(feed = feed, seed = 4, nowMs = now)
+        assertEquals(
+            LuckPicker.pick(pool, seed = 4)?.candidate?.id,
+            LuckPicker.pick(pool, seed = 4)?.candidate?.id,
+        )
+        val over = (1..40).mapNotNull { LuckPicker.pick(pool, seed = it)?.candidate?.id }.toSet()
+        assertTrue("the feed draw should move with the seed", over.size > 1)
+    }
+
+    @Test
+    fun theHistoryStillComesFirst() {
+        val pool = LuckLibrary(
+            candidates = listOf(song("heard", plays = 4)),
+            feed = listOf(song("onHome", plays = 0, listenedMs = 0)),
+            seed = 1,
+            nowMs = now,
+        )
+        assertEquals("heard", LuckPicker.pick(pool, seed = 1)?.candidate?.id)
+    }
+
+    // ── The card's wording ──────────────────────────────────────────────────
+
+    @Test
+    fun aSeedsWordingHoldsStill() {
+        for (seed in 1..20) {
+            assertEquals(LuckCopy.emptyLine(seed), LuckCopy.emptyLine(seed))
+            for (reason in LuckReason.entries) {
+                assertEquals(LuckCopy.reasonVariant(seed, reason), LuckCopy.reasonVariant(seed, reason))
+            }
+        }
+    }
+
+    @Test
+    fun theWordingMovesFromDrawToDraw() {
+        val lines = (1..60).map { LuckCopy.emptyLine(it) }.toSet()
+        assertEquals((0 until LuckCopy.EMPTY_LINES).toSet(), lines)
+        for (reason in LuckReason.entries) {
+            val variants = (1..60).map { LuckCopy.reasonVariant(it, reason) }.toSet()
+            assertEquals((0 until LuckCopy.REASON_VARIANTS).toSet(), variants)
+        }
     }
 }

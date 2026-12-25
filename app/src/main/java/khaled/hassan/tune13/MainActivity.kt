@@ -1838,7 +1838,7 @@ private fun Tune13App(
     // "Your luck today": one thing to play, drawn from what this device has
     // already heard. The pick is made before the ceremony over it starts, so
     // the spin never waits on the picker, and the player is never held up.
-    val luck = remember { LuckCardController(context = context, scope = scope) }
+    val luck = remember { LuckCardController(context = context, scope = scope, pageHaze = hazeState) }
     val luckPick by luck.pick.collectAsStateWithLifecycle()
 
     /**
@@ -5567,7 +5567,7 @@ private fun Tune13App(
         // where the card is wired to the app's own ways to play.
         LuckHost(
             controller = luck,
-            nowPlayingId = player.song?.videoId,
+            nowPlayingId = player.song?.videoId, haze = hazeState,
             playRadio = playRadio,
             playList = { songs, index, source -> playFrom(songs, index, source) },
             playBook = ::playAudiobook,

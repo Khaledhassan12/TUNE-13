@@ -233,6 +233,22 @@
     <string name="voice_search_failed">Pencarian suara tidak berhasil. Coba lagi.</string>
     <string name="luck_title">Keberuntunganmu hari ini</string>
     <string name="luck_draw">Ketuk untuk melihat keberuntunganmu</string>
+    <string name="luck_why_often_1">Karena sering kamu putar</string>
+    <string name="luck_why_often_2">Kamu sudah menghabiskan banyak waktu dengannya</string>
+    <string name="luck_why_heard_1">Yang pernah kamu putar</string>
+    <string name="luck_why_heard_2">Kamu pernah memutarnya</string>
+    <string name="luck_why_rediscovered_1">Sudah lama tidak kamu putar</string>
+    <string name="luck_why_rediscovered_2">Sudah lama menunggumu</string>
+    <string name="luck_why_continue_1">Lanjut dari tempat terakhir</string>
+    <string name="luck_why_continue_2">Tepat di tempat kamu berhenti</string>
+    <string name="luck_why_today_1">Dari pilihan hari ini</string>
+    <string name="luck_why_today_2">Sesuatu dari Beranda kamu hari ini</string>
+    <string name="luck_empty_1">Putar apa saja dulu. Aku belum cukup kenal kamu untuk memilih.</string>
+    <string name="luck_empty_2">Aku masih mengenalmu. Pilih sesuatu, aku ikut.</string>
+    <string name="luck_empty_3">Belum ada saran dariku. Putar yang kamu suka, aku ingat.</string>
+    <string name="luck_empty_4">Aku belum tahu kamu suka apa, jadi hari ini kamu yang pilih.</string>
+    <string name="luck_empty_5">Belum ada yang bisa kusarankan. Putar sesuatu, nanti aku tahu.</string>
+    <string name="luck_empty_6">Kita baru mulai. Putar sesuatu dan aku akan tahu.</string>
     <string name="luck_another">Lainnya</string>
     <string name="luck_play">Putar</string>
     <string name="luck_resume">Lanjutkan</string>
@@ -240,8 +256,4 @@
     <string name="luck_kind_album">Album</string>
     <string name="luck_kind_episode">Episode</string>
     <string name="luck_kind_chapter">Buku</string>
-    <string name="luck_why_often">Karena sering kamu putar</string>
-    <string name="luck_why_heard">Yang pernah kamu putar</string>
-    <string name="luck_why_rediscovered">Sudah lama tidak kamu putar</string>
-    <string name="luck_why_continue">Lanjut dari tempat terakhir</string>
 </resources>

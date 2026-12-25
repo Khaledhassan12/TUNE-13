@@ -233,6 +233,22 @@
     <string name="voice_search_failed">ค้นหาด้วยเสียงไม่สำเร็จ ลองอีกครั้ง</string>
     <string name="luck_title">ดวงของคุณวันนี้</string>
     <string name="luck_draw">แตะเพื่อดูดวงของคุณ</string>
+    <string name="luck_why_often_1">เพราะคุณฟังบ่อย</string>
+    <string name="luck_why_often_2">คุณใช้เวลากับสิ่งนี้ไปมาก</string>
+    <string name="luck_why_heard_1">สิ่งที่คุณเคยฟังมาก่อน</string>
+    <string name="luck_why_heard_2">คุณเคยฟังสิ่งนี้แล้ว</string>
+    <string name="luck_why_rediscovered_1">คุณไม่ได้ฟังสิ่งนี้มานาน</string>
+    <string name="luck_why_rediscovered_2">สิ่งนี้รอคุณอยู่</string>
+    <string name="luck_why_continue_1">เล่นต่อจากที่ค้างไว้</string>
+    <string name="luck_why_continue_2">ตรงจุดที่คุณหยุดไว้</string>
+    <string name="luck_why_today_1">จากของแนะนำวันนี้</string>
+    <string name="luck_why_today_2">ของจากหน้าแรกของคุณวันนี้</string>
+    <string name="luck_empty_1">ตอนนี้จะฟังอะไรก็ได้ ผมยังไม่รู้จักคุณมากพอจะเลือกให้</string>
+    <string name="luck_empty_2">ผมกำลังทำความรู้จักคุณ เลือกอะไรก็ได้ แล้วผมจะตามไป</string>
+    <string name="luck_empty_3">ผมยังไม่มีคำแนะนำ เล่นสิ่งที่คุณชอบ แล้วผมจะจำไว้</string>
+    <string name="luck_empty_4">ผมยังไม่รู้ว่าคุณฟังอะไร วันนี้คุณเลือกเองได้เลย</string>
+    <string name="luck_empty_5">ยังไม่มีอะไรจะแนะนำ เปิดอะไรสักอย่าง แล้วผมจะรู้มากขึ้น</string>
+    <string name="luck_empty_6">เราเพิ่งเริ่มกัน ฟังอะไรสักอย่าง แล้วผมจะเสนอได้</string>
     <string name="luck_another">อีกอัน</string>
     <string name="luck_play">เล่น</string>
     <string name="luck_resume">เล่นต่อ</string>
@@ -240,8 +256,4 @@
     <string name="luck_kind_album">อัลบั้ม</string>
     <string name="luck_kind_episode">ตอน</string>
     <string name="luck_kind_chapter">หนังสือ</string>
-    <string name="luck_why_often">เพราะคุณฟังบ่อย</string>
-    <string name="luck_why_heard">สิ่งที่คุณเคยฟังมาก่อน</string>
-    <string name="luck_why_rediscovered">คุณไม่ได้ฟังสิ่งนี้มานาน</string>
-    <string name="luck_why_continue">เล่นต่อจากที่ค้างไว้</string>
 </resources>

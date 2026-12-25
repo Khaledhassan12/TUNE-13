@@ -233,6 +233,22 @@
     <string name="voice_search_failed">Голосовой поиск не сработал. Попробуйте ещё раз.</string>
     <string name="luck_title">Ваша удача на сегодня</string>
     <string name="luck_draw">Нажмите, чтобы узнать свою удачу</string>
+    <string name="luck_why_often_1">Потому что вы часто это слушаете</string>
+    <string name="luck_why_often_2">Вы провели с этим много времени</string>
+    <string name="luck_why_heard_1">То, что вы уже слушали</string>
+    <string name="luck_why_heard_2">Вы это уже слушали</string>
+    <string name="luck_why_rediscovered_1">Вы давно это не слушали</string>
+    <string name="luck_why_rediscovered_2">Оно вас дожидалось</string>
+    <string name="luck_why_continue_1">Продолжите с того места, где остановились</string>
+    <string name="luck_why_continue_2">Ровно там, где вы остановились</string>
+    <string name="luck_why_today_1">Из сегодняшних рекомендаций</string>
+    <string name="luck_why_today_2">Кое-что с вашей главной сегодня</string>
+    <string name="luck_empty_1">Пока слушайте что хотите. Я ещё слишком мало о вас знаю, чтобы выбирать.</string>
+    <string name="luck_empty_2">Я только знакомлюсь с вами. Выберите что-нибудь, и я подхвачу.</string>
+    <string name="luck_empty_3">Пока мне нечего предложить. Включите то, что нравится, и я запомню.</string>
+    <string name="luck_empty_4">Я ещё не знаю ваших вкусов, поэтому сегодня выбираете вы.</string>
+    <string name="luck_empty_5">Пока нечего посоветовать. Включите что-нибудь, и я разберусь.</string>
+    <string name="luck_empty_6">Мы только начали. Послушайте что-нибудь, и мне будет что предложить.</string>
     <string name="luck_another">Ещё</string>
     <string name="luck_play">Включить</string>
     <string name="luck_resume">Продолжить</string>
@@ -240,8 +256,4 @@
     <string name="luck_kind_album">Альбом</string>
     <string name="luck_kind_episode">Выпуск</string>
     <string name="luck_kind_chapter">Книга</string>
-    <string name="luck_why_often">Потому что вы часто это слушаете</string>
-    <string name="luck_why_heard">То, что вы уже слушали</string>
-    <string name="luck_why_rediscovered">Вы давно это не слушали</string>
-    <string name="luck_why_continue">Продолжите с того места, где остановились</string>
 </resources>

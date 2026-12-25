@@ -77,8 +77,19 @@ fun Modifier.liveMenuFrost(
     state: HazeState,
     fill: Color,
     alpha: Float = MENU_FROST_ALPHA,
+): Modifier = liveMenuFrost(state, menuFrost(fill, alpha))
+
+/**
+ * The same, for a caller whose slab has a different alpha under the blur than
+ * over it — the luck card's, which has to stay see-through even on the day the
+ * blur cannot draw at all.
+ */
+@OptIn(ExperimentalHazeApi::class)
+fun Modifier.liveMenuFrost(
+    state: HazeState,
+    style: HazeStyle,
 ): Modifier =
-    optimizedHazeEffect(state = state, style = menuFrost(fill, alpha)) {
+    optimizedHazeEffect(state = state, style = style) {
         inputScale = HazeInputScale.Fixed(LIVE_FROST_INPUT_SCALE)
         canDrawArea = { true }
     }

@@ -14,14 +14,16 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -35,6 +37,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -43,13 +46,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.chrisbanes.haze.HazeState
 import khaled.hassan.tune13.data.luck.LuckPick
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.playback.QueueSource
 import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.ui.haptics.HapticsSettings
+import khaled.hassan.tune13.ui.screens.LUCK_ASSEMBLE_MILLIS
 import khaled.hassan.tune13.ui.screens.LuckResultFace
 import khaled.hassan.tune13.ui.screens.LuckSpinningFace
+import khaled.hassan.tune13.ui.theme.rememberArtworkPalette
+import khaled.hassan.tune13.ui.screens.luckCardGlass
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
@@ -85,10 +94,11 @@ import kotlin.math.sin
  * ## No per-frame work
  *
  * The clock is one [Animatable] read inside `graphicsLayer` and inside a single
- * `Canvas` draw — both deferred reads, so a frame turns the card and repaints
- * the smoke without recomposing anything and without allocating: the brush and
- * the puffs are made once, and both faces of the card are composed rather than
- * swapped in and out.
+ * cached draw — both deferred reads, so a frame turns the card and repaints the
+ * smoke without recomposing anything and without allocating: the brushes are
+ * built in the cache phase (see the smoke below), the puffs are a list made
+ * once, and both faces of the card are composed rather than swapped in and
+ * out.
  *
  * ## The way out
  *
@@ -104,6 +114,14 @@ fun LuckReveal(
     onDismiss: () -> Unit,
     onPlay: (LuckPick) -> Unit,
     onAnother: () -> Unit,
+    /** The seed the pick was drawn with, which the card's wording is chosen from. */
+    seed: Int = 0,
+    /**
+     * The page's own haze, so the card is frosted glass over it. Null where the
+     * app has dynamic blur off — the card is a translucent surface then, and
+     * never the solid slab it used to be.
+     */
+    haze: HazeState? = null,
 ) {
     val context = LocalContext.current
     val appReduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
@@ -113,11 +131,29 @@ fun LuckReveal(
         }.getOrDefault(false)
     }
     val reduceMotion = appReduceAnimation || systemAnimationsOff
+    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
+    // The smoke is drawn in the page's own ink, so it reads over a dark page and
+    // over a light one: white smoke on a white page is not smoke at all.
+    // Two colours and nothing built here: the smoke's brushes belong to the
+    // draw that uses them (see the cache block below), so no brush is made in
+    // composition and none can be made on a frame.
+    val smokeInk = MaterialTheme.colorScheme.onSurface
+    // The artwork's own colour, which the smoke takes once the card has landed.
+    val palette = rememberArtworkPalette(pick.candidate.artworkUrl)
+    // The cloud's second colour: in the last stretch of the wind-down it takes
+    // the artwork's own, so it becomes his song's cloud before it thins away.
+    val resultInk = palette.accent
+
 
     val entrance = remember { Animatable(0f) }
     val progress = remember { Animatable(0f) }
     val settle = remember { Animatable(0f) }
+    // The hand-over from the spinning face to the result, and then the result
+    // being dealt: two clocks rather than one, because the card has to be
+    // there before its pieces can arrive on it.
+    val arrive = remember { Animatable(0f) }
+    val assemble = remember { Animatable(0f) }
     var landed by remember { mutableStateOf(false) }
 
     LaunchedEffect(pick, reduceMotion) {
@@ -125,6 +161,8 @@ fun LuckReveal(
             entrance.snapTo(1f)
             progress.snapTo(1f)
             settle.snapTo(1f)
+            arrive.snapTo(1f)
+            assemble.snapTo(1f)
             landed = true
             return@LaunchedEffect
         }
@@ -134,7 +172,35 @@ fun LuckReveal(
         // The card has come to rest under the listener's eyes: the one moment a
         // haptic belongs to.
         if (HapticsSettings.enabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        // The hand-over and the deal run beside the smoke's own wind-down: the
+        // card is a card within a fifth of a second, and its contents arrive
+        // over the half-second after that, while the smoke is still thinning.
+        launch { arrive.animateTo(1f, tween(durationMillis = LUCK_ARRIVE_MILLIS, easing = LinearOutSlowInEasing)) }
+        launch { assemble.animateTo(1f, tween(durationMillis = LUCK_ASSEMBLE_MILLIS, easing = LinearEasing)) }
         settle.animateTo(1f, tween(durationMillis = LUCK_SETTLE_MILLIS, easing = LinearOutSlowInEasing))
+    }
+
+    // The phone taps along with the card as it comes to rest: one light tick for
+    // each quarter turn of the wind-down, and never more than one every
+    // [LUCK_TICK_MIN_GAP_MILLIS], so the count stays small enough to count.
+    // Nothing during the climb — a card spinning at full speed has no beat a
+    // hand could follow, and a tick per quarter turn up there is a buzz rather
+    // than a rhythm. The thinning comes from the card's own deceleration.
+    // Reduce motion has no arc to follow, so it has no ticks at all.
+    LaunchedEffect(pick, reduceMotion) {
+        if (reduceMotion || !HapticsSettings.enabled) return@LaunchedEffect
+        var ticked = 0
+        var sinceLast = 0L
+        while (progress.value < 1f) {
+            delay(LUCK_TICK_POLL_MILLIS)
+            sinceLast += LUCK_TICK_POLL_MILLIS
+            if (progress.value < HOLD_SHARE) continue
+            val due = (spinTurns(progress.value) / LUCK_TICK_TURNS).toInt()
+            if (due <= ticked || sinceLast < LUCK_TICK_MIN_GAP_MILLIS) continue
+            ticked = due
+            sinceLast = 0L
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
     }
 
     BackHandler(enabled = true) { if (landed) onDismiss() }
@@ -162,9 +228,29 @@ fun LuckReveal(
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             // The smoke is drawn on the screen rather than on the card: air
             // around a spinning card, not a pattern painted on it.
-            Canvas(Modifier.fillMaxSize()) {
-                drawLuckSmoke(progress.value, settle.value)
-            }
+            //
+            // Its four brushes are built in the cache phase, once per colour
+            // and size, and the draw behind reads the two clocks — so a frame
+            // of the spin allocates nothing at all, by construction rather than
+            // by care.
+            Spacer(
+                Modifier
+                    .fillMaxSize()
+                    .drawWithCache {
+                        val shadow = shadowBrush()
+                        val ink = puffBrush(smokeInk)
+                        val result = puffBrush(resultInk)
+                        onDrawBehind {
+                            drawLuckSmoke(
+                                shadow = shadow,
+                                ink = ink,
+                                result = result,
+                                progress = progress.value,
+                                settle = settle.value,
+                            )
+                        }
+                    },
+            )
             Box(
                 modifier = Modifier
                     .fillMaxWidth(LUCK_CARD_WIDTH_SHARE)
@@ -180,7 +266,13 @@ fun LuckReveal(
                         scaleY = scale
                         rotationY = spinTurns(progress.value) * 360f
                         cameraDistance = LUCK_CAMERA_DISTANCE * density
-                    },
+                    }
+                    // The card's material, on the card rather than on each face:
+                    // one frost for the whole thing, so a turn shows a single
+                    // sheet of glass rather than two stacked ones. Inside the
+                    // turn, not beside it — a background drawn outside the
+                    // layer would sit still while the card spun through it.
+                    .luckCardGlass(haze.takeUnless { reduceDynamicBlur }),
             ) {
                 // Both faces of the spinning card, so a turn shows a card
                 // rather than the back of one. Whichever is turned away is
@@ -188,7 +280,7 @@ fun LuckReveal(
                 Box(
                     Modifier.fillMaxSize().graphicsLayer {
                         val angle = spinTurns(progress.value) * 360f
-                        alpha = (1f - settle.value) * (if (cos(Math.toRadians(angle.toDouble())) >= 0.0) 1f else 0f)
+                        alpha = (1f - arrive.value) * (if (cos(Math.toRadians(angle.toDouble())) >= 0.0) 1f else 0f)
                     },
                 ) {
                     LuckSpinningFace()
@@ -196,15 +288,55 @@ fun LuckReveal(
                 Box(
                     Modifier.fillMaxSize().graphicsLayer {
                         val angle = spinTurns(progress.value) * 360f + 180f
-                        alpha = (1f - settle.value) * (if (cos(Math.toRadians(angle.toDouble())) >= 0.0) 1f else 0f)
+                        alpha = (1f - arrive.value) * (if (cos(Math.toRadians(angle.toDouble())) >= 0.0) 1f else 0f)
                     },
                 ) {
                     LuckSpinningFace()
                 }
+                // A band of light crossing the glass as the card slows: the
+                // highlight a real card catches as it turns, so the surface
+                // reads as something with a front and a back rather than as a
+                // picture being rotated. Inside the turn and inside the card's
+                // own clip, so it is light on the card and not a lamp over it.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val sweep = sweepAt(progress.value)
+                            alpha = if (sweep <= 0f || sweep >= 1f) {
+                                0f
+                            } else {
+                                sin(PI.toFloat() * sweep) * LUCK_SWEEP_ALPHA
+                            }
+                            translationX = (sweep * 2f - 1f) * size.width
+                            rotationZ = LUCK_SWEEP_TILT
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Spacer(
+                        Modifier
+                            .fillMaxWidth(LUCK_SWEEP_WIDTH_SHARE)
+                            .fillMaxHeight(1.6f)
+                            .drawWithCache {
+                                val band = Brush.horizontalGradient(
+                                    0f to Color.Transparent,
+                                    0.5f to smokeInk.copy(alpha = 0.55f),
+                                    1f to Color.Transparent,
+                                )
+                                onDrawBehind { drawRect(band) }
+                            },
+                    )
+                }
                 // The card lands on a whole number of turns, so the result face
-                // is upright when it fades in.
-                Box(Modifier.fillMaxSize().graphicsLayer { alpha = settle.value }) {
-                    LuckResultFace(pick = pick, onPlay = onPlay, onAnother = onAnother)
+                // is upright when it arrives.
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = arrive.value }) {
+                    LuckResultFace(
+                        pick = pick,
+                        onPlay = onPlay,
+                        onAnother = onAnother,
+                        seed = seed,
+                        assemble = { assemble.value },
+                    )
                 }
             }
         }
@@ -247,11 +379,32 @@ private const val TOP_SPEED = 1f
 /** Speed the hold climbs to: the card is still picking up when it starts to slow. */
 private const val HOLD_SPEED = 1.12f
 
+/** How long the card takes to become the result face once it has stopped. */
+private const val LUCK_ARRIVE_MILLIS = 200
+
+/** How often the tick loop looks at how far round the card has got. */
+private const val LUCK_TICK_POLL_MILLIS = 40L
+
+/** One tick for each of these turns of the card, through the wind-down. */
+private const val LUCK_TICK_TURNS = 0.25f
+
+/** The closest two ticks may ever be: one per semantic moment, never a buzz. */
+private const val LUCK_TICK_MIN_GAP_MILLIS = 120L
+
 /** How far the page behind is dimmed — the recognition screen's own depth. */
 private const val LUCK_SCRIM_ALPHA = 0.34f
 
 /** How much of the screen's width the card takes. */
 private const val LUCK_CARD_WIDTH_SHARE = 0.86f
+
+/** How bright the band of light on the glass is, at the middle of its pass. */
+private const val LUCK_SWEEP_ALPHA = 0.30f
+
+/** How far the band leans, so it crosses the card rather than sliding over it. */
+private const val LUCK_SWEEP_TILT = 22f
+
+/** The band's width, as a share of the card's. */
+private const val LUCK_SWEEP_WIDTH_SHARE = 0.45f
 
 /** The card's width over its height. */
 private const val LUCK_CARD_RATIO = 0.72f
@@ -294,6 +447,13 @@ private fun spinTurns(t: Float): Float {
     return LUCK_TURNS * travelled / (accelArea + holdArea + downArea)
 }
 
+/**
+ * How far the band of light has crossed the glass at [t] of the arc: nothing
+ * until the card starts to slow, then one pass that ends as it stops.
+ */
+private fun sweepAt(t: Float): Float =
+    ((t.coerceIn(0f, 1f) - HOLD_SHARE) / (1f - HOLD_SHARE)).coerceIn(0f, 1f)
+
 /** The card's speed at [t], which is what the smoke is drawn from. */
 private fun spinSpeed(t: Float): Float {
     val time = t.coerceIn(0f, 1f)
@@ -321,25 +481,20 @@ private class Puff(val phase: Float, val reach: Float, val size: Float, val dens
  * card's speed made visible.
  */
 private val SMOKE_PUFFS = listOf(
-    Puff(0.00f, 0.62f, 1.00f, 1.00f),
-    Puff(0.08f, 0.48f, 0.70f, 0.70f),
-    Puff(0.17f, 0.66f, 0.85f, 0.80f),
-    Puff(0.25f, 0.52f, 1.10f, 0.95f),
-    Puff(0.33f, 0.70f, 0.75f, 0.65f),
-    Puff(0.42f, 0.44f, 0.95f, 0.85f),
-    Puff(0.50f, 0.64f, 0.80f, 0.75f),
-    Puff(0.58f, 0.50f, 1.05f, 0.90f),
-    Puff(0.67f, 0.68f, 0.72f, 0.60f),
-    Puff(0.75f, 0.46f, 0.88f, 0.80f),
-    Puff(0.83f, 0.60f, 1.02f, 0.90f),
-    Puff(0.92f, 0.54f, 0.78f, 0.70f),
-)
-
-/** One brush for every puff: a soft disc, scaled by each circle's own radius. */
-private val SmokeBrush = Brush.radialGradient(
-    0f to Color.White.copy(alpha = 0.9f),
-    0.55f to Color.White.copy(alpha = 0.35f),
-    1f to Color.Transparent,
+    Puff(0.00f, 1.02f, 1.30f, 0.85f),
+    Puff(0.06f, 1.22f, 0.95f, 0.60f),
+    Puff(0.14f, 1.10f, 1.15f, 0.75f),
+    Puff(0.22f, 1.34f, 1.05f, 0.70f),
+    Puff(0.29f, 0.99f, 1.25f, 0.80f),
+    Puff(0.36f, 1.26f, 1.00f, 0.65f),
+    Puff(0.44f, 1.06f, 1.35f, 0.90f),
+    Puff(0.52f, 1.30f, 0.90f, 0.60f),
+    Puff(0.59f, 1.00f, 1.20f, 0.80f),
+    Puff(0.67f, 1.18f, 1.10f, 0.70f),
+    Puff(0.76f, 1.36f, 1.00f, 0.65f),
+    Puff(0.84f, 1.08f, 1.30f, 0.85f),
+    Puff(0.91f, 1.24f, 0.95f, 0.60f),
+    Puff(0.97f, 1.04f, 1.15f, 0.75f),
 )
 
 /**
@@ -349,36 +504,97 @@ private val SmokeBrush = Brush.radialGradient(
  * up through the hold and thins out with the wind-down; [settle] then carries
  * the last of it outwards and away once the card has stopped.
  */
-private fun DrawScope.drawLuckSmoke(progress: Float, settle: Float) {
+private fun DrawScope.drawLuckSmoke(
+    shadow: Brush,
+    ink: Brush,
+    result: Brush,
+    progress: Float,
+    settle: Float,
+) {
     val strength = (spinSpeed(progress) / HOLD_SPEED).coerceIn(0f, 1f)
-    if (strength <= 0.01f && settle >= 1f) return
     val centre = Offset(size.width / 2f, size.height / 2f)
-    val reach = min(size.width, size.height)
+    // The card's own box, measured from the same constants the card is, so the
+    // cloud is laid round its edge. Sized to the screen instead, every puff sat
+    // behind a card that fills most of the width: the smoke was drawn, at a
+    // tenth of the alpha it needed, where nobody could see it.
+    val cardWidth = min(size.width * LUCK_CARD_WIDTH_SHARE, LUCK_CARD_MAX_WIDTH.toPx())
+    val cardHeight = cardWidth / LUCK_CARD_RATIO
+    val reach = maxOf(cardWidth, cardHeight)
+
+    // The card's shadow, deepest at full speed: it lifts off the page while it
+    // turns and comes back down to rest on it.
+    drawCircle(
+        brush = shadow,
+        radius = reach * (LUCK_SHADOW_RADIUS + LUCK_SHADOW_GROWTH * strength),
+        center = centre,
+        alpha = LUCK_SHADOW_ALPHA + LUCK_SHADOW_LIFT * strength,
+    )
+
+    if (strength <= 0.01f && settle >= 1f) return
     // The cloud turns with the card, lagging it so it reads as air rather than
     // as a second disc.
     val swirl = spinTurns(progress) * 2f * PI.toFloat() * SMOKE_SWIRL
     val drift = 1f + settle * SMOKE_SETTLE_DRIFT
+    // Once the card has landed the cloud takes the artwork's colour, so the
+    // last of it is the colour of the thing it just gave him, not the page's.
+    val recolour = (settle * LUCK_RECOLOUR_SHARE).coerceIn(0f, 1f)
+    val fade = 1f - settle
     for (puff in SMOKE_PUFFS) {
         val angle = puff.phase * 2f * PI.toFloat() + swirl
-        val x = centre.x + cos(angle) * reach * puff.reach * drift
-        val y = centre.y + sin(angle) * reach * puff.reach * SMOKE_FLATTEN * drift
-        val radius = reach * (SMOKE_MIN_RADIUS + SMOKE_GROWTH * strength) * puff.size * (1f + settle * SMOKE_SETTLE_GROWTH)
-        val alpha = (SMOKE_MIN_ALPHA + SMOKE_ALPHA * strength) * puff.density * (1f - settle)
-        if (alpha > 0.002f) {
-            drawCircle(brush = SmokeBrush, radius = radius, center = Offset(x, y), alpha = alpha)
+        val x = centre.x + cos(angle) * cardWidth * 0.5f * puff.reach * drift
+        val y = centre.y + sin(angle) * cardHeight * 0.5f * puff.reach * drift
+        val radius = cardWidth * (SMOKE_MIN_RADIUS + SMOKE_GROWTH * strength) * puff.size *
+            (1f + settle * SMOKE_SETTLE_GROWTH)
+        val alpha = (SMOKE_MIN_ALPHA + SMOKE_ALPHA * strength) * puff.density * fade
+        if (alpha <= 0.002f) continue
+        val centreOf = Offset(x, y)
+        if (recolour < 1f) {
+            drawCircle(brush = ink, radius = radius, center = centreOf, alpha = alpha * (1f - recolour))
+        }
+        if (recolour > 0f) {
+            drawCircle(brush = result, radius = radius, center = centreOf, alpha = alpha * recolour)
         }
     }
 }
 
+/** The card's shadow: soft, wide, and only ever as deep as the card's speed. */
+private fun shadowBrush(): Brush = Brush.radialGradient(
+    0f to Color.Black.copy(alpha = 0.45f),
+    0.6f to Color.Black.copy(alpha = 0.18f),
+    1f to Color.Transparent,
+)
+
+/** A puff's own brush: a soft disc, scaled by each circle's radius. */
+private fun puffBrush(ink: Color): Brush = Brush.radialGradient(
+    0f to ink.copy(alpha = 0.90f),
+    0.55f to ink.copy(alpha = 0.35f),
+    1f to Color.Transparent,
+)
+
+/** How much of the wind-down it takes for the cloud to change colour. */
+private const val LUCK_RECOLOUR_SHARE = 2.2f
+
+/** The card's shadow at rest, and how much more of it there is at full speed. */
+private const val LUCK_SHADOW_ALPHA = 0.10f
+private const val LUCK_SHADOW_LIFT = 0.24f
+private const val LUCK_SHADOW_RADIUS = 0.50f
+private const val LUCK_SHADOW_GROWTH = 0.10f
+
 /** How far the cloud turns for each turn of the card. */
 private const val SMOKE_SWIRL = 0.12f
 
-/** Smoke spreads sideways more than it does up and down, so it hugs the card. */
-private const val SMOKE_FLATTEN = 0.72f
-
+/** A puff's radius at rest and at full speed, as a share of the card's width. */
 private const val SMOKE_MIN_RADIUS = 0.10f
 private const val SMOKE_GROWTH = 0.18f
-private const val SMOKE_MIN_ALPHA = 0.04f
+
+/**
+ * A puff's alpha at rest and at full speed.
+ *
+ * Enough to be seen: the card covers most of the screen, so what does show is
+ * the edge of the cloud, and the edge of a gradient at four per cent is
+ * nothing at all.
+ */
+private const val SMOKE_MIN_ALPHA = 0.08f
 private const val SMOKE_ALPHA = 0.14f
 private const val SMOKE_SETTLE_DRIFT = 0.34f
 private const val SMOKE_SETTLE_GROWTH = 0.55f
@@ -404,6 +620,8 @@ fun LuckHost(
     playBook: (List<Song>, Int, Long) -> Unit,
     openAlbum: (browseId: String, title: String, subtitle: String, artworkUrl: String?) -> Unit,
     openBooks: () -> Unit,
+    /** The page's own haze, which the card is frosted from. */
+    haze: HazeState? = null,
 ) {
     SideEffect {
         controller.update(nowPlayingId, playRadio, playList, playBook, openAlbum, openBooks)
@@ -419,6 +637,8 @@ fun LuckHost(
             pick = revealed,
             onDismiss = controller::close,
             onPlay = controller.actions.onPlay,
+            seed = controller.actions.seed,
+            haze = haze,
             // Closes first: the action itself only draws, and a new pick
             // swapping in under a scrim that never came down is not the
             // ceremony ending. The card's own pill on Home needs none of this

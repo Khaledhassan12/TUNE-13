@@ -11,6 +11,8 @@ package khaled.hassan.tune13.data.luck
 import android.content.Context
 import khaled.hassan.tune13.data.audiobooks.AudiobookProgress
 import khaled.hassan.tune13.data.audiobooks.LibriVox
+import khaled.hassan.tune13.data.model.TopPick
+import khaled.hassan.tune13.data.model.TopPickKind
 import khaled.hassan.tune13.data.sources.SourceRegistry
 import khaled.hassan.tune13.data.stats.ListeningStats
 import kotlinx.coroutines.Dispatchers
@@ -162,6 +164,34 @@ object LuckSignals {
             recentIds = recent,
             seed = LuckPicker.daySeed(LocalDate.now().toEpochDay()),
             nowMs = now,
+        )
+    }
+
+    /**
+     * What Home has already loaded, as things the card can offer a listener it
+     * knows nothing about yet.
+     *
+     * Only the cards that are a release with a page of their own. A station is
+     * a queue rather than a thing, and offering "your Supermix" would be
+     * offering the page the listener is already looking at; a release opens,
+     * and plays from its first track exactly as an album off the history does.
+     * Nothing here is given plays or a time, because nothing here has been
+     * played yet — see [LuckPicker.pickFromFeed].
+     */
+    fun feedOf(topPicks: List<TopPick>): List<LuckCandidate> = topPicks.mapNotNull { pick ->
+        // A release, not just anything with a page: an artist's page carries a
+        // browse id too, and opening one as an album would be a card that
+        // promises a record and hands over a discography.
+        if (pick.kind != TopPickKind.LATEST_RELEASE) return@mapNotNull null
+        val browseId = pick.browseId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+        val title = pick.title.ifBlank { pick.artistName.orEmpty() }
+        if (title.isBlank()) return@mapNotNull null
+        LuckCandidate(
+            kind = LuckKind.ALBUM,
+            id = browseId,
+            title = title,
+            subtitle = pick.subtitle.ifBlank { pick.artistName.orEmpty() },
+            artworkUrl = pick.images.firstOrNull(),
         )
     }
 

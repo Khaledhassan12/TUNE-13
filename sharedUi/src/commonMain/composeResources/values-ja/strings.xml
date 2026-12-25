@@ -233,6 +233,22 @@
     <string name="voice_search_failed">音声検索ができませんでした。もう一度お試しください。</string>
     <string name="luck_title">今日の運だめし</string>
     <string name="luck_draw">タップして運だめし</string>
+    <string name="luck_why_often_1">よく聴いているから</string>
+    <string name="luck_why_often_2">長い時間をともにしてきたもの</string>
+    <string name="luck_why_heard_1">前に聴いたことがあるもの</string>
+    <string name="luck_why_heard_2">前に聴いたことのあるもの</string>
+    <string name="luck_why_rediscovered_1">長いあいだ聴いていないもの</string>
+    <string name="luck_why_rediscovered_2">ずっと出番を待っていたもの</string>
+    <string name="luck_why_continue_1">続きから再生</string>
+    <string name="luck_why_continue_2">止めたところからそのまま</string>
+    <string name="luck_why_today_1">今日のピックから</string>
+    <string name="luck_why_today_2">今日のホームからひとつ</string>
+    <string name="luck_empty_1">今は好きなものを聴いてください。まだあなたのことを知らないので選べません。</string>
+    <string name="luck_empty_2">あなたのことを知っている途中です。何か選んでください、ついていきます。</string>
+    <string name="luck_empty_3">まだ提案できるものがありません。好きなものを流してください、覚えておきます。</string>
+    <string name="luck_empty_4">何を聴くかまだわからないので、今日はあなたが選んでください。</string>
+    <string name="luck_empty_5">今はおすすめできるものがありません。何か流せば、わかってきます。</string>
+    <string name="luck_empty_6">まだ始まったばかりです。何か聴いてください、次は提案できます。</string>
     <string name="luck_another">もう一回</string>
     <string name="luck_play">再生</string>
     <string name="luck_resume">続きから</string>
@@ -240,8 +256,4 @@
     <string name="luck_kind_album">アルバム</string>
     <string name="luck_kind_episode">エピソード</string>
     <string name="luck_kind_chapter">本</string>
-    <string name="luck_why_often">よく聴いているから</string>
-    <string name="luck_why_heard">前に聴いたことがあるもの</string>
-    <string name="luck_why_rediscovered">長いあいだ聴いていないもの</string>
-    <string name="luck_why_continue">続きから再生</string>
 </resources>
