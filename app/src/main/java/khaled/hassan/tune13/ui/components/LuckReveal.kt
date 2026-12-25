@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -143,6 +144,7 @@ fun LuckReveal(
     // Two colours and nothing built here: the smoke's brushes belong to the
     // draw that uses them (see the cache block below), so no brush is made in
     // composition and none can be made on a frame.
+    val surface = MaterialTheme.colorScheme.surface
     val smokeInk = MaterialTheme.colorScheme.onSurface
     // The artwork's own colour, which the smoke takes once the card has landed.
     val palette = rememberArtworkPalette(pick.candidate.artworkUrl)
@@ -159,6 +161,22 @@ fun LuckReveal(
     // there before its pieces can arrive on it.
     val arrive = remember { Animatable(0f) }
     val assemble = remember { Animatable(0f) }
+    // The card's own colour, which arrives after the spin and stays: a tint in
+    // the glass, so the page behind still shows through it.
+    val tint = remember(palette.accent, pick.candidate.artworkUrl, surface) {
+        luckTint(
+            accent = palette.accent,
+            surface = surface,
+            hasArtwork = pick.candidate.artworkUrl != null,
+        )
+    }
+    val tintMix = remember { Animatable(0f) }
+    // Read as a step rather than as a number: the colour arrives in a handful of
+    // shades instead of one per frame, so half a second of crossfade costs a
+    // dozen recompositions rather than thirty, and no frame of it rebuilds the
+    // glass without changing it.
+    val tintStep by remember { derivedStateOf { (tintMix.value * LUCK_TINT_STEPS).toInt() } }
+    val tintMixFraction = tintStep / LUCK_TINT_STEPS.toFloat()
     var landed by remember { mutableStateOf(false) }
 
     LaunchedEffect(pick, reduceMotion) {
@@ -168,6 +186,7 @@ fun LuckReveal(
             settle.snapTo(1f)
             arrive.snapTo(1f)
             assemble.snapTo(1f)
+            tintMix.snapTo(1f)
             landed = true
             return@LaunchedEffect
         }
@@ -182,6 +201,10 @@ fun LuckReveal(
         // over the half-second after that, while the smoke is still thinning.
         launch { arrive.animateTo(1f, tween(durationMillis = LUCK_ARRIVE_MILLIS, easing = LinearOutSlowInEasing)) }
         launch { assemble.animateTo(1f, tween(durationMillis = LUCK_ASSEMBLE_MILLIS, easing = LinearEasing)) }
+        // Last of the settle, and slower than the deal: the colour comes up
+        // under words that are already there, so the card is read first and
+        // then takes the record's colour.
+        launch { tintMix.animateTo(1f, tween(durationMillis = LUCK_TINT_MILLIS, easing = LinearOutSlowInEasing)) }
         settle.animateTo(1f, tween(durationMillis = LUCK_SETTLE_MILLIS, easing = LinearOutSlowInEasing))
     }
 
@@ -277,7 +300,11 @@ fun LuckReveal(
                     // sheet of glass rather than two stacked ones. Inside the
                     // turn, not beside it — a background drawn outside the
                     // layer would sit still while the card spun through it.
-                    .luckCardGlass(haze.takeUnless { reduceDynamicBlur }),
+                    .luckCardGlass(
+                        haze = haze.takeUnless { reduceDynamicBlur },
+                        tint = tint,
+                        tintMix = tintMixFraction,
+                    ),
             ) {
                 // Both faces of the spinning card, so a turn shows a card
                 // rather than the back of one. Whichever is turned away is
@@ -383,6 +410,24 @@ private const val TOP_SPEED = 1f
 
 /** Speed the hold climbs to: the card is still picking up when it starts to slow. */
 private const val HOLD_SPEED = 1.12f
+
+/**
+ * How long the card takes to take the record's colour, once it has stopped.
+ *
+ * Long enough to read as the glass settling into a colour rather than as a cut,
+ * and slow enough that it is still arriving while the eye is on the title.
+ */
+private const val LUCK_TINT_MILLIS = 520
+
+/**
+ * How many shades the colour arrives in.
+ *
+ * Sixteen over the half second: enough that the eye reads a fade, few enough
+ * that the glass is not rebuilt on every frame for a colour that has barely
+ * moved. The slab's alpha never changes, so the page behind is untouched
+ * whatever the step.
+ */
+private const val LUCK_TINT_STEPS = 16f
 
 /** How long the card takes to become the result face once it has stopped. */
 private const val LUCK_ARRIVE_MILLIS = 200
