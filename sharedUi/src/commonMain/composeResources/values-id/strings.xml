@@ -231,4 +231,17 @@
     <string name="voice_search_no_speech">Aku tidak mendengar apa pun. Coba lagi.</string>
     <string name="voice_search_unavailable">Ponsel ini tidak punya pencarian suara.</string>
     <string name="voice_search_failed">Pencarian suara tidak berhasil. Coba lagi.</string>
+    <string name="luck_title">Keberuntunganmu hari ini</string>
+    <string name="luck_draw">Ketuk untuk melihat keberuntunganmu</string>
+    <string name="luck_another">Lainnya</string>
+    <string name="luck_play">Putar</string>
+    <string name="luck_resume">Lanjutkan</string>
+    <string name="luck_kind_song">Lagu</string>
+    <string name="luck_kind_album">Album</string>
+    <string name="luck_kind_episode">Episode</string>
+    <string name="luck_kind_chapter">Buku</string>
+    <string name="luck_why_often">Karena sering kamu putar</string>
+    <string name="luck_why_heard">Yang pernah kamu putar</string>
+    <string name="luck_why_rediscovered">Sudah lama tidak kamu putar</string>
+    <string name="luck_why_continue">Lanjut dari tempat terakhir</string>
 </resources>

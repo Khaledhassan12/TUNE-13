@@ -231,4 +231,17 @@
     <string name="voice_search_no_speech">Tôi không nghe thấy gì. Thử lại nhé.</string>
     <string name="voice_search_unavailable">Điện thoại này không có tìm kiếm bằng giọng nói.</string>
     <string name="voice_search_failed">Tìm kiếm bằng giọng nói không chạy. Thử lại nhé.</string>
+    <string name="luck_title">Vận may của bạn hôm nay</string>
+    <string name="luck_draw">Chạm để xem vận may của bạn</string>
+    <string name="luck_another">Cái khác</string>
+    <string name="luck_play">Phát</string>
+    <string name="luck_resume">Tiếp tục</string>
+    <string name="luck_kind_song">Bài hát</string>
+    <string name="luck_kind_album">Album</string>
+    <string name="luck_kind_episode">Tập</string>
+    <string name="luck_kind_chapter">Sách</string>
+    <string name="luck_why_often">Vì bạn nghe nó nhiều</string>
+    <string name="luck_why_heard">Thứ bạn đã từng nghe</string>
+    <string name="luck_why_rediscovered">Đã lâu bạn không nghe thứ này</string>
+    <string name="luck_why_continue">Tiếp tục từ chỗ đã dừng</string>
 </resources>

@@ -231,4 +231,17 @@
     <string name="voice_search_no_speech">לא שמעתי כלום. נסה שוב.</string>
     <string name="voice_search_unavailable">לטלפון הזה אין חיפוש קולי.</string>
     <string name="voice_search_failed">החיפוש הקולי לא עבד. נסה שוב.</string>
+    <string name="luck_title">המזל שלך היום</string>
+    <string name="luck_draw">הקש כדי לראות את המזל שלך</string>
+    <string name="luck_another">עוד אחד</string>
+    <string name="luck_play">הפעלה</string>
+    <string name="luck_resume">המשך</string>
+    <string name="luck_kind_song">שיר</string>
+    <string name="luck_kind_album">אלבום</string>
+    <string name="luck_kind_episode">פרק</string>
+    <string name="luck_kind_chapter">ספר</string>
+    <string name="luck_why_often">כי אתה שומע אותו הרבה</string>
+    <string name="luck_why_heard">משהו שכבר שמעת</string>
+    <string name="luck_why_rediscovered">לא שמעת את זה הרבה זמן</string>
+    <string name="luck_why_continue">המשך מהמקום שבו עצרת</string>
 </resources>

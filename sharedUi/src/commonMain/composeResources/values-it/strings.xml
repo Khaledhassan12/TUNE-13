@@ -231,4 +231,17 @@
     <string name="voice_search_no_speech">Non ho sentito nulla. Riprova.</string>
     <string name="voice_search_unavailable">Questo telefono non ha la ricerca vocale.</string>
     <string name="voice_search_failed">La ricerca vocale non ha funzionato. Riprova.</string>
+    <string name="luck_title">La tua fortuna di oggi</string>
+    <string name="luck_draw">Tocca per vedere la tua fortuna</string>
+    <string name="luck_another">Un altro</string>
+    <string name="luck_play">Riproduci</string>
+    <string name="luck_resume">Continua</string>
+    <string name="luck_kind_song">Brano</string>
+    <string name="luck_kind_album">Album</string>
+    <string name="luck_kind_episode">Episodio</string>
+    <string name="luck_kind_chapter">Libro</string>
+    <string name="luck_why_often">Perché lo ascolti spesso</string>
+    <string name="luck_why_heard">Qualcosa che hai già ascoltato</string>
+    <string name="luck_why_rediscovered">Non lo ascolti da tanto</string>
+    <string name="luck_why_continue">Riprendi da dove eri rimasto</string>
 </resources>

@@ -231,4 +231,17 @@
     <string name="voice_search_no_speech">Hiçbir şey duymadım. Tekrar dene.</string>
     <string name="voice_search_unavailable">Bu telefonda sesli arama yok.</string>
     <string name="voice_search_failed">Sesli arama çalışmadı. Tekrar dene.</string>
+    <string name="luck_title">Bugünkü şansın</string>
+    <string name="luck_draw">Şansını görmek için dokun</string>
+    <string name="luck_another">Başka</string>
+    <string name="luck_play">Çal</string>
+    <string name="luck_resume">Devam et</string>
+    <string name="luck_kind_song">Şarkı</string>
+    <string name="luck_kind_album">Albüm</string>
+    <string name="luck_kind_episode">Bölüm</string>
+    <string name="luck_kind_chapter">Kitap</string>
+    <string name="luck_why_often">Çok dinlediğin için</string>
+    <string name="luck_why_heard">Daha önce dinlediğin bir şey</string>
+    <string name="luck_why_rediscovered">Uzun zamandır bunu dinlemedin</string>
+    <string name="luck_why_continue">Bıraktığın yerden devam et</string>
 </resources>

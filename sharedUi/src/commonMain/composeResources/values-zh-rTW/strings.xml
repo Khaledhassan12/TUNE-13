@@ -231,4 +231,17 @@
     <string name="voice_search_no_speech">我什麼都沒聽到，再試一次。</string>
     <string name="voice_search_unavailable">這支手機沒有語音搜尋。</string>
     <string name="voice_search_failed">語音搜尋沒有成功，再試一次。</string>
+    <string name="luck_title">今日運氣</string>
+    <string name="luck_draw">點一下看看今日運氣</string>
+    <string name="luck_another">換一個</string>
+    <string name="luck_play">播放</string>
+    <string name="luck_resume">繼續</string>
+    <string name="luck_kind_song">歌曲</string>
+    <string name="luck_kind_album">專輯</string>
+    <string name="luck_kind_episode">單集</string>
+    <string name="luck_kind_chapter">有聲書</string>
+    <string name="luck_why_often">因為你常聽</string>
+    <string name="luck_why_heard">你以前聽過的</string>
+    <string name="luck_why_rediscovered">你很久沒聽了</string>
+    <string name="luck_why_continue">從上次停下的地方繼續</string>
 </resources>

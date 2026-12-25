@@ -231,4 +231,17 @@
     <string name="voice_search_no_speech">ไม่ได้ยินเสียงอะไรเลย ลองอีกครั้ง</string>
     <string name="voice_search_unavailable">โทรศัพท์เครื่องนี้ไม่มีการค้นหาด้วยเสียง</string>
     <string name="voice_search_failed">ค้นหาด้วยเสียงไม่สำเร็จ ลองอีกครั้ง</string>
+    <string name="luck_title">ดวงของคุณวันนี้</string>
+    <string name="luck_draw">แตะเพื่อดูดวงของคุณ</string>
+    <string name="luck_another">อีกอัน</string>
+    <string name="luck_play">เล่น</string>
+    <string name="luck_resume">เล่นต่อ</string>
+    <string name="luck_kind_song">เพลง</string>
+    <string name="luck_kind_album">อัลบั้ม</string>
+    <string name="luck_kind_episode">ตอน</string>
+    <string name="luck_kind_chapter">หนังสือ</string>
+    <string name="luck_why_often">เพราะคุณฟังบ่อย</string>
+    <string name="luck_why_heard">สิ่งที่คุณเคยฟังมาก่อน</string>
+    <string name="luck_why_rediscovered">คุณไม่ได้ฟังสิ่งนี้มานาน</string>
+    <string name="luck_why_continue">เล่นต่อจากที่ค้างไว้</string>
 </resources>
