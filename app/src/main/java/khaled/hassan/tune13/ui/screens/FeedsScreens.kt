@@ -61,6 +61,7 @@ import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.data.podcasts.KnownShow
 import khaled.hassan.tune13.data.podcasts.PodcastDirectory
 import khaled.hassan.tune13.data.podcasts.PodcastSearch
+import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.data.sources.SourceKind
 import khaled.hassan.tune13.data.sources.SourceRegistry
 import dev.chrisbanes.haze.HazeState
@@ -123,6 +124,8 @@ fun AddFeedScreen(
     var answer by remember { mutableStateOf<FeedLookup?>(null) }
     val scope = rememberCoroutineScope()
     val feeds by FeedStore.feeds().collectAsStateWithLifecycle()
+    // Read once for the page: the preview's cover and the rows below it share the answer.
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     // The address box is the list's first row, so the keyboard's height comes off the list:
     // edge to edge, nothing else shortens it and the preview would open under the keyboard.
     val listState = rememberLazyListState()
@@ -202,22 +205,24 @@ fun AddFeedScreen(
             // episodes there are. Either way the page is the show from its first frame.
             val heading = shown
             val row = known
-            if (heading != null) item(key = "feed_preview_header") {
+            if (heading != null) item(key = "feed_preview_header", contentType = "feed-header") {
                 FeedPreviewHeader(
                     title = heading.title,
                     author = heading.author,
                     coverUrl = heading.coverUrl,
                     episodeCount = heading.episodes.size,
+                    reduceMotion = reduceMotion,
                 )
-            } else if (row != null) item(key = "feed_preview_header") {
+            } else if (row != null) item(key = "feed_preview_header", contentType = "feed-header") {
                 FeedPreviewHeader(
                     title = row.title,
                     author = row.author,
                     coverUrl = row.coverUrl,
                     episodeCount = row.episodeCount.takeIf { it > 0 },
+                    reduceMotion = reduceMotion,
                 )
             }
-            if (working) item(key = "feed_working") {
+            if (working) item(key = "feed_working", contentType = "note") {
                 Text(
                     stringResource(R.string.feeds_finding),
                     style = MaterialTheme.typography.bodyMedium,
@@ -227,16 +232,16 @@ fun AddFeedScreen(
             // An episode he tapped is in hand before the show's feed is: one real row under the
             // heading while the rest of the show is still being read.
             val tapped = known?.episode
-            if (shown == null && tapped != null) item(key = "feed_preview_episode") {
+            if (shown == null && tapped != null) item(key = "feed_preview_episode", contentType = "episode-row") {
                 // The row he tapped, exactly as the search drew it: a fact about the show, not a
                 // second way into it.
-                PodcastEpisodeRow(tapped)
+                PodcastEpisodeRow(tapped, reduceMotion)
             }
             // An address handed over from somewhere else - a show or an episode he tapped - is
             // not a box to fill in: it is looked up on arrival and the page is the show. The box
             // comes back only if that lookup fails, so a wrong address can still be corrected.
             val showAddressField = initialLink.isNullOrBlank() || (shown == null && tried)
-            if (showAddressField) item(key = "feed_link") {
+            if (showAddressField) item(key = "feed_link", contentType = "feed-link") {
                 Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3)) {
                     Text(
                         stringResource(R.string.feeds_add_explain),
@@ -262,7 +267,7 @@ fun AddFeedScreen(
                 }
             }
             val outcome = answer
-            if (!working && shown == null && outcome != null) item(key = "feed_answer") {
+            if (!working && shown == null && outcome != null) item(key = "feed_answer", contentType = "message") {
                 val message = when (outcome) {
                     is FeedLookup.NotALink -> stringResource(R.string.feeds_not_a_link)
                     is FeedLookup.NoFeed -> stringResource(R.string.feeds_no_feed)
@@ -278,7 +283,7 @@ fun AddFeedScreen(
                 )
             }
             if (shown != null) {
-                if (shown.description.isNotBlank()) item(key = "feed_preview_description") {
+                if (shown.description.isNotBlank()) item(key = "feed_preview_description", contentType = "about") {
                     Text(
                         shown.description,
                         style = MaterialTheme.typography.bodySmall,
@@ -287,7 +292,7 @@ fun AddFeedScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                item(key = "feed_preview_action") {
+                item(key = "feed_preview_action", contentType = "action") {
                     Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space2)) {
                         if (already) {
                             Text(
@@ -324,7 +329,7 @@ fun AddFeedScreen(
                         }
                     }
                 }
-                if (shown.episodes.isEmpty()) item(key = "feed_preview_empty") {
+                if (shown.episodes.isEmpty()) item(key = "feed_preview_empty", contentType = "message") {
                     Text(
                         stringResource(R.string.feeds_no_episodes),
                         style = MaterialTheme.typography.bodySmall,
@@ -332,10 +337,14 @@ fun AddFeedScreen(
                     )
                 }
                 if (shown.episodes.isNotEmpty()) {
-                    item(key = "feed_preview_latest") {
+                    item(key = "feed_preview_latest", contentType = "section-header") {
                         BooksSectionHeader(stringResource(R.string.feeds_latest), contentPadding = PaddingValues(0.dp))
                     }
-                    items(shown.episodes.take(PREVIEW_EPISODES), key = { "preview:${it.url}" }) { episode ->
+                    items(
+                        shown.episodes.take(PREVIEW_EPISODES),
+                        key = { "preview:${it.url}" },
+                        contentType = { _ -> "episode-row" },
+                    ) { episode ->
                         EpisodeRow(episode, playing = false, onClick = null)
                     }
                 }
@@ -357,6 +366,7 @@ private fun FeedPreviewHeader(
     author: String,
     coverUrl: String?,
     episodeCount: Int?,
+    reduceMotion: Boolean,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -368,6 +378,7 @@ private fun FeedPreviewHeader(
             url = coverUrl,
             contentDescription = null,
             shape = BooksLayout.ArtworkShape,
+            reduceMotion = reduceMotion,
             modifier = Modifier.size(BooksLayout.HeaderArtwork),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BooksLayout.Space1)) {
@@ -411,6 +422,8 @@ fun FeedDetailScreen(
 ) {
     val feeds by FeedStore.feeds().collectAsStateWithLifecycle()
     val feed = feeds.firstOrNull { it.id == feedId }
+    // Read once for the page: every cover and row on it shares the answer.
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     var confirming by remember { mutableStateOf(false) }
     // Opening the page asks the feed for its current copy: a podcast that never refreshes is a
     // podcast whose new episodes never appear. The stored marks survive the refresh, and the page
@@ -460,7 +473,7 @@ fun FeedDetailScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
             ) {
-                item(key = "feed_header") {
+                item(key = "feed_header", contentType = "feed-header") {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space4),
                         verticalAlignment = Alignment.CenterVertically,
@@ -469,6 +482,7 @@ fun FeedDetailScreen(
                             url = shown.coverUrl,
                             contentDescription = null,
                             shape = BooksLayout.ArtworkShape,
+                            reduceMotion = reduceMotion,
                             modifier = Modifier.size(BooksLayout.HeaderArtwork),
                         )
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BooksLayout.Space1)) {
@@ -490,7 +504,7 @@ fun FeedDetailScreen(
                         }
                     }
                 }
-                item(key = "feed_play") {
+                item(key = "feed_play", contentType = "feed-play") {
                     Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space2)) {
                         BooksPrimaryButton(
                             text = stringResource(if (resumed != null) R.string.audiobooks_continue_book else R.string.audiobooks_play),
@@ -509,7 +523,7 @@ fun FeedDetailScreen(
                         BooksTextButton(stringResource(R.string.feeds_unsubscribe)) { confirming = true }
                     }
                 }
-                if (shown.description.isNotBlank()) item(key = "feed_description") {
+                if (shown.description.isNotBlank()) item(key = "feed_description", contentType = "about") {
                     Text(
                         shown.description,
                         style = MaterialTheme.typography.bodySmall,
@@ -518,7 +532,7 @@ fun FeedDetailScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (shown.fetchedAt > 0) item(key = "feed_updated") {
+                if (shown.fetchedAt > 0) item(key = "feed_updated", contentType = "note") {
                     Text(
                         stringResource(
                             R.string.feeds_updated,
@@ -528,8 +542,17 @@ fun FeedDetailScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                item(key = "feed_episodes_title") { BooksSectionHeader(stringResource(R.string.feeds_episodes)) }
-                items(shown.episodes.size, key = { shown.episodes[it].url }) { index ->
+                item(
+                    key = "feed_episodes_title",
+                    contentType = "section-header",
+                ) {
+                    BooksSectionHeader(stringResource(R.string.feeds_episodes))
+                }
+                items(
+                    shown.episodes.size,
+                    key = { shown.episodes[it].url },
+                    contentType = { _ -> "episode-row" },
+                ) { index ->
                     val episode = shown.episodes[index]
                     EpisodeRow(
                         episode = episode,
@@ -581,7 +604,7 @@ internal fun feedTracks(feed: Feed): List<Song> {
 
 /** A subscribed feed on the audiobooks page's shelf, with how many of its episodes are unheard. */
 @Composable
-fun FeedShelfCard(feed: Feed, unheard: Int, onClick: () -> Unit) {
+fun FeedShelfCard(feed: Feed, unheard: Int, reduceMotion: Boolean, onClick: () -> Unit) {
     Column(
         Modifier
             .width(BooksLayout.ContinueCardWidth)
@@ -593,6 +616,7 @@ fun FeedShelfCard(feed: Feed, unheard: Int, onClick: () -> Unit) {
             url = feed.coverUrl,
             contentDescription = null,
             shape = BooksLayout.CardShape,
+            reduceMotion = reduceMotion,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f),
@@ -625,7 +649,14 @@ fun FeedShelfCard(feed: Feed, unheard: Int, onClick: () -> Unit) {
  * hold both their own feeds and the catalogue's; empty when there is nothing to tell apart.
  */
 @Composable
-fun FeedRow(feed: Feed, unheard: Int, source: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun FeedRow(
+    feed: Feed,
+    unheard: Int,
+    source: String,
+    reduceMotion: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     Row(
         modifier
             .fillMaxWidth()
@@ -639,6 +670,7 @@ fun FeedRow(feed: Feed, unheard: Int, source: String, modifier: Modifier = Modif
             url = feed.coverUrl,
             contentDescription = null,
             shape = BooksLayout.ArtworkShape,
+            reduceMotion = reduceMotion,
             modifier = Modifier.size(BooksLayout.RowArtwork),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

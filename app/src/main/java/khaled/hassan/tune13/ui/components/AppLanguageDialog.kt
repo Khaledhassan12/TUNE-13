@@ -205,7 +205,7 @@ fun AppLanguageDialog(
             // to need that dialog's filter field, but still taller than the
             // card should get to stay centred on a phone.
             LazyColumn(modifier = Modifier.heightIn(max = LANGUAGE_LIST_MAX_HEIGHT)) {
-                items(SUPPORTED_LANGUAGES, key = { it.tag }) { language ->
+                items(SUPPORTED_LANGUAGES, key = { it.tag }, contentType = { _ -> "language-row" }) { language ->
                     AlertRule()
                     LanguageRow(
                         language = language,

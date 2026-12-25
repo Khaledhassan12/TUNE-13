@@ -270,7 +270,7 @@ internal fun LazyListScope.localFolderItems(
     onSongSwipe: (Song) -> Unit,
 ) {
     val tabs = folder.tabs
-    item(key = "folder-tabs") {
+    item(key = "folder-tabs", contentType = "tabs") {
         SegmentedControl(
             options = tabs.map { it.label() },
             selectedIndex = tabs.indexOf(state.tab).coerceAtLeast(0),
@@ -283,7 +283,7 @@ internal fun LazyListScope.localFolderItems(
     // one thing this tab is for before there is anything on it.
     if (state.tab == LocalFolderTab.PLAYLISTS && query.isBlank()) {
         folder.onCreatePlaylist?.let { create ->
-            item(key = "folder-new-playlist") {
+            item(key = "folder-new-playlist", contentType = "new-playlist") {
                 NewPlaylistRow(palette, onClick = create)
                 FolderDivider(palette)
             }
@@ -296,7 +296,7 @@ internal fun LazyListScope.localFolderItems(
         else -> groups.isEmpty()
     }
     if (empty) {
-        item(key = "folder-empty") {
+        item(key = "folder-empty", contentType = "message") {
             MessageState(
                 if (query.isNotBlank()) {
                     stringResource(R.string.nothing_matches, query)
@@ -343,7 +343,11 @@ internal fun LazyListScope.localFolderItems(
                 )
             }
         } else {
-            itemsIndexed(songs, key = { index, song -> "song-${song.videoId}-$index" }) { index, song ->
+            itemsIndexed(
+                songs,
+                key = { index, song -> "song-${song.videoId}-$index" },
+                contentType = { _, _ -> "song-row" },
+            ) { index, song ->
                 SongRow(
                     song = song,
                     selected = song.videoId in state.selectedIds,
@@ -372,7 +376,7 @@ internal fun LazyListScope.localFolderItems(
                 ArtistGridCard(group, palette, onClick = { groupClick(group) }, onLongPress = { groupHold(group) })
             }
         } else {
-            items(groups, key = { it.browseId }) { group ->
+            items(groups, key = { it.browseId }, contentType = { _ -> "artist-row" }) { group ->
                 ArtistRow(group, palette, onClick = { groupClick(group) }, onLongPress = { groupHold(group) })
                 FolderDivider(palette)
             }
@@ -389,7 +393,7 @@ internal fun LazyListScope.localFolderItems(
                 )
             }
         } else {
-            items(groups, key = { it.browseId }) { group ->
+            items(groups, key = { it.browseId }, contentType = { _ -> "album-row" }) { group ->
                 AlbumRow(
                     group = group,
                     palette = palette,
@@ -460,7 +464,7 @@ private fun <T> LazyListScope.gridRows(
     card: @Composable (T) -> Unit,
 ) {
     val rows = items.chunked(columns.coerceAtLeast(1))
-    items(rows.size, key = { "grid-$it-${key(rows[it].first())}" }) { row ->
+    items(rows.size, key = { "grid-$it-${key(rows[it].first())}" }, contentType = { _ -> "card-grid-row" }) { row ->
         Row(
             modifier = Modifier
                 .fillMaxWidth()

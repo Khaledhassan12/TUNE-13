@@ -174,17 +174,22 @@ fun ReplayScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
         ) {
-            item("heading") { Heading(state, onPeriodChange, dark) }
+            item("heading", contentType = "heading") { Heading(state, onPeriodChange, dark) }
 
             when {
-                state.loading && summary == null -> item("loading") {
+                state.loading && summary == null -> item("loading", contentType = "loading") {
                     Box(Modifier.fillMaxWidth().padding(64.dp), Alignment.Center) {
                         CircularProgressIndicator(color = textColor.copy(alpha = 0.6f))
                     }
                 }
-                summary == null || summary.isEmpty -> item("empty") { EmptyReplay(state.period, dark) }
+                summary == null || summary.isEmpty -> item(
+                    "empty",
+                    contentType = "empty",
+                ) {
+                    EmptyReplay(state.period, dark)
+                }
                 else -> {
-                    item("cards") {
+                    item("cards", contentType = "replay-cards") {
                         ReplayCardRow(
                             cards = summary.cards(context),
                             holder = holder,
@@ -192,7 +197,7 @@ fun ReplayScreen(
                             onCardClick = onOpenStory,
                         )
                     }
-                    item("open") {
+                    item("open", contentType = "action") {
                         ReplayActionRow(Tune13Icons.Play, stringResource(R.string.play_your_replay), dark) {
                             onOpenStory(ReplayStoryPage.INTRO)
                         }
@@ -237,7 +242,7 @@ fun ReplayScreen(
                             onClick = {},
                         )
                     } else if (ArtistFacts.genresAvailable) {
-                        item("genres-pending") {
+                        item("genres-pending", contentType = "note") {
                             Note(
                                 text = stringResource(R.string.genres_pending),
                                 dark = dark,
@@ -246,8 +251,8 @@ fun ReplayScreen(
                         }
                     }
 
-                    item("habits") { Habits(summary, dark) }
-                    item("share") {
+                    item("habits", contentType = "habits") { Habits(summary, dark) }
+                    item("share", contentType = "action") {
                         ReplayActionRow(
                             Icons.Rounded.IosShare,
                             stringResource(R.string.share_my_replay),
@@ -363,7 +368,7 @@ internal fun ReplayCardRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         flingBehavior = rememberSnapFlingBehavior(lazyListState = rowState),
     ) {
-        items(cards, key = { it.label }) { card ->
+        items(cards, key = { it.label }, contentType = { _ -> "credit-card" }) { card ->
             ReplayCreditCard(
                 label = card.label,
                 value = card.value,
@@ -449,14 +454,14 @@ private fun LazyListScope.chart(
     circular: Boolean = false,
 ) {
     if (rows.isEmpty()) return
-    item("$key-title") { SectionTitle(title, dark) }
+    item("$key-title", contentType = "chart-title") { SectionTitle(title, dark) }
     // The rank is in the key so two rows can never share one: a duplicate key
     // crashes the whole list, and the data behind these rows is years of files
     // written by older builds.
-    items(rows, key = { "$key-${it.rank}-${it.key}" }) { row ->
+    items(rows, key = { "$key-${it.rank}-${it.key}" }, contentType = { _ -> "chart-row" }) { row ->
         ReplayChartRow(row, circular, dark) { onClick(row.rank - 1) }
     }
-    item("$key-gap") { Spacer(Modifier.height(20.dp)) }
+    item("$key-gap", contentType = "chart-gap") { Spacer(Modifier.height(20.dp)) }
 }
 
 @Composable

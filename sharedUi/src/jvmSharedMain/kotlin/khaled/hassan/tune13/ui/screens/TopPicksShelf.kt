@@ -177,7 +177,11 @@ internal fun TopPicksShelf(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     state = rowState,
                 ) {
-                    itemsIndexed(picks, key = { index, pick -> "$index:${pick.kind}:${pick.title}" }) { index, pick ->
+                    itemsIndexed(
+                        picks,
+                        key = { index, pick -> "$index:${pick.kind}:${pick.title}" },
+                        contentType = { _, _ -> "top-pick-card" },
+                    ) { index, pick ->
                         CompositionLocalProvider(
                             LocalClipSlot provides ClipSlot(
                                 mayPlay = index == owner,
@@ -201,7 +205,7 @@ internal fun TopPicksShelf(
 
 /** Stands in for the row while it is being built, at the same size, so the feed doesn't jump. */
 fun LazyListScope.topPicksSkeleton() {
-    item(key = "skeleton:top-picks") {
+    item(key = "skeleton:top-picks", contentType = "skeleton") {
         Column(Modifier.padding(bottom = 26.dp)) {
             SectionHeaderSkeleton()
             BoxWithConstraints {
@@ -211,7 +215,7 @@ fun LazyListScope.topPicksSkeleton() {
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     userScrollEnabled = false,
                 ) {
-                    items(2) {
+                    items(2, contentType = { _ -> "card-skeleton" }) {
                         ShimmerBox(
                             modifier = Modifier.width(cardWidth).aspectRatio(TOP_PICK_RATIO),
                             shape = TopPickShape,
@@ -1579,7 +1583,7 @@ internal fun FindYourMoodShelf(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             state = rowState,
         ) {
-            items(moods, key = { it.name }) { mood ->
+            items(moods, key = { it.name }, contentType = { _ -> "mood-tile" }) { mood ->
                 MoodTile(mood, onClick, Modifier.width(SHELF_CARD_WIDTH))
             }
         }
