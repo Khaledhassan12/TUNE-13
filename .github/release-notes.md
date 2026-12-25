@@ -1,16 +1,16 @@
-# TUNE 13 1.18.2
+# TUNE 13 1.18.3
 
 **عربي**
 
-1. 📳 الكارت بقى بيهتز مع اللف، من التطبيق نفسه مش من إعدادات النظام
-2. 💨 الدخان بقى بياخد لون غلاف الأغنية لما الكارت يهدى
-3. 🌈 الكارت نفسه بقى بياخد لون الغلاف بالتدريج وهو واقف، وفضل شفاف زي ما هو
+1. 🎴 كارت الحظ على الهوم بقى لغز: أيقونة التطبيق بس، من غير ما يفضح الأغنية
+2. 🎁 الأغنية بتبان في الكارت بعد اللف بس
+3. 🔄 بعد ما تدوس تشغيل أو حظ تاني، الكارت يرجع أيقونة، و«حظ تاني» بيجيب أغنية مختلفة
 
 **English**
 
-1. 📳 The card buzzes with the spin now, from the app's own motor instead of the phone's touch setting
-2. 💨 The smoke takes the artwork's colour as the card comes to rest
-3. 🌈 The card itself picks up the cover's colour as it settles, and stays just as see-through
+1. 🎴 The lucky card on Home is a mystery now: just the app's mark, no song given away
+2. 🎁 The song appears on the card only after the spin
+3. 🔄 After Play or Another the card goes back to the mark, and Another brings a different song
 
 ---
 
