@@ -1,14 +1,12 @@
-# TUNE 13 1.17.1
+# TUNE 13 1.18.0
 
 **عربي**
 
-1. ⚡ لما تدوس على نتيجة بحث، بتفتح على طول بدل ما تستنى "بندوّر على فيد…".
-2. ↩️ لما ترجع من بودكاست أو كتاب أو فيد، بترجع على نتايج البحث بتاعتك زي ما سيبتها.
+1. 🍀 حظك النهارده: زرار واحد في الهوم بيديك حاجة واحدة تسمعها — أغنية، ألبوم، حلقة بودكاست، أو فصل من كتاب، على حسب اللي بتحبه. الكارت بيلف ويقف لوحده، ولو مش عاجبك دوسة تانية تجيب غيرها.
 
 **English**
 
-1. ⚡ Tapping a search result opens straight away instead of waiting on "Looking for a feed…".
-2. ↩️ Back from a podcast, a book or a feed takes you back to your search results, still where you left them.
+1. 🍀 Your luck today: one button on Home that gives you one thing to play - a song, an album, a podcast episode or a book chapter, picked from what you actually listen to. The card spins and settles on its own, and another tap gives you a different one.
 
 ---
 
