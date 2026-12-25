@@ -30,6 +30,12 @@ enum class LuckReason {
 
     /** The place a book was left at. */
     CONTINUE,
+
+    /**
+     * Nothing is known about the listener yet, so the card offers something
+     * Home has already put in front of them — see [LuckLibrary.feed].
+     */
+    TODAY,
 }
 
 /** Where a book's pick resumes: which chapter, and how far into it. */
@@ -83,6 +89,15 @@ data class LuckLibrary(
     val seed: Int = 0,
     /** The clock a draw measures "long ago" against. */
     val nowMs: Long = 0L,
+    /**
+     * What Home has already loaded for the listener, offered only when
+     * [candidates] holds nothing — a first run, before anything has played.
+     *
+     * Nothing in here has been listened to, so nothing in here can be weighed
+     * or called forgotten; it is a separate, simpler draw (see
+     * [LuckPicker.pickFromFeed]).
+     */
+    val feed: List<LuckCandidate> = emptyList(),
 )
 
 /** The card's answer: one thing, and the reason it is that one. */
@@ -158,9 +173,13 @@ object LuckPicker {
      *
      * [exclude] is what this card has already offered in this session, keyed
      * by [LuckCandidate.key]; [seed] moves the draw along between them. Null
-     * only when there is nothing left to offer at all — an empty pool, or a
-     * pool made entirely of [exclude] — which the caller shows as no card
-     * rather than as a made-up one.
+     * only when there is nothing left to offer at all — an empty pool and an
+     * empty feed, or a pool made entirely of [exclude] — which the caller shows
+     * as no card rather than as a made-up one.
+     *
+     * A listener with nothing behind them yet draws from [LuckLibrary.feed]
+     * instead: a card that is dead until its owner has a history is a card that
+     * is dead on the day it matters most.
      */
     fun pick(
         library: LuckLibrary,
@@ -170,7 +189,7 @@ object LuckPicker {
         // A candidate with no plays and no time behind it has nothing to weigh
         // and nothing true to say about it, so it is not part of the draw.
         val pool = library.candidates.filter { it.key !in exclude && it.hasHistory }
-        if (pool.isEmpty()) return null
+        if (pool.isEmpty()) return pickFromFeed(library, seed, exclude)
 
         val recent = library.recentIds.toSet()
         // What just played is held back. When that leaves nothing — a very
@@ -191,6 +210,26 @@ object LuckPicker {
         }
         val chosen = slice.pickWeighted(random) ?: return null
         return LuckPick(chosen, reasonFor(chosen, library.nowMs))
+    }
+
+    /**
+     * The draw for a listener whose history holds nothing: one thing off Home.
+     *
+     * Not weighted, because there is nothing to weight it with — every card in
+     * [LuckLibrary.feed] is one play the listener has not had yet, and the
+     * honest odds for finding out are the same for all of them. [seed] still
+     * decides which, so the card holds still while it is looked at and moves on
+     * with the next draw, and [exclude] still holds back what it has already
+     * shown.
+     */
+    fun pickFromFeed(
+        library: LuckLibrary,
+        seed: Int = library.seed,
+        exclude: Set<String> = emptySet(),
+    ): LuckPick? {
+        val feed = library.feed.filter { it.key !in exclude }
+        if (feed.isEmpty()) return null
+        return LuckPick(feed[Random(seed).nextInt(feed.size)], LuckReason.TODAY)
     }
 
     /**

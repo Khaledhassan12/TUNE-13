@@ -333,6 +333,22 @@
     <string name="voice_search_failed">Voice search didn’t work. Try again.</string>
     <string name="luck_title">Your luck today</string>
     <string name="luck_draw">Tap to see your luck</string>
+    <string name="luck_why_often_1">Because you play it a lot</string>
+    <string name="luck_why_often_2">You’ve spent a lot of time with this one</string>
+    <string name="luck_why_heard_1">One you’ve listened to before</string>
+    <string name="luck_why_heard_2">You’ve had this one before</string>
+    <string name="luck_why_rediscovered_1">You haven’t played this in ages</string>
+    <string name="luck_why_rediscovered_2">It’s been waiting for you</string>
+    <string name="luck_why_continue_1">Pick up where you left off</string>
+    <string name="luck_why_continue_2">Right where you stopped</string>
+    <string name="luck_why_today_1">From today’s picks</string>
+    <string name="luck_why_today_2">Something from your Home today</string>
+    <string name="luck_empty_1">You can play anything for now. I don’t know you well enough to pick yet.</string>
+    <string name="luck_empty_2">Still getting to know you. Choose something and I’ll follow along.</string>
+    <string name="luck_empty_3">No suggestions from me yet. Play what you like and I’ll remember it.</string>
+    <string name="luck_empty_4">I don’t know what you listen to yet, so today the choice is yours.</string>
+    <string name="luck_empty_5">Nothing to suggest so far. Put something on and I’ll catch up.</string>
+    <string name="luck_empty_6">We’ve only just started. Play something and I’ll know what to offer next.</string>
     <string name="luck_another">Another</string>
     <string name="luck_play">Play</string>
     <string name="luck_resume">Continue</string>
@@ -340,8 +356,4 @@
     <string name="luck_kind_album">Album</string>
     <string name="luck_kind_episode">Episode</string>
     <string name="luck_kind_chapter">Book</string>
-    <string name="luck_why_often">Because you play it a lot</string>
-    <string name="luck_why_heard">One you’ve listened to before</string>
-    <string name="luck_why_rediscovered">You haven’t played this in ages</string>
-    <string name="luck_why_continue">Pick up where you left off</string>
 </resources>

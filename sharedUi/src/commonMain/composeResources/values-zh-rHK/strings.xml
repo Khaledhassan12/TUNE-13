@@ -233,6 +233,22 @@
     <string name="voice_search_failed">聲音搜尋唔成功，再試一次。</string>
     <string name="luck_title">今日運氣</string>
     <string name="luck_draw">點擊看看今日運氣</string>
+    <string name="luck_why_often_1">因為你經常聽</string>
+    <string name="luck_why_often_2">你喺呢樣嘢上面花咗好多時間</string>
+    <string name="luck_why_heard_1">你之前聽過的</string>
+    <string name="luck_why_heard_2">你之前聽過呢個</string>
+    <string name="luck_why_rediscovered_1">你很久沒聽了</string>
+    <string name="luck_why_rediscovered_2">佢一直喺度等你</string>
+    <string name="luck_why_continue_1">從上次停下的地方繼續</string>
+    <string name="luck_why_continue_2">就喺你停低嘅位置</string>
+    <string name="luck_why_today_1">來自今日推介</string>
+    <string name="luck_why_today_2">來自你今日嘅主頁</string>
+    <string name="luck_empty_1">而家想聽咩都得，我仲未夠認識你，揀唔到。</string>
+    <string name="luck_empty_2">我仲喺度認識你。揀樣嘢啦，我跟住聽。</string>
+    <string name="luck_empty_3">我仲未有推介。播你鍾意嘅嘢，我會記住。</string>
+    <string name="luck_empty_4">我仲未知你聽咩，今日由你揀。</string>
+    <string name="luck_empty_5">暫時未有嘢推介。播啲嘢，我就知多啲。</string>
+    <string name="luck_empty_6">我哋先至開始。聽下嘢，我就知推介咩好。</string>
     <string name="luck_another">換一個</string>
     <string name="luck_play">播放</string>
     <string name="luck_resume">繼續</string>
@@ -240,8 +256,4 @@
     <string name="luck_kind_album">專輯</string>
     <string name="luck_kind_episode">單集</string>
     <string name="luck_kind_chapter">有聲書</string>
-    <string name="luck_why_often">因為你經常聽</string>
-    <string name="luck_why_heard">你之前聽過的</string>
-    <string name="luck_why_rediscovered">你很久沒聽了</string>
-    <string name="luck_why_continue">從上次停下的地方繼續</string>
 </resources>

@@ -316,6 +316,22 @@
     <string name="voice_search_failed">음성 검색이 되지 않았어요. 다시 시도하세요.</string>
     <string name="luck_title">오늘의 운세</string>
     <string name="luck_draw">탭해서 운세 보기</string>
+    <string name="luck_why_often_1">자주 듣는 곡이라서</string>
+    <string name="luck_why_often_2">오래 함께한 것</string>
+    <string name="luck_why_heard_1">전에 들어 본 것</string>
+    <string name="luck_why_heard_2">전에 들어 본 적 있는 것</string>
+    <string name="luck_why_rediscovered_1">오랫동안 듣지 않은 것</string>
+    <string name="luck_why_rediscovered_2">오래 기다리고 있었어요</string>
+    <string name="luck_why_continue_1">멈춘 곳부터 이어서</string>
+    <string name="luck_why_continue_2">멈춘 바로 그 자리에서</string>
+    <string name="luck_why_today_1">오늘의 추천에서</string>
+    <string name="luck_why_today_2">오늘 홈에 있는 것 중에서</string>
+    <string name="luck_empty_1">지금은 아무거나 들어도 좋아요. 아직 당신을 잘 몰라서 고를 수가 없어요.</string>
+    <string name="luck_empty_2">아직 알아가는 중이에요. 뭔가 골라 주세요, 따라갈게요.</string>
+    <string name="luck_empty_3">아직 추천할 게 없어요. 좋아하는 걸 틀어 주세요, 기억해 둘게요.</string>
+    <string name="luck_empty_4">무엇을 듣는지 아직 몰라서, 오늘은 당신이 골라 주세요.</string>
+    <string name="luck_empty_5">지금은 추천할 게 없어요. 뭔가 틀면 바로 알아갈게요.</string>
+    <string name="luck_empty_6">이제 시작이에요. 뭔가 들어 주시면 다음엔 추천할 수 있어요.</string>
     <string name="luck_another">다른 것</string>
     <string name="luck_play">재생</string>
     <string name="luck_resume">이어 듣기</string>
@@ -323,8 +339,4 @@
     <string name="luck_kind_album">앨범</string>
     <string name="luck_kind_episode">에피소드</string>
     <string name="luck_kind_chapter">책</string>
-    <string name="luck_why_often">자주 듣는 곡이라서</string>
-    <string name="luck_why_heard">전에 들어 본 것</string>
-    <string name="luck_why_rediscovered">오랫동안 듣지 않은 것</string>
-    <string name="luck_why_continue">멈춘 곳부터 이어서</string>
 </resources>

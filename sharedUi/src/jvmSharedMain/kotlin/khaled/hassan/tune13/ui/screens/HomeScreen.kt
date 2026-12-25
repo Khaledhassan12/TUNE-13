@@ -51,6 +51,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -214,6 +215,11 @@ fun HomeScreen(
     // YouTube's Listen again drawn as Speed dial, a grid at the head of Home
     // (see [SpeedDialShelf]); off leaves the shelf as the feed's other rows are.
     val speedDialOn by SpeedDialSetting.enabled.collectAsState()
+    // The card's fallback pool: the Top Picks this page has already loaded,
+    // handed over so a listener with no history of their own still has
+    // something to draw from. Pushed rather than pulled — the card's controller
+    // has no way to notice a list it was never told about.
+    if (luckActions != null) SideEffect { luckActions.onFeed(topPicks.orEmpty()) }
     val chipFeed = selectedChip != null
     // Find Your Mood's order: shuffled anew on each launch and each pull to
     // refresh, held still while the page is scrolled or left and come back to.
@@ -268,6 +274,9 @@ fun HomeScreen(
                         onOpen = luckActions.onOpen,
                         onPlay = luckActions.onPlay,
                         onAnother = luckActions.onAnother,
+                        seed = luckActions.seed,
+                        empty = luckActions.empty,
+                        haze = luckActions.haze,
                     )
                 }
             }

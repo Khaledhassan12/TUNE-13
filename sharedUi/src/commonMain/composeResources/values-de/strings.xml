@@ -233,6 +233,22 @@
     <string name="voice_search_failed">Die Sprachsuche hat nicht funktioniert. Versuch es noch einmal.</string>
     <string name="luck_title">Dein Glück für heute</string>
     <string name="luck_draw">Tippen und dein Glück sehen</string>
+    <string name="luck_why_often_1">Weil du es oft hörst</string>
+    <string name="luck_why_often_2">Du hast viel Zeit damit verbracht</string>
+    <string name="luck_why_heard_1">Etwas, das du schon gehört hast</string>
+    <string name="luck_why_heard_2">Hast du schon mal gehört</string>
+    <string name="luck_why_rediscovered_1">Lange nicht gehört</string>
+    <string name="luck_why_rediscovered_2">Hat lange auf dich gewartet</string>
+    <string name="luck_why_continue_1">Weiter, wo du aufgehört hast</string>
+    <string name="luck_why_continue_2">Genau da, wo du warst</string>
+    <string name="luck_why_today_1">Aus den heutigen Tipps</string>
+    <string name="luck_why_today_2">Etwas von deiner Startseite heute</string>
+    <string name="luck_empty_1">Du kannst jetzt alles hören. Ich kenne dich noch nicht gut genug für einen Tipp.</string>
+    <string name="luck_empty_2">Ich lerne dich noch kennen. Wähl etwas, ich höre mit.</string>
+    <string name="luck_empty_3">Noch keine Vorschläge von mir. Hör, was du magst, und ich merk es mir.</string>
+    <string name="luck_empty_4">Ich weiß noch nicht, was du hörst – heute wählst du.</string>
+    <string name="luck_empty_5">Bisher nichts vorzuschlagen. Leg etwas auf, ich komm nach.</string>
+    <string name="luck_empty_6">Wir fangen gerade erst an. Hör etwas, dann weiß ich mehr.</string>
     <string name="luck_another">Nochmal</string>
     <string name="luck_play">Abspielen</string>
     <string name="luck_resume">Weiterhören</string>
@@ -240,8 +256,4 @@
     <string name="luck_kind_album">Album</string>
     <string name="luck_kind_episode">Folge</string>
     <string name="luck_kind_chapter">Buch</string>
-    <string name="luck_why_often">Weil du es oft hörst</string>
-    <string name="luck_why_heard">Etwas, das du schon gehört hast</string>
-    <string name="luck_why_rediscovered">Lange nicht gehört</string>
-    <string name="luck_why_continue">Weiter, wo du aufgehört hast</string>
 </resources>

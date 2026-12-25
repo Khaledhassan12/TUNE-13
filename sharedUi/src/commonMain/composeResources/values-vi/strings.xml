@@ -233,6 +233,22 @@
     <string name="voice_search_failed">Tìm kiếm bằng giọng nói không chạy. Thử lại nhé.</string>
     <string name="luck_title">Vận may của bạn hôm nay</string>
     <string name="luck_draw">Chạm để xem vận may của bạn</string>
+    <string name="luck_why_often_1">Vì bạn nghe nó nhiều</string>
+    <string name="luck_why_often_2">Bạn đã dành nhiều thời gian cho nó</string>
+    <string name="luck_why_heard_1">Thứ bạn đã từng nghe</string>
+    <string name="luck_why_heard_2">Bạn đã nghe thứ này rồi</string>
+    <string name="luck_why_rediscovered_1">Đã lâu bạn không nghe thứ này</string>
+    <string name="luck_why_rediscovered_2">Nó đang đợi bạn</string>
+    <string name="luck_why_continue_1">Tiếp tục từ chỗ đã dừng</string>
+    <string name="luck_why_continue_2">Đúng chỗ bạn đã dừng</string>
+    <string name="luck_why_today_1">Từ gợi ý hôm nay</string>
+    <string name="luck_why_today_2">Một thứ trên trang chủ hôm nay</string>
+    <string name="luck_empty_1">Cứ nghe gì bạn muốn. Mình chưa biết bạn đủ để chọn hộ.</string>
+    <string name="luck_empty_2">Mình đang làm quen với bạn. Chọn một thứ đi, mình theo cùng.</string>
+    <string name="luck_empty_3">Mình chưa có gợi ý nào. Bật thứ bạn thích, mình sẽ nhớ.</string>
+    <string name="luck_empty_4">Mình chưa biết bạn nghe gì, nên hôm nay bạn chọn.</string>
+    <string name="luck_empty_5">Chưa có gì để gợi ý. Bật một bài đi, mình sẽ hiểu hơn.</string>
+    <string name="luck_empty_6">Mình mới bắt đầu. Nghe một thứ nhé, rồi mình biết nên gợi ý gì.</string>
     <string name="luck_another">Cái khác</string>
     <string name="luck_play">Phát</string>
     <string name="luck_resume">Tiếp tục</string>
@@ -240,8 +256,4 @@
     <string name="luck_kind_album">Album</string>
     <string name="luck_kind_episode">Tập</string>
     <string name="luck_kind_chapter">Sách</string>
-    <string name="luck_why_often">Vì bạn nghe nó nhiều</string>
-    <string name="luck_why_heard">Thứ bạn đã từng nghe</string>
-    <string name="luck_why_rediscovered">Đã lâu bạn không nghe thứ này</string>
-    <string name="luck_why_continue">Tiếp tục từ chỗ đã dừng</string>
 </resources>

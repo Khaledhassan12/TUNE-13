@@ -307,6 +307,22 @@
     <string name="voice_search_failed">البحث بالصوت ماشتغلش. جرّب تاني.</string>
     <string name="luck_title">حظك النهارده</string>
     <string name="luck_draw">دوس وشوف حظك</string>
+    <string name="luck_why_often_1">لأنك بتسمعها كتير</string>
+    <string name="luck_why_often_2">قعدت معاها وقت طويل</string>
+    <string name="luck_why_heard_1">من اللي سمعته قبل كده</string>
+    <string name="luck_why_heard_2">سمعتها قبل كده، يمكن تفتكرها</string>
+    <string name="luck_why_rediscovered_1">نسيتها من زمان</string>
+    <string name="luck_why_rediscovered_2">بقالها فترة مستنية ترجع لها</string>
+    <string name="luck_why_continue_1">كمّل من حيث وقفت</string>
+    <string name="luck_why_continue_2">لسه فاكر وقفت فين</string>
+    <string name="luck_why_today_1">من اختيارات النهارده</string>
+    <string name="luck_why_today_2">حاجة من اللي على صفحتك النهارده</string>
+    <string name="luck_empty_1">انت ممكن تسمع أي حاجة دلوقتي، أنا لسه منعرفتش عليك فمعنديش اقتراحات لسه</string>
+    <string name="luck_empty_2">لسه بتعرّف عليك، اختار انت الأول وأنا هجيب اللي بعده</string>
+    <string name="luck_empty_3">لسه معنديش اقتراحات، بس أول ما تسمع حاجة هبقى عارف ذوقك</string>
+    <string name="luck_empty_4">مش عارف أرشحلك حاجة لسه، أنا وانت لسه في أول المشوار</string>
+    <string name="luck_empty_5">لسه مسمعتش معاك حاجة، شغّل اللي على مزاجك وأنا هتابع</string>
+    <string name="luck_empty_6">النهارده معنديش اقتراح، بس أول ما تسمع حاجة هكون عارف أقولك إيه</string>
     <string name="luck_another">حظ تاني</string>
     <string name="luck_play">شغّلها</string>
     <string name="luck_resume">كمّل</string>
@@ -314,8 +330,4 @@
     <string name="luck_kind_album">ألبوم</string>
     <string name="luck_kind_episode">حلقة</string>
     <string name="luck_kind_chapter">كتاب</string>
-    <string name="luck_why_often">لأنك بتسمعها كتير</string>
-    <string name="luck_why_heard">من اللي سمعته قبل كده</string>
-    <string name="luck_why_rediscovered">نسيتها من زمان</string>
-    <string name="luck_why_continue">كمّل من حيث وقفت</string>
 </resources>

@@ -233,6 +233,22 @@
     <string name="voice_search_failed">La búsqueda por voz no ha funcionado. Inténtalo de nuevo.</string>
     <string name="luck_title">Tu suerte de hoy</string>
     <string name="luck_draw">Toca para ver tu suerte</string>
+    <string name="luck_why_often_1">Porque lo escuchas mucho</string>
+    <string name="luck_why_often_2">Le has dedicado mucho tiempo</string>
+    <string name="luck_why_heard_1">Algo que ya has escuchado</string>
+    <string name="luck_why_heard_2">Ya la habías escuchado</string>
+    <string name="luck_why_rediscovered_1">Hace mucho que no lo escuchas</string>
+    <string name="luck_why_rediscovered_2">Te estaba esperando</string>
+    <string name="luck_why_continue_1">Sigue donde lo dejaste</string>
+    <string name="luck_why_continue_2">Justo donde lo dejaste</string>
+    <string name="luck_why_today_1">De las recomendaciones de hoy</string>
+    <string name="luck_why_today_2">Algo de tu inicio de hoy</string>
+    <string name="luck_empty_1">Puedes escuchar lo que quieras. Aún no te conozco para elegir por ti.</string>
+    <string name="luck_empty_2">Te estoy conociendo. Elige algo y te sigo.</string>
+    <string name="luck_empty_3">Todavía no tengo sugerencias. Pon lo que te guste y lo apunto.</string>
+    <string name="luck_empty_4">Aún no sé qué te gusta, así que hoy eliges tú.</string>
+    <string name="luck_empty_5">Nada que sugerir por ahora. Pon algo y me pongo al día.</string>
+    <string name="luck_empty_6">Acabamos de empezar. Escucha algo y sabré qué ofrecerte.</string>
     <string name="luck_another">Otra</string>
     <string name="luck_play">Reproducir</string>
     <string name="luck_resume">Continuar</string>
@@ -240,8 +256,4 @@
     <string name="luck_kind_album">Álbum</string>
     <string name="luck_kind_episode">Episodio</string>
     <string name="luck_kind_chapter">Libro</string>
-    <string name="luck_why_often">Porque lo escuchas mucho</string>
-    <string name="luck_why_heard">Algo que ya has escuchado</string>
-    <string name="luck_why_rediscovered">Hace mucho que no lo escuchas</string>
-    <string name="luck_why_continue">Sigue donde lo dejaste</string>
 </resources>

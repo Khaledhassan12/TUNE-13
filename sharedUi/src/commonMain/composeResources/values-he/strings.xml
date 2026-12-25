@@ -233,6 +233,22 @@
     <string name="voice_search_failed">החיפוש הקולי לא עבד. נסה שוב.</string>
     <string name="luck_title">המזל שלך היום</string>
     <string name="luck_draw">הקש כדי לראות את המזל שלך</string>
+    <string name="luck_why_often_1">כי אתה שומע אותו הרבה</string>
+    <string name="luck_why_often_2">בילית איתו הרבה זמן</string>
+    <string name="luck_why_heard_1">משהו שכבר שמעת</string>
+    <string name="luck_why_heard_2">כבר שמעת את זה פעם</string>
+    <string name="luck_why_rediscovered_1">לא שמעת את זה הרבה זמן</string>
+    <string name="luck_why_rediscovered_2">זה חיכה לך</string>
+    <string name="luck_why_continue_1">המשך מהמקום שבו עצרת</string>
+    <string name="luck_why_continue_2">בדיוק איפה שעצרת</string>
+    <string name="luck_why_today_1">מהבחירות של היום</string>
+    <string name="luck_why_today_2">משהו מהדף שלך היום</string>
+    <string name="luck_empty_1">אפשר לשמוע מה שבא לך. אני עוד לא מכיר אותך מספיק כדי לבחור.</string>
+    <string name="luck_empty_2">אני עדיין לומד אותך. בחר משהו ואני אחריך.</string>
+    <string name="luck_empty_3">עוד אין לי הצעות. שים מה שאתה אוהב ואני אזכור.</string>
+    <string name="luck_empty_4">אני עוד לא יודע מה אתה שומע, אז היום אתה בוחר.</string>
+    <string name="luck_empty_5">אין מה להציע בינתיים. תתחיל משהו ואני אתעדכן.</string>
+    <string name="luck_empty_6">רק התחלנו. תשמע משהו ואדע מה להציע.</string>
     <string name="luck_another">עוד אחד</string>
     <string name="luck_play">הפעלה</string>
     <string name="luck_resume">המשך</string>
@@ -240,8 +256,4 @@
     <string name="luck_kind_album">אלבום</string>
     <string name="luck_kind_episode">פרק</string>
     <string name="luck_kind_chapter">ספר</string>
-    <string name="luck_why_often">כי אתה שומע אותו הרבה</string>
-    <string name="luck_why_heard">משהו שכבר שמעת</string>
-    <string name="luck_why_rediscovered">לא שמעת את זה הרבה זמן</string>
-    <string name="luck_why_continue">המשך מהמקום שבו עצרת</string>
 </resources>
