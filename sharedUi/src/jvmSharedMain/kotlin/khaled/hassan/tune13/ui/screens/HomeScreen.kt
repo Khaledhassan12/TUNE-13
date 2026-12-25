@@ -1,7 +1,6 @@
 package khaled.hassan.tune13.ui.screens
 
 import khaled.hassan.tune13.ui.components.trackArtSize
-import khaled.hassan.tune13.data.luck.LuckPick
 import khaled.hassan.tune13.ui.components.contextClick
 import khaled.hassan.tune13.ui.AppUi
 import khaled.hassan.tune13.sharedui.resources.*
@@ -205,11 +204,10 @@ fun HomeScreen(
      */
     homeLayout: HomeLayout = HomeLayout.Default,
     /**
-     * "Your luck today": the pick, or null while nothing has been drawn yet —
-     * the card then invites the draw through [luckActions]. A null
-     * [luckActions] is a caller with no card to offer, which draws nothing.
+     * "Your luck today": the card's way in, and the state it shows beside it.
+     * A null [luckActions] is a caller with no card to offer, which draws
+     * nothing.
      */
-    luckPick: LuckPick? = null,
     luckActions: LuckCardActions? = null,
 ) {
     // YouTube's Listen again drawn as Speed dial, a grid at the head of Home
@@ -270,10 +268,7 @@ fun HomeScreen(
             if (!chipFeed && luckActions != null) {
                 item(key = "luck") {
                     LuckCard(
-                        pick = luckPick,
                         onOpen = luckActions.onOpen,
-                        onPlay = luckActions.onPlay,
-                        onAnother = luckActions.onAnother,
                         seed = luckActions.seed,
                         empty = luckActions.empty,
                         haze = luckActions.haze,

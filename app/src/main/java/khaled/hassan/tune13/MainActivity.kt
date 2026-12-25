@@ -1839,7 +1839,6 @@ private fun Tune13App(
     // already heard. The pick is made before the ceremony over it starts, so
     // the spin never waits on the picker, and the player is never held up.
     val luck = remember { LuckCardController(context = context, scope = scope, pageHaze = hazeState) }
-    val luckPick by luck.pick.collectAsStateWithLifecycle()
 
     /**
      * Starts the explicit station offered by every song overflow menu.
@@ -3857,7 +3856,6 @@ private fun Tune13App(
                                     replayYear = replayRing,
                                     onOpenRecognition = { showSongRecognition = true },
                                     homeLayout = homeLayout,
-                                    luckPick = luckPick,
                                     luckActions = luck.actions,
                                     onTopPickLongPress = { pick ->
                                         pick.browseId?.let { browseId ->

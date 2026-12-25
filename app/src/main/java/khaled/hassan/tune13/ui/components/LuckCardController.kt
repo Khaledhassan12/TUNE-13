@@ -92,7 +92,6 @@ class LuckCardController(
             close()
             play(pick)
         },
-        onAnother = { another() },
         onFeed = { picks -> feed(picks) },
     )
 
@@ -179,8 +178,9 @@ class LuckCardController(
     /**
      * Draws a fresh pick and opens the ceremony over it.
      *
-     * The card is an entry point, not a first-run greeting: every tap draws
-     * again, whether or not something is already on it. Nothing opens when the
+     * Every tap draws: the card on Home shows nothing until the ceremony does,
+     * so there is no earlier pick for it to be holding, and a second tap is a
+     * second draw rather than the same song shown twice. Nothing opens when the
      * draw comes back empty — an empty history has no card to reveal, and a
      * ceremony over nothing would be a promise the app cannot keep.
      */
@@ -191,7 +191,11 @@ class LuckCardController(
         }
     }
 
-    /** Draws the next pick, leaving the ceremony out of it: it has already happened. */
+    /**
+     * Draws the next pick, leaving the ceremony out of it: it has already
+     * happened, and the reveal is still up. The deck holds back what it has
+     * already offered, so this never lands on the song that is on the card.
+     */
     fun another() {
         scope.launch { drawOnce() }
     }
