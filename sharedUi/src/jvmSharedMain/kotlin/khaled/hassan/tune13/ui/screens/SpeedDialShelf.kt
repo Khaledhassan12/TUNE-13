@@ -129,7 +129,7 @@ internal fun SpeedDialShelf(
                 contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
                 horizontalArrangement = Arrangement.spacedBy(SPEED_DIAL_GAP),
             ) {
-                items(columns, contentType = { "speed-dial-column" }) { column ->
+                items(columns, contentType = { _ -> "speed-dial-column" }) { column ->
                     Column(verticalArrangement = Arrangement.spacedBy(SPEED_DIAL_GAP)) {
                         column.forEach { item ->
                             SpeedDialTile(
@@ -153,7 +153,7 @@ internal fun SpeedDialShelf(
  * three in view and the sliver of the next.
  */
 fun LazyListScope.speedDialSkeleton() {
-    item(key = "skeleton:speed-dial") {
+    item(key = "skeleton:speed-dial", contentType = "skeleton") {
         Column(Modifier.padding(bottom = 26.dp)) {
             SectionHeaderSkeleton()
             BoxWithConstraints {
@@ -163,7 +163,7 @@ fun LazyListScope.speedDialSkeleton() {
                     horizontalArrangement = Arrangement.spacedBy(SPEED_DIAL_GAP),
                     userScrollEnabled = false,
                 ) {
-                    items(4) {
+                    items(4, contentType = { _ -> "speed-dial-column-skeleton" }) {
                         Column(verticalArrangement = Arrangement.spacedBy(SPEED_DIAL_GAP)) {
                             repeat(SPEED_DIAL_ROWS) {
                                 ShimmerBox(Modifier.size(tile), SPEED_DIAL_TILE_SHAPE)

@@ -336,7 +336,7 @@ private fun LazyListScope.queueHeadingItem(
 ) {
     if (!hasPreviousSection && visibility == null) {
         if (visible) {
-            item(key = key) {
+            item(key = key, contentType = "heading") {
                 Box(Modifier.bleedHorizontally(PLAYER_GUTTER)) {
                     Box(Modifier.padding(horizontal = PLAYER_GUTTER)) { content() }
                 }
@@ -345,7 +345,7 @@ private fun LazyListScope.queueHeadingItem(
         return
     }
     if (!hasPreviousSection && !visible && visibility?.isIdle != false) return
-    item(key = key) {
+    item(key = key, contentType = "heading") {
         // Keep outward-aligned actions inside the heading's animated clip.
         val bleed = Modifier.bleedHorizontally(PLAYER_GUTTER)
         if (visibility != null) {
@@ -730,7 +730,7 @@ internal fun InlineQueue(
                     }
                 }
                 if (tracks.history.isNotEmpty()) {
-                    items(tracks.history, key = { it.key }) { track ->
+                    items(tracks.history, key = { it.key }, contentType = { _ -> "queue-row" }) { track ->
                         SwipeableQueueRow(
                             track = track,
                             onClick = { jumpTo(track.timelineIndex) },
@@ -826,7 +826,7 @@ private fun LazyListScope.queueSection(
     selection: QueueSelectionState,
     ready: Boolean,
 ) {
-    items(rows.rendered, key = { it.key }) { track ->
+    items(rows.rendered, key = { it.key }, contentType = { _ -> "queue-row" }) { track ->
         val presence = if (rows.changing) Modifier.queueSectionPresence(rows.presence) else Modifier
         if (rows.retiring) {
             InlineQueueRow(

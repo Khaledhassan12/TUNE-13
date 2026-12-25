@@ -344,7 +344,12 @@ fun SearchScreen(
                 }
                 results is UiState.Success -> {
                     if (results.data.isEmpty()) {
-                        item(key = "search:empty") { MessageState(stringResource(Res.string.search_empty)) }
+                        item(
+                            key = "search:empty",
+                            contentType = "message",
+                        ) {
+                            MessageState(stringResource(Res.string.search_empty))
+                        }
                     }
                     val tracks = results.data
                         .mapNotNull { row -> when (row) {
@@ -356,7 +361,7 @@ fun SearchScreen(
                     val isCurrentRow = playingRowMatcher(tracks, currentSong)
                     val topResult = results.data.filterIsInstance<SearchResult.TopTrack>().firstOrNull()
                     if (filter == SearchFilter.ALL && topResult != null) {
-                        item(key = "search:top-result:${topResult.song.videoId}") {
+                        item(key = "search:top-result:${topResult.song.videoId}", contentType = "top-result") {
                             SwipeToQueueBox(
                                 onSwipeToQueue = { onSongSwipe(topResult.song) },
                                 modifier = Modifier.fillMaxWidth(),
@@ -375,7 +380,10 @@ fun SearchScreen(
                             // A page opens with a row of cards and then a list: artists,
                             // albums, playlists and the rest of what was found come as the
                             // app's own shelves, under the app's own headings.
-                            SearchSectionKind.CARDS -> item(key = "search-shelf:$sectionIndex") {
+                            SearchSectionKind.CARDS -> item(
+                                key = "search-shelf:$sectionIndex",
+                                contentType = "search-shelf",
+                            ) {
                                 SearchCardShelf(
                                     section = section,
                                     onBrowseClick = onBrowseClick,
@@ -387,7 +395,7 @@ fun SearchScreen(
                             // the heading the shelves carry over them.
                             SearchSectionKind.ROWS -> {
                                 section.title?.let { title ->
-                                    item(key = "search-rows:$sectionIndex") {
+                                    item(key = "search-rows:$sectionIndex", contentType = "section-header") {
                                         SectionHeader(title = stringResource(title))
                                     }
                                 }
@@ -398,6 +406,13 @@ fun SearchScreen(
                                             is SearchResult.TopTrack -> "top_${row.song.videoId}_$index"
                                             is SearchResult.Track -> "track_${row.song.videoId}_$index"
                                             is SearchResult.Browse -> "browse_${row.item.browseId}_$index"
+                                        }
+                                    },
+                                    contentType = { _, row ->
+                                        when (row) {
+                                            is SearchResult.TopTrack -> "empty"
+                                            is SearchResult.Track -> "song-row"
+                                            is SearchResult.Browse -> "browse-row"
                                         }
                                     },
                                 ) { index, row ->
@@ -442,7 +457,12 @@ fun SearchScreen(
                         val tailError = loadMoreError
                         val retry = onRetryLoadMore
                         if (tailError != null && retry != null) {
-                            item(key = "search:more-error") { FeedRetryRow(tailError, retry) }
+                            item(
+                                key = "search:more-error",
+                                contentType = "retry-row",
+                            ) {
+                                FeedRetryRow(tailError, retry)
+                            }
                         }
                     }
                 }
@@ -510,7 +530,11 @@ private fun SearchCardShelf(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
             horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
         ) {
-            items(cards.size, key = { index -> "search-card:$index:${cards[index].browseId}" }) { index ->
+            items(
+                cards.size,
+                key = { index -> "search-card:$index:${cards[index].browseId}" },
+                contentType = { _ -> "shelf-card" },
+            ) { index ->
                 val browse = cards[index]
                 ShelfCard(
                     item = ShelfItem(
@@ -552,15 +576,15 @@ private fun LazyListScope.librarySearchResults(
     when (results) {
         null -> if (addons && query.isEmpty() && addonHistory.isNotEmpty()) {
             recentAddonSearches(addonHistory, onAddonHistoryClick, onAddonHistoryRemove, onAddonHistoryClear)
-        } else item(key = "library:empty") {
+        } else item(key = "library:empty", contentType = "message") {
             MessageState(
                 stringResource(if (addons) Res.string.search_addons_empty else Res.string.search_library_empty),
             )
         }
         UiState.Loading -> songListSkeleton(keyPrefix = "skeleton:search:library")
-        is UiState.Error -> item(key = "library:error") { MessageState(results.message) }
+        is UiState.Error -> item(key = "library:error", contentType = "message") { MessageState(results.message) }
         is UiState.Success -> if (results.data.isEmpty()) {
-            item(key = "library:no-match") {
+            item(key = "library:no-match", contentType = "message") {
                 MessageState(
                     if (addons) {
                         stringResource(Res.string.search_addons_no_results, query)
@@ -572,7 +596,11 @@ private fun LazyListScope.librarySearchResults(
         } else {
             val tracks = results.data
             val isCurrentRow = playingRowMatcher(tracks, currentSong)
-            itemsIndexed(tracks, key = { index, song -> "${if (addons) "addon" else "library"}_${song.videoId}_$index" }) { index, song ->
+            itemsIndexed(
+                tracks,
+                key = { index, song -> "${if (addons) "addon" else "library"}_${song.videoId}_$index" },
+                contentType = { _, _ -> "song-row" },
+            ) { index, song ->
                 val blocked = isBlocked(song)
                 SongRow(
                     song = song,
@@ -702,11 +730,15 @@ private fun LazyListScope.searchSuggestions(
     // This is a list-level inset rather than padding hidden inside the first
     // row. It keeps the gap under the field stable even when that row changes
     // its text or icon treatment.
-    item(key = "suggestions:top-inset") { Spacer(Modifier.height(8.dp)) }
+    item(key = "suggestions:top-inset", contentType = "inset") { Spacer(Modifier.height(8.dp)) }
     // Skip the echo of the typed text (element 0) — it's already visible in
     // the search field itself — and cap at N so the list stays compact above
     // the playable-media cards.
-    itemsIndexed(suggestions.drop(1).take(3), key = { _, term -> "suggest:$term" }) { _, term ->
+    itemsIndexed(
+        suggestions.drop(1).take(3),
+        key = { _, term -> "suggest:$term" },
+        contentType = { _, _ -> "suggestion-row" },
+    ) { _, term ->
         SuggestionRow(
             term = term,
             isQueryAction = false,
@@ -801,7 +833,7 @@ private fun LazyListScope.searchTypeaheadDropdown(
         typeaheadResults.mapNotNull { (it as? SearchResult.Track)?.song ?: (it as? SearchResult.TopTrack)?.song },
         currentSong,
     )
-    item(key = "typeahead:divider") {
+    item(key = "typeahead:divider", contentType = "divider") {
         HorizontalDivider(
             modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER),
             thickness = 0.5.dp,
@@ -813,6 +845,12 @@ private fun LazyListScope.searchTypeaheadDropdown(
             is SearchResult.Track -> "ta:track:${result.song.videoId}"
             is SearchResult.Browse -> "ta:browse:${result.item.browseId}"
             is SearchResult.TopTrack -> "ta:top:${result.song.videoId}"
+        }
+    }, contentType = { result ->
+        when (result) {
+            is SearchResult.Track -> "song-row"
+            is SearchResult.Browse -> "browse-row"
+            is SearchResult.TopTrack -> "song-row"
         }
     }) { result ->
         when (result) {
@@ -917,7 +955,7 @@ private fun LazyListScope.recentSearches(
     onClear: () -> Unit,
     onSongSwipe: (Song) -> Unit,
 ) {
-    item(key = "recent:header") {
+    item(key = "recent:header", contentType = "recent-header") {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -941,7 +979,7 @@ private fun LazyListScope.recentSearches(
             )
         }
     }
-    items(history, key = { "recent:${it.id}" }) { entity ->
+    items(history, key = { "recent:${it.id}" }, contentType = { _ -> "recent-row" }) { entity ->
         // A recent track gets the same menu and swipe as a result row, so it can
         // be queued without interrupting what's playing. The ids an old build
         // saved as raw queries ("q:…") have no track behind them.
@@ -965,7 +1003,7 @@ private fun LazyListScope.recentAddonSearches(
     onRemove: (String) -> Unit,
     onClear: () -> Unit,
 ) {
-    item(key = "addon-recent:header") {
+    item(key = "addon-recent:header", contentType = "recent-header") {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -989,7 +1027,7 @@ private fun LazyListScope.recentAddonSearches(
             )
         }
     }
-    items(history, key = { "addon-recent:$it" }) { term ->
+    items(history, key = { "addon-recent:$it" }, contentType = { _ -> "recent-term" }) { term ->
         Row(
             modifier = Modifier
                 .fillMaxWidth()

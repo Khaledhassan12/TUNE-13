@@ -136,7 +136,7 @@ fun SpotifyLibraryScreen(
                     )
                 }
             }
-            items(playlists, key = { it.id }) { item ->
+            items(playlists, key = { it.id }, contentType = { _ -> "library-row" }) { item ->
                 LibraryRow(
                     title = item.name,
                     subtitle = item.owner.orEmpty(),

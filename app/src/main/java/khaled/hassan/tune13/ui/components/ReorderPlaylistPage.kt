@@ -255,7 +255,11 @@ private fun ReorderableSongList(
     }
 
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
-        itemsIndexed(order, key = { _, song -> song.setVideoId ?: song.videoId }) { _, song ->
+        itemsIndexed(
+            order,
+            key = { _, song -> song.setVideoId ?: song.videoId },
+            contentType = { _, _ -> "reorder-row" },
+        ) { _, song ->
             val key = song.setVideoId ?: song.videoId
             val dragging = held == key
             val start: () -> Unit = {
@@ -280,7 +284,7 @@ private fun ReorderableSongList(
                     .then(if (dragging) Modifier else Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)),
             )
         }
-        item(key = "reorder-footer") { Spacer(Modifier.height(24.dp)) }
+        item(key = "reorder-footer", contentType = "footer") { Spacer(Modifier.height(24.dp)) }
     }
 }
 

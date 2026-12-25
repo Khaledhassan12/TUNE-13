@@ -151,13 +151,18 @@ fun LibraryScreen(
                     )
                 }
             }
-            item(key = "replay") { replay() }
+            item(key = "replay", contentType = "replay") { replay() }
             if (links.isNotEmpty()) {
-                item(key = "links") { LibraryLinkList(links = links, onClick = onShelfItemClick) }
+                item(
+                    key = "links",
+                    contentType = "links",
+                ) {
+                    LibraryLinkList(links = links, onClick = onShelfItemClick)
+                }
             }
-            item(key = "podcasts") { podcasts() }
+            item(key = "podcasts", contentType = "podcasts") { podcasts() }
             if (deviceItems.isNotEmpty()) {
-                item(key = "shelf:$onDevice") {
+                item(key = "shelf:$onDevice", contentType = "shelf") {
                     val onDeviceShelf = HomeShelf(title = onDevice, items = deviceItems)
                     LibraryGridShelf(
                         shelf = onDeviceShelf,
@@ -168,7 +173,7 @@ fun LibraryScreen(
                 }
             }
             if (!signedIn) {
-                item(key = "shelf:$PLAYLISTS") {
+                item(key = "shelf:$PLAYLISTS", contentType = "shelf") {
                     val emptyPlaylists = HomeShelf(PLAYLISTS, emptyList())
                     PlaylistShelf(
                         shelf = emptyPlaylists,
@@ -200,7 +205,7 @@ fun LibraryScreen(
                     // for the tile that creates the first playlist.
                     val shelves = state.data.shelves
                     if (shelves.none { it.title == PLAYLISTS }) {
-                        item(key = "shelf:$PLAYLISTS") {
+                        item(key = "shelf:$PLAYLISTS", contentType = "shelf") {
                             val emptyPlaylists = HomeShelf(PLAYLISTS, emptyList())
                             PlaylistShelf(
                                 shelf = emptyPlaylists,
@@ -213,7 +218,7 @@ fun LibraryScreen(
                         }
                     }
                     shelves.forEach { shelf ->
-                        item(key = "shelf:${shelf.title}") {
+                        item(key = "shelf:${shelf.title}", contentType = "shelf") {
                             if (shelf.title == PLAYLISTS) {
                                 val pinnedFirst = shelf.pinnedFirst(pinnedPlaylists)
                                 PlaylistShelf(
@@ -393,8 +398,8 @@ internal fun LibraryGridShelf(
             horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
             flingBehavior = ScrollableDefaults.flingBehavior(),
         ) {
-            leadingCard?.let { card -> item(key = "leading") { card() } }
-            items(visibleItems.size, key = { cardKeys[it] }) { index ->
+            leadingCard?.let { card -> item(key = "leading", contentType = "leading-card") { card() } }
+            items(visibleItems.size, key = { cardKeys[it] }, contentType = { _ -> "shelf-card" }) { index ->
                 val item = visibleItems[index]
                 ShelfCard(
                     item = item,
@@ -403,7 +408,7 @@ internal fun LibraryGridShelf(
                     isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
                 )
             }
-            trailingCard?.let { card -> item(key = "trailing") { card() } }
+            trailingCard?.let { card -> item(key = "trailing", contentType = "trailing-card") { card() } }
         }
     }
 }
@@ -459,7 +464,7 @@ fun LibraryGridPage(
             modifier = Modifier.padding(horizontal = PAGE_GUTTER),
         ) {
             if (onNewPlaylist != null) {
-                item(key = "leading") {
+                item(key = "leading", contentType = "new-shelf-card") {
                     NewShelfCard(
                         icon = Tune13Icons.Plus,
                         label = stringResource(Res.string.new_playlist),
@@ -469,7 +474,7 @@ fun LibraryGridPage(
                     )
                 }
             }
-            items(sortedShelf.items, key = { it.browseId ?: it.title }) { item ->
+            items(sortedShelf.items, key = { it.browseId ?: it.title }, contentType = { _ -> "shelf-card" }) { item ->
                 ShelfCard(
                     item = item,
                     onClick = { onItemClick(item) },
