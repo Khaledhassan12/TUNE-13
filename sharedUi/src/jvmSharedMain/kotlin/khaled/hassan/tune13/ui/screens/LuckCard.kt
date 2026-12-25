@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Casino
@@ -30,7 +32,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
@@ -58,8 +63,8 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * What the Home card does when it is used, and the two things it shows besides
- * the pick: what it was drawn with, and whether there was anything to draw.
+ * What the Home card does when it is used, and the state it shows: what the
+ * last draw was made with, and whether there was anything to draw.
  *
  * One object rather than a handful of parameters, so the app's body threads a
  * single argument instead of five — that body is the largest method in the app
@@ -73,8 +78,6 @@ class LuckCardActions(
     val onOpen: () -> Unit,
     /** The pick's own play action. */
     val onPlay: (LuckPick) -> Unit,
-    /** The next pick, without a second ceremony. */
-    val onAnother: () -> Unit,
     /**
      * What Home has already loaded, handed over by the page that has it, so a
      * listener with no history still has something to draw from.
@@ -82,10 +85,10 @@ class LuckCardActions(
     val onFeed: (List<TopPick>) -> Unit,
 ) {
     /**
-     * The seed the pick on the card was drawn with. The card's own wording —
-     * the empty face's line, the reason under a title — is chosen from it, so
-     * the sentence belongs to the pick it is shown with and moves on with the
-     * next one.
+     * The seed the last draw was made with. The card's own wording is chosen
+     * from it — the empty face's line here, the reason under a title on the
+     * reveal — so a sentence belongs to the pick it is shown with and moves on
+     * with the next one.
      */
     var seed: Int by mutableStateOf(0)
         private set
@@ -119,34 +122,20 @@ class LuckCardActions(
 }
 
 /**
- * "Your luck today": one thing to play, drawn from what this device already
- * knows the listener listens to.
+ * "Your luck today": the way into the draw, and nothing about what it will be.
  *
- * Three faces — an invitation while nothing has been drawn, the pick itself
- * once there is one, and a quiet line for a listener there is nothing to offer
- * yet. The card is the whole of the feature on Home: the draw, the reason, a
- * way to play it and a way to ask for another, without a list to scroll and
- * without a question to answer.
- *
- * The card itself is the draw, always: a tap on it opens the ceremony and
- * draws again, whether or not a pick is already showing. The pick is the
- * card's face, not a thing that replaces it, so the way in never disappears
- * after the first draw. Playing and asking for another are their own two
- * actions inside it.
- *
- * The ceremony that reveals the first pick is the phone's own (see the app
- * module's reveal): this is what is left of it afterwards, and what the
- * desktop shows, where a 30-second spin over a page someone is reading would
- * be a nuisance rather than a moment.
+ * Two faces — the mark with the tap prompt, and a quiet line for a listener
+ * there is nothing to offer yet. The card never carries the pick. Showing it
+ * here is what spoiled the ceremony: the card sits on Home all day, so a pick
+ * on it is the answer before the question, and the reveal is left with nothing
+ * to reveal. The pick exists on the reveal card and nowhere else, and every
+ * tap draws a fresh one.
  */
 @Composable
 fun LuckCard(
-    pick: LuckPick?,
     onOpen: () -> Unit,
-    onPlay: (LuckPick) -> Unit,
-    onAnother: () -> Unit,
     modifier: Modifier = Modifier,
-    /** The seed the pick was drawn with, which the card's wording is chosen from. */
+    /** The seed the last draw was made with, which the card's wording is chosen from. */
     seed: Int = 0,
     /** A draw has finished and found nothing at all to offer — see `LuckCardActions.empty`. */
     empty: Boolean = false,
@@ -155,13 +144,9 @@ fun LuckCard(
 ) {
     Column(modifier.padding(bottom = 26.dp)) {
         SectionHeader(stringResource(Res.string.luck_title), large = true)
-        when {
-            pick != null -> LuckPicked(pick, seed, haze, onOpen, onPlay, onAnother)
-            // Nothing to offer: said plainly, and asking for nothing. A tap
-            // here would open a ceremony over an empty hand.
-            empty -> LuckNothing(seed, haze)
-            else -> LuckInvitation(haze, onOpen)
-        }
+        // Nothing to offer: said plainly, and asking for nothing. A tap there
+        // would open a ceremony over an empty hand.
+        if (empty) LuckNothing(seed, haze) else LuckInvitation(haze, onOpen)
     }
 }
 
@@ -198,26 +183,33 @@ private fun LuckNothing(seed: Int, haze: HazeState?) {
     }
 }
 
-/** Nothing drawn yet: one row that says what tapping it does. */
+/**
+ * The way in: the app's mark in its own colours, and what a tap does.
+ *
+ * Nothing of the pick is on it, and nothing of the reason — the card is the
+ * door to the ceremony, and everything the ceremony is for stays behind it.
+ */
 @Composable
 private fun LuckInvitation(haze: HazeState?, onOpen: () -> Unit) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = PAGE_GUTTER)
             .thumbnailBorder(LUCK_SHAPE)
             .luckCardGlass(haze, LUCK_SHAPE)
             .clickable(role = Role.Button, onClick = onOpen)
-            .padding(horizontal = 16.dp, vertical = 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 16.dp, vertical = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(
-            imageVector = Icons.Rounded.Casino,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp),
-        )
-        Spacer(Modifier.width(14.dp))
+        Box(
+            modifier = Modifier
+                .size(LUCK_MARK_CIRCLE)
+                .thumbnailBorder(CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            LuckMark()
+        }
+        Spacer(Modifier.height(6.dp))
         Text(
             text = stringResource(Res.string.luck_draw),
             style = MaterialTheme.typography.titleMedium,
@@ -227,87 +219,34 @@ private fun LuckInvitation(haze: HazeState?, onOpen: () -> Unit) {
 }
 
 /**
- * The pick, as it stays on Home: what it is, why it came up, and the two things
- * to do about it.
+ * The app's mark in the two colours it is drawn in, rather than in the page's
+ * ink: the one thing on the card that is the brand rather than the interface.
  *
- * A tap anywhere on the card is another draw — the card is the entry point, and
- * the two pills inside it are the actions that belong to this pick.
+ * The drawable is a single white path, so the colours are laid over it and kept
+ * only where the path is: an offscreen layer, then the gradient drawn through
+ * it. That is what makes the mark itself the coloured thing, rather than a
+ * gradient with a hole in it.
  */
 @Composable
-private fun LuckPicked(
-    pick: LuckPick,
-    seed: Int,
-    haze: HazeState?,
-    onOpen: () -> Unit,
-    onPlay: (LuckPick) -> Unit,
-    onAnother: () -> Unit,
-) {
-    val candidate = pick.candidate
-    Column(
+private fun LuckMark() {
+    val brush = remember { Brush.verticalGradient(listOf(LUCK_MARK_TOP, LUCK_MARK_BOTTOM)) }
+    Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER)
-            .thumbnailBorder(LUCK_SHAPE)
-            .luckCardGlass(haze, LUCK_SHAPE)
-            .clickable(role = Role.Button, onClick = onOpen)
-            .padding(12.dp),
+            .width(LUCK_MARK_IN_CIRCLE)
+            .aspectRatio(LUCK_MARK_ASPECT)
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(LUCK_ART_SIZE)
-                    .clip(LUCK_ART_SHAPE)
-                    .thumbnailBorder(LUCK_ART_SHAPE)
-                    .background(MaterialTheme.colorScheme.surface),
-            ) {
-                if (candidate.artworkUrl != null) {
-                    AsyncImage(
-                        model = candidate.artworkUrl,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = kindLabel(candidate.kind),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = candidate.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (candidate.subtitle.isNotBlank()) {
-                    Text(
-                        text = candidate.subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Text(
-                    text = reasonLine(pick, seed),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            LuckPlayButton(actionLabel(candidate.kind)) { onPlay(pick) }
-            Spacer(Modifier.width(8.dp))
-            LuckAnotherButton(onAnother)
-        }
+        Icon(
+            painter = painterResource(Res.drawable.ic_logo),
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.fillMaxSize(),
+        )
+        Spacer(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawBehind { drawRect(brush = brush, blendMode = BlendMode.SrcIn) },
+        )
     }
 }
 
@@ -675,11 +614,7 @@ private fun Modifier.dealt(assemble: () -> Float, step: Int): Modifier = graphic
 
 private val LUCK_SHAPE = RoundedCornerShape(20.dp)
 private val LUCK_REVEAL_SHAPE = RoundedCornerShape(28.dp)
-private val LUCK_ART_SHAPE = RoundedCornerShape(12.dp)
 private val LUCK_PILL_SHAPE = RoundedCornerShape(50)
-
-/** The compact card's artwork, a row's height rather than a card's. */
-private val LUCK_ART_SIZE = 72.dp
 
 /** How much of the card's own colour sits over the blur: enough to read on, thin enough to see through. */
 private const val LUCK_FROST_ALPHA = 0.62f
@@ -707,6 +642,19 @@ private val LUCK_FROST_BLUR = 24.dp
 
 /** The mark on the spinning card, a little larger than a caption's logo. */
 private val LUCK_MARK_WIDTH = 54.dp
+
+/** The circle the mark sits in on Home. */
+private val LUCK_MARK_CIRCLE = 70.dp
+
+/** The mark's own box inside that circle; its ink fills 91% of the canvas height. */
+private val LUCK_MARK_IN_CIRCLE = 70.dp
+
+/** ic_logo's viewport, 730 x 484. */
+private const val LUCK_MARK_ASPECT = 730f / 484f
+
+/** The two colours the mark is drawn in, top to bottom. */
+private val LUCK_MARK_TOP = Color(0xFFA357F7)
+private val LUCK_MARK_BOTTOM = Color(0xFF417FF6)
 private val LUCK_MARK_HEIGHT = 36.dp
 
 /** The box the mark's glow fills, wide enough that its edge is never visible. */

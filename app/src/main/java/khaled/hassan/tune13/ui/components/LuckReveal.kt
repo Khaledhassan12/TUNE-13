@@ -105,9 +105,12 @@ import kotlin.math.sin
  *
  * A tap does nothing while the card is spinning: the stop is the card's to
  * make, not the listener's. Once it has landed, a tap on the dimmed page around
- * it or the back gesture closes the reveal and leaves the pick on Home, and the
- * card's own two actions are live. Reduce motion — the app's setting or the
- * system's — skips the arc and shows the landed card.
+ * it or the back gesture closes the reveal, and Home is as it was — the card
+ * there holds no pick, so nothing is left behind to give the answer away. The
+ * card's own two actions are live: play, which closes it, and another, which
+ * deals the next pick here rather than sending the listener back to Home to
+ * draw. Reduce motion — the app's setting or the system's — skips the arc and
+ * shows the landed card.
  */
 @Composable
 fun LuckReveal(
@@ -178,8 +181,28 @@ fun LuckReveal(
     val tintStep by remember { derivedStateOf { (tintMix.value * LUCK_TINT_STEPS).toInt() } }
     val tintMixFraction = tintStep / LUCK_TINT_STEPS.toFloat()
     var landed by remember { mutableStateOf(false) }
+    // Whether this card has already been through the ceremony. A pick arriving
+    // while the card is up is not a second ceremony — the card is a card
+    // already — so only what it holds is dealt again.
+    var dealt by remember { mutableStateOf(false) }
 
     LaunchedEffect(pick, reduceMotion) {
+        if (dealt) {
+            if (reduceMotion) {
+                tintMix.snapTo(1f)
+                assemble.snapTo(1f)
+                return@LaunchedEffect
+            }
+            // A choice landing, not a reveal: the heavy beat belongs to the
+            // ceremony, and this one is a tap on a card that is already here.
+            haptics.play(Haptic.Select)
+            tintMix.snapTo(0f)
+            assemble.snapTo(0f)
+            launch { tintMix.animateTo(1f, tween(durationMillis = LUCK_TINT_MILLIS, easing = LinearOutSlowInEasing)) }
+            assemble.animateTo(1f, tween(durationMillis = LUCK_ASSEMBLE_MILLIS, easing = LinearEasing))
+            return@LaunchedEffect
+        }
+        dealt = true
         if (reduceMotion) {
             entrance.snapTo(1f)
             progress.snapTo(1f)
@@ -705,14 +728,11 @@ fun LuckHost(
             onPlay = controller.actions.onPlay,
             seed = controller.actions.seed,
             haze = haze,
-            // Closes first: the action itself only draws, and a new pick
-            // swapping in under a scrim that never came down is not the
-            // ceremony ending. The card's own pill on Home needs none of this
-            // — nothing is open there.
-            onAnother = {
-                controller.close()
-                controller.actions.onAnother()
-            },
+            // Draws where the card already is. The reveal is the only place
+            // the pick exists, so closing it to draw again on Home would take
+            // the answer away from the surface that is showing it: the card
+            // stays up and deals the next pick in its own hand.
+            onAnother = { controller.another() },
         )
     }
 }

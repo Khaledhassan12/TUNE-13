@@ -43,15 +43,31 @@ class LuckHapticsTest {
     @Test
     fun theCeremonyIsAMomentAndNotTouchFeedback() {
         val source = reveal()
+        // The ceremony starts where the card is marked dealt, and everything
+        // from there on is the first pick's own sequence. What runs before it
+        // is the branch that deals the next pick when the listener taps the
+        // card, and a tap is a finger on the screen: that one belongs to touch
+        // feedback and keeps the system switch. Splitting the file there is
+        // what tells the two apart, and it cannot widen quietly — anything
+        // added after `dealt = true` is the ceremony and must ask for moments.
+        val ceremony = source.substringAfter("dealt = true")
+        assertTrue(
+            "the ceremony's sequence should be found: dealt = true",
+            ceremony.length < source.length,
+        )
         assertFalse(
             "the ceremony must not go through the path that returns early on the " +
                 "system touch-feedback switch",
-            source.contains("haptics.play("),
+            ceremony.contains("haptics.play("),
+        )
+        assertTrue(
+            "the tap that deals the next pick is a finger on the screen, and keeps that switch",
+            source.substringBefore("dealt = true").contains("haptics.play(Haptic.Select)"),
         )
         assertTrue(
             "the landing and the ticks should be moments",
-            source.contains("haptics.playMoment(Haptic.Slam)") &&
-                source.contains("haptics.playMoment(Haptic.Tick)"),
+            ceremony.contains("haptics.playMoment(Haptic.Slam)") &&
+                ceremony.contains("haptics.playMoment(Haptic.Tick)"),
         )
     }
 
