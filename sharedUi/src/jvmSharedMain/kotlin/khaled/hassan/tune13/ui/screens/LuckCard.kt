@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -596,22 +597,43 @@ private fun actionLabel(kind: LuckKind): String = stringResource(
  * Glass setting is on, and the card is glass whether or not that switch is.
  */
 @Composable
-fun Modifier.luckCardGlass(haze: HazeState?, shape: Shape = LUCK_REVEAL_SHAPE): Modifier {
+fun Modifier.luckCardGlass(
+    haze: HazeState?,
+    shape: Shape = LUCK_REVEAL_SHAPE,
+    /**
+     * The colour the glass takes on, mixed into its own slab rather than laid
+     * over it. See [tintMix].
+     */
+    tint: Color = Color.Transparent,
+    /** How far the slab has moved toward [tint], 0 to 1. */
+    tintMix: Float = 0f,
+): Modifier {
     val fill = MaterialTheme.colorScheme.surface
-    val style = remember(fill) {
+    // The slab's colour moves; its alpha does not. That is the whole point:
+    // the page behind is seen through exactly as much as it was before the
+    // card had a colour, because what changed is the hue of the layer it is
+    // seen through, not how much of that layer there is.
+    // A pick with no artwork has no tint at all, and gets no colour from this:
+    // transparent means the slab is left exactly as it was.
+    val slab = if (tintMix <= 0f || tint.alpha == 0f) {
+        fill
+    } else {
+        lerp(fill, tint.copy(alpha = 1f), tintMix * LUCK_TINT_SHARE)
+    }
+    val style = remember(slab) {
         HazeStyle(
-            backgroundColor = fill.copy(alpha = LUCK_PLAIN_FILL_ALPHA),
-            tints = listOf(HazeTint(fill.copy(alpha = LUCK_FROST_ALPHA))),
+            backgroundColor = slab.copy(alpha = LUCK_PLAIN_FILL_ALPHA),
+            tints = listOf(HazeTint(slab.copy(alpha = LUCK_FROST_ALPHA))),
             blurRadius = LUCK_FROST_BLUR,
             noiseFactor = 0f,
-            fallbackTint = HazeTint(fill.copy(alpha = LUCK_PLAIN_FILL_ALPHA)),
+            fallbackTint = HazeTint(slab.copy(alpha = LUCK_PLAIN_FILL_ALPHA)),
         )
     }
     return this
         .clip(shape)
         // Under the frost as well as through it: a card that cannot blur is
         // still a card, and never a hole in the page.
-        .background(fill.copy(alpha = LUCK_PLAIN_FILL_ALPHA))
+        .background(slab.copy(alpha = LUCK_PLAIN_FILL_ALPHA))
         .then(if (haze != null) Modifier.liveMenuFrost(haze, style) else Modifier)
 }
 
@@ -668,6 +690,17 @@ private const val LUCK_FROST_ALPHA = 0.62f
  * this feature was fixed for.
  */
 private const val LUCK_PLAIN_FILL_ALPHA = 0.72f
+
+/**
+ * How far the slab itself moves toward the artwork's colour.
+ *
+ * The slab sits at [LUCK_FROST_ALPHA] over the blur, so a share of the slab is
+ * worth that share of the frost: at 0.24 the card carries about a sixth of the
+ * cover's colour, which is as much as the artist line can afford. The line is
+ * set in [MaterialTheme.colorScheme.onSurfaceVariant], which is already only
+ * 6.0:1 on the neutral card, so the tint is what decides whether it clears 4.5.
+ */
+private const val LUCK_TINT_SHARE = 0.24f
 
 /** The frost's radius, the same as the app's panels. */
 private val LUCK_FROST_BLUR = 24.dp

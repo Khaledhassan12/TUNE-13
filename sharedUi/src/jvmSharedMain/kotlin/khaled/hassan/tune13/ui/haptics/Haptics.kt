@@ -87,6 +87,19 @@ expect class Haptics {
      * buzzes read as a fault rather than emphasis.
      */
     fun playPlayback(haptic: Haptic)
+
+    /**
+     * Plays a haptic for a moment of the app's own rather than a response to a
+     * finger: a card landing, a reveal settling.
+     *
+     * The difference is the system's touch-feedback switch, which governs the
+     * buzz for typing and for the system's own buttons. [play] honours it,
+     * because those buzzes *are* touch feedback; this does not, because a
+     * ceremony landing is the app's event, and a listener who turned touch
+     * feedback off has not asked the app to stop marking its own moments. The
+     * app's own switch — [HapticsSettings] — still governs both.
+     */
+    fun playMoment(haptic: Haptic)
 }
 
 /** `val haptics = rememberHaptics()`, then `haptics.play(Haptic.Select)`. */

@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,11 +40,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.chrisbanes.haze.HazeState
@@ -51,7 +50,9 @@ import khaled.hassan.tune13.data.luck.LuckPick
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.playback.QueueSource
 import khaled.hassan.tune13.data.settings.AppSettings
+import khaled.hassan.tune13.ui.haptics.Haptic
 import khaled.hassan.tune13.ui.haptics.HapticsSettings
+import khaled.hassan.tune13.ui.haptics.rememberHaptics
 import khaled.hassan.tune13.ui.screens.LUCK_ASSEMBLE_MILLIS
 import khaled.hassan.tune13.ui.screens.LuckResultFace
 import khaled.hassan.tune13.ui.screens.LuckSpinningFace
@@ -132,12 +133,18 @@ fun LuckReveal(
     }
     val reduceMotion = appReduceAnimation || systemAnimationsOff
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val haptics = LocalHapticFeedback.current
+    // The app's own motor, not the view's. [Haptics] is what every other buzz in
+    // the app goes through, and it builds an effect this phone's vibrator is
+    // known to support; `LocalHapticFeedback` asks the window for one of the
+    // platform's named effects instead, and the platform may refuse that
+    // without telling anyone — the call returns a boolean Compose discards.
+    val haptics = rememberHaptics()
     // The smoke is drawn in the page's own ink, so it reads over a dark page and
     // over a light one: white smoke on a white page is not smoke at all.
     // Two colours and nothing built here: the smoke's brushes belong to the
     // draw that uses them (see the cache block below), so no brush is made in
     // composition and none can be made on a frame.
+    val surface = MaterialTheme.colorScheme.surface
     val smokeInk = MaterialTheme.colorScheme.onSurface
     // The artwork's own colour, which the smoke takes once the card has landed.
     val palette = rememberArtworkPalette(pick.candidate.artworkUrl)
@@ -154,6 +161,22 @@ fun LuckReveal(
     // there before its pieces can arrive on it.
     val arrive = remember { Animatable(0f) }
     val assemble = remember { Animatable(0f) }
+    // The card's own colour, which arrives after the spin and stays: a tint in
+    // the glass, so the page behind still shows through it.
+    val tint = remember(palette.accent, pick.candidate.artworkUrl, surface) {
+        luckTint(
+            accent = palette.accent,
+            surface = surface,
+            hasArtwork = pick.candidate.artworkUrl != null,
+        )
+    }
+    val tintMix = remember { Animatable(0f) }
+    // Read as a step rather than as a number: the colour arrives in a handful of
+    // shades instead of one per frame, so half a second of crossfade costs a
+    // dozen recompositions rather than thirty, and no frame of it rebuilds the
+    // glass without changing it.
+    val tintStep by remember { derivedStateOf { (tintMix.value * LUCK_TINT_STEPS).toInt() } }
+    val tintMixFraction = tintStep / LUCK_TINT_STEPS.toFloat()
     var landed by remember { mutableStateOf(false) }
 
     LaunchedEffect(pick, reduceMotion) {
@@ -163,6 +186,7 @@ fun LuckReveal(
             settle.snapTo(1f)
             arrive.snapTo(1f)
             assemble.snapTo(1f)
+            tintMix.snapTo(1f)
             landed = true
             return@LaunchedEffect
         }
@@ -170,13 +194,17 @@ fun LuckReveal(
         progress.animateTo(1f, tween(durationMillis = LUCK_SPIN_MILLIS, easing = LinearEasing))
         landed = true
         // The card has come to rest under the listener's eyes: the one moment a
-        // haptic belongs to.
-        if (HapticsSettings.enabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        // haptic belongs to, and the app's heaviest one.
+        haptics.playMoment(Haptic.Slam)
         // The hand-over and the deal run beside the smoke's own wind-down: the
         // card is a card within a fifth of a second, and its contents arrive
         // over the half-second after that, while the smoke is still thinning.
         launch { arrive.animateTo(1f, tween(durationMillis = LUCK_ARRIVE_MILLIS, easing = LinearOutSlowInEasing)) }
         launch { assemble.animateTo(1f, tween(durationMillis = LUCK_ASSEMBLE_MILLIS, easing = LinearEasing)) }
+        // Last of the settle, and slower than the deal: the colour comes up
+        // under words that are already there, so the card is read first and
+        // then takes the record's colour.
+        launch { tintMix.animateTo(1f, tween(durationMillis = LUCK_TINT_MILLIS, easing = LinearOutSlowInEasing)) }
         settle.animateTo(1f, tween(durationMillis = LUCK_SETTLE_MILLIS, easing = LinearOutSlowInEasing))
     }
 
@@ -199,7 +227,7 @@ fun LuckReveal(
             if (due <= ticked || sinceLast < LUCK_TICK_MIN_GAP_MILLIS) continue
             ticked = due
             sinceLast = 0L
-            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            haptics.playMoment(Haptic.Tick)
         }
     }
 
@@ -272,7 +300,11 @@ fun LuckReveal(
                     // sheet of glass rather than two stacked ones. Inside the
                     // turn, not beside it — a background drawn outside the
                     // layer would sit still while the card spun through it.
-                    .luckCardGlass(haze.takeUnless { reduceDynamicBlur }),
+                    .luckCardGlass(
+                        haze = haze.takeUnless { reduceDynamicBlur },
+                        tint = tint,
+                        tintMix = tintMixFraction,
+                    ),
             ) {
                 // Both faces of the spinning card, so a turn shows a card
                 // rather than the back of one. Whichever is turned away is
@@ -378,6 +410,24 @@ private const val TOP_SPEED = 1f
 
 /** Speed the hold climbs to: the card is still picking up when it starts to slow. */
 private const val HOLD_SPEED = 1.12f
+
+/**
+ * How long the card takes to take the record's colour, once it has stopped.
+ *
+ * Long enough to read as the glass settling into a colour rather than as a cut,
+ * and slow enough that it is still arriving while the eye is on the title.
+ */
+private const val LUCK_TINT_MILLIS = 520
+
+/**
+ * How many shades the colour arrives in.
+ *
+ * Sixteen over the half second: enough that the eye reads a fade, few enough
+ * that the glass is not rebuilt on every frame for a colour that has barely
+ * moved. The slab's alpha never changes, so the page behind is untouched
+ * whatever the step.
+ */
+private const val LUCK_TINT_STEPS = 16f
 
 /** How long the card takes to become the result face once it has stopped. */
 private const val LUCK_ARRIVE_MILLIS = 200
@@ -537,6 +587,9 @@ private fun DrawScope.drawLuckSmoke(
     val drift = 1f + settle * SMOKE_SETTLE_DRIFT
     // Once the card has landed the cloud takes the artwork's colour, so the
     // last of it is the colour of the thing it just gave him, not the page's.
+    // Early in the settle, while there is still a cloud to colour: left to run
+    // through the whole of it, the change finished when four fifths of the
+    // smoke had already gone and the colour was never seen.
     val recolour = (settle * LUCK_RECOLOUR_SHARE).coerceIn(0f, 1f)
     val fade = 1f - settle
     for (puff in SMOKE_PUFFS) {
@@ -546,13 +599,21 @@ private fun DrawScope.drawLuckSmoke(
         val radius = cardWidth * (SMOKE_MIN_RADIUS + SMOKE_GROWTH * strength) * puff.size *
             (1f + settle * SMOKE_SETTLE_GROWTH)
         val alpha = (SMOKE_MIN_ALPHA + SMOKE_ALPHA * strength) * puff.density * fade
-        if (alpha <= 0.002f) continue
+        // The artwork's colour is drawn at the strength the cloud had while it
+        // was turning, not at the speed it no longer has: the card has stopped
+        // by the time the colour changes, so the strength term — the one that
+        // makes the smoke visible at all — is already zero. Carried through the
+        // same alpha as the ink, the recoloured puffs topped out around four per
+        // cent, a fifth of what the grey ones had, which is why the cover's
+        // colour never appeared.
+        val coloured = (SMOKE_MIN_ALPHA + SMOKE_ALPHA) * puff.density * fade
+        if (alpha <= 0.002f && coloured <= 0.002f) continue
         val centreOf = Offset(x, y)
         if (recolour < 1f) {
             drawCircle(brush = ink, radius = radius, center = centreOf, alpha = alpha * (1f - recolour))
         }
         if (recolour > 0f) {
-            drawCircle(brush = result, radius = radius, center = centreOf, alpha = alpha * recolour)
+            drawCircle(brush = result, radius = radius, center = centreOf, alpha = coloured * recolour)
         }
     }
 }
@@ -571,8 +632,13 @@ private fun puffBrush(ink: Color): Brush = Brush.radialGradient(
     1f to Color.Transparent,
 )
 
-/** How much of the wind-down it takes for the cloud to change colour. */
-private const val LUCK_RECOLOUR_SHARE = 2.2f
+/**
+ * How much of the wind-down it takes for the cloud to change colour.
+ *
+ * A sixth of it, so the change lands about a fifth of a second after the card
+ * stops — on the moment, while the cloud is still at most of its strength.
+ */
+private const val LUCK_RECOLOUR_SHARE = 6f
 
 /** The card's shadow at rest, and how much more of it there is at full speed. */
 private const val LUCK_SHADOW_ALPHA = 0.10f
