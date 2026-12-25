@@ -305,4 +305,17 @@
     <string name="voice_search_no_speech">مسمعتش حاجة. جرّب تاني.</string>
     <string name="voice_search_unavailable">الموبايل ده مفيهوش بحث بالصوت.</string>
     <string name="voice_search_failed">البحث بالصوت ماشتغلش. جرّب تاني.</string>
+    <string name="luck_title">حظك النهارده</string>
+    <string name="luck_draw">دوس وشوف حظك</string>
+    <string name="luck_another">حظ تاني</string>
+    <string name="luck_play">شغّلها</string>
+    <string name="luck_resume">كمّل</string>
+    <string name="luck_kind_song">أغنية</string>
+    <string name="luck_kind_album">ألبوم</string>
+    <string name="luck_kind_episode">حلقة</string>
+    <string name="luck_kind_chapter">كتاب</string>
+    <string name="luck_why_often">لأنك بتسمعها كتير</string>
+    <string name="luck_why_heard">من اللي سمعته قبل كده</string>
+    <string name="luck_why_rediscovered">نسيتها من زمان</string>
+    <string name="luck_why_continue">كمّل من حيث وقفت</string>
 </resources>

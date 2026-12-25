@@ -331,4 +331,17 @@
     <string name="voice_search_no_speech">I didn’t hear anything. Try again.</string>
     <string name="voice_search_unavailable">This phone has no voice search.</string>
     <string name="voice_search_failed">Voice search didn’t work. Try again.</string>
+    <string name="luck_title">Your luck today</string>
+    <string name="luck_draw">Tap to see your luck</string>
+    <string name="luck_another">Another</string>
+    <string name="luck_play">Play</string>
+    <string name="luck_resume">Continue</string>
+    <string name="luck_kind_song">Song</string>
+    <string name="luck_kind_album">Album</string>
+    <string name="luck_kind_episode">Episode</string>
+    <string name="luck_kind_chapter">Book</string>
+    <string name="luck_why_often">Because you play it a lot</string>
+    <string name="luck_why_heard">One you’ve listened to before</string>
+    <string name="luck_why_rediscovered">You haven’t played this in ages</string>
+    <string name="luck_why_continue">Pick up where you left off</string>
 </resources>

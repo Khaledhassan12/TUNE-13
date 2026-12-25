@@ -314,4 +314,17 @@
     <string name="voice_search_no_speech">아무 소리도 들리지 않았어요. 다시 시도하세요.</string>
     <string name="voice_search_unavailable">이 휴대전화에는 음성 검색이 없어요.</string>
     <string name="voice_search_failed">음성 검색이 되지 않았어요. 다시 시도하세요.</string>
+    <string name="luck_title">오늘의 운세</string>
+    <string name="luck_draw">탭해서 운세 보기</string>
+    <string name="luck_another">다른 것</string>
+    <string name="luck_play">재생</string>
+    <string name="luck_resume">이어 듣기</string>
+    <string name="luck_kind_song">곡</string>
+    <string name="luck_kind_album">앨범</string>
+    <string name="luck_kind_episode">에피소드</string>
+    <string name="luck_kind_chapter">책</string>
+    <string name="luck_why_often">자주 듣는 곡이라서</string>
+    <string name="luck_why_heard">전에 들어 본 것</string>
+    <string name="luck_why_rediscovered">오랫동안 듣지 않은 것</string>
+    <string name="luck_why_continue">멈춘 곳부터 이어서</string>
 </resources>

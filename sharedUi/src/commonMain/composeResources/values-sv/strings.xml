@@ -325,4 +325,17 @@
     <string name="voice_search_no_speech">Jag hörde ingenting. Försök igen.</string>
     <string name="voice_search_unavailable">Den här telefonen har ingen röstsökning.</string>
     <string name="voice_search_failed">Röstsökningen fungerade inte. Försök igen.</string>
+    <string name="luck_title">Din tur idag</string>
+    <string name="luck_draw">Tryck för att se din tur</string>
+    <string name="luck_another">En annan</string>
+    <string name="luck_play">Spela</string>
+    <string name="luck_resume">Fortsätt</string>
+    <string name="luck_kind_song">Låt</string>
+    <string name="luck_kind_album">Album</string>
+    <string name="luck_kind_episode">Avsnitt</string>
+    <string name="luck_kind_chapter">Bok</string>
+    <string name="luck_why_often">För att du spelar den ofta</string>
+    <string name="luck_why_heard">Något du redan har spelat</string>
+    <string name="luck_why_rediscovered">Du har inte spelat den på länge</string>
+    <string name="luck_why_continue">Fortsätt där du slutade</string>
 </resources>

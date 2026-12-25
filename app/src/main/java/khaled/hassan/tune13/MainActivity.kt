@@ -238,6 +238,8 @@ import khaled.hassan.tune13.playback.QueueShuffle
 import khaled.hassan.tune13.playback.QueueSource
 import khaled.hassan.tune13.playback.cast.CastController
 import khaled.hassan.tune13.data.model.QueueTier
+import khaled.hassan.tune13.ui.components.LuckCardController
+import khaled.hassan.tune13.ui.components.LuckHost
 import khaled.hassan.tune13.playback.autoplayEnabledFor
 import khaled.hassan.tune13.playback.autoplaySectionStart
 import khaled.hassan.tune13.playback.beginRadioQueue
@@ -1832,6 +1834,12 @@ private fun Tune13App(
             // Start radio in the mini-player; the user opens the full view by tapping it.
         }
     }
+
+    // "Your luck today": one thing to play, drawn from what this device has
+    // already heard. The pick is made before the ceremony over it starts, so
+    // the spin never waits on the picker, and the player is never held up.
+    val luck = remember { LuckCardController(context = context, scope = scope) }
+    val luckPick by luck.pick.collectAsStateWithLifecycle()
 
     /**
      * Starts the explicit station offered by every song overflow menu.
@@ -3849,6 +3857,8 @@ private fun Tune13App(
                                     replayYear = replayRing,
                                     onOpenRecognition = { showSongRecognition = true },
                                     homeLayout = homeLayout,
+                                    luckPick = luckPick,
+                                    luckActions = luck.actions,
                                     onTopPickLongPress = { pick ->
                                         pick.browseId?.let { browseId ->
                                             onShelfLongPress(
@@ -5549,6 +5559,23 @@ private fun Tune13App(
                 onNavigateUp = { showSpotifyCanvasAuth = false }
             )
         }
+
+        // At the root, like the source editor and for the same reason: the
+        // ceremony is a full-window scrim, and it has to sit over the tab bar
+        // and the mini player rather than under them — and outlive a tab
+        // change, so a spin is never cut in half and started again. It is also
+        // where the card is wired to the app's own ways to play.
+        LuckHost(
+            controller = luck,
+            nowPlayingId = player.song?.videoId,
+            playRadio = playRadio,
+            playList = { songs, index, source -> playFrom(songs, index, source) },
+            playBook = ::playAudiobook,
+            openAlbum = { browseId, title, subtitle, artworkUrl ->
+                viewModel.openDetail(browseId, title, subtitle, artworkUrl, BrowseType.ALBUM)
+            },
+            openBooks = { navigator.push(AppRoute.Audiobooks) },
+        )
 
         discordDialog?.let { which ->
             DiscordDialogHost(

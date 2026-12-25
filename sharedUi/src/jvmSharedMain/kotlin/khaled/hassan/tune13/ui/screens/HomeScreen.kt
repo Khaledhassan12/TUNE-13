@@ -1,6 +1,7 @@
 package khaled.hassan.tune13.ui.screens
 
 import khaled.hassan.tune13.ui.components.trackArtSize
+import khaled.hassan.tune13.data.luck.LuckPick
 import khaled.hassan.tune13.ui.components.contextClick
 import khaled.hassan.tune13.ui.AppUi
 import khaled.hassan.tune13.sharedui.resources.*
@@ -202,6 +203,13 @@ fun HomeScreen(
      * feed, which is YouTube's category page rather than the listener's Home.
      */
     homeLayout: HomeLayout = HomeLayout.Default,
+    /**
+     * "Your luck today": the pick, or null while nothing has been drawn yet —
+     * the card then invites the draw through [luckActions]. A null
+     * [luckActions] is a caller with no card to offer, which draws nothing.
+     */
+    luckPick: LuckPick? = null,
+    luckActions: LuckCardActions? = null,
 ) {
     // YouTube's Listen again drawn as Speed dial, a grid at the head of Home
     // (see [SpeedDialShelf]); off leaves the shelf as the feed's other rows are.
@@ -247,6 +255,21 @@ fun HomeScreen(
         ) {
             if (title != null) {
                 item { HomeTitle(title, replayYear, onOpenRecognition) }
+            }
+            // "Your luck today" sits at the head of the page, above the chips:
+            // it is the one row that answers with a single thing to play, so it
+            // keeps that place rather than taking one in the listener's order
+            // (see [homeRows]). A chip's feed is YouTube's own page, so it steps
+            // aside there as the other built-in rows do.
+            if (!chipFeed && luckActions != null) {
+                item(key = "luck") {
+                    LuckCard(
+                        pick = luckPick,
+                        onOpen = luckActions.onOpen,
+                        onPlay = luckActions.onPlay,
+                        onAnother = luckActions.onAnother,
+                    )
+                }
             }
             if (!signedIn && onSignIn != null) {
                 item {

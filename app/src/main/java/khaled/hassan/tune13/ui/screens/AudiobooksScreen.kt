@@ -96,6 +96,8 @@ import khaled.hassan.tune13.data.audiobooks.AudiobookPage
 import khaled.hassan.tune13.data.audiobooks.AudiobookProgress
 import khaled.hassan.tune13.data.audiobooks.AudiobookSummary
 import khaled.hassan.tune13.data.audiobooks.LibriVox
+import khaled.hassan.tune13.data.audiobooks.AudiobookCache
+import khaled.hassan.tune13.data.audiobooks.tracksOf
 import khaled.hassan.tune13.data.feeds.Feed
 import dev.chrisbanes.haze.HazeState
 import khaled.hassan.tune13.data.feeds.FeedStore
@@ -106,8 +108,6 @@ import khaled.hassan.tune13.data.podcasts.PodcastSearch
 import khaled.hassan.tune13.data.podcasts.PodcastShow
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.data.settings.AppSettings
-import khaled.hassan.tune13.data.sources.SourceKind
-import khaled.hassan.tune13.data.sources.SourceRegistry
 import khaled.hassan.tune13.ui.components.EntryCard
 import khaled.hassan.tune13.ui.components.books.BooksArtwork
 import khaled.hassan.tune13.ui.components.books.BooksIconButton
@@ -141,18 +141,6 @@ private const val SEARCH_DEBOUNCE_MS = 500L
  * the page can offer somebody who has not typed anything yet.
  */
 private const val BOOKS_GENRE = "1482"
-
-/** The books Melo keeps in memory between visits, so a page is not fetched twice. */
-private object AudiobookCache {
-    // Both capped, as a visit is not a lifetime: a listener who searches all evening
-    // would otherwise keep every page he ever read in memory.
-    val pages = object : LinkedHashMap<String, AudiobookPage>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, AudiobookPage>?) = size > 12
-    }
-    val books = object : LinkedHashMap<String, Audiobook>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Audiobook>?) = size > 12
-    }
-}
 
 /**
  * What the archive answered for one term, and the retry it answers.
@@ -1297,26 +1285,6 @@ internal fun PodcastEpisodeRow(
                 )
             }
         }
-    }
-}
-
-/** The book's chapters as queue entries, pinned to the LibriVox source by their ids. */
-private fun Audiobook.tracksOf(summary: AudiobookSummary): List<Song> {
-    val config = SourceRegistry.configs.value.firstOrNull { it.kind == SourceKind.LIBRIVOX }
-    // The kind is seeded by SourceRegistry.init, so its absence is a wiring bug. A bare item/file
-    // id would queue a "video" the resolver cannot open and fail quietly; say so instead.
-    val configId = checkNotNull(config?.id) { "LibriVox source is not registered with SourceRegistry" }
-    return chapters.map { chapter ->
-        Song(
-            videoId = SourceRegistry.trackKey(configId, LibriVox.trackIdOf(id, chapter.fileName)),
-            title = chapter.title,
-            artist = author.ifBlank { summary.author },
-            albumName = title,
-            thumbnailUrl = LibriVox.coverOf(id),
-            durationText = chapter.durationSec?.let { seconds -> String.format("%d:%02d", seconds / 60, seconds % 60) },
-            sourceQuality = "MP3",
-            isExplicit = false,
-        )
     }
 }
 

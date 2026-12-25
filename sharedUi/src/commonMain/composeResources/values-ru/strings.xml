@@ -231,4 +231,17 @@
     <string name="voice_search_no_speech">Я ничего не услышал. Попробуйте ещё раз.</string>
     <string name="voice_search_unavailable">На этом телефоне нет голосового поиска.</string>
     <string name="voice_search_failed">Голосовой поиск не сработал. Попробуйте ещё раз.</string>
+    <string name="luck_title">Ваша удача на сегодня</string>
+    <string name="luck_draw">Нажмите, чтобы узнать свою удачу</string>
+    <string name="luck_another">Ещё</string>
+    <string name="luck_play">Включить</string>
+    <string name="luck_resume">Продолжить</string>
+    <string name="luck_kind_song">Трек</string>
+    <string name="luck_kind_album">Альбом</string>
+    <string name="luck_kind_episode">Выпуск</string>
+    <string name="luck_kind_chapter">Книга</string>
+    <string name="luck_why_often">Потому что вы часто это слушаете</string>
+    <string name="luck_why_heard">То, что вы уже слушали</string>
+    <string name="luck_why_rediscovered">Вы давно это не слушали</string>
+    <string name="luck_why_continue">Продолжите с того места, где остановились</string>
 </resources>

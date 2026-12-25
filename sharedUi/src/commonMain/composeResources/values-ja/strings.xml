@@ -231,4 +231,17 @@
     <string name="voice_search_no_speech">何も聞こえませんでした。もう一度お試しください。</string>
     <string name="voice_search_unavailable">この端末には音声検索がありません。</string>
     <string name="voice_search_failed">音声検索ができませんでした。もう一度お試しください。</string>
+    <string name="luck_title">今日の運だめし</string>
+    <string name="luck_draw">タップして運だめし</string>
+    <string name="luck_another">もう一回</string>
+    <string name="luck_play">再生</string>
+    <string name="luck_resume">続きから</string>
+    <string name="luck_kind_song">曲</string>
+    <string name="luck_kind_album">アルバム</string>
+    <string name="luck_kind_episode">エピソード</string>
+    <string name="luck_kind_chapter">本</string>
+    <string name="luck_why_often">よく聴いているから</string>
+    <string name="luck_why_heard">前に聴いたことがあるもの</string>
+    <string name="luck_why_rediscovered">長いあいだ聴いていないもの</string>
+    <string name="luck_why_continue">続きから再生</string>
 </resources>

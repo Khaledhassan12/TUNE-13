@@ -231,4 +231,17 @@
     <string name="voice_search_no_speech">मुझे कुछ सुनाई नहीं दिया। फिर कोशिश करें।</string>
     <string name="voice_search_unavailable">इस फ़ोन में आवाज़ से खोज नहीं है।</string>
     <string name="voice_search_failed">आवाज़ से खोज काम नहीं कर पाई। फिर कोशिश करें।</string>
+    <string name="luck_title">आज आपकी किस्मत</string>
+    <string name="luck_draw">अपनी किस्मत देखने के लिए टैप करें</string>
+    <string name="luck_another">एक और</string>
+    <string name="luck_play">चलाएँ</string>
+    <string name="luck_resume">जारी रखें</string>
+    <string name="luck_kind_song">गाना</string>
+    <string name="luck_kind_album">एल्बम</string>
+    <string name="luck_kind_episode">एपिसोड</string>
+    <string name="luck_kind_chapter">किताब</string>
+    <string name="luck_why_often">क्योंकि आप इसे बहुत सुनते हैं</string>
+    <string name="luck_why_heard">जो आप पहले सुन चुके हैं</string>
+    <string name="luck_why_rediscovered">यह आपने बहुत समय से नहीं सुना</string>
+    <string name="luck_why_continue">जहाँ छोड़ा था वहीं से शुरू करें</string>
 </resources>
