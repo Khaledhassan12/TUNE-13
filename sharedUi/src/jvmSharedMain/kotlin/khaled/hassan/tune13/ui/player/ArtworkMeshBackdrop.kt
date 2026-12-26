@@ -115,7 +115,7 @@ fun rememberFullArtworkBlurImage(
 ): ImageBitmap? = rememberFullArtworkBlurImage(imageUrl, artPx, prepare, seed = null)
 
 @Composable
-fun rememberFullArtworkBlurImage(
+internal fun rememberFullArtworkBlurImage(
     imageUrl: String?, artPx: Int, prepare: Boolean, seed: ImageBitmap?,
     currentSelectionOnly: Boolean = false,
 ): ImageBitmap? {
@@ -233,7 +233,7 @@ fun FullArtworkBlurBackdrop(
 }
 
 @Composable
-fun FullArtworkBlurBackdrop(
+internal fun FullArtworkBlurBackdrop(
     image: ImageBitmap?, modifier: Modifier, mix: AutoMixAmbientMix?, currentIsOutgoing: Boolean,
     immediate: Boolean = false,
 ) {
