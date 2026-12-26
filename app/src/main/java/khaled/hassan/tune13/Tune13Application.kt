@@ -164,7 +164,10 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
         // can be accepted, and delivery starts from the flush below.
         ScrobbleRetry.install(this)
         // After AppSettings: fetches Automix's models as soon as Automix is on,
-        // rather than waiting for the first song it would mix.
+        // rather than waiting for the first song it would mix. Karaoke's verdict on this
+        // phone is settled here too, before anything asks which engine it runs on: without
+        // this it stays on its default, the vocals alone, and the four stems are never tried.
+        khaled.hassan.tune13.playback.karaoke.KaraokeDevice.install(this)
         khaled.hassan.tune13.playback.smart.AutomixModels.install(this)
         // Restores the addon token, so the first search after a process restart
         // doesn't have to attest the device again.
