@@ -955,12 +955,17 @@ fun SettingsScreen(
                 }
             }
             // Karaoke is opt-in while in beta: it works every song out on the phone as it
-            // plays, which only a fast one keeps up with, and it runs hot doing it. Turning
-            // it on says so first; turning it off needs no warning.
+            // plays, which only a fast one keeps up with for all four stems (a slower one
+            // finds the vocals alone), and it runs hot doing it. Turning it on says so
+            // first; turning it off needs no warning.
             val karaokeTitle = stringResource(R.string.karaoke_setting)
             row(karaokeTitle, "karaoke", "sing", "stems", "vocals", "beta") {
                 val karaokeFeature by AppSettings.karaokeFeature.collectAsStateWithLifecycle()
                 val karaokeUnsupported by khaled.hassan.tune13.playback.karaoke.KaraokeDevice.unsupported
+                    .collectAsStateWithLifecycle()
+                val karaokeVocalsOnly by khaled.hassan.tune13.playback.karaoke.KaraokeDevice.vocalsOnly
+                    .collectAsStateWithLifecycle()
+                val karaokeShortfalls by khaled.hassan.tune13.playback.karaoke.KaraokeDevice.shortfalls
                     .collectAsStateWithLifecycle()
                 val setKaraoke = { on: Boolean ->
                     if (on) KaraokeAlert.asking = true else AppSettings.setKaraokeFeature(false)
@@ -970,8 +975,35 @@ fun SettingsScreen(
                     title = karaokeTitle,
                     badge = stringResource(R.string.beta),
                     subtitle = stringResource(
-                        if (karaokeUnsupported) R.string.karaoke_setting_unsupported else R.string.karaoke_setting_subtitle,
+                        when {
+                            karaokeUnsupported -> R.string.karaoke_setting_unsupported
+                            karaokeVocalsOnly -> R.string.karaoke_setting_vocals_only
+                            else -> R.string.karaoke_setting_subtitle
+                        },
                     ),
+                    // On the vocals alone, every check the phone failed for the stems, with
+                    // what it measured, under the line that says so.
+                    subtitleContent = if (!karaokeUnsupported && karaokeVocalsOnly && karaokeShortfalls.isNotEmpty()) {
+                        {
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.karaoke_setting_vocals_only),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                for (shortfall in karaokeShortfalls) {
+                                    Text(
+                                        text = "• " + karaokeShortfallText(shortfall),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(top = 2.dp),
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        null
+                    },
                     trailing = { IosSwitch(checked = karaokeFeature, onCheckedChange = setKaraoke) },
                     onClick = { setKaraoke(!karaokeFeature) },
                 )
@@ -3508,5 +3540,30 @@ internal fun <T> ChoiceGroup(
                 }
             }
         }
+    }
+}
+
+/**
+ * One check this phone failed for Karaoke's stems, with what it measured and what it needs.
+ * The words are the resources'; which reason and which figures come from KaraokeDevice.
+ */
+@Composable
+private fun karaokeShortfallText(
+    shortfall: khaled.hassan.tune13.playback.karaoke.KaraokeDevice.Shortfall,
+): String {
+    val said = khaled.hassan.tune13.playback.karaoke.KaraokeDevice.said(shortfall)
+    return when (said.reason) {
+        khaled.hassan.tune13.playback.karaoke.KaraokeDevice.Reason.LowRam ->
+            stringResource(R.string.karaoke_reason_low_ram)
+        khaled.hassan.tune13.playback.karaoke.KaraokeDevice.Reason.Memory ->
+            stringResource(R.string.karaoke_reason_memory, said.args[0], said.args[1])
+        khaled.hassan.tune13.playback.karaoke.KaraokeDevice.Reason.Cores ->
+            stringResource(R.string.karaoke_reason_cores, said.args[0], said.args[1])
+        khaled.hassan.tune13.playback.karaoke.KaraokeDevice.Reason.Not64Bit ->
+            stringResource(R.string.karaoke_reason_32bit)
+        khaled.hassan.tune13.playback.karaoke.KaraokeDevice.Reason.TooSlow ->
+            stringResource(R.string.karaoke_reason_too_slow, said.args[0], said.args[1], said.args[2])
+        khaled.hassan.tune13.playback.karaoke.KaraokeDevice.Reason.TooSlowUntimed ->
+            stringResource(R.string.karaoke_reason_too_slow_untimed)
     }
 }

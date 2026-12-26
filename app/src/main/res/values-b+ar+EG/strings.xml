@@ -1669,6 +1669,13 @@
     <string name="karaoke_setting">كاريوكي</string>
     <string name="karaoke_setting_subtitle">المايك في الكلمات بيعلّي أو يوطّي الغنا والدرمز والبيس والآلات</string>
     <string name="karaoke_setting_unsupported">التليفون ده مش سريع كفاية للكاريوكي</string>
+    <string name="karaoke_setting_vocals_only">المايك في الكلمات بيعلّي أو يوطّي الغنا. الدرمز والبيس والآلات محتاجة تليفون أسرع</string>
+    <string name="karaoke_reason_low_ram">أندرويد شايف إن التليفون ده ذاكرته قليلة</string>
+    <string name="karaoke_reason_memory">الذاكرة: %1$s جيجا (محتاج %2$d جيجا)</string>
+    <string name="karaoke_reason_cores">أنوية المعالج: %1$d (محتاج %2$d)</string>
+    <string name="karaoke_reason_32bit">32 بت بس (محتاج 64 بت)</string>
+    <string name="karaoke_reason_too_slow">السرعة: %1$s× من سرعة التشغيل على %2$d مسارات (محتاج %3$s×)</string>
+    <string name="karaoke_reason_too_slow_untimed">بطيء أكتر من إنه يلحق التشغيل</string>
     <string name="keep_screen_on">الشاشة تفضل شغّالة</string>
     <string name="keep_screen_on_subtitle">بيسيب الشاشة منوّرة طول ما «بيتشغّل دلوقتي» مفتوح؛ مهلة الشاشة بتاعتك زي ما هي</string>
     <string name="lastfm_continue_in_browser">كمّل على Last.fm</string>

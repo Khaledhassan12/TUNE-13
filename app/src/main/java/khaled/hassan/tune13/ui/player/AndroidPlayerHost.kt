@@ -130,6 +130,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val karaokeMix get() = AppSettings.karaokeMix
         override val karaokeStatus get() = AppSettings.karaokeStatus
         override val karaokeUnsupported get() = khaled.hassan.tune13.playback.karaoke.KaraokeDevice.unsupported
+        override val karaokeVocalsOnly get() = khaled.hassan.tune13.playback.karaoke.KaraokeDevice.vocalsOnly
         override fun setKaraokeEnabled(on: Boolean) {
             // A phone that can't run it never switches it on; the button says why instead.
             AppSettings.karaokeEnabled.value = on && AppSettings.karaokeFeature.value &&

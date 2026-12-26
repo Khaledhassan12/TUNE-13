@@ -882,13 +882,18 @@ class PlaybackService : MediaLibraryService() {
 
     private var karaokeSongId: String? = null
 
-    private fun khaled.hassan.tune13.ui.player.KaraokeMix.stemLevels(): FloatArray =
-        FloatArray(khaled.hassan.tune13.playback.karaoke.StemSeparator.STEMS).also {
-            it[khaled.hassan.tune13.playback.karaoke.StemSeparator.DRUMS] = drums
-            it[khaled.hassan.tune13.playback.karaoke.StemSeparator.BASS] = bass
-            it[khaled.hassan.tune13.playback.karaoke.StemSeparator.OTHER] = other
+    private fun khaled.hassan.tune13.ui.player.KaraokeMix.stemLevels(): FloatArray {
+        val vocalsOnly = khaled.hassan.tune13.playback.karaoke.KaraokeDevice.engine.value ==
+            khaled.hassan.tune13.playback.karaoke.KaraokeDevice.Engine.Vocals
+        return FloatArray(khaled.hassan.tune13.playback.karaoke.StemSeparator.STEMS) { 1f }.also {
+            if (!vocalsOnly) {
+                it[khaled.hassan.tune13.playback.karaoke.StemSeparator.DRUMS] = drums
+                it[khaled.hassan.tune13.playback.karaoke.StemSeparator.BASS] = bass
+                it[khaled.hassan.tune13.playback.karaoke.StemSeparator.OTHER] = other
+            }
             it[khaled.hassan.tune13.playback.karaoke.StemSeparator.VOCALS] = vocals
         }
+    }
 
     private fun MediaItem.karaokeItem(durationMs: Long): KaraokeMasks.Item? {
         val uri = localConfiguration?.uri ?: return null
@@ -1780,10 +1785,15 @@ class PlaybackService : MediaLibraryService() {
                 )
             }
         }
-        // Karaoke on and off, its slider, and the lyrics view's word on the track; while
-        // on, the masks are kept ahead of the playhead and the button told what is happening.
+        // Karaoke on and off, its slider, the lyrics view's word on the track, and whether it
+        // runs on the stems or the vocals alone; while on, the masks are kept ahead of the
+        // playhead and the button told what is happening.
         scope.launch {
-            combine(AppSettings.karaokeEnabled, AppSettings.karaokeMix) { _, _ -> }.collectLatest {
+            combine(
+                AppSettings.karaokeEnabled,
+                AppSettings.karaokeMix,
+                khaled.hassan.tune13.playback.karaoke.KaraokeDevice.engine,
+            ) { _, _, _ -> }.collectLatest {
                 syncKaraoke()
                 while (AppSettings.karaokeEnabled.value) {
                     publishKaraoke()
