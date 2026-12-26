@@ -175,11 +175,15 @@ TUNE-13/
 | **Lossless, and bit-perfect** | Hi-res module sources, with YouTube as the fallback when one fails. USB output that hands the DAC the exact bits, DSD files decoded natively, and Bluetooth that tells you what the phone did to the sound. |
 | **Shape the sound** | An equalizer you draw yourself or pick from presets, loudness levelling, crossfade, and spatial audio - and playback speed, skip-silence and a sleep timer beside them. |
 | **Automix** | Reads beats, tempo and vocals, then mixes one track into the next in C++, with the mix drawn as a waveform you can watch. |
+| **Karaoke** | A mic in the lyrics pulls a song apart on your phone and lets you turn the vocals, drums, bass and instruments up or down. A slower phone gets the vocals on their own. |
 | **Listen Together** | A six-character code puts up to five phones in one party: anyone can control the music, and everyone hears the same second. |
 | **Lyrics that follow the voice** | Word-synced lyrics from several providers, a full-screen view, and a translation button that keeps the original timing, scroll and highlighting. |
 | **Canvas artwork** | The cover moves behind the player, and the whole screen takes its colour from it. |
+| **A player on your lock screen** | The song, its cover and its controls sit over your phone's own lock screen, so your PIN, pattern and fingerprint still guard the phone. Two round buttons under the player open the flashlight, or the app. |
 | **Yours offline** | Downloads in DASH or HLS, tagged with cover, title and lyrics - MP4, WebM and FLAC alike - with playlist sync and a worker that finishes what a dead connection started. |
+| **Playback that stops stuttering** | Smart buffering keeps the track you are playing on the phone as it plays, so a dropped connection does not stop the song. It costs extra storage and data, and it is a switch you can turn off. |
 | **Your library, kept** | Backup to your own Google Drive, a local history, and stats about what you actually listen to. |
+| **Your library, as a page** | Liked songs, playlists and your listening history from your Google account, with search, filter chips and shelves you can sort. |
 | **Told to the world, if you want** | Last.fm and ListenBrainz scrobbling, Discord Rich Presence, Spotify playlists and Canvas, and Google Cast to a speaker or a TV. |
 | **A watch, a TV and a desktop** | The watch streams from the phone and keeps its own controls; the TV signs in with a QR code from your phone; the desktop app is the web player with the extension's work built in. |
 | **The developer, in the app** | The Kha Led Hassan row in Settings opens his own screen: his photo, the ways to reach him, and a button into the player. |
