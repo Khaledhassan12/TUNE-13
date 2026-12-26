@@ -1832,7 +1832,7 @@
     <string name="feeds_section_collapse">Hide podcasts</string>
     <string name="download_recovery_checking_interrupted_queue">Checking the interrupted queue</string>
     <string name="lock_screen">Lock screen</string>
-    <string name="lock_screen_footer">The player sits over your phone's own lock screen, so your PIN, pattern and fingerprint still guard the phone. Swipe up or press Back to reach it.</string>
+    <string name="lock_screen_footer">The player sits over your phone\'s own lock screen, so your PIN, pattern and fingerprint still guard the phone. Swipe up or press Back to reach it.</string>
     <string name="lock_screen_player">Lock screen player</string>
     <string name="lock_screen_player_subtitle">Shows the song full screen over the lock screen while music plays. Swipe up to unlock</string>
     <string name="lock_screen_player_permission">Allow access</string>
