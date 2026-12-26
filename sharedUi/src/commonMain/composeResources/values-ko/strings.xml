@@ -22,6 +22,19 @@
     <string name="cast_casting">캐스팅 중</string>
     <string name="cast_connecting">연결 중…</string>
     <string name="cast_row_subtitle">Chromecast 및 Google Cast 스피커</string>
+    <plurals name="library_item_count">
+        <item quantity="other">%1$d개 항목</item>
+    </plurals>
+    <string name="library_kind_album">앨범</string>
+    <string name="library_kind_playlist">플레이리스트</string>
+    <string name="library_search_in">%1$s에서 검색</string>
+    <string name="library_search_no_matches">\'%1$s\'에 대한 결과 없음</string>
+    <string name="library_search_no_matches_hint">다른 철자나 키워드로 다시 검색해 보세요.</string>
+    <string name="library_sort_alphabetical">가나다순</string>
+    <string name="library_sort_alphabetical_desc">가나다 역순</string>
+    <string name="library_sort_recents">최근 항목</string>
+    <string name="library_view_grid">격자 보기</string>
+    <string name="library_view_list">목록 보기</string>
     <string name="watch_output">워치</string>
     <string name="watch_output_subtitle">워치의 스피커 또는 헤드폰에서 재생</string>
     <string name="channel_count">%1$d 채널</string>

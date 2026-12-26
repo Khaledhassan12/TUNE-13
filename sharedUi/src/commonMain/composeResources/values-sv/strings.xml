@@ -24,6 +24,20 @@
     <string name="cast_casting">Castar</string>
     <string name="cast_connecting">Ansluter…</string>
     <string name="cast_row_subtitle">Chromecast och Google Cast-högtalare</string>
+    <plurals name="library_item_count">
+        <item quantity="one">%1$d objekt</item>
+        <item quantity="other">%1$d objekt</item>
+    </plurals>
+    <string name="library_kind_album">Album</string>
+    <string name="library_kind_playlist">Spellista</string>
+    <string name="library_search_in">Sök i %1$s</string>
+    <string name="library_search_no_matches">Inga resultat för \"%1$s\"</string>
+    <string name="library_search_no_matches_hint">Prova att söka igen med en annan stavning eller ett annat sökord.</string>
+    <string name="library_sort_alphabetical">Alfabetisk</string>
+    <string name="library_sort_alphabetical_desc">Alfabetisk (Ö–A)</string>
+    <string name="library_sort_recents">Senaste</string>
+    <string name="library_view_grid">Rutnätsvy</string>
+    <string name="library_view_list">Listvy</string>
     <string name="watch_output">Klocka</string>
     <string name="watch_output_subtitle">Spela upp i klockans högtalare eller hörlurar</string>
     <string name="channel_count">%1$d kan</string>

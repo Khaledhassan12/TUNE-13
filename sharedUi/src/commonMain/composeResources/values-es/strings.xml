@@ -36,6 +36,20 @@
     <string name="high_quality_upgrading">Alta calidad, mejorando</string>
     <string name="increase_lyrics_offset">Increase lyrics offset</string>
     <string name="instrumental">Instrumental</string>
+    <plurals name="library_item_count">
+        <item quantity="one">%1$d elemento</item>
+        <item quantity="other">%1$d elementos</item>
+    </plurals>
+    <string name="library_kind_album">Álbum</string>
+    <string name="library_kind_playlist">Playlist</string>
+    <string name="library_search_in">Buscar en %1$s</string>
+    <string name="library_search_no_matches">No hay resultados para \"%1$s\"</string>
+    <string name="library_search_no_matches_hint">Prueba a buscar con otra ortografía o palabra clave.</string>
+    <string name="library_sort_alphabetical">Alfabético</string>
+    <string name="library_sort_alphabetical_desc">Alfabético (Z–A)</string>
+    <string name="library_sort_recents">Recientes</string>
+    <string name="library_view_grid">Vista de cuadrícula</string>
+    <string name="library_view_list">Vista de lista</string>
     <string name="like">Me gusta</string>
     <string name="listen_together">Escuchar juntos</string>
     <string name="listen_together_away">Ausente — su plaza está reservada</string>
