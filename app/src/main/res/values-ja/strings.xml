@@ -677,6 +677,12 @@
     <string name="karaoke_setting">カラオケ</string>
     <string name="karaoke_setting_subtitle">歌詞画面のマイクで、ボーカル・ドラム・ベース・楽器の音量を調整できます</string>
     <string name="karaoke_setting_unsupported">この端末はカラオケを動かすには性能が足りません</string>
+    <string name="karaoke_force_row">4パートをそのまま使う</string>
+    <string name="karaoke_force_row_subtitle">この端末ではボーカルだけを使います</string>
+    <string name="karaoke_force_gave_up">この端末では4パートに追いつけず、ボーカルに戻りました</string>
+    <string name="karaoke_force_title">4パートをそのまま使いますか？</string>
+    <string name="karaoke_force_warning">4パートの処理中は約0.85 GBのメモリを使い、端末は熱くなります。これはお使いの端末の不具合ではありません。4パートには力が足りないだけです。メモリが少ないとAndroidがアプリを終了することがあります。追いつけない場合はボーカルに自動で戻ります。</string>
+    <string name="karaoke_force_action">そのまま使う</string>
     <string name="karaoke_setting_vocals_only">歌詞のマイクでボーカルの音量を上げ下げできます。ドラム、ベース、楽器にはより高速な端末が必要です</string>
     <string name="karaoke_reason_low_ram">Android がこの端末を低メモリ端末と判定しています</string>
     <string name="karaoke_reason_memory">メモリ：%1$s GB（%2$d GB 必要）</string>

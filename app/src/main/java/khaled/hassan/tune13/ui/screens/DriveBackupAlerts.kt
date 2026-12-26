@@ -44,8 +44,9 @@ fun DriveBackupAlertsHost(
     hazeState: HazeState,
     onRestoreStarted: () -> Unit,
 ) {
-    // Settings' Karaoke question rides along: the root has no room for a host of its own.
+    // Settings' Karaoke questions ride along: the root has no room for a host of its own.
     KaraokeAlertHost(hazeState)
+    KaraokeForceAlertHost(hazeState)
     val context = LocalContext.current
 
     if (alerts.disconnect) {

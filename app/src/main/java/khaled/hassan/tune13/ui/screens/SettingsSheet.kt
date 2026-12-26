@@ -976,6 +976,10 @@ fun SettingsScreen(
                     .collectAsStateWithLifecycle()
                 val karaokeShortfalls by khaled.hassan.tune13.playback.karaoke.KaraokeDevice.shortfalls
                     .collectAsStateWithLifecycle()
+                val karaokeForce by khaled.hassan.tune13.playback.karaoke.KaraokeDevice.forceStems
+                    .collectAsStateWithLifecycle()
+                val karaokeGaveUp by khaled.hassan.tune13.playback.karaoke.KaraokeDevice.gaveUp
+                    .collectAsStateWithLifecycle()
                 val setKaraoke = { on: Boolean ->
                     if (on) KaraokeAlert.asking = true else AppSettings.setKaraokeFeature(false)
                 }
@@ -1016,6 +1020,27 @@ fun SettingsScreen(
                     trailing = { IosSwitch(checked = karaokeFeature, onCheckedChange = setKaraoke) },
                     onClick = { setKaraoke(!karaokeFeature) },
                 )
+                // Under the row, on a phone the checks turned down: the way to the four
+                // parts is his own say-so. Only where Karaoke can actually run them, so it
+                // never shows on a phone that has them or on one that can't run Karaoke.
+                if (karaokeFeature && !karaokeUnsupported && (karaokeVocalsOnly || karaokeForce)) {
+                    SettingsSubRow(
+                        title = stringResource(R.string.karaoke_force_row),
+                        subtitle = stringResource(
+                            if (karaokeGaveUp) R.string.karaoke_force_gave_up else R.string.karaoke_force_row_subtitle,
+                        ),
+                        checked = karaokeForce,
+                        onCheckedChange = { on ->
+                            // Said once, the first time he asks for them.
+                            if (on && !khaled.hassan.tune13.playback.karaoke.KaraokeDevice.forceWarningSeen) {
+                                KaraokeForceAlert.asking = true
+                            } else {
+                                khaled.hassan.tune13.playback.karaoke.KaraokeDevice.setForceStems(on)
+                            }
+                        },
+                        indent = 0.dp,
+                    )
+                }
             }
             // The weights Automix and Karaoke run live outside the APK (see
             // AutomixModels): switching either on fetches its own, and this row

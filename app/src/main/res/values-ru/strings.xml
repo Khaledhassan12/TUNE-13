@@ -721,6 +721,12 @@
     <string name="karaoke_setting">Караоке</string>
     <string name="karaoke_setting_subtitle">Микрофон в тексте песни делает вокал, ударные, бас и инструменты громче или тише</string>
     <string name="karaoke_setting_unsupported">Этот телефон недостаточно быстрый для караоке</string>
+    <string name="karaoke_force_row">Всё равно включить четыре части</string>
+    <string name="karaoke_force_row_subtitle">Здесь караоке работает только с вокалом</string>
+    <string name="karaoke_force_gave_up">Телефон не справился с четырьмя частями, караоке снова только с вокалом</string>
+    <string name="karaoke_force_title">Всё равно включить четыре части?</string>
+    <string name="karaoke_force_warning">Для четырёх частей караоке нужно около 0,85 ГБ памяти, и телефон будет нагреваться. Это не неисправность телефона: он просто недостаточно мощный для четырёх частей. При нехватке памяти Android может закрыть приложение. Если не успевает, караоке само вернётся к вокалу.</string>
+    <string name="karaoke_force_action">Всё равно включить</string>
     <string name="karaoke_setting_vocals_only">Микрофон в тексте песни делает вокал громче или тише. Для ударных, баса и инструментов нужен более быстрый телефон</string>
     <string name="karaoke_reason_low_ram">Android считает этот телефон устройством с малым объёмом памяти</string>
     <string name="karaoke_reason_memory">Память: %1$s ГБ (нужно %2$d ГБ)</string>

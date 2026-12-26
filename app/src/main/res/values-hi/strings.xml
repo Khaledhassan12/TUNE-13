@@ -696,6 +696,12 @@
     <string name="karaoke_setting">कराओके</string>
     <string name="karaoke_setting_subtitle">लिरिक्स में माइक से आवाज़, ड्रम, बेस और वाद्य की आवाज़ कम-ज़्यादा करें</string>
     <string name="karaoke_setting_unsupported">यह फ़ोन कराओके चलाने के लिए काफ़ी तेज़ नहीं है</string>
+    <string name="karaoke_force_row">फिर भी चारों हिस्से चलाएँ</string>
+    <string name="karaoke_force_row_subtitle">यहाँ कराओके सिर्फ़ आवाज़ पर चलता है</string>
+    <string name="karaoke_force_gave_up">यह फ़ोन चारों हिस्सों के साथ नहीं चल सका, कराओके वापस आवाज़ पर है</string>
+    <string name="karaoke_force_title">फिर भी चारों हिस्से चलाएँ?</string>
+    <string name="karaoke_force_warning">चारों हिस्सों के लिए कराओके को लगभग 0.85 GB मेमोरी चाहिए और फ़ोन गर्म होगा। यह आपके फ़ोन में कोई ख़राबी नहीं है: वह बस चारों हिस्सों के लिए इतना तगड़ा नहीं है। मेमोरी कम हो तो Android ऐप बंद कर सकता है। अगर यह नहीं चल पाए तो कराओके अपने आप आवाज़ पर लौट आता है।</string>
+    <string name="karaoke_force_action">फिर भी चलाएँ</string>
     <string name="karaoke_setting_vocals_only">बोल में एक माइक आवाज़ को कम या ज़्यादा करता है। ड्रम, बेस और वाद्यों के लिए ज़्यादा तेज़ फ़ोन चाहिए</string>
     <string name="karaoke_reason_low_ram">Android इस फ़ोन को कम मेमोरी वाला मानता है</string>
     <string name="karaoke_reason_memory">मेमोरी: %1$s GB (चाहिए %2$d GB)</string>

@@ -677,6 +677,12 @@
     <string name="karaoke_setting">卡拉 OK</string>
     <string name="karaoke_setting_subtitle">歌詞畫面中的咪高峰可調高或調低人聲、鼓、低音結他和樂器</string>
     <string name="karaoke_setting_unsupported">這部手機速度不夠，未能運行卡拉 OK</string>
+    <string name="karaoke_force_row">照樣用四個部分</string>
+    <string name="karaoke_force_row_subtitle">呢部手機淨係用歌聲</string>
+    <string name="karaoke_force_gave_up">呢部手機跟唔上四個部分，已經返去淨用歌聲</string>
+    <string name="karaoke_force_title">照樣用四個部分？</string>
+    <string name="karaoke_force_warning">處理四個部分時大約要用 0.85 GB 記憶體，手機會熱。呢個唔係手機壞，只係佢唔夠力跑四個部分。記憶體唔夠時 Android 可能會關咗個 app。跟唔上就會自動返去淨用歌聲。</string>
+    <string name="karaoke_force_action">照樣用</string>
     <string name="karaoke_setting_vocals_only">歌詞中的咪高峰可調高或調低人聲。鼓、低音結他和樂器需要更快的手機</string>
     <string name="karaoke_reason_low_ram">Android 將這部手機標示為記憶體不足</string>
     <string name="karaoke_reason_memory">記憶體：%1$s GB（需要 %2$d GB）</string>

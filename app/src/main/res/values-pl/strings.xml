@@ -647,6 +647,12 @@
     <string name="karaoke_setting">Karaoke</string>
     <string name="karaoke_setting_subtitle">Mikrofon w tekście podgłaśnia lub ścisza wokal, perkusję, bas i instrumenty</string>
     <string name="karaoke_setting_unsupported">Ten telefon jest za wolny na karaoke</string>
+    <string name="karaoke_force_row">Użyj mimo to czterech części</string>
+    <string name="karaoke_force_row_subtitle">Karaoke działa tu tylko na wokalu</string>
+    <string name="karaoke_force_gave_up">Ten telefon nie nadążył z czterema częściami, karaoke wraca do wokalu</string>
+    <string name="karaoke_force_title">Użyć mimo to czterech części?</string>
+    <string name="karaoke_force_warning">Karaoke potrzebuje około 0,85 GB pamięci na cztery części, a telefon się nagrzeje. To nie usterka telefonu: jest po prostu za słaby na cztery części. Przy małej pamięci Android może zamknąć aplikację. Jeśli nie nadąży, karaoke samo wróci do wokalu.</string>
+    <string name="karaoke_force_action">Użyj mimo to</string>
     <string name="karaoke_setting_vocals_only">Mikrofon w tekście podgłaśnia lub ścisza wokal. Perkusja, bas i instrumenty wymagają szybszego telefonu</string>
     <string name="karaoke_reason_low_ram">Android oznacza ten telefon jako mający mało pamięci</string>
     <string name="karaoke_reason_memory">Pamięć: %1$s GB (potrzeba %2$d GB)</string>

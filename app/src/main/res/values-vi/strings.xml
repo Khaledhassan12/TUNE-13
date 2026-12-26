@@ -727,6 +727,12 @@
     <string name="karaoke_setting">Karaoke</string>
     <string name="karaoke_setting_subtitle">Micro trong lời bài hát giúp tăng hoặc giảm giọng hát, trống, bass và nhạc cụ</string>
     <string name="karaoke_setting_unsupported">Điện thoại này không đủ nhanh để chạy Karaoke</string>
+    <string name="karaoke_force_row">Vẫn dùng bốn phần</string>
+    <string name="karaoke_force_row_subtitle">Ở đây Karaoke chỉ dùng giọng hát</string>
+    <string name="karaoke_force_gave_up">Máy này không theo kịp bốn phần, Karaoke quay lại giọng hát</string>
+    <string name="karaoke_force_title">Vẫn dùng bốn phần?</string>
+    <string name="karaoke_force_warning">Karaoke cần khoảng 0,85 GB bộ nhớ khi xử lý bốn phần, và máy sẽ nóng. Đây không phải lỗi của máy bạn: máy chỉ chưa đủ mạnh cho bốn phần. Nếu thiếu bộ nhớ, Android có thể đóng ứng dụng. Nếu không theo kịp, Karaoke tự quay lại giọng hát.</string>
+    <string name="karaoke_force_action">Vẫn dùng</string>
     <string name="karaoke_setting_vocals_only">Micrô trong lời bài hát giúp tăng hoặc giảm giọng hát. Trống, bass và nhạc cụ cần điện thoại nhanh hơn</string>
     <string name="karaoke_reason_low_ram">Android đánh dấu điện thoại này là thiết bị ít bộ nhớ</string>
     <string name="karaoke_reason_memory">Bộ nhớ: %1$s GB (cần %2$d GB)</string>

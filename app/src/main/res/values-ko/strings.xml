@@ -920,6 +920,12 @@
     <string name="karaoke_setting">노래방</string>
     <string name="karaoke_setting_subtitle">가사 화면의 마이크로 보컬, 드럼, 베이스, 악기 볼륨을 조절합니다</string>
     <string name="karaoke_setting_unsupported">이 휴대전화는 노래방을 실행하기에 충분히 빠르지 않습니다</string>
+    <string name="karaoke_force_row">4개 파트를 그래도 실행</string>
+    <string name="karaoke_force_row_subtitle">이 기기에서는 보컬만 사용합니다</string>
+    <string name="karaoke_force_gave_up">이 기기는 4개 파트를 따라가지 못해 보컬로 돌아갔습니다</string>
+    <string name="karaoke_force_title">4개 파트를 그래도 실행할까요?</string>
+    <string name="karaoke_force_warning">4개 파트를 처리하는 동안 약 0.85 GB의 메모리를 쓰고 기기가 뜨거워집니다. 기기 고장이 아니라, 4개 파트를 감당할 만큼 강하지 않은 것뿐입니다. 메모리가 부족하면 Android가 앱을 종료할 수 있습니다. 따라가지 못하면 보컬로 자동으로 돌아갑니다.</string>
+    <string name="karaoke_force_action">그래도 실행</string>
     <string name="karaoke_setting_vocals_only">가사의 마이크로 보컬을 키우거나 줄입니다. 드럼, 베이스, 악기는 더 빠른 휴대전화가 필요합니다</string>
     <string name="karaoke_reason_low_ram">Android가 이 휴대전화를 저메모리 기기로 분류합니다</string>
     <string name="karaoke_reason_memory">메모리: %1$s GB(%2$d GB 필요)</string>

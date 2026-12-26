@@ -677,6 +677,12 @@
     <string name="karaoke_setting">Karaoke</string>
     <string name="karaoke_setting_subtitle">Mikrofon di lirik mengeraskan atau mengecilkan vokal, drum, bas, dan instrumen</string>
     <string name="karaoke_setting_unsupported">Ponsel ini tidak cukup cepat untuk menjalankan Karaoke</string>
+    <string name="karaoke_force_row">Tetap jalankan empat bagian</string>
+    <string name="karaoke_force_row_subtitle">Karaoke di sini hanya memakai vokal</string>
+    <string name="karaoke_force_gave_up">Ponsel ini tidak sanggup menjalankan empat bagian, Karaoke kembali ke vokal</string>
+    <string name="karaoke_force_title">Tetap jalankan empat bagian?</string>
+    <string name="karaoke_force_warning">Karaoke butuh sekitar 0,85 GB memori saat mengerjakan empat bagian, dan ponsel akan panas. Ini bukan kerusakan di ponsel kamu: ponselnya saja yang belum cukup kuat untuk empat bagian. Jika memori kurang, Android bisa menutup aplikasi. Kalau tidak sanggup, Karaoke kembali ke vokal sendiri.</string>
+    <string name="karaoke_force_action">Tetap jalankan</string>
     <string name="karaoke_setting_vocals_only">Mikrofon di lirik mengeraskan atau mengecilkan vokal. Drum, bas, dan instrumen butuh ponsel yang lebih cepat</string>
     <string name="karaoke_reason_low_ram">Android menandai ponsel ini sebagai bermemori rendah</string>
     <string name="karaoke_reason_memory">Memori: %1$s GB (perlu %2$d GB)</string>

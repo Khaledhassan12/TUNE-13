@@ -696,6 +696,12 @@
     <string name="karaoke_setting">Karaoke</string>
     <string name="karaoke_setting_subtitle">Ein Mikrofon im Songtext regelt Gesang, Schlagzeug, Bass und Instrumente lauter oder leiser</string>
     <string name="karaoke_setting_unsupported">Dieses Handy ist nicht schnell genug für Karaoke</string>
+    <string name="karaoke_force_row">Die vier Teile trotzdem nutzen</string>
+    <string name="karaoke_force_row_subtitle">Karaoke nutzt hier nur den Gesang</string>
+    <string name="karaoke_force_gave_up">Dieses Handy kam mit den vier Teilen nicht mit, Karaoke läuft wieder über den Gesang</string>
+    <string name="karaoke_force_title">Die vier Teile trotzdem nutzen?</string>
+    <string name="karaoke_force_warning">Für die vier Teile braucht Karaoke etwa 0,85 GB Arbeitsspeicher, und das Handy wird warm. Das ist kein Fehler an deinem Handy: Es ist nur nicht stark genug für die vier Teile. Bei wenig Speicher kann Android die App schließen. Kommt es nicht mit, schaltet Karaoke von selbst auf den Gesang zurück.</string>
+    <string name="karaoke_force_action">Trotzdem nutzen</string>
     <string name="karaoke_setting_vocals_only">Ein Mikrofon im Songtext macht den Gesang lauter oder leiser. Für Schlagzeug, Bass und Instrumente braucht es ein schnelleres Handy</string>
     <string name="karaoke_reason_low_ram">Android stuft dieses Handy als speicherarm ein</string>
     <string name="karaoke_reason_memory">Arbeitsspeicher: %1$s GB (benötigt %2$d GB)</string>

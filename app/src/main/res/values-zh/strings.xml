@@ -677,6 +677,12 @@
     <string name="karaoke_setting">卡拉 OK</string>
     <string name="karaoke_setting_subtitle">歌词界面中的麦克风可调高或调低人声、鼓、贝斯和乐器</string>
     <string name="karaoke_setting_unsupported">这台手机速度不够，无法运行卡拉 OK</string>
+    <string name="karaoke_force_row">仍然使用四个部分</string>
+    <string name="karaoke_force_row_subtitle">此手机只用歌声</string>
+    <string name="karaoke_force_gave_up">此手机跟不上四个部分，已回到只用歌声</string>
+    <string name="karaoke_force_title">仍然使用四个部分？</string>
+    <string name="karaoke_force_warning">处理四个部分时 Karaoke 约需 0.85 GB 内存，手机会发热。这不是手机故障，只是它不够强，跑不动四个部分。内存不足时 Android 可能关闭应用。跟不上时会自动回到只用歌声。</string>
+    <string name="karaoke_force_action">仍然使用</string>
     <string name="karaoke_setting_vocals_only">歌词中的麦克风可调高或调低人声。鼓、贝斯和乐器需要更快的手机</string>
     <string name="karaoke_reason_low_ram">Android 将这台手机标记为低内存设备</string>
     <string name="karaoke_reason_memory">内存：%1$s GB（需要 %2$d GB）</string>

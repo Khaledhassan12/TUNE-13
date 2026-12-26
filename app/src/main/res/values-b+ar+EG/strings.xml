@@ -1669,6 +1669,12 @@
     <string name="karaoke_setting">كاريوكي</string>
     <string name="karaoke_setting_subtitle">المايك في الكلمات بيعلّي أو يوطّي الغنا والدرمز والبيس والآلات</string>
     <string name="karaoke_setting_unsupported">التليفون ده مش سريع كفاية للكاريوكي</string>
+    <string name="karaoke_force_row">شغّل الأربع أجزاء على أي حال</string>
+    <string name="karaoke_force_row_subtitle">الكاريوكي هنا شغّال على الغنا بس</string>
+    <string name="karaoke_force_gave_up">التليفون مش قادر يلحق الأربع أجزاء، فالكاريوكي رجع للغنا</string>
+    <string name="karaoke_force_title">تشغّل الأربع أجزاء على أي حال؟</string>
+    <string name="karaoke_force_warning">الكاريوكي محتاج حوالي ٠٫٨٥ جيجا رام وهو شغّال على الأربع أجزاء، والتليفون هيسخن. ده مش عيب في تليفونك، هو بس مش قوي كفاية للأربع أجزاء. ولو الرام قليلة، أندرويد ممكن يقفل التطبيق، ولو مش قادر يلحق، الكاريوكي بيرجع للغنا لوحده.</string>
+    <string name="karaoke_force_action">شغّلها على أي حال</string>
     <string name="karaoke_setting_vocals_only">المايك في الكلمات بيعلّي أو يوطّي الغنا. الدرمز والبيس والآلات محتاجة تليفون أسرع</string>
     <string name="karaoke_reason_low_ram">أندرويد شايف إن التليفون ده ذاكرته قليلة</string>
     <string name="karaoke_reason_memory">الذاكرة: %1$s جيجا (محتاج %2$d جيجا)</string>

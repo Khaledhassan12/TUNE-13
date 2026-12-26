@@ -83,6 +83,21 @@ object KaraokeDevice {
     private val _unsupported = MutableStateFlow(false)
     val unsupported: StateFlow<Boolean> = _unsupported.asStateFlow()
 
+    /**
+     * His choice for this phone: run the four stems even where the checks turned them down.
+     * Kept per device, and kept when Karaoke is switched off or the app is updated.
+     */
+    private val _forceStems = MutableStateFlow(false)
+    val forceStems: StateFlow<Boolean> = _forceStems.asStateFlow()
+
+    /** The four stems were tried on his say-so and this phone couldn't keep up: back on the vocals. */
+    private val _gaveUp = MutableStateFlow(false)
+    val gaveUp: StateFlow<Boolean> = _gaveUp.asStateFlow()
+
+    /** True once he has been told what the four stems cost this phone, so it is said once. */
+    @Volatile var forceWarningSeen = false
+        private set
+
     /** Whether this phone may try the stems at all; settles at [install], false until then. */
     @Volatile var mayRun = false
         private set
@@ -121,6 +136,8 @@ object KaraokeDevice {
         } else {
             Verdict.Unknown
         }
+        _forceStems.value = stored.getBoolean(KEY_FORCE_STEMS, false)
+        forceWarningSeen = stored.getBoolean(KEY_FORCE_WARNING, false)
         stemThreads = if (timedHere) stored.getInt(KEY_THREADS, THREADS) else THREADS
         bestSpeed = stored.getFloat(KEY_SPEED, -1f).takeIf { timedHere && it > 0f }?.toDouble()
         bestThreads = if (timedHere) stored.getInt(KEY_SPEED_THREADS, THREADS) else THREADS
@@ -158,6 +175,9 @@ object KaraokeDevice {
         // Too slow on the extra threads too: the stems go back to the default should the
         // verdict ever be timed again.
         if (verdict == Verdict.TooSlow) stemThreads = THREADS
+        // Tried on his say-so and it couldn't keep up: the row says so, and the stems are
+        // not tried again until the app is updated or he asks again.
+        if (verdict == Verdict.TooSlow && _forceStems.value) _gaveUp.value = true
         _verdict.value = verdict
         settleEngine()
         prefs?.edit()
@@ -171,6 +191,31 @@ object KaraokeDevice {
         return verdict
     }
 
+    /**
+     * His say-so for this phone. Turning it on forgets what was measured before, so the stems
+     * are timed afresh rather than refused on an old verdict; turning it off puts the phone
+     * back where the checks put it.
+     */
+    fun setForceStems(on: Boolean) {
+        _forceStems.value = on
+        _gaveUp.value = false
+        if (on) _verdict.value = Verdict.Unknown
+        prefs?.edit()
+            ?.putBoolean(KEY_FORCE_STEMS, on)
+            ?.apply {
+                if (on) remove(KEY_VERDICT)
+            }
+            ?.apply()
+        settleEngine()
+    }
+
+    /** He has been told what the four stems cost this phone; it is not said again. */
+    fun sawForceWarning() {
+        if (forceWarningSeen) return
+        forceWarningSeen = true
+        prefs?.edit()?.putBoolean(KEY_FORCE_WARNING, true)?.apply()
+    }
+
     /** The vocal model couldn't run here either (no analysis library): Karaoke is out of reach. */
     fun markUnsupported() {
         if (_unsupported.value) return
@@ -179,7 +224,7 @@ object KaraokeDevice {
     }
 
     private fun settleEngine() {
-        val engine = engineFor(mayRun, _verdict.value)
+        val engine = engineFor(mayRun, _verdict.value, _forceStems.value)
         _engine.value = engine
         _vocalsOnly.value = engine == Engine.Vocals
         _shortfalls.value = shortfallsFor(engine, hardware, bestSpeed, bestThreads)
@@ -190,8 +235,13 @@ object KaraokeDevice {
      * hardware check and was not timed too slow. Everything else runs the vocals alone,
      * rather than Karaoke being turned off on it.
      */
-    internal fun engineFor(mayRun: Boolean, verdict: Verdict): Engine =
-        if (mayRun && verdict != Verdict.TooSlow) Engine.Stems else Engine.Vocals
+    internal fun engineFor(mayRun: Boolean, verdict: Verdict, force: Boolean = false): Engine = when {
+        // A phone that was timed and couldn't keep up is never overridden: the measurement is
+        // the one thing his say-so cannot answer, and running it anyway is what stalls a song.
+        verdict == Verdict.TooSlow -> Engine.Vocals
+        force || mayRun -> Engine.Stems
+        else -> Engine.Vocals
+    }
 
     /**
      * Every check [hardware] failed, and for a phone that passed them all but was timed too
@@ -267,6 +317,8 @@ object KaraokeDevice {
     private const val KEY_VERSION = "version"
     private const val KEY_MODEL = "model"
     private const val KEY_RULES = "rules"
+    private const val KEY_FORCE_STEMS = "force_stems"
+    private const val KEY_FORCE_WARNING = "force_warning"
 
     /** The rules a stored verdict was reached by; raise it to have every phone timed again. */
     private const val RULES = 2
