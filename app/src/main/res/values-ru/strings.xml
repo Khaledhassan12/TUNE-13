@@ -2012,4 +2012,6 @@
     <string name="feeds_section_expand">Показать подкасты</string>
     <string name="feeds_section_collapse">Скрыть подкасты</string>
     <string name="download_recovery_checking_interrupted_queue">Проверка очереди прерванных загрузок</string>
+    <string name="smart_track_buffering">Умная буферизация трека</string>
+    <string name="smart_track_buffering_subtitle">Временно сохраняет весь трек, чтобы избежать прерываний воспроизведения. Расходует дополнительное место и трафик</string>
 </resources>

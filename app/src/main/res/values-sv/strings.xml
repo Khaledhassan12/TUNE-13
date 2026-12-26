@@ -1750,4 +1750,6 @@
     <string name="feeds_section_expand">Visa poddar</string>
     <string name="feeds_section_collapse">Dölj poddar</string>
     <string name="download_recovery_checking_interrupted_queue">Kontrollerar kön med avbrutna nedladdningar</string>
+    <string name="smart_track_buffering">Smart låtbuffring</string>
+    <string name="smart_track_buffering_subtitle">Sparar hela låten tillfälligt för att undvika avbrott i uppspelningen. Använder extra lagring och data</string>
 </resources>

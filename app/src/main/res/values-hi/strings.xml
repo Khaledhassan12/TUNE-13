@@ -1968,4 +1968,6 @@
     <string name="feeds_section_expand">पॉडकास्ट दिखाएँ</string>
     <string name="feeds_section_collapse">पॉडकास्ट छिपाएँ</string>
     <string name="download_recovery_checking_interrupted_queue">रुके हुए डाउनलोड की सूची जाँची जा रही है</string>
+    <string name="smart_track_buffering">स्मार्ट ट्रैक बफ़रिंग</string>
+    <string name="smart_track_buffering_subtitle">प्लेबैक बाधित होने से रोकने के लिए पूरा ट्रैक अस्थायी रूप से सहेजता है। अतिरिक्त स्टोरेज और डेटा लेता है</string>
 </resources>

@@ -1940,4 +1940,6 @@
     <string name="feeds_section_expand">ポッドキャストを表示</string>
     <string name="feeds_section_collapse">ポッドキャストを隠す</string>
     <string name="download_recovery_checking_interrupted_queue">中断したダウンロードのキューを確認中</string>
+    <string name="smart_track_buffering">スマートトラックバッファリング</string>
+    <string name="smart_track_buffering_subtitle">再生の途切れを防ぐため、曲全体を一時的に保存します。追加のストレージとデータを使用します</string>
 </resources>

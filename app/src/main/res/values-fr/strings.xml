@@ -1969,4 +1969,6 @@
     <string name="feeds_section_expand">Afficher les podcasts</string>
     <string name="feeds_section_collapse">Masquer les podcasts</string>
     <string name="download_recovery_checking_interrupted_queue">Vérification de la file des téléchargements interrompus</string>
+    <string name="smart_track_buffering">Mise en mémoire intelligente du morceau</string>
+    <string name="smart_track_buffering_subtitle">Stocke temporairement le morceau entier pour éviter les coupures de lecture. Utilise de l’espace de stockage et des données supplémentaires</string>
 </resources>

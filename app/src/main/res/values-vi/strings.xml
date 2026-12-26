@@ -1879,4 +1879,6 @@
     <string name="feeds_section_expand">Hiện podcast</string>
     <string name="feeds_section_collapse">Ẩn podcast</string>
     <string name="download_recovery_checking_interrupted_queue">Đang kiểm tra hàng đợi tải xuống bị gián đoạn</string>
+    <string name="smart_track_buffering">Đệm bài hát thông minh</string>
+    <string name="smart_track_buffering_subtitle">Lưu tạm toàn bộ bài hát để tránh gián đoạn khi phát. Dùng thêm dung lượng và dữ liệu</string>
 </resources>

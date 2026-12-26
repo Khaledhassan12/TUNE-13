@@ -1839,4 +1839,6 @@
     <string name="feeds_section_expand">افتح البودكاست</string>
     <string name="feeds_section_collapse">اقفل البودكاست</string>
     <string name="download_recovery_checking_interrupted_queue">جارٍ فحص قائمة التنزيلات المتوقفة</string>
+    <string name="smart_track_buffering">التخزين الذكي للمقطع</string>
+    <string name="smart_track_buffering_subtitle">يخزّن المقطع كاملًا مؤقتًا لمنع تقطّع التشغيل. يستهلك مساحة تخزين وبيانات إضافية</string>
 </resources>

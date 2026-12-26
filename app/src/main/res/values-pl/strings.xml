@@ -2020,4 +2020,6 @@
     <string name="feeds_section_expand">Pokaż podcasty</string>
     <string name="feeds_section_collapse">Ukryj podcasty</string>
     <string name="download_recovery_checking_interrupted_queue">Sprawdzanie kolejki przerwanych pobrań</string>
+    <string name="smart_track_buffering">Inteligentne buforowanie utworu</string>
+    <string name="smart_track_buffering_subtitle">Tymczasowo zapisuje cały utwór, aby uniknąć przerw w odtwarzaniu. Zużywa dodatkowe miejsce i dane</string>
 </resources>

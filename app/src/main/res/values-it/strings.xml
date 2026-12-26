@@ -1907,4 +1907,6 @@
     <string name="feeds_section_expand">Mostra i podcast</string>
     <string name="feeds_section_collapse">Nascondi i podcast</string>
     <string name="download_recovery_checking_interrupted_queue">Controllo della coda dei download interrotti</string>
+    <string name="smart_track_buffering">Buffering intelligente del brano</string>
+    <string name="smart_track_buffering_subtitle">Salva temporaneamente il brano intero per evitare interruzioni della riproduzione. Usa spazio e dati aggiuntivi</string>
 </resources>

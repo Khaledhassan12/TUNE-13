@@ -1978,4 +1978,6 @@
     <string name="feeds_section_expand">הצגת הפודקאסטים</string>
     <string name="feeds_section_collapse">הסתרת הפודקאסטים</string>
     <string name="download_recovery_checking_interrupted_queue">בודק את תור ההורדות שהופסקו</string>
+    <string name="smart_track_buffering">חציצת רצועה חכמה</string>
+    <string name="smart_track_buffering_subtitle">שומר זמנית את הרצועה השלמה כדי למנוע קטיעות בניגון. משתמש באחסון ובנתונים נוספים</string>
 </resources>

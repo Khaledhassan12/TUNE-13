@@ -1939,4 +1939,6 @@
     <string name="feeds_section_expand">Tampilkan podcast</string>
     <string name="feeds_section_collapse">Sembunyikan podcast</string>
     <string name="download_recovery_checking_interrupted_queue">Memeriksa antrean unduhan yang terputus</string>
+    <string name="smart_track_buffering">Buffering trek cerdas</string>
+    <string name="smart_track_buffering_subtitle">Menyimpan seluruh trek untuk sementara agar pemutaran tidak terputus. Memakai ruang penyimpanan dan data tambahan</string>
 </resources>

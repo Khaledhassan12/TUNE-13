@@ -1831,4 +1831,6 @@
     <string name="feeds_section_expand">Show podcasts</string>
     <string name="feeds_section_collapse">Hide podcasts</string>
     <string name="download_recovery_checking_interrupted_queue">Checking the interrupted queue</string>
+    <string name="smart_track_buffering">Smart track buffering</string>
+    <string name="smart_track_buffering_subtitle">Stores the full track temporarily to prevent playback interruptions. Uses extra storage and data</string>
 </resources>

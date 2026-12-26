@@ -1924,4 +1924,6 @@
     <string name="feeds_section_expand">Podcast\'leri göster</string>
     <string name="feeds_section_collapse">Podcast\'leri gizle</string>
     <string name="download_recovery_checking_interrupted_queue">Kesilen indirme kuyruğu kontrol ediliyor</string>
+    <string name="smart_track_buffering">Akıllı parça arabelleği</string>
+    <string name="smart_track_buffering_subtitle">Oynatma kesintilerini önlemek için parçanın tamamını geçici olarak saklar. Ek depolama ve veri kullanır</string>
 </resources>

@@ -1945,4 +1945,6 @@
     <string name="feeds_section_expand">แสดงพอดแคสต์</string>
     <string name="feeds_section_collapse">ซ่อนพอดแคสต์</string>
     <string name="download_recovery_checking_interrupted_queue">กำลังตรวจสอบคิวดาวน์โหลดที่หยุดชะงัก</string>
+    <string name="smart_track_buffering">บัฟเฟอร์เพลงอัจฉริยะ</string>
+    <string name="smart_track_buffering_subtitle">บันทึกเพลงทั้งเพลงไว้ชั่วคราวเพื่อป้องกันการเล่นสะดุด ใช้พื้นที่จัดเก็บและข้อมูลเพิ่มเติม</string>
 </resources>

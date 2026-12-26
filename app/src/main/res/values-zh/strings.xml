@@ -1939,4 +1939,6 @@
     <string name="feeds_section_expand">显示播客</string>
     <string name="feeds_section_collapse">隐藏播客</string>
     <string name="download_recovery_checking_interrupted_queue">正在检查中断的下载队列</string>
+    <string name="smart_track_buffering">智能曲目缓冲</string>
+    <string name="smart_track_buffering_subtitle">临时保存整首歌曲以避免播放中断。会占用额外的存储空间和数据</string>
 </resources>

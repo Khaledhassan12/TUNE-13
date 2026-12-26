@@ -1801,4 +1801,6 @@
     <string name="feeds_section_expand">팟캐스트 표시</string>
     <string name="feeds_section_collapse">팟캐스트 숨기기</string>
     <string name="download_recovery_checking_interrupted_queue">중단된 다운로드 대기열 확인 중</string>
+    <string name="smart_track_buffering">스마트 트랙 버퍼링</string>
+    <string name="smart_track_buffering_subtitle">재생 끊김을 막기 위해 트랙 전체를 임시로 저장합니다. 추가 저장 공간과 데이터를 사용합니다</string>
 </resources>
