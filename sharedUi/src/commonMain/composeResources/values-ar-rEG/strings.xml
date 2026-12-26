@@ -22,6 +22,24 @@
     <string name="cast_casting">بيتم البث</string>
     <string name="cast_connecting">بيتم الاتصال…</string>
     <string name="cast_row_subtitle">أجهزة Chromecast وسماعات Google Cast</string>
+    <plurals name="library_item_count">
+        <item quantity="zero">مفيش عناصر</item>
+        <item quantity="one">عنصر واحد</item>
+        <item quantity="two">عنصرين</item>
+        <item quantity="few">%1$d عناصر</item>
+        <item quantity="many">%1$d عنصر</item>
+        <item quantity="other">%1$d عنصر</item>
+    </plurals>
+    <string name="library_kind_album">ألبوم</string>
+    <string name="library_kind_playlist">قائمة تشغيل</string>
+    <string name="library_search_in">دوّر في %1$s</string>
+    <string name="library_search_no_matches">مفيش نتايج لـ“%1$s”</string>
+    <string name="library_search_no_matches_hint">جرّب تدوّر تاني بكتابة مختلفة أو كلمة تانية.</string>
+    <string name="library_sort_alphabetical">أبجدي</string>
+    <string name="library_sort_alphabetical_desc">أبجدي (ي–أ)</string>
+    <string name="library_sort_recents">الأحدث</string>
+    <string name="library_view_grid">عرض شبكي</string>
+    <string name="library_view_list">عرض قائمة</string>
     <string name="watch_output">الساعة</string>
     <string name="network_speaker_subtitle">سبيكر على الشبكة (DLNA)</string>
     <string name="watch_output_subtitle">شغّل على سماعة ساعتك أو سماعات الرأس</string>

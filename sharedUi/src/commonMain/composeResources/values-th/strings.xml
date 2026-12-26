@@ -36,6 +36,19 @@
     <string name="high_quality_upgrading">คุณภาพสูง กำลังอัปเกรด</string>
     <string name="increase_lyrics_offset">Increase lyrics offset</string>
     <string name="instrumental">บรรเลง</string>
+    <plurals name="library_item_count">
+        <item quantity="other">%1$d รายการ</item>
+    </plurals>
+    <string name="library_kind_album">อัลบั้ม</string>
+    <string name="library_kind_playlist">เพลย์ลิสต์</string>
+    <string name="library_search_in">ค้นหาใน%1$s</string>
+    <string name="library_search_no_matches">ไม่พบผลลัพธ์สำหรับ \"%1$s\"</string>
+    <string name="library_search_no_matches_hint">ลองค้นหาอีกครั้งด้วยการสะกดหรือคำค้นอื่น</string>
+    <string name="library_sort_alphabetical">ตามตัวอักษร</string>
+    <string name="library_sort_alphabetical_desc">ตามตัวอักษร (Z–A)</string>
+    <string name="library_sort_recents">ล่าสุด</string>
+    <string name="library_view_grid">มุมมองตาราง</string>
+    <string name="library_view_list">มุมมองรายการ</string>
     <string name="like">ถูกใจ</string>
     <string name="listen_together">ฟังด้วยกัน</string>
     <string name="listen_together_away">ไม่อยู่ — ที่นั่งยังถูกจองไว้</string>

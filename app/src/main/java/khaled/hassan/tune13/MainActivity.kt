@@ -405,6 +405,7 @@ import khaled.hassan.tune13.data.settings.LocalMusicSort
 import khaled.hassan.tune13.ui.screens.HomeScreen
 import khaled.hassan.tune13.ui.screens.MixesScreen
 import khaled.hassan.tune13.ui.screens.LibraryGridPage
+import khaled.hassan.tune13.ui.screens.usesShelfPage
 import khaled.hassan.tune13.ui.screens.LibraryScreen
 import khaled.hassan.tune13.ui.screens.MoodGenrePlaylistsScreen
 import khaled.hassan.tune13.ui.screens.SearchScreen
@@ -3331,6 +3332,7 @@ private fun Tune13App(
                                         null
                                     },
                                     contentPadding = listPadding,
+                                    onSortChange = AppSettings::setLibrarySort,
                                 )
                             }
                         } else if (pageRoute == AppRoute.Moods) {
@@ -4429,7 +4431,9 @@ private fun Tune13App(
                             // folder offers (see `LocalSearchField`), adapted to
                             // the one thing a playlist or album card carries: a
                             // title.
-                            if (route is AppRoute.LibraryShowAll) {
+                            // The Playlists and Albums pages carry their own sort
+                            // control under the search field.
+                            if (route is AppRoute.LibraryShowAll && !usesShelfPage(route.shelf)) {
                                 Box {
                                     IconButton(onClick = { librarySortMenuOpen = true }) {
                                         Icon(
