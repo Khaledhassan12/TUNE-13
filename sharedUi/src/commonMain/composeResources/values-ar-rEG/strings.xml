@@ -147,6 +147,16 @@
     <string name="shuffle_on">التشغيل العشوائي شغّال</string>
     <string name="stereo">ستيريو</string>
     <string name="translate_lyrics">ترجمة الكلمات</string>
+    <string name="karaoke_start">غنّي معاها: وطّي الغنا</string>
+    <string name="karaoke_stop">بطّل الغنا</string>
+    <string name="karaoke_preparing">بيجهّز الغنا</string>
+    <string name="karaoke_not_on_output">الكاريوكي مش قادر يغيّر الصوت على المخرج ده</string>
+    <string name="karaoke_failed">الكاريوكي معرفش يقرا الأغنية دي</string>
+    <string name="karaoke_stem_vocals">الغنا</string>
+    <string name="karaoke_stem_drums">الدرمز</string>
+    <string name="karaoke_stem_bass">البيس</string>
+    <string name="karaoke_stem_other">الآلات</string>
+    <string name="karaoke_device_too_slow">الكاريوكي محتاج تليفون قوي، والتليفون ده مش سريع كفاية</string>
     <string name="translating_lyrics_to">بيتم الترجمة لـ%1$s…</string>
     <string name="up_next">التالي</string>
     <string name="upgrading_quality">بيتم تحسين الجودة</string>
