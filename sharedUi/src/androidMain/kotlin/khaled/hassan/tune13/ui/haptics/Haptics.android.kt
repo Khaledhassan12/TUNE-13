@@ -152,10 +152,13 @@ private fun rhythmOf(haptic: Haptic): List<Beat> = when (haptic) {
  * Resolves what this particular phone can do once, then renders every [Haptic]
  * into the best [VibrationEffect] available to it:
  *
- *  1. **Composition** (API 30+, primitives supported). Real rhythmic haptics —
- *     the beats are handed to the vibrator as primitives and it reproduces
- *     their character, not just their timing. This is the Pixel / recent
- *     Samsung path and what the patterns above were written for.
+ *  1. **Composition** (API 30+, primitives supported, amplitude control). Real
+ *     rhythmic haptics — the beats are handed to the vibrator as primitives and
+ *     it reproduces their character, not just their timing. This is the Pixel /
+ *     recent Samsung path and what the patterns above were written for. The
+ *     amplitude control is part of the condition on purpose: primitives need a
+ *     resonant actuator, and ERM phones that claim support play nothing — see
+ *     [hapticTier].
  *  2. **Waveform with amplitudes** (API 26+, `hasAmplitudeControl`). The same
  *     rhythm as on-pulses of varying strength. Cruder, still clearly a pattern
  *     rather than a buzz.
@@ -168,8 +171,7 @@ private fun rhythmOf(haptic: Haptic): List<Beat> = when (haptic) {
  */
 private class HapticDevice private constructor(
     private val vibrator: Vibrator,
-    private val canCompose: Boolean,
-    private val canScaleAmplitude: Boolean,
+    private val tier: HapticTier,
     private val systemHapticsEnabled: () -> Boolean,
 ) {
     private val compiled = HashMap<Haptic, VibrationEffect>()
@@ -187,20 +189,30 @@ private class HapticDevice private constructor(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             TouchVibration.send(vibrator, effect, asTouch)
         } else {
+            // Below 33 the platform has nothing but the AudioAttributes to go
+            // on, so the two kinds have to be told apart here. See
+            // [MOMENT_ATTRIBUTES] for why one shared attribute made a moment
+            // silent on a phone whose touch feedback is off. The two-argument
+            // form is deprecated in favour of VibrationAttributes, which is
+            // exactly the class this branch cannot name.
             @Suppress("DEPRECATION")
-            vibrator.vibrate(effect, LEGACY_ATTRIBUTES)
+            vibrator.vibrate(effect, if (asTouch) TOUCH_ATTRIBUTES else MOMENT_ATTRIBUTES)
         }
         return true
     }
 
-    private fun compile(beats: List<Beat>): VibrationEffect = when {
-        // [canCompose] already implies API 30 — see the probe. The version check
-        // is repeated because it's the only form lint can follow, and a
-        // suppression here would hide a real mistake later.
-        canCompose && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ->
+    private fun compile(beats: List<Beat>): VibrationEffect = when (tier) {
+        // [HapticTier.COMPOSITION] already implies API 30 — see the probe. The
+        // version check is repeated because it's the only form lint can follow,
+        // and a suppression here would hide a real mistake later.
+        HapticTier.COMPOSITION -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             Primitives.compose(beats)
-        canScaleAmplitude -> waveform(beats, coarse = false)
-        else -> waveform(beats.outerTwo(), coarse = true)
+        } else {
+            waveform(beats, coarse = false)
+        }
+
+        HapticTier.WAVEFORM -> waveform(beats, coarse = false)
+        HapticTier.PLAIN_WAVEFORM -> waveform(beats.outerTwo(), coarse = true)
     }
 
     /**
@@ -237,10 +249,36 @@ private class HapticDevice private constructor(
         private fun List<Beat>.outerTwo(): List<Beat> =
             if (size > 2) listOf(first(), last()) else this
 
-        private val LEGACY_ATTRIBUTES by lazy {
+        /**
+         * The pre-33 stand-in for `VibrationAttributes.USAGE_TOUCH`.
+         *
+         * On those versions the platform translates the [AudioAttributes] into its own
+         * usage (`VibrationAttributes.Builder`, AOSP), and `USAGE_ASSISTANCE_SONIFICATION`
+         * is the one it reads as touch. That is the right class for a finger on the screen.
+         */
+        private val TOUCH_ATTRIBUTES by lazy {
             AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+        }
+
+        /**
+         * The pre-33 stand-in for `VibrationAttributes.USAGE_MEDIA`, and the reason a card
+         * landing buzzes on a phone whose touch feedback is switched off.
+         *
+         * Below API 33 there is no [VibrationAttributes] to send, and the platform maps
+         * `USAGE_ASSISTANCE_SONIFICATION` to `USAGE_TOUCH`. A moment sent that way is touch
+         * feedback as far as the system is concerned: `VibrationSettings` puts `USAGE_TOUCH`
+         * at zero intensity when `Settings.System.HAPTIC_FEEDBACK_ENABLED` is 0, and the
+         * vibration is then dropped with no error and no buzz, the same silence as 1.18.1,
+         * arrived at from the other side. `USAGE_MEDIA` is the class a moment already gets on
+         * API 33+, so a landing behaves the same on every phone this app runs on.
+         */
+        private val MOMENT_ATTRIBUTES by lazy {
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                 .build()
         }
 
@@ -274,14 +312,22 @@ private class HapticDevice private constructor(
 
             // Claiming API 30 isn't enough — plenty of phones on 30+ have an
             // ERM motor that supports no primitives, and asking for a
-            // composition there produces silence rather than a fallback.
-            val canCompose = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            // composition there produces silence rather than a fallback. A
+            // phone that reports no amplitude control is one of those, whatever
+            // its HAL answers — see [hapticTier]. Asked only where the class
+            // exists, and written so lint can follow the version check.
+            val primitives = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 Primitives.supportedBy(vibrator)
-
+            } else {
+                false
+            }
             return HapticDevice(
                 vibrator = vibrator,
-                canCompose = canCompose,
-                canScaleAmplitude = vibrator.hasAmplitudeControl(),
+                tier = hapticTier(
+                    sdkInt = Build.VERSION.SDK_INT,
+                    hasAmplitudeControl = vibrator.hasAmplitudeControl(),
+                    primitivesSupported = primitives,
+                ),
                 systemHapticsEnabled = systemHapticsWatcher(app),
             )
         }

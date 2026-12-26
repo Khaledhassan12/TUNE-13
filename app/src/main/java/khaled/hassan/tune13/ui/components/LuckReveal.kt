@@ -188,6 +188,10 @@ fun LuckReveal(
 
     LaunchedEffect(pick, reduceMotion) {
         if (dealt) {
+            // A tap is a tap whether or not the app is drawing the deal: this
+            // one belongs to the finger, so it is played before the early
+            // return that reduce motion takes.
+            haptics.play(Haptic.Select)
             if (reduceMotion) {
                 tintMix.snapTo(1f)
                 assemble.snapTo(1f)
@@ -195,7 +199,6 @@ fun LuckReveal(
             }
             // A choice landing, not a reveal: the heavy beat belongs to the
             // ceremony, and this one is a tap on a card that is already here.
-            haptics.play(Haptic.Select)
             tintMix.snapTo(0f)
             assemble.snapTo(0f)
             launch { tintMix.animateTo(1f, tween(durationMillis = LUCK_TINT_MILLIS, easing = LinearOutSlowInEasing)) }
@@ -211,6 +214,11 @@ fun LuckReveal(
             assemble.snapTo(1f)
             tintMix.snapTo(1f)
             landed = true
+            // The card still lands, so the landing still has its moment:
+            // reduce motion takes the arc away, not the beat at the end of it.
+            // Without this the ceremony was silent on any phone with the
+            // system's animations switched off.
+            haptics.playMoment(Haptic.Slam)
             return@LaunchedEffect
         }
         entrance.animateTo(1f, tween(durationMillis = LUCK_ENTRANCE_MILLIS, easing = LinearOutSlowInEasing))
