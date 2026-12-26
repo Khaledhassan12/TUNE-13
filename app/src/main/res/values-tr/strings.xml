@@ -1946,4 +1946,6 @@
     <string name="lock_screen_keep_awake_subtitle">Oynatıcı gösterilirken ekranın kapanmasını engeller. Daha fazla pil kullanır</string>
     <string name="lock_screen_flashlight">El feneri</string>
     <string name="lock_screen_open_app">Tune 13\'ü aç</string>
+    <string name="smart_track_buffering">Akıllı parça arabelleği</string>
+    <string name="smart_track_buffering_subtitle">Oynatma kesintilerini önlemek için parçanın tamamını geçici olarak saklar. Ek depolama ve veri kullanır</string>
 </resources>

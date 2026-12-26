@@ -2034,4 +2034,6 @@
     <string name="lock_screen_keep_awake_subtitle">Экран не гаснет, пока показан плеер. Расходует больше заряда</string>
     <string name="lock_screen_flashlight">Фонарик</string>
     <string name="lock_screen_open_app">Открыть Tune 13</string>
+    <string name="smart_track_buffering">Умная буферизация трека</string>
+    <string name="smart_track_buffering_subtitle">Временно сохраняет весь трек, чтобы избежать прерываний воспроизведения. Расходует дополнительное место и трафик</string>
 </resources>

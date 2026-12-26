@@ -1861,4 +1861,6 @@
     <string name="lock_screen_keep_awake_subtitle">بيمنع الشاشة تقفل وقت ما المشغّل ظاهر. بياكل بطارية أكتر</string>
     <string name="lock_screen_flashlight">الكشاف</string>
     <string name="lock_screen_open_app">افتح Tune 13</string>
+    <string name="smart_track_buffering">التخزين الذكي للمقطع</string>
+    <string name="smart_track_buffering_subtitle">يخزّن المقطع كاملًا مؤقتًا لمنع تقطّع التشغيل. يستهلك مساحة تخزين وبيانات إضافية</string>
 </resources>

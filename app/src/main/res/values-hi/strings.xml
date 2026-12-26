@@ -1990,4 +1990,6 @@
     <string name="lock_screen_keep_awake_subtitle">प्लेयर दिखने के दौरान स्क्रीन को बंद होने से रोकता है। ज़्यादा बैटरी इस्तेमाल करता है</string>
     <string name="lock_screen_flashlight">फ़्लैशलाइट</string>
     <string name="lock_screen_open_app">Tune 13 खोलें</string>
+    <string name="smart_track_buffering">स्मार्ट ट्रैक बफ़रिंग</string>
+    <string name="smart_track_buffering_subtitle">प्लेबैक बाधित होने से रोकने के लिए पूरा ट्रैक अस्थायी रूप से सहेजता है। अतिरिक्त स्टोरेज और डेटा लेता है</string>
 </resources>

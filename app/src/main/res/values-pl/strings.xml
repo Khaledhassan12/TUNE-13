@@ -2042,4 +2042,6 @@
     <string name="lock_screen_keep_awake_subtitle">Zapobiega wygaszaniu ekranu, gdy wyświetla się odtwarzacz. Zużywa więcej baterii</string>
     <string name="lock_screen_flashlight">Latarka</string>
     <string name="lock_screen_open_app">Otwórz Tune 13</string>
+    <string name="smart_track_buffering">Inteligentne buforowanie utworu</string>
+    <string name="smart_track_buffering_subtitle">Tymczasowo zapisuje cały utwór, aby uniknąć przerw w odtwarzaniu. Zużywa dodatkowe miejsce i dane</string>
 </resources>

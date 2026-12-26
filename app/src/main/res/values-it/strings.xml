@@ -1929,4 +1929,6 @@
     <string name="lock_screen_keep_awake_subtitle">Impedisce allo schermo di spegnersi mentre il player è visibile. Consuma più batteria</string>
     <string name="lock_screen_flashlight">Torcia</string>
     <string name="lock_screen_open_app">Apri Tune 13</string>
+    <string name="smart_track_buffering">Buffering intelligente del brano</string>
+    <string name="smart_track_buffering_subtitle">Salva temporaneamente il brano intero per evitare interruzioni della riproduzione. Usa spazio e dati aggiuntivi</string>
 </resources>

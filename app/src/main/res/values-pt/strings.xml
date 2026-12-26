@@ -1995,4 +1995,6 @@
     <string name="lock_screen_keep_awake_subtitle">Impede que a tela apague enquanto o player é exibido. Usa mais bateria</string>
     <string name="lock_screen_flashlight">Lanterna</string>
     <string name="lock_screen_open_app">Abrir o Tune 13</string>
+    <string name="smart_track_buffering">Buffering inteligente da faixa</string>
+    <string name="smart_track_buffering_subtitle">Armazena temporariamente a faixa inteira para evitar interrupções na reprodução. Usa armazenamento e dados extras</string>
 </resources>

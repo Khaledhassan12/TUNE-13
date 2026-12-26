@@ -2000,4 +2000,6 @@
     <string name="lock_screen_keep_awake_subtitle">מונע מהמסך לכבות בזמן שהנגן מוצג. צורך יותר סוללה</string>
     <string name="lock_screen_flashlight">פנס</string>
     <string name="lock_screen_open_app">פתיחת Tune 13</string>
+    <string name="smart_track_buffering">חציצת רצועה חכמה</string>
+    <string name="smart_track_buffering_subtitle">שומר זמנית את הרצועה השלמה כדי למנוע קטיעות בניגון. משתמש באחסון ובנתונים נוספים</string>
 </resources>

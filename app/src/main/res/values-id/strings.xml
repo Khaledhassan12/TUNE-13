@@ -1961,4 +1961,6 @@
     <string name="lock_screen_keep_awake_subtitle">Mencegah layar mati selama pemutar tampil. Menggunakan lebih banyak baterai</string>
     <string name="lock_screen_flashlight">Senter</string>
     <string name="lock_screen_open_app">Buka Tune 13</string>
+    <string name="smart_track_buffering">Buffering trek cerdas</string>
+    <string name="smart_track_buffering_subtitle">Menyimpan seluruh trek untuk sementara agar pemutaran tidak terputus. Memakai ruang penyimpanan dan data tambahan</string>
 </resources>

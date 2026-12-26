@@ -1823,4 +1823,6 @@
     <string name="lock_screen_keep_awake_subtitle">플레이어가 표시되는 동안 화면이 꺼지지 않게 합니다. 배터리를 더 많이 사용합니다</string>
     <string name="lock_screen_flashlight">손전등</string>
     <string name="lock_screen_open_app">Tune 13 열기</string>
+    <string name="smart_track_buffering">스마트 트랙 버퍼링</string>
+    <string name="smart_track_buffering_subtitle">재생 끊김을 막기 위해 트랙 전체를 임시로 저장합니다. 추가 저장 공간과 데이터를 사용합니다</string>
 </resources>

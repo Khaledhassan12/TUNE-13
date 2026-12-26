@@ -1962,4 +1962,6 @@
     <string name="lock_screen_keep_awake_subtitle">Evita que la pantalla se apague mientras se muestra el reproductor. Consume más batería</string>
     <string name="lock_screen_flashlight">Linterna</string>
     <string name="lock_screen_open_app">Abrir Tune 13</string>
+    <string name="smart_track_buffering">Almacenamiento inteligente de la pista</string>
+    <string name="smart_track_buffering_subtitle">Guarda la pista completa temporalmente para evitar cortes en la reproducción. Usa almacenamiento y datos adicionales</string>
 </resources>

@@ -1990,4 +1990,6 @@
     <string name="lock_screen_keep_awake_subtitle">Verhindert, dass sich der Bildschirm ausschaltet, solange der Player angezeigt wird. Verbraucht mehr Akku</string>
     <string name="lock_screen_flashlight">Taschenlampe</string>
     <string name="lock_screen_open_app">Tune 13 öffnen</string>
+    <string name="smart_track_buffering">Intelligentes Titel-Puffern</string>
+    <string name="smart_track_buffering_subtitle">Speichert den ganzen Titel vorübergehend, um Wiedergabeunterbrechungen zu vermeiden. Verbraucht zusätzlichen Speicher und Daten</string>
 </resources>

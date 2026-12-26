@@ -1961,4 +1961,6 @@
     <string name="lock_screen_keep_awake_subtitle">显示播放器时防止屏幕自动关闭。会消耗更多电量</string>
     <string name="lock_screen_flashlight">手电筒</string>
     <string name="lock_screen_open_app">打开 Tune 13</string>
+    <string name="smart_track_buffering">智能曲目缓冲</string>
+    <string name="smart_track_buffering_subtitle">临时保存整首歌曲以避免播放中断。会占用额外的存储空间和数据</string>
 </resources>

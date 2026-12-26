@@ -1962,4 +1962,6 @@
     <string name="lock_screen_keep_awake_subtitle">プレイヤーの表示中は画面がオフになりません。バッテリーの消費が増えます</string>
     <string name="lock_screen_flashlight">ライト</string>
     <string name="lock_screen_open_app">Tune 13を開く</string>
+    <string name="smart_track_buffering">スマートトラックバッファリング</string>
+    <string name="smart_track_buffering_subtitle">再生の途切れを防ぐため、曲全体を一時的に保存します。追加のストレージとデータを使用します</string>
 </resources>

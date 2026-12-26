@@ -1901,4 +1901,6 @@
     <string name="lock_screen_keep_awake_subtitle">Ngăn màn hình tắt khi trình phát đang hiển thị. Tốn pin hơn</string>
     <string name="lock_screen_flashlight">Đèn pin</string>
     <string name="lock_screen_open_app">Mở Tune 13</string>
+    <string name="smart_track_buffering">Đệm bài hát thông minh</string>
+    <string name="smart_track_buffering_subtitle">Lưu tạm toàn bộ bài hát để tránh gián đoạn khi phát. Dùng thêm dung lượng và dữ liệu</string>
 </resources>

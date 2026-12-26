@@ -1967,4 +1967,6 @@
     <string name="lock_screen_keep_awake_subtitle">ไม่ให้หน้าจอดับขณะที่แสดงเครื่องเล่น ใช้แบตเตอรี่มากขึ้น</string>
     <string name="lock_screen_flashlight">ไฟฉาย</string>
     <string name="lock_screen_open_app">เปิด Tune 13</string>
+    <string name="smart_track_buffering">บัฟเฟอร์เพลงอัจฉริยะ</string>
+    <string name="smart_track_buffering_subtitle">บันทึกเพลงทั้งเพลงไว้ชั่วคราวเพื่อป้องกันการเล่นสะดุด ใช้พื้นที่จัดเก็บและข้อมูลเพิ่มเติม</string>
 </resources>

@@ -1772,4 +1772,6 @@
     <string name="lock_screen_keep_awake_subtitle">Hindrar skärmen från att släckas medan spelaren visas. Drar mer batteri</string>
     <string name="lock_screen_flashlight">Ficklampa</string>
     <string name="lock_screen_open_app">Öppna Tune 13</string>
+    <string name="smart_track_buffering">Smart låtbuffring</string>
+    <string name="smart_track_buffering_subtitle">Sparar hela låten tillfälligt för att undvika avbrott i uppspelningen. Använder extra lagring och data</string>
 </resources>
