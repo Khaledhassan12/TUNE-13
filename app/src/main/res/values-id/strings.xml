@@ -1939,4 +1939,26 @@
     <string name="feeds_section_expand">Tampilkan podcast</string>
     <string name="feeds_section_collapse">Sembunyikan podcast</string>
     <string name="download_recovery_checking_interrupted_queue">Memeriksa antrean unduhan yang terputus</string>
+    <string name="lock_screen">Layar Kunci</string>
+    <string name="lock_screen_footer">Pemutar tampil di atas layar kunci ponsel, bukan menggantikannya, jadi PIN, pola, dan sidik jari tetap melindungi ponsel. Geser ke atas atau tekan Kembali untuk membukanya.</string>
+    <string name="lock_screen_player">Pemutar di layar kunci</string>
+    <string name="lock_screen_player_subtitle">Menampilkan lagu dalam layar penuh di atas layar kunci saat musik diputar. Geser ke atas untuk membuka kunci</string>
+    <string name="lock_screen_player_permission">Izinkan akses</string>
+    <string name="lock_screen_player_permission_subtitle">Memerlukan \"Tampilkan di atas aplikasi lain\" agar muncul saat layar mati</string>
+    <string name="lock_screen_when_paused">Tampilkan saat dijeda</string>
+    <string name="lock_screen_when_paused_subtitle">Juga muncul saat lagu dijeda, tidak hanya saat musik diputar</string>
+    <string name="lock_screen_clock">Jam</string>
+    <string name="lock_screen_clock_subtitle">Satu baris ringkas di samping tanggal, atau jam besar di atas sampul</string>
+    <string name="lock_screen_clock_large">Besar</string>
+    <string name="lock_screen_clock_compact">Ringkas</string>
+    <string name="lock_screen_animated_artwork">Sampul animasi</string>
+    <string name="lock_screen_animated_artwork_subtitle">Memutar Canvas dan sampul bergerak di layar kunci.</string>
+    <string name="lock_screen_tall_artwork">Sampul tinggi</string>
+    <string name="lock_screen_tall_artwork_subtitle">Memangkas sampul diam ke bingkai tinggi 3:4, bukan persegi</string>
+    <string name="lock_screen_quick_actions">Tombol senter dan Tune 13</string>
+    <string name="lock_screen_quick_actions_subtitle">Dua tombol bulat di bawah pemutar: senter, dan tombol yang membuka kunci lalu masuk ke aplikasi</string>
+    <string name="lock_screen_keep_awake">Layar tetap menyala</string>
+    <string name="lock_screen_keep_awake_subtitle">Mencegah layar mati selama pemutar tampil. Menggunakan lebih banyak baterai</string>
+    <string name="lock_screen_flashlight">Senter</string>
+    <string name="lock_screen_open_app">Buka Tune 13</string>
 </resources>

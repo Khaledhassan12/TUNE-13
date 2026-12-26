@@ -1924,4 +1924,26 @@
     <string name="feeds_section_expand">Podcast\'leri göster</string>
     <string name="feeds_section_collapse">Podcast\'leri gizle</string>
     <string name="download_recovery_checking_interrupted_queue">Kesilen indirme kuyruğu kontrol ediliyor</string>
+    <string name="lock_screen">Kilit Ekranı</string>
+    <string name="lock_screen_footer">Oynatıcı telefonunuzun kendi kilit ekranının yerini almaz, onun üzerinde durur; bu yüzden PIN, desen ve parmak iziniz telefonu korumaya devam eder. Ona ulaşmak için yukarı kaydırın veya Geri\'ye basın.</string>
+    <string name="lock_screen_player">Kilit ekranı oynatıcısı</string>
+    <string name="lock_screen_player_subtitle">Müzik çalarken şarkıyı kilit ekranının üzerinde tam ekran gösterir. Kilidi açmak için yukarı kaydırın</string>
+    <string name="lock_screen_player_permission">Erişime izin ver</string>
+    <string name="lock_screen_player_permission_subtitle">Ekran kapandığında görünmesi için \"Diğer uygulamaların üzerinde göster\" izni gerekir</string>
+    <string name="lock_screen_when_paused">Duraklatıldığında da göster</string>
+    <string name="lock_screen_when_paused_subtitle">Yalnızca müzik çalarken değil, şarkı duraklatıldığında da görünür</string>
+    <string name="lock_screen_clock">Saat</string>
+    <string name="lock_screen_clock_subtitle">Tarihin yanında kompakt bir satır veya kapağın üstünde büyük saat</string>
+    <string name="lock_screen_clock_large">Büyük</string>
+    <string name="lock_screen_clock_compact">Kompakt</string>
+    <string name="lock_screen_animated_artwork">Hareketli kapak</string>
+    <string name="lock_screen_animated_artwork_subtitle">Kilit ekranında Canvas ve hareketli kapakları oynatır.</string>
+    <string name="lock_screen_tall_artwork">Uzun kapak</string>
+    <string name="lock_screen_tall_artwork_subtitle">Sabit kapakları kare yerine uzun 3:4 çerçeveye kırpar</string>
+    <string name="lock_screen_quick_actions">El feneri ve Tune 13 düğmeleri</string>
+    <string name="lock_screen_quick_actions_subtitle">Oynatıcının altındaki iki yuvarlak düğme: el feneri ve kilidi açıp uygulamayı açan düğme</string>
+    <string name="lock_screen_keep_awake">Ekranı açık tut</string>
+    <string name="lock_screen_keep_awake_subtitle">Oynatıcı gösterilirken ekranın kapanmasını engeller. Daha fazla pil kullanır</string>
+    <string name="lock_screen_flashlight">El feneri</string>
+    <string name="lock_screen_open_app">Tune 13\'ü aç</string>
 </resources>

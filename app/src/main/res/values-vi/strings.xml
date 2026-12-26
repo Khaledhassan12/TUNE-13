@@ -1879,4 +1879,26 @@
     <string name="feeds_section_expand">Hiện podcast</string>
     <string name="feeds_section_collapse">Ẩn podcast</string>
     <string name="download_recovery_checking_interrupted_queue">Đang kiểm tra hàng đợi tải xuống bị gián đoạn</string>
+    <string name="lock_screen">Màn hình khóa</string>
+    <string name="lock_screen_footer">Trình phát hiển thị bên trên màn hình khóa của điện thoại chứ không thay thế nó, nên mã PIN, hình mở khóa và vân tay vẫn bảo vệ điện thoại của bạn. Vuốt lên hoặc nhấn Quay lại để về màn hình khóa.</string>
+    <string name="lock_screen_player">Trình phát trên màn hình khóa</string>
+    <string name="lock_screen_player_subtitle">Hiển thị bài hát toàn màn hình trên màn hình khóa khi đang phát nhạc. Vuốt lên để mở khóa</string>
+    <string name="lock_screen_player_permission">Cho phép truy cập</string>
+    <string name="lock_screen_player_permission_subtitle">Cần quyền \"Hiển thị trên các ứng dụng khác\" để xuất hiện khi màn hình tắt</string>
+    <string name="lock_screen_when_paused">Hiển thị khi tạm dừng</string>
+    <string name="lock_screen_when_paused_subtitle">Cũng xuất hiện khi bài hát tạm dừng, không chỉ khi đang phát nhạc</string>
+    <string name="lock_screen_clock">Đồng hồ</string>
+    <string name="lock_screen_clock_subtitle">Một dòng gọn bên cạnh ngày, hoặc đồng hồ lớn phía trên ảnh bìa</string>
+    <string name="lock_screen_clock_large">Lớn</string>
+    <string name="lock_screen_clock_compact">Gọn</string>
+    <string name="lock_screen_animated_artwork">Ảnh bìa động</string>
+    <string name="lock_screen_animated_artwork_subtitle">Phát Canvas và ảnh bìa chuyển động trên màn hình khóa.</string>
+    <string name="lock_screen_tall_artwork">Ảnh bìa dọc</string>
+    <string name="lock_screen_tall_artwork_subtitle">Cắt ảnh bìa tĩnh thành khung dọc 3:4 thay vì hình vuông</string>
+    <string name="lock_screen_quick_actions">Nút đèn pin và Tune 13</string>
+    <string name="lock_screen_quick_actions_subtitle">Hai nút tròn bên dưới trình phát: đèn pin và nút mở khóa vào ứng dụng</string>
+    <string name="lock_screen_keep_awake">Giữ màn hình luôn bật</string>
+    <string name="lock_screen_keep_awake_subtitle">Ngăn màn hình tắt khi trình phát đang hiển thị. Tốn pin hơn</string>
+    <string name="lock_screen_flashlight">Đèn pin</string>
+    <string name="lock_screen_open_app">Mở Tune 13</string>
 </resources>

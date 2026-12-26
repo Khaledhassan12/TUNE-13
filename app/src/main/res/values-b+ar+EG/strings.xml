@@ -1839,4 +1839,26 @@
     <string name="feeds_section_expand">افتح البودكاست</string>
     <string name="feeds_section_collapse">اقفل البودكاست</string>
     <string name="download_recovery_checking_interrupted_queue">جارٍ فحص قائمة التنزيلات المتوقفة</string>
+    <string name="lock_screen">شاشة القفل</string>
+    <string name="lock_screen_footer">المشغّل بيقعد فوق شاشة القفل بتاعتك، فالباسورد والنمط والبصمة لسه بيحموا التليفون. اسحب لفوق أو دوس رجوع عشان توصلها.</string>
+    <string name="lock_screen_player">مشغّل شاشة القفل</string>
+    <string name="lock_screen_player_subtitle">بيوري الأغنية بشاشة كاملة فوق شاشة القفل وقت ما الموسيقى شغّالة. اسحب لفوق عشان تفتح</string>
+    <string name="lock_screen_player_permission">اسمح بالوصول</string>
+    <string name="lock_screen_player_permission_subtitle">محتاج \"العرض فوق التطبيقات التانية\" عشان يظهر لما الشاشة تقفل</string>
+    <string name="lock_screen_when_paused">يظهر وهو متوقف</string>
+    <string name="lock_screen_when_paused_subtitle">بيظهر كمان لما الأغنية تكون واقفة، مش بس وقت التشغيل</string>
+    <string name="lock_screen_clock">الساعة</string>
+    <string name="lock_screen_clock_subtitle">سطر صغير جنب التاريخ، أو الساعة الكبيرة فوق الغلاف</string>
+    <string name="lock_screen_clock_large">كبيرة</string>
+    <string name="lock_screen_clock_compact">صغيرة</string>
+    <string name="lock_screen_animated_artwork">غلاف متحرك</string>
+    <string name="lock_screen_animated_artwork_subtitle">بيشغّل الأغلفة المتحركة والكانفس على شاشة القفل. الكانفس بيملا الشاشة</string>
+    <string name="lock_screen_tall_artwork">غلاف طويل</string>
+    <string name="lock_screen_tall_artwork_subtitle">بيقُص الأغلفة الثابتة على مقاس ٣:٤ الطويل بدل المربع</string>
+    <string name="lock_screen_quick_actions">زرار الكشاف وTune 13</string>
+    <string name="lock_screen_quick_actions_subtitle">الزراير المستديرة اللي تحت المشغّل: الكشاف، وواحد بيفتح التطبيق</string>
+    <string name="lock_screen_keep_awake">الشاشة تفضل منوّرة</string>
+    <string name="lock_screen_keep_awake_subtitle">بيمنع الشاشة تقفل وقت ما المشغّل ظاهر. بياكل بطارية أكتر</string>
+    <string name="lock_screen_flashlight">الكشاف</string>
+    <string name="lock_screen_open_app">افتح Tune 13</string>
 </resources>

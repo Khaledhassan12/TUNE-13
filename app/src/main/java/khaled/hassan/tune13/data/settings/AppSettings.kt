@@ -539,6 +539,47 @@ object AppSettings {
     /** Keep the screen awake while the Now Playing sheet is open. */
     val keepScreenOn = MutableStateFlow(false)
 
+    /**
+     * The lock screen player: the song full screen over the phone's own lock
+     * screen while music plays. Off until it is asked for, because it cannot
+     * work without a system permission the app has no way to grant itself.
+     */
+    val lockScreenPlayer = MutableStateFlow(false)
+
+    /**
+     * Come up on a pause too, not only while a track is playing. Off by
+     * default: a lock screen that fills with a stopped player every time the
+     * phone is picked up is a lock screen in the way.
+     */
+    val lockScreenWhenPaused = MutableStateFlow(false)
+
+    /**
+     * The large clock over the artwork rather than a compact line beside the
+     * date. On by default, since the card is laid out around it.
+     */
+    val lockScreenLargeClock = MutableStateFlow(true)
+
+    /**
+     * Motion covers and Canvas on the lock screen. On by default; off draws
+     * the still cover in their place and stops asking for the video.
+     */
+    val lockScreenAnimatedArtwork = MutableStateFlow(true)
+
+    /** Crop still covers to a tall 3:4 frame rather than a square. On by default. */
+    val lockScreenTallArtwork = MutableStateFlow(true)
+
+    /**
+     * The two round buttons under the card: the flashlight, and one that
+     * unlocks into the app. On by default; off leaves the card alone.
+     */
+    val lockScreenQuickActions = MutableStateFlow(true)
+
+    /**
+     * Hold the screen awake while the player is up. Off by default: this is a
+     * lock screen, and keeping it lit is the one place that costs real battery.
+     */
+    val lockScreenKeepAwake = MutableStateFlow(false)
+
     /** Freezes the main player's mesh gradient instead of letting it drift/crossfade. */
     val reduceAnimation = MutableStateFlow(false)
 
@@ -1218,6 +1259,25 @@ object AppSettings {
 
     private fun putSecret(key: String, value: String) = authStore.setSettingSecret(key, value)
 
+    /**
+     * The lock screen block's seven switches, read as one block.
+     *
+     * They are the only settings on this object that belong to a feature the
+     * rest of the app never touches, so they are read here rather than inline
+     * in [readAll] with the player's own switches: the block can then be read
+     * on its own, which is what [khaled.hassan.tune13.LockScreenSettingsTest]
+     * does to prove each setter survives a reload.
+     */
+    private fun readLockScreenSettings() {
+        lockScreenPlayer.value = prefs.getBoolean(KEY_LOCK_SCREEN_PLAYER, false)
+        lockScreenWhenPaused.value = prefs.getBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, false)
+        lockScreenLargeClock.value = prefs.getBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, true)
+        lockScreenAnimatedArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, true)
+        lockScreenTallArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, true)
+        lockScreenQuickActions.value = prefs.getBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, true)
+        lockScreenKeepAwake.value = prefs.getBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, false)
+    }
+
     private fun readAll() {
         proxyEnabled.value = prefs.getBoolean(KEY_PROXY_ENABLED, false)
         proxyProtocol.value = runCatching {
@@ -1315,6 +1375,7 @@ object AppSettings {
         showBestPart.value = prefs.getBoolean(KEY_BEST_PART, true)
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
         keepScreenOn.value = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false)
+        readLockScreenSettings()
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
         readReplayChapters()
@@ -1804,6 +1865,41 @@ object AppSettings {
     fun setKeepScreenOn(value: Boolean) {
         keepScreenOn.value = value
         prefs.edit().putBoolean(KEY_KEEP_SCREEN_ON, value).apply()
+    }
+
+    fun setLockScreenPlayer(value: Boolean) {
+        lockScreenPlayer.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_PLAYER, value).apply()
+    }
+
+    fun setLockScreenWhenPaused(value: Boolean) {
+        lockScreenWhenPaused.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, value).apply()
+    }
+
+    fun setLockScreenLargeClock(value: Boolean) {
+        lockScreenLargeClock.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, value).apply()
+    }
+
+    fun setLockScreenAnimatedArtwork(value: Boolean) {
+        lockScreenAnimatedArtwork.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, value).apply()
+    }
+
+    fun setLockScreenTallArtwork(value: Boolean) {
+        lockScreenTallArtwork.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, value).apply()
+    }
+
+    fun setLockScreenQuickActions(value: Boolean) {
+        lockScreenQuickActions.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, value).apply()
+    }
+
+    fun setLockScreenKeepAwake(value: Boolean) {
+        lockScreenKeepAwake.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, value).apply()
     }
 
     fun setThemeMode(value: ThemeMode) {
@@ -2835,6 +2931,13 @@ object AppSettings {
     private const val KEY_BEST_PART = "show_best_part"
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+    private const val KEY_LOCK_SCREEN_PLAYER = "lock_screen_player"
+    private const val KEY_LOCK_SCREEN_WHEN_PAUSED = "lock_screen_when_paused"
+    private const val KEY_LOCK_SCREEN_LARGE_CLOCK = "lock_screen_large_clock"
+    private const val KEY_LOCK_SCREEN_ANIMATED_ARTWORK = "lock_screen_animated_artwork"
+    private const val KEY_LOCK_SCREEN_TALL_ARTWORK = "lock_screen_tall_artwork"
+    private const val KEY_LOCK_SCREEN_QUICK_ACTIONS = "lock_screen_quick_actions"
+    private const val KEY_LOCK_SCREEN_KEEP_AWAKE = "lock_screen_keep_awake"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
     private const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
