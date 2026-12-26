@@ -698,10 +698,10 @@
     <string name="karaoke_setting_subtitle">Un micro dans les paroles monte ou baisse la voix, la batterie, la basse et les instruments</string>
     <string name="karaoke_setting_unsupported">Ce téléphone n\'est pas assez rapide pour le karaoké</string>
     <string name="karaoke_force_row">Utiliser les quatre parties quand même</string>
-    <string name="karaoke_force_row_subtitle">Karaoké n'utilise ici que la voix</string>
-    <string name="karaoke_force_gave_up">Ce téléphone n'a pas suivi les quatre parties, Karaoké revient à la voix</string>
+    <string name="karaoke_force_row_subtitle">Karaoké n\'utilise ici que la voix</string>
+    <string name="karaoke_force_gave_up">Ce téléphone n\'a pas suivi les quatre parties, Karaoké revient à la voix</string>
     <string name="karaoke_force_title">Utiliser les quatre parties quand même ?</string>
-    <string name="karaoke_force_warning">Karaoké a besoin d'environ 0,85 Go de mémoire pour les quatre parties, et le téléphone chauffera. Ce n'est pas un défaut de ton téléphone : il n'est simplement pas assez puissant pour les quatre parties. Avec peu de mémoire, Android peut fermer l'app. S'il n'arrive pas à suivre, Karaoké revient seul à la voix.</string>
+    <string name="karaoke_force_warning">Karaoké a besoin d\'environ 0,85 Go de mémoire pour les quatre parties, et le téléphone chauffera. Ce n\'est pas un défaut de ton téléphone : il n\'est simplement pas assez puissant pour les quatre parties. Avec peu de mémoire, Android peut fermer l\'app. S\'il n\'arrive pas à suivre, Karaoké revient seul à la voix.</string>
     <string name="karaoke_force_action">Utiliser quand même</string>
     <string name="karaoke_setting_vocals_only">Un micro dans les paroles monte ou baisse la voix. La batterie, la basse et les instruments demandent un téléphone plus rapide</string>
     <string name="karaoke_reason_low_ram">Android considère ce téléphone comme à faible mémoire</string>

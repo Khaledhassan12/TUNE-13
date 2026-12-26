@@ -978,9 +978,9 @@
     <string name="karaoke_setting_unsupported">This phone isn\'t fast enough to run Karaoke</string>
     <string name="karaoke_force_row">Run the four parts anyway</string>
     <string name="karaoke_force_row_subtitle">Karaoke uses the vocals alone on this phone</string>
-    <string name="karaoke_force_gave_up">This phone couldn't keep up with the four parts, so Karaoke is back on the vocals</string>
+    <string name="karaoke_force_gave_up">This phone couldn\'t keep up with the four parts, so Karaoke is back on the vocals</string>
     <string name="karaoke_force_title">Run the four parts anyway?</string>
-    <string name="karaoke_force_warning">Karaoke needs about 0.85 GB of memory while it works the four parts, and the phone will get hot. This is not a fault in your phone: it just isn't strong enough for the four parts. On a phone short of memory, Android can close the app, and if it can't keep up, Karaoke goes back to the vocals by itself.</string>
+    <string name="karaoke_force_warning">Karaoke needs about 0.85 GB of memory while it works the four parts, and the phone will get hot. This is not a fault in your phone: it just isn\'t strong enough for the four parts. On a phone short of memory, Android can close the app, and if it can\'t keep up, Karaoke goes back to the vocals by itself.</string>
     <string name="karaoke_force_action">Run it anyway</string>
     <string name="karaoke_setting_vocals_only">A mic in the lyrics turns the vocals up or down. Drums, bass and instruments need a faster phone</string>
     <string name="karaoke_reason_low_ram">Android marks this phone as low on memory</string>
