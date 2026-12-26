@@ -124,12 +124,12 @@ class LuckCardActions(
 /**
  * "Your luck today": the way into the draw, and nothing about what it will be.
  *
- * Two faces — the mark with the tap prompt, and a quiet line for a listener
- * there is nothing to offer yet. The card never carries the pick. Showing it
- * here is what spoiled the ceremony: the card sits on Home all day, so a pick
- * on it is the answer before the question, and the reveal is left with nothing
- * to reveal. The pick exists on the reveal card and nowhere else, and every
- * tap draws a fresh one.
+ * Two faces — the mark with the tap prompt and the card's two actions, and a
+ * quiet line for a listener there is nothing to offer yet. The card never
+ * carries the pick. Showing it here is what spoiled the ceremony: the card
+ * sits on Home all day, so a pick on it is the answer before the question, and
+ * the reveal is left with nothing to reveal. The pick exists on the reveal card
+ * and nowhere else, and every tap draws a fresh one.
  */
 @Composable
 fun LuckCard(
@@ -184,10 +184,18 @@ private fun LuckNothing(seed: Int, haze: HazeState?) {
 }
 
 /**
- * The way in: the app's mark in its own colours, and what a tap does.
+ * The way in: the app's mark in its own colours, and the card's two actions
+ * under it.
  *
  * Nothing of the pick is on it, and nothing of the reason — the card is the
  * door to the ceremony, and everything the ceremony is for stays behind it.
+ *
+ * The two pills are here rather than only on the card that lands because they
+ * are the feature's controls, not the pick's: 1.18.3 hid the pick from Home
+ * and the actions went with it, which left the card with a mark and no way to
+ * do anything but tap the whole of it. With nothing revealed yet, both of them
+ * open the ceremony, and they only part company on the card it lands on, where
+ * play starts the song and another deals the next one.
  */
 @Composable
 private fun LuckInvitation(haze: HazeState?, onOpen: () -> Unit) {
@@ -215,6 +223,22 @@ private fun LuckInvitation(haze: HazeState?, onOpen: () -> Unit) {
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
+        Spacer(Modifier.height(14.dp))
+        // The row takes the card's width and centres its two pills, and each
+        // pill's label stays on one line: at the largest system font the two
+        // together are wider than a narrow phone's card, and a row that only
+        // wrapped would grow the card instead of fitting it. Measured with the
+        // row filling the width, the second pill gets what the first leaves and
+        // its label shortens, so nothing leaves the card.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LuckPlayButton(stringResource(Res.string.luck_play), onOpen)
+            Spacer(Modifier.width(10.dp))
+            LuckAnotherButton(onOpen)
+        }
     }
 }
 
@@ -408,6 +432,8 @@ private fun LuckPlayButton(label: String, onClick: () -> Unit) {
             text = label,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.surface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -440,6 +466,8 @@ private fun LuckAnotherButton(onClick: () -> Unit) {
             text = stringResource(Res.string.luck_another),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
