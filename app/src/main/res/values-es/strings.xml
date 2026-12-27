@@ -1912,6 +1912,7 @@
     <string name="audiobooks_view_list">Ver como lista</string>
     <string name="audiobooks_history">Historial de escucha</string>
     <string name="audiobooks_history_chapter">Capítulo %1$d de %2$d</string>
+    <string name="audiobooks_card_chapter">Capítulo %1$d · %2$d%%</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">Los %1$d más recientes de %2$d libros</string>
     <string name="audiobooks_history_today">Hoy</string>

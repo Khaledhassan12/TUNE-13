@@ -1914,6 +1914,7 @@
     <string name="audiobooks_view_list">Tampilkan sebagai daftar</string>
     <string name="audiobooks_history">Riwayat mendengarkan</string>
     <string name="audiobooks_history_chapter">Bab %1$d dari %2$d</string>
+    <string name="audiobooks_card_chapter">Bab %1$d · %2$d%%</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">%1$d terbaru dari %2$d buku</string>
     <string name="audiobooks_history_today">Hari ini</string>

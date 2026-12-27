@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -352,7 +353,18 @@ fun BooksProgressBar(progress: () -> Float, modifier: Modifier = Modifier) {
  * that have all arrived asks for no frames at all.
  */
 @Composable
-fun BooksArtwork(url: String?, contentDescription: String?, shape: Shape, modifier: Modifier = Modifier) {
+fun BooksArtwork(
+    url: String?,
+    contentDescription: String?,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    /**
+     * How far into the book he is, drawn as a hairline along the cover's bottom
+     * edge. Null draws nothing, which is the answer for a book he has never
+     * opened and for one whose share the page cannot measure.
+     */
+    progress: Float? = null,
+) {
     var arrived by remember(url) { mutableStateOf(false) }
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val reveal by animateFloatAsState(
@@ -386,8 +398,48 @@ fun BooksArtwork(url: String?, contentDescription: String?, shape: Shape, modifi
                 .matchParentSize()
                 .alpha(reveal),
         )
+        if (progress != null) CoverProgressLine(progress)
     }
 }
+
+/**
+ * The hairline along a cover's bottom edge that says how far into the book he
+ * is, drawn inside the cover's own clip so it follows its corners.
+ *
+ * The line sits on a cover, and a cover is any picture at all: a white fill over
+ * a white sleeve and a dark track over a black one would each read backwards on
+ * their own. So the track and the fill are drawn together inside a 1 dp rim of
+ * near-black, which separates the line from whatever is underneath it - the fill
+ * is still the app's primary, white in the dark theme and black in the light
+ * one, and the rim is what makes either legible.
+ */
+@Composable
+private fun BoxScope.CoverProgressLine(progress: Float) {
+    Box(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .height(BooksLayout.CoverProgress + CoverProgressRim * 2)
+            .background(Color.Black.copy(alpha = 0.35f)),
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(CoverProgressRim)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f)),
+        ) {
+            Box(
+                Modifier
+                    .fillMaxWidth(progress.coerceIn(0f, 1f))
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+        }
+    }
+}
+
+/** The rim that separates the hairline from the artwork it sits on. */
+private val CoverProgressRim = 1.dp
 
 /**
  * The square that holds a cover's place while it loads. It is composed only
@@ -486,9 +538,6 @@ fun BooksStatusCard(
         BooksTextButton(action, onClick = onAction)
     }
 }
-
-/** A thin rim around artwork, as Melo draws it, for use where a border is not part of the shape. */
-internal fun Modifier.artworkRim(color: Color, shape: Shape): Modifier = border(0.5.dp, color.copy(alpha = 0.5f), shape)
 
 /** The gap Melo leaves under a list so the mini player never covers the last row. */
 val BooksMiniPlayerInset = BooksLayout.MiniPlayerInset

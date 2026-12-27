@@ -66,6 +66,12 @@ object BooksLayout {
     val RowArtwork = 52.dp
     val HeaderArtwork = 128.dp
 
+    /**
+     * The hairline over a cover that says how far into a book he is. Thin enough
+     * to read as the cover's own edge rather than as a bar laid over the picture.
+     */
+    val CoverProgress = 3.dp
+
     /** A "continue listening" card — the app's shelf card — and the gap under its cover. */
     val ContinueCardWidth = SHELF_CARD_WIDTH
     val ContinueCardGap = 10.dp

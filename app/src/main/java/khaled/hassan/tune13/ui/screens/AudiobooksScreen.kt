@@ -31,6 +31,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -73,7 +74,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -98,6 +98,8 @@ import java.util.Date
 import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.audiobooks.Audiobook
 import khaled.hassan.tune13.data.audiobooks.AudiobookBookmark
+import khaled.hassan.tune13.data.audiobooks.AudiobookCardPlace
+import khaled.hassan.tune13.data.audiobooks.audiobookCardPlace
 import khaled.hassan.tune13.data.audiobooks.AudiobookChapterMark
 import khaled.hassan.tune13.data.audiobooks.AudiobookPage
 import khaled.hassan.tune13.data.audiobooks.AudiobookPlace
@@ -116,6 +118,7 @@ import khaled.hassan.tune13.data.podcasts.PodcastSearch
 import khaled.hassan.tune13.data.podcasts.PodcastShow
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.data.settings.AppSettings
+import khaled.hassan.tune13.ui.components.libraryGrid
 import khaled.hassan.tune13.ui.components.EntryCard
 import khaled.hassan.tune13.ui.components.books.BooksArtwork
 import khaled.hassan.tune13.ui.components.books.BooksIconButton
@@ -625,6 +628,10 @@ private fun AudiobookCatalogue(
     val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
     // Cards or rows: the page's own preference, so it opens the way it was left.
     val grid by AudiobookViewMode.grid(context).collectAsStateWithLifecycle()
+    // Where he got to in the books he has opened, read once here rather than by
+    // every card: a card that went to the store itself would recompose on every
+    // tick of a playing book.
+    val bookmarks by AudiobookProgress.bookmarks(context).collectAsStateWithLifecycle()
     // Settings has a switch for this; the page keeps still when it is on.
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
 
@@ -738,220 +745,237 @@ private fun AudiobookCatalogue(
         modifier = modifier,
         scrollState = listState,
     ) { innerPadding ->
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .scrollEdges(listState, colour = MaterialTheme.colorScheme.background),
-            contentPadding = PaddingValues(
-                top = innerPadding.calculateTopPadding(),
-                bottom = BooksLayout.MiniPlayerInset + BooksLayout.Space6 + imeBottom,
-            ),
-            verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
-        ) {
-            item(key = "audiobook_search") {
-                BooksSearchField(
-                    value = state.query,
-                    onValueChange = { state.query = it },
-                    placeholder = stringResource(R.string.podcasts_search_hint),
-                    leadingIcon = Icons.Rounded.Search,
-                    modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
-                    trailing = if (state.query.isNotEmpty()) {
-                        {
-                            BooksIconButton(Icons.Rounded.Close, stringResource(R.string.clear_search)) { state.query = "" }
-                        }
-                    } else null,
-                )
-            }
-            // Before anything is typed: what the country is listening to, and its books shelf.
-            if (term.isEmpty() && topShows.isNotEmpty()) {
-                item(key = "podcast_top_shelf") {
-                    PodcastShelf(stringResource(R.string.podcasts_top), topShows) { openShow(it) }
-                }
-            }
-            if (term.isEmpty() && bookShows.isNotEmpty()) {
-                item(key = "podcast_books_shelf") {
-                    PodcastShelf(stringResource(R.string.podcasts_books_shelf), bookShows) { openShow(it) }
-                }
-            }
-            if (feedHits.isNotEmpty()) {
-                items(feedHits, key = { "feedhit:${it.id}" }) { feed ->
-                    FeedRow(
-                        feed = feed,
-                        unheard = FeedStore.unheard(feed),
-                        source = stringResource(R.string.feeds_your_library),
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            // The width this page is actually laid out in, measured rather than
+            // asked for: `screenWidthDp` reports the display rather than the window
+            // in a freeform one, and lands a beat late while that window is dragged,
+            // which is why the app measures its width everywhere else too
+            // (MainActivity). The function the app's own grids use turns that width
+            // into columns, so a phone gets two cards and a tablet fills out towards
+            // five instead of this page being stuck at a pair.
+            val gridColumns = libraryGrid(maxWidth - BooksLayout.PageGutter * 2).columns
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .scrollEdges(listState, colour = MaterialTheme.colorScheme.background),
+                contentPadding = PaddingValues(
+                    top = innerPadding.calculateTopPadding(),
+                    bottom = BooksLayout.MiniPlayerInset + BooksLayout.Space6 + imeBottom,
+                ),
+                verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+            ) {
+                item(key = "audiobook_search") {
+                    BooksSearchField(
+                        value = state.query,
+                        onValueChange = { state.query = it },
+                        placeholder = stringResource(R.string.podcasts_search_hint),
+                        leadingIcon = Icons.Rounded.Search,
                         modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
-                    ) { onOpenFeed(feed.id) }
+                        trailing = if (state.query.isNotEmpty()) {
+                            {
+                                BooksIconButton(Icons.Rounded.Close, stringResource(R.string.clear_search)) { state.query = "" }
+                            }
+                        } else null,
+                    )
                 }
-            }
-            // The shows, then the episodes, then the books: a show is the thing to subscribe to,
-            // an episode is the way into a show the show search never named, and the books keep
-            // their own group at the end of the podcasts rather than being buried under them.
-            if (term.isNotEmpty() && shows.isNotEmpty()) {
-                item(key = "podcast_shows_title") {
-                    BooksSectionHeader(stringResource(R.string.podcasts_shows))
-                }
-                items(shows, key = { "show:${PodcastSearch.key(it)}" }) { show ->
-                    PodcastShowRow(show, if (reduceMotion) Modifier else Modifier.animateItem()) { openShow(show) }
-                }
-            }
-            if (term.isNotEmpty() && episodes.isNotEmpty()) {
-                item(key = "podcast_episodes_title") {
-                    BooksSectionHeader(stringResource(R.string.feeds_episodes))
-                }
-                items(episodes, key = { "episode:${it.id}" }) { hit ->
-                    PodcastEpisodeRow(hit, if (reduceMotion) Modifier else Modifier.animateItem()) {
-                        // An episode belongs to a show, so the tap goes to that show: its own page
-                        // when it is already his, and its preview when it is not. What it must not
-                        // do is drop him in front of an empty address box - he picked an episode,
-                        // not a link.
-                        // Same show, same feed: the addresses are compared the way the search
-                        // compares them, since one directory writes a feed as http and another as
-                        // https, with or without a `www.` or a trailing slash.
-                        val wanted = PodcastSearch.normalize(hit.feedUrl)
-                        val owned = if (wanted.isEmpty()) null else feeds.firstOrNull {
-                            PodcastSearch.normalize(it.feedUrl) == wanted
-                        }
-                        if (owned != null) onOpenFeed(owned.id) else onPreviewFeed(hit.feedUrl, KnownShow.of(hit))
+                // Before anything is typed: what the country is listening to, and its books shelf.
+                if (term.isEmpty() && topShows.isNotEmpty()) {
+                    item(key = "podcast_top_shelf") {
+                        PodcastShelf(stringResource(R.string.podcasts_top), topShows) { openShow(it) }
                     }
                 }
-            }
-            if (term.isNotEmpty() && podcastsFailed) item(key = "podcasts_failed") {
-                BooksStatusCard(
-                    title = stringResource(R.string.podcasts_partial_title),
-                    message = stringResource(R.string.podcasts_partial_message),
-                    action = stringResource(R.string.audiobooks_retry),
-                    onAction = { state.podcastsRetry += 1 },
-                    modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
-                )
-            }
-            // The books keep their heading only when there is a books group to head: a query that
-            // found shows and no books should not leave an empty "Results" hanging over nothing.
-            if (term.isEmpty() || books.isNotEmpty() || loading || failed) item(key = "audiobook_list_title") {
-                BooksSectionHeader(
-                    stringResource(if (term.isEmpty()) R.string.audiobooks_popular else R.string.audiobooks_results),
-                )
-            }
-            when {
-                loading && books.isEmpty() -> item(key = "audiobooks_loading") {
-                    BooksShelfPlaceholder(label = stringResource(R.string.audiobooks_search_hint))
+                if (term.isEmpty() && bookShows.isNotEmpty()) {
+                    item(key = "podcast_books_shelf") {
+                        PodcastShelf(stringResource(R.string.podcasts_books_shelf), bookShows) { openShow(it) }
+                    }
                 }
-                failed && books.isEmpty() -> item(key = "audiobooks_error") {
+                if (feedHits.isNotEmpty()) {
+                    items(feedHits, key = { "feedhit:${it.id}" }) { feed ->
+                        FeedRow(
+                            feed = feed,
+                            unheard = FeedStore.unheard(feed),
+                            source = stringResource(R.string.feeds_your_library),
+                            modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
+                        ) { onOpenFeed(feed.id) }
+                    }
+                }
+                // The shows, then the episodes, then the books: a show is the thing to subscribe to,
+                // an episode is the way into a show the show search never named, and the books keep
+                // their own group at the end of the podcasts rather than being buried under them.
+                if (term.isNotEmpty() && shows.isNotEmpty()) {
+                    item(key = "podcast_shows_title") {
+                        BooksSectionHeader(stringResource(R.string.podcasts_shows))
+                    }
+                    items(shows, key = { "show:${PodcastSearch.key(it)}" }) { show ->
+                        PodcastShowRow(show, if (reduceMotion) Modifier else Modifier.animateItem()) { openShow(show) }
+                    }
+                }
+                if (term.isNotEmpty() && episodes.isNotEmpty()) {
+                    item(key = "podcast_episodes_title") {
+                        BooksSectionHeader(stringResource(R.string.feeds_episodes))
+                    }
+                    items(episodes, key = { "episode:${it.id}" }) { hit ->
+                        PodcastEpisodeRow(hit, if (reduceMotion) Modifier else Modifier.animateItem()) {
+                            // An episode belongs to a show, so the tap goes to that show: its own page
+                            // when it is already his, and its preview when it is not. What it must not
+                            // do is drop him in front of an empty address box - he picked an episode,
+                            // not a link.
+                            // Same show, same feed: the addresses are compared the way the search
+                            // compares them, since one directory writes a feed as http and another as
+                            // https, with or without a `www.` or a trailing slash.
+                            val wanted = PodcastSearch.normalize(hit.feedUrl)
+                            val owned = if (wanted.isEmpty()) null else feeds.firstOrNull {
+                                PodcastSearch.normalize(it.feedUrl) == wanted
+                            }
+                            if (owned != null) onOpenFeed(owned.id) else onPreviewFeed(hit.feedUrl, KnownShow.of(hit))
+                        }
+                    }
+                }
+                if (term.isNotEmpty() && podcastsFailed) item(key = "podcasts_failed") {
                     BooksStatusCard(
-                        title = stringResource(R.string.audiobooks_error),
-                        message = stringResource(R.string.audiobooks_empty),
+                        title = stringResource(R.string.podcasts_partial_title),
+                        message = stringResource(R.string.podcasts_partial_message),
                         action = stringResource(R.string.audiobooks_retry),
-                        onAction = { state.booksRetry += 1 },
+                        onAction = { state.podcastsRetry += 1 },
                         modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
                     )
                 }
-                books.isEmpty() && feedHits.isEmpty() && shows.isEmpty() && episodes.isEmpty() &&
-                    !podcastsLoading && !podcastsFailed -> item(key = "audiobooks_empty") {
-                    BooksStatusCard(
-                        title = stringResource(R.string.podcasts_empty),
-                        message = stringResource(R.string.podcasts_search_hint),
-                        // The action clears the box, so it says so: "Back" here was a button
-                        // labelled with the way off the page that did not leave it.
-                        action = stringResource(R.string.clear_search),
-                        onAction = { state.query = "" },
-                        modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
+                // The books keep their heading only when there is a books group to head: a query that
+                // found shows and no books should not leave an empty "Results" hanging over nothing.
+                if (term.isEmpty() || books.isNotEmpty() || loading || failed) item(key = "audiobook_list_title") {
+                    BooksSectionHeader(
+                        stringResource(if (term.isEmpty()) R.string.audiobooks_popular else R.string.audiobooks_results),
                     )
                 }
-            }
-            if (grid) {
-                // Two to a row, as cards. Chunked here rather than in a second lazy
-                // grid: the page is one column of sections, and a grid of its own
-                // inside it would need a height nobody can give it.
-                items(books.chunked(GRID_COLUMNS), key = { row -> "grid:${row.first().id}" }) { row ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            // Cards arrive and move as the page changes around them,
-                            // rather than being redrawn where they now belong - unless
-                            // the setting says the page should keep still.
-                            .then(if (reduceMotion) Modifier else Modifier.animateItem())
-                            .padding(horizontal = BooksLayout.PageGutter),
-                        horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
-                    ) {
-                        row.forEach { book ->
-                            BookCard(book, Modifier.weight(1f), label = catalogueLabel) { onOpenBook(book) }
-                        }
-                        // The last row of an odd count keeps its card's width.
-                        repeat(GRID_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+                when {
+                    loading && books.isEmpty() -> item(key = "audiobooks_loading") {
+                        BooksShelfPlaceholder(label = stringResource(R.string.audiobooks_search_hint))
+                    }
+                    failed && books.isEmpty() -> item(key = "audiobooks_error") {
+                        BooksStatusCard(
+                            title = stringResource(R.string.audiobooks_error),
+                            message = stringResource(R.string.audiobooks_empty),
+                            action = stringResource(R.string.audiobooks_retry),
+                            onAction = { state.booksRetry += 1 },
+                            modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
+                        )
+                    }
+                    books.isEmpty() && feedHits.isEmpty() && shows.isEmpty() && episodes.isEmpty() &&
+                        !podcastsLoading && !podcastsFailed -> item(key = "audiobooks_empty") {
+                        BooksStatusCard(
+                            title = stringResource(R.string.podcasts_empty),
+                            message = stringResource(R.string.podcasts_search_hint),
+                            // The action clears the box, so it says so: "Back" here was a button
+                            // labelled with the way off the page that did not leave it.
+                            action = stringResource(R.string.clear_search),
+                            onAction = { state.query = "" },
+                            modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
+                        )
                     }
                 }
-            } else {
-                items(books, key = { "book:${it.id}" }) { book ->
-                    BookRow(book, if (reduceMotion) Modifier else Modifier.animateItem(), label = catalogueLabel) { onOpenBook(book) }
+                if (grid) {
+                    // Cards, as many to a row as the width gives - two on a phone, up to
+                    // five on a tablet. Chunked here rather than in a second lazy grid:
+                    // the page is one column of sections, and a grid of its own inside it
+                    // would need a height nobody can give it.
+                    items(books.chunked(gridColumns), key = { row -> "grid:${row.first().id}" }) { row ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                // Cards arrive and move as the page changes around them,
+                                // rather than being redrawn where they now belong - unless
+                                // the setting says the page should keep still.
+                                .then(if (reduceMotion) Modifier else Modifier.animateItem())
+                                .padding(horizontal = BooksLayout.PageGutter),
+                            horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+                        ) {
+                            row.forEach { book ->
+                                // Where he got to in this book, or null for one he has
+                                // never opened: the chapters the page is holding, or the
+                                // ones the bookmark kept, exactly as the history reads them.
+                                val mark = bookmarks.firstOrNull { it.book.id == book.id }
+                                val chapters = AudiobookCache.books[book.id]?.chapters?.asMarks() ?: mark?.chapters.orEmpty()
+                                val place = mark?.let { audiobookCardPlace(it.fileName, it.positionMs, chapters) }
+                                BookCard(book, place, Modifier.weight(1f), label = catalogueLabel) { onOpenBook(book) }
+                            }
+                            // The last row of an odd count keeps its card's width.
+                            repeat(gridColumns - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                } else {
+                    items(books, key = { "book:${it.id}" }) { book ->
+                        BookRow(book, if (reduceMotion) Modifier else Modifier.animateItem(), label = catalogueLabel) { onOpenBook(book) }
+                    }
                 }
-            }
-            if (hasMore && books.isNotEmpty()) item(key = "audiobooks_more") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                    // Melo's: one button, its label saying it is loading, disabled until the page
-                    // arrives - not a second dead button while the request is in flight.
-                    BooksTextButton(
-                        text = stringResource(
-                            when {
-                                loadingMore -> R.string.audiobooks_loading_more
-                                // A page that failed says so on the button itself: the list
-                                // above it stays, and this is the tap that asks again.
-                                loadMoreFailed -> R.string.audiobooks_retry
-                                else -> R.string.audiobooks_load_more
-                            },
-                        ),
-                        enabled = !loadingMore,
-                        onClick = {
-                            val page = nextPage ?: return@BooksTextButton
-                            val extended = booksAnswer ?: return@BooksTextButton
-                            state.books = extended.copy(loadingMore = true, loadMoreFailed = false)
-                            scope.launch {
-                                try {
-                                    val next = LibriVox.search(term, page = page)
-                                    val grown = (extended.books + next.books).distinctBy(AudiobookSummary::id)
-                                    val more = next.hasMore && next.books.isNotEmpty()
-                                    val following = next.nextPage.takeIf { more }
-                                    AudiobookCache.pages[term] = AudiobookPage(grown, more, following)
-                                    // The keystroke may have moved on while this page was on its
-                                    // way: it is the old term's page, and it is only written to
-                                    // the answer that asked for it.
-                                    val held = state.books
-                                    if (held != null && held.term == term) {
-                                        state.books = if (state.asksFor(term)) {
-                                            held.copy(
-                                                books = grown,
-                                                hasMore = more,
-                                                nextPage = following,
-                                                loadingMore = false,
-                                                loadMoreFailed = false,
-                                            )
-                                        } else {
-                                            // Nobody is looking at it now; it is still put down,
-                                            // so returning to that term does not find it loading.
-                                            held.copy(loadingMore = false)
+                if (hasMore && books.isNotEmpty()) item(key = "audiobooks_more") {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                        // Melo's: one button, its label saying it is loading, disabled until the page
+                        // arrives - not a second dead button while the request is in flight.
+                        BooksTextButton(
+                            text = stringResource(
+                                when {
+                                    loadingMore -> R.string.audiobooks_loading_more
+                                    // A page that failed says so on the button itself: the list
+                                    // above it stays, and this is the tap that asks again.
+                                    loadMoreFailed -> R.string.audiobooks_retry
+                                    else -> R.string.audiobooks_load_more
+                                },
+                            ),
+                            enabled = !loadingMore,
+                            onClick = {
+                                val page = nextPage ?: return@BooksTextButton
+                                val extended = booksAnswer ?: return@BooksTextButton
+                                state.books = extended.copy(loadingMore = true, loadMoreFailed = false)
+                                scope.launch {
+                                    try {
+                                        val next = LibriVox.search(term, page = page)
+                                        val grown = (extended.books + next.books).distinctBy(AudiobookSummary::id)
+                                        val more = next.hasMore && next.books.isNotEmpty()
+                                        val following = next.nextPage.takeIf { more }
+                                        AudiobookCache.pages[term] = AudiobookPage(grown, more, following)
+                                        // The keystroke may have moved on while this page was on its
+                                        // way: it is the old term's page, and it is only written to
+                                        // the answer that asked for it.
+                                        val held = state.books
+                                        if (held != null && held.term == term) {
+                                            state.books = if (state.asksFor(term)) {
+                                                held.copy(
+                                                    books = grown,
+                                                    hasMore = more,
+                                                    nextPage = following,
+                                                    loadingMore = false,
+                                                    loadMoreFailed = false,
+                                                )
+                                            } else {
+                                                // Nobody is looking at it now; it is still put down,
+                                                // so returning to that term does not find it loading.
+                                                held.copy(loadingMore = false)
+                                            }
+                                        }
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        // The list already here stays; the button says the page
+                                        // did not arrive and asks again on the next tap.
+                                        val held = state.books
+                                        if (held != null && held.term == term) {
+                                            state.books = held.copy(loadingMore = false, loadMoreFailed = true)
                                         }
                                     }
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (_: Exception) {
-                                    // The list already here stays; the button says the page
-                                    // did not arrive and asks again on the next tap.
-                                    val held = state.books
-                                    if (held != null && held.term == term) {
-                                        state.books = held.copy(loadingMore = false, loadMoreFailed = true)
-                                    }
                                 }
-                            }
-                        },
+                            },
+                        )
+                    }
+                }
+                item(key = "audiobook_credit") {
+                    Text(
+                        stringResource(R.string.audiobooks_credit),
+                        modifier = Modifier.padding(horizontal = BooksLayout.PageGutter, vertical = BooksLayout.Space2),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
-            item(key = "audiobook_credit") {
-                Text(
-                    stringResource(R.string.audiobooks_credit),
-                    modifier = Modifier.padding(horizontal = BooksLayout.PageGutter, vertical = BooksLayout.Space2),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }
@@ -1363,6 +1387,12 @@ private fun BookRow(
 /** A book he is partway through, as Melo draws it in the shelf above the list. */
 @Composable
 private fun ContinueCard(mark: AudiobookBookmark, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    // The chapters the page is holding for the book, or the ones the bookmark
+    // kept: a cold start has nothing fetched yet and the card still says where
+    // he is, the same two sources the history row reads.
+    val chapters = AudiobookCache.books[mark.book.id]?.chapters?.asMarks() ?: mark.chapters
+    val place = audiobookCardPlace(mark.fileName, mark.positionMs, chapters)
+    val placeLine = place?.let { cardPlaceLine(it) }
     Column(
         modifier
             .width(BooksLayout.ContinueCardWidth)
@@ -1375,8 +1405,17 @@ private fun ContinueCard(mark: AudiobookBookmark, modifier: Modifier = Modifier,
             contentDescription = null,
             shape = BooksLayout.CardShape,
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            progress = place?.bar,
         )
-        Text(mark.book.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(
+            mark.book.title,
+            style = MaterialTheme.typography.titleSmall,
+            // Two lines whether the title needs them or not, so a shelf of cards
+            // shares one baseline and the covers stay level.
+            minLines = 2,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
         Text(
             mark.book.author,
             style = MaterialTheme.typography.bodySmall,
@@ -1384,7 +1423,29 @@ private fun ContinueCard(mark: AudiobookBookmark, modifier: Modifier = Modifier,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (placeLine != null) {
+            Text(
+                placeLine,
+                style = MaterialTheme.typography.bodySmall,
+                // The line is the news on the card, so it is set in the app's text
+                // colour rather than the grey the author above it wears.
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
+}
+
+/** The card's place line: the chapter and the share, short enough for a card. */
+@Composable
+private fun cardPlaceLine(place: AudiobookCardPlace): String? {
+    // A card is 150 dp wide, so the line carries only what it exists for: the
+    // chapter he is in, and how far through the book he is. "of 37" is the first
+    // thing an ellipsis eats, and the share is the number worth keeping. No
+    // share, no line at all: a chapter number on its own says less than the cover.
+    val percent = place.percent ?: return null
+    return stringResource(R.string.audiobooks_card_chapter, place.chapterIndex + 1, percent)
 }
 
 /** One chapter: its number, its name, and how long it runs. */
@@ -1422,9 +1483,6 @@ private fun ChapterRow(number: Int, title: String, durationSec: Int?, playing: B
     }
 }
 
-
-/** How many cards fit across the grid. Two, at the page's gutters. */
-private const val GRID_COLUMNS = 2
 
 /**
  * How many covers the shelf shows: the most recent few, which is what a quick
@@ -1494,8 +1552,9 @@ internal fun audiobookTimeLeft(place: AudiobookPlace?, finished: Boolean): Long?
     if (place == null || !place.measured || finished) null else place.leftMs
 
 /**
- * One book as a card: the cover, its title, its author, lifted off the page on
- * a shadow and dipping under a finger.
+ * One book as a card: the cover with its hairline, its title, its author, and
+ * - for a book he has opened - where he got to. Flat, on the cover's own rim,
+ * and dipping under a finger.
  *
  * A card rather than a wider row, because that is the whole point of the grid:
  * the cover is the thing being browsed, and a row shrinks it to a thumbnail.
@@ -1506,6 +1565,8 @@ internal fun audiobookTimeLeft(place: AudiobookPlace?, finished: Boolean): Long?
 @Composable
 private fun BookCard(
     book: AudiobookSummary,
+    /** Where he got to in this book, or null for one he has never opened. */
+    place: AudiobookCardPlace?,
     modifier: Modifier = Modifier,
     label: String? = null,
     onClick: () -> Unit,
@@ -1513,6 +1574,7 @@ private fun BookCard(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val placeLine = place?.let { cardPlaceLine(it) }
     val scale by animateFloatAsState(
         // The dip is a movement like any other: with the setting on, the card
         // answers the finger with nothing at all.
@@ -1539,15 +1601,21 @@ private fun BookCard(
             url = LibriVox.coverOf(book.id),
             contentDescription = null,
             shape = BooksLayout.CardShape,
+            // Flat, as Melo's cards are: the cover's own rim is what separates it
+            // from the page, and a card lifting on a shadow is a second kind of
+            // surface beside every other card in the app.
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(1f)
-                .shadow(CARD_ELEVATION, BooksLayout.CardShape, clip = false),
+                .aspectRatio(1f),
+            progress = place?.bar,
         )
         Text(
             book.title,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // Two lines whether the title needs them or not, so a row of cards
+            // shares one baseline and the covers stay level.
+            minLines = 2,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -1561,11 +1629,22 @@ private fun BookCard(
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        // The chapter and the share, under the author - only for a book he has
+        // opened, and only where the page can measure it. A book nobody has
+        // started keeps its two lines, which is what keeps the shelf even.
+        if (placeLine != null) {
+            Text(
+                placeLine,
+                style = MaterialTheme.typography.bodySmall,
+                // The line is the news on the card, so it is set in the app's text
+                // colour rather than the grey the author above it wears.
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
-
-/** The lift under a grid card, and under nothing else on the page. */
-private val CARD_ELEVATION = 6.dp
 
 /**
  * One book in the listening history: where he got to, how much is left, and when.
