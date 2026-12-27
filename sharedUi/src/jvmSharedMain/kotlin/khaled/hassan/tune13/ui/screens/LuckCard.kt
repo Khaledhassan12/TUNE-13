@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -151,11 +152,11 @@ class LuckCardActions(
  *
  * The card is not a panel: it has no fill, no frost and no outline. What it
  * has instead is light — the mark's own two colours pooling behind the mark and
- * under the card — laid on the page's own near-black. The glass it used to be
- * frosted from is the ceremony's alone; on Home a slab under a mark made the
- * card read as another shelf tile rather than as the one thing on the page that
- * is alive. Nothing here may paint a background, and [haze] is left for the
- * caller only.
+ * under the card, with the shade and glow tuned to the page's theme. The glass
+ * it used to be frosted from is the ceremony's alone; on Home a slab under a
+ * mark made the card read as another shelf tile rather than as the one thing on
+ * the page that is alive. Nothing here may paint a background, and [haze] is
+ * left for the caller only.
  */
 @Composable
 fun LuckCard(
@@ -236,14 +237,14 @@ private fun LuckNothing(seed: Int) {
  *
  * Both pills keep to the card's plain leading edge, where nothing of the glow
  * reaches: "Another" is the quieter of the two and is drawn in a 10% wash of
- * the page's ink, which is legible on the page's near-black and would not be
- * over the mark's colour.
+ * the page's ink, legible on the page but not over the mark's colour.
  */
 @Composable
 private fun LuckInvitation(onOpen: () -> Unit) {
     // One clock for the whole card: the light breathes, the mark breathes with
     // it and leans on a slower period, and the two are never quite in step, so
     // the card reads as alive rather than as a loop.
+    val lightTheme = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val clock = luckClock()
     Column(
         modifier = Modifier
@@ -254,7 +255,7 @@ private fun LuckInvitation(onOpen: () -> Unit) {
             // would. Nothing of it is a surface: it is drawn on the page. Cut to
             // the card's size once, then only its alpha moves per frame.
             .drawWithCache {
-                val lights = LuckLights(size)
+                val lights = LuckLights(size, lightTheme)
                 onDrawBehind { drawLuckLight(lights, clock.value) }
             }
             .clip(LUCK_SHAPE)
@@ -262,7 +263,7 @@ private fun LuckInvitation(onOpen: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LuckMark(clock)
+            LuckMark(clock, lightTheme)
             Spacer(Modifier.width(16.dp))
             Text(
                 text = stringResource(Res.string.luck_draw),
@@ -306,7 +307,7 @@ private fun LuckInvitation(onOpen: () -> Unit) {
  * costs the mark's own redraw and never the card's.
  */
 @Composable
-private fun LuckMark(clock: State<Float>) {
+private fun LuckMark(clock: State<Float>, lightTheme: Boolean) {
     val brush = remember { Brush.verticalGradient(listOf(LUCK_MARK_TOP, LUCK_MARK_BOTTOM)) }
     Box(
         modifier = Modifier
@@ -326,7 +327,7 @@ private fun LuckMark(clock: State<Float>) {
         Canvas(Modifier.fillMaxSize()) {
             val pulse = 0.5f + 0.5f * pulseAt(clock.value, LUCK_BREATH_SECONDS)
             drawCircle(
-                brush = LuckMarkHaloBrush,
+                brush = if (lightTheme) LuckMarkHaloLightBrush else LuckMarkHaloBrush,
                 radius = size.minDimension * 0.5f,
                 alpha = LUCK_MARK_HALO_ALPHA + LUCK_MARK_HALO_SPAN * pulse,
             )
@@ -401,21 +402,20 @@ private fun pulseAt(seconds: Float, period: Float): Float =
  * mark's blue under it, the shadow it throws into that pool, and the glow of its
  * violet around the mark itself. All three breathe on the card's clock.
  *
- * The page is near-black, so a shadow here has nothing to darken on its own and
- * a slab would be the filled card this is not. Light first, then the shade the
- * card throws into it: the shadow is drawn over the pool and nowhere else, which
- * is why it shows only where there is something to darken, the way a shadow
- * behaves in a dark room.
+ * The pool and violet glow use the mark's colours in either theme. On a dark
+ * page the black shade lands over the blue pool, where it reads as shadow rather
+ * than a filled card. On a light page it uses the app's standard 10% shadow
+ * strength and the glow stays a low-opacity tint. No theme adds a slab: this
+ * card has no surface.
  *
- * The light is what keeps off the two pills: "Another" is a 10% wash of the
- * page's ink and stays legible on the page's black, but over the mark's violet
- * it would not be. So the glow lives at the card's leading top and the pills sit
- * below it, on the black.
+ * The glow stays at the card's leading top, away from the two pills below it.
+ * "Another" is a quiet 10% wash of the page's ink and remains distinct from
+ * the mark's colour.
  *
  * Every shape is an ellipse faded to nothing at its own edge: a light cut off at
  * the card's corner radius would draw the outline this card must not have.
  */
-private class LuckLights(size: Size) {
+private class LuckLights(size: Size, lightTheme: Boolean) {
     val poolCentre = Offset(size.width * 0.5f, size.height * LUCK_POOL_CENTRE_Y)
     val poolRadius = size.width * LUCK_POOL_RX
     val poolSquash = size.height * LUCK_POOL_RY / poolRadius
@@ -424,12 +424,20 @@ private class LuckLights(size: Size) {
     val shadeCentre = Offset(size.width * 0.5f, size.height * LUCK_SHADE_CENTRE_Y)
     val shadeRadius = size.width * LUCK_SHADE_RX
     val shadeSquash = size.height * LUCK_SHADE_RY / shadeRadius
-    val shadeBrush = softBrush(Color.Black, shadeCentre, shadeRadius)
+    val shadeBrush = softBrush(
+        if (lightTheme) Color.Black.copy(alpha = LUCK_LIGHT_ACCENT_ALPHA) else Color.Black,
+        shadeCentre,
+        shadeRadius,
+    )
 
     val auraCentre = Offset(size.width * LUCK_AURA_CENTRE_X, size.height * LUCK_AURA_CENTRE_Y)
     val auraRadius = size.width * LUCK_AURA_RX
     val auraSquash = size.height * LUCK_AURA_RY / auraRadius
-    val auraBrush = softBrush(LUCK_MARK_TOP, auraCentre, auraRadius)
+    val auraBrush = softBrush(
+        if (lightTheme) LUCK_MARK_TOP.copy(alpha = LUCK_LIGHT_ACCENT_ALPHA) else LUCK_MARK_TOP,
+        auraCentre,
+        auraRadius,
+    )
 }
 
 /**
@@ -891,6 +899,8 @@ private const val LUCK_MARK_SWAY = 3f
 private const val LUCK_MARK_HALO_ALPHA = 0.22f
 private const val LUCK_MARK_HALO_SPAN = 0.16f
 
+private const val LUCK_LIGHT_ACCENT_ALPHA = 0.10f
+
 /** The pool under the card: wide and flat, so the page reads as lit, not shaped. */
 private const val LUCK_POOL_CENTRE_Y = 1.02f
 private const val LUCK_POOL_RX = 0.62f
@@ -937,5 +947,11 @@ private const val LUCK_ANOTHER_FILL_ALPHA = 0.10f
 private val LuckMarkHaloBrush = Brush.radialGradient(
     0f to LUCK_MARK_TOP,
     0.5f to LUCK_MARK_BOTTOM.copy(alpha = 0.30f),
+    1f to Color.Transparent,
+)
+
+private val LuckMarkHaloLightBrush = Brush.radialGradient(
+    0f to LUCK_MARK_TOP.copy(alpha = LUCK_LIGHT_ACCENT_ALPHA),
+    0.5f to LUCK_MARK_BOTTOM.copy(alpha = 0.30f * LUCK_LIGHT_ACCENT_ALPHA),
     1f to Color.Transparent,
 )
