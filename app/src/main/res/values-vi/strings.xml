@@ -1970,4 +1970,9 @@
     <string name="lock_screen_open_app">Mở Tune 13</string>
     <string name="smart_track_buffering">Đệm bài hát thông minh</string>
     <string name="smart_track_buffering_subtitle">Lưu tạm toàn bộ bài hát để tránh gián đoạn khi phát. Dùng thêm dung lượng và dữ liệu</string>
+    <string name="keep_playing_background">Keep playing in the background</string>
+    <string name="keep_playing_background_ok">Your phone already lets Tune 13 play with the screen off</string>
+    <string name="keep_playing_background_maker">Android sets no limit, but your phone maker may still have one</string>
+    <string name="keep_playing_background_battery">Android\'s battery saver can stop the music. Allow Tune 13 to run without it</string>
+    <string name="keep_playing_background_restricted">Your phone restricts Tune 13 in the background, so the music can stop when the screen goes off</string>
 </resources>
