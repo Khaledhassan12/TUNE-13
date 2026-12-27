@@ -160,17 +160,11 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
             CoroutineScope(Dispatchers.IO).launch { Innertube.ensureSessionScope() }
         }
         AppSettings.init(this, authStore)
-        // The durable scrobble queue: it has to be open before the first listen
-        // can be accepted, and delivery starts from the flush below.
-        ScrobbleRetry.install(this)
-        // After AppSettings: fetches Automix's models as soon as Automix is on,
-        // rather than waiting for the first song it would mix. Karaoke's verdict on this
-        // phone is settled here too, before anything asks which engine it runs on: without
-        // this it stays on its default, the vocals alone, and the four stems are never tried.
-        khaled.hassan.tune13.playback.karaoke.KaraokeDevice.install(this)
-        khaled.hassan.tune13.playback.smart.AutomixModels.install(this)
         // Restores the addon token, so the first search after a process restart
-        // doesn't have to attest the device again.
+        // doesn't have to attest the device again. Left here, with [AuthStore]
+        // above and not on the thread below: the two encrypted stores share one
+        // Keystore master key, and a first launch must not have two threads
+        // racing to create it.
         khaled.hassan.tune13.data.sources.addon.AddonAuth.init(this)
         // Before anything resolves a track: an addon with `checkValidLossless`
         // is gated on this, and the gate reads "no" until it has looked.
@@ -180,14 +174,47 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
         // and the clock offset are not restored — both are re-established on
         // the next connect, which is the only way to be sure they are current.
         ListenTogether.init(this)
-        SearchHistory.init(this)
-        LastPlayed.init(this)
-        BoundedContextPersistence.init(this)
-        khaled.hassan.tune13.playback.PartyPersonalQueueStash.init(this)
-        // Which tracks the listener has reverted to YouTube's own upload. Read
-        // by [Song.toMediaItem], so it has to be open before the restart
-        // snapshot below is turned back into queue items.
-        OriginalVersion.init(this)
+        // Eight preference files and the song cache's own index, and each of
+        // them is a synchronous disk read the moment it is first asked for: the
+        // XML is parsed on a loader thread, but the first getter waits for it. Opened
+        // one after another on the main thread that is nine waits between
+        // process start and the first frame. Opened together on a thread of
+        // their own they overlap, and the join below keeps the one thing that
+        // mattered: nothing running after startup can see one half open.
+        //
+        // Ordered as before. After [AppSettings], because Karaoke and Automix
+        // each read a switch; before the queue restore, because
+        // [OriginalVersion] is read by [Song.toMediaItem].
+        val storesInit = thread(name = "startup-stores") {
+            // The durable scrobble queue: it has to be open before the first listen
+            // can be accepted, and delivery starts from the flush below.
+            ScrobbleRetry.install(this)
+            // After AppSettings: fetches Automix's models as soon as Automix is on,
+            // rather than waiting for the first song it would mix. Karaoke's verdict on this
+            // phone is settled here too, before anything asks which engine it runs on: without
+            // this it stays on its default, the vocals alone, and the four stems are never tried.
+            khaled.hassan.tune13.playback.karaoke.KaraokeDevice.install(this)
+            khaled.hassan.tune13.playback.smart.AutomixModels.install(this)
+            SearchHistory.init(this)
+            LastPlayed.init(this)
+            BoundedContextPersistence.init(this)
+            khaled.hassan.tune13.playback.PartyPersonalQueueStash.init(this)
+            // Which tracks the listener has reverted to YouTube's own upload. Read
+            // by [Song.toMediaItem], so it has to be open before the restart
+            // snapshot below is turned back into queue items.
+            OriginalVersion.init(this)
+            // One cache directory can only be opened once per process, and
+            // PlaybackService shares this one — so it's opened here, not there.
+            AudioCache.init(this)
+            // The offscreen WebView that mints a Spotify access token from the
+            // listener's own session cookie needs a Context, and nothing in the
+            // suspend call chain that reaches it (a track's canvas lookup) has
+            // one to hand — see SpotifyToken's doc for why.
+            SpotifyToken.init(this)
+            // Before anything could run a scheduled backup: its worker reads the
+            // account and the schedule this loads.
+            khaled.hassan.tune13.data.backup.DriveBackup.init(this)
+        }
         // What's already saved to Downloads, and the playlist sync that reads
         // it. Both parsed on their own thread: [Downloads.init] decodes three
         // JSON blobs whose size follows the size of someone's download library,
@@ -208,14 +235,6 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
         ListeningStats.init(this)
         // After AppSettings, whose switch decides whether half of it runs.
         ArtistFacts.init(this)
-        // One cache directory can only be opened once per process, and
-        // PlaybackService shares this one — so it's opened here, not there.
-        AudioCache.init(this)
-        // The offscreen WebView that mints a Spotify access token from the
-        // listener's own session cookie needs a Context, and nothing in the
-        // suspend call chain that reaches it (a track's canvas lookup) has
-        // one to hand — see SpotifyToken's doc for why.
-        SpotifyToken.init(this)
         // A sideloaded update is just a new APK over the old one, so app data —
         // including whatever the old build left in the image cache — survives
         // it untouched. Wipe that on the first launch of a higher versionCode so
@@ -233,14 +252,12 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
             }
         }
         recordInit.join()
+        storesInit.join()
         // Deliberately still on the main thread: init registers a lifecycle
         // observer, and Android refuses addObserver off it. The join above is
         // what lets it read a record that is already loaded rather than racing
         // the decode.
         PlaylistSync.init(this)
-        // Before anything could run a scheduled backup: its worker reads the
-        // account and the schedule this loads.
-        khaled.hassan.tune13.data.backup.DriveBackup.init(this)
         // Initialize LastFM with saved settings if available
         initLastfm()
         // The public "apps open right now" count; see Presence.
