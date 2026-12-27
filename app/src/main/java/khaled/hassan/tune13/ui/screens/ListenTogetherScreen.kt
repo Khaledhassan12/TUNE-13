@@ -1,7 +1,14 @@
 package khaled.hassan.tune13.ui.screens
 
 import khaled.hassan.tune13.ui.icons.SfIcons
+import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
+import android.content.IntentFilter
+import android.nfc.NfcAdapter
+import android.os.Build
 import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
@@ -62,6 +69,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,15 +93,24 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import khaled.hassan.tune13.R
+import khaled.hassan.tune13.data.listentogether.InviteRoute
 import khaled.hassan.tune13.data.listentogether.JamInviteLink
+import khaled.hassan.tune13.data.listentogether.JamTap
+import khaled.hassan.tune13.data.listentogether.JamTapRadio
 import khaled.hassan.tune13.data.listentogether.ListenTogether
+import khaled.hassan.tune13.data.listentogether.NfcState
 import khaled.hassan.tune13.data.listentogether.PartyActivity
 import khaled.hassan.tune13.data.listentogether.PartyMember
 import khaled.hassan.tune13.data.listentogether.ServerConnectionState
 import khaled.hassan.tune13.data.listentogether.ServerUrlError
+import khaled.hassan.tune13.data.listentogether.TapVerdict
+import khaled.hassan.tune13.data.listentogether.routeForInvite
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -158,6 +175,18 @@ fun ListenTogetherScreen(
     var maxMembers by remember { mutableIntStateOf(5) }
     var pendingServerSwitchInvite by remember { mutableStateOf<Pair<String, String>?>(null) }
     var sheet by remember { mutableStateOf<PartySheet?>(null) }
+
+    // Tap-to-join: what the radio is doing right now, what the last tap said if
+    // it said anything worth repeating, and the activity the reader has to be
+    // enabled on. Named screenActivity because `activity` above is the party's
+    // own log of who did what, which is a different thing entirely.
+    var nfc by remember { mutableStateOf(JamTapRadio.state(context)) }
+    var trouble by remember { mutableStateOf<JamTapTrouble?>(null) }
+    // Set once the waiting sheet has been up long enough that a tap should have
+    // landed, which is the only way to say anything useful about a tap that
+    // never happened at all.
+    var tapHint by remember { mutableStateOf(false) }
+    val screenActivity = remember(context) { context.findActivity() }
 
     // Hoisted so a sheet can be *animated* away rather than dropped out of the
     // composition, which is the only way one sheet can hand over to another:
@@ -225,6 +254,69 @@ fun ListenTogetherScreen(
         }
     }
 
+    /**
+     * Where an invite goes before its party can be looked at.
+     *
+     * Three roads lead here now — a tapped link, six characters typed, and two
+     * phones held together — and they all have to ask the same questions in the
+     * same order, so the answers come from one function: see [routeForInvite].
+     */
+    val routeIncomingInvite: (String, String?) -> InviteRoute = { invitedCode, invitedServer ->
+        routeForInvite(
+            code = invitedCode,
+            inviteServer = invitedServer,
+            activeServer = (ListenTogether.activePartyServerBase()
+                ?: ListenTogether.effectiveIdleServerBase()).trim().trimEnd('/'),
+            customServer = customServer,
+            currentPartyCode = state.code,
+        )
+    }
+
+    /**
+     * A tap that has been read: say what it was, then do the one thing it can
+     * mean.
+     *
+     * Every refusal here has a sentence of its own, because a tap has no other
+     * way to tell somebody what went wrong. Nothing appeared on screen is the
+     * worst answer a phone can give to being touched against another one: it
+     * reads as the feature being broken rather than as the other phone not
+     * being in a party.
+     */
+    val handleTap: (String?) -> Unit = handle@{ uri ->
+        if (busy) return@handle
+        val tap = JamTap.parse(uri)
+        when (JamTap.verdict(tap, System.currentTimeMillis())) {
+            TapVerdict.NotAnInvite -> trouble = JamTapTrouble.NotAnInvite
+            TapVerdict.NotInParty -> trouble = JamTapTrouble.NotInParty
+            TapVerdict.Stale -> trouble = JamTapTrouble.Stale
+            TapVerdict.Join -> {
+                val code = tap?.code
+                if (code == null) {
+                    trouble = JamTapTrouble.NotAnInvite
+                } else {
+                    when (val route = routeIncomingInvite(code, tap.serverUrl)) {
+                        is InviteRoute.Preview -> {
+                            trouble = null
+                            sheet = null
+                            openPartyPreview(route.code, route.server)
+                        }
+
+                        is InviteRoute.AskAboutServer -> {
+                            trouble = null
+                            sheet = null
+                            pendingServerSwitchInvite = route.code to route.server
+                        }
+
+                        // This device is in that party already, which is the
+                        // shape a phone tapping itself would take if the radio
+                        // could read its own field.
+                        InviteRoute.AlreadyIn -> trouble = JamTapTrouble.OwnParty
+                    }
+                }
+            }
+        }
+    }
+
     // A membership outlives the process; the socket does not. Opening it when
     // the screen is looked at — rather than on every cold start — is what keeps
     // a feature nobody is currently using off the radio.
@@ -242,30 +334,103 @@ fun ListenTogetherScreen(
         val code = inviteCode ?: return@LaunchedEffect
         if (!signedIn || busy) return@LaunchedEffect
 
-        val activeServer = (ListenTogether.activePartyServerBase() ?: ListenTogether.effectiveIdleServerBase()).trim().trimEnd('/')
-        val targetServer = inviteServer?.trim()?.trimEnd('/')
-
-        if (!targetServer.isNullOrBlank()) {
-            if (!targetServer.equals(activeServer, ignoreCase = true)) {
-                pendingServerSwitchInvite = code to targetServer
+        when (val route = routeIncomingInvite(code, inviteServer)) {
+            // A server named on the invite itself, or one typed into the
+            // settings page, is a different machine: consent first, then the
+            // same next step as any other invite.
+            is InviteRoute.AskAboutServer -> {
+                pendingServerSwitchInvite = route.code to route.server
                 return@LaunchedEffect
             }
-        } else if (customServer.isNotBlank()) {
-            pendingServerSwitchInvite = code to ""
-            return@LaunchedEffect
-        }
 
-        if (state.code.equals(code, ignoreCase = true)) {
-            onInviteHandled()
-            return@LaunchedEffect
-        }
+            // A link for the party already on screen has nothing to do.
+            InviteRoute.AlreadyIn -> {
+                onInviteHandled()
+                return@LaunchedEffect
+            }
 
-        // A link says which party, not that this device has agreed to join it.
-        // The confirm sheet is what actually joins — the same one a typed
-        // code goes through, whether or not this device is already in a
-        // party.
-        openPartyPreview(code, targetServer)
+            // A link says which party, not that this device has agreed to join
+            // it. The confirm sheet is what actually joins — the same one a
+            // typed code goes through, whether or not this device is already
+            // in a party.
+            is InviteRoute.Preview -> openPartyPreview(route.code, route.server)
+        }
         onInviteHandled()
+    }
+
+    // The radio, watched rather than sampled once: somebody sent to the
+    // settings page by the sheet comes back with NFC switched on, and the sheet
+    // has to stop saying otherwise without being closed and reopened.
+    DisposableEffect(context) {
+        val filter = IntentFilter(NfcAdapter.ACTION_ADAPTER_STATE_CHANGED)
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(receiverContext: Context?, intent: Intent?) {
+                nfc = JamTapRadio.state(context)
+            }
+        }
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED)
+            } else {
+                context.registerReceiver(receiver, filter)
+            }
+        }
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
+    }
+
+    // Listening only while the sheet that offers it is up.
+    //
+    // Reader mode is what makes this the phone that reads, and it holds the NFC
+    // stack for as long as it is on — so it is tied to that one sheet and
+    // released the moment it closes. It also only works while the activity is
+    // resumed, which is why it is started from the lifecycle rather than from
+    // the composition: a tap has to keep working after a trip to the settings
+    // page and back.
+    val tapping = sheet == PartySheet.TapToJoin
+    val latestTap by rememberUpdatedState(handleTap)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(tapping, nfc, screenActivity, lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    nfc = JamTapRadio.state(context)
+                    if (tapping) screenActivity?.let { JamTapRadio.listen(it) { uri -> latestTap(uri) } }
+                }
+
+                Lifecycle.Event.ON_PAUSE -> screenActivity?.let { JamTapRadio.stopListening(it) }
+
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        if (tapping && nfc == NfcState.Ready) {
+            screenActivity?.let { JamTapRadio.listen(it) { uri -> latestTap(uri) } }
+        }
+        onDispose {
+            lifecycle.removeObserver(observer)
+            screenActivity?.let { JamTapRadio.stopListening(it) }
+        }
+    }
+
+    // Nothing arriving is not the same as nothing being wrong: the commonest
+    // reason a tap does not land is that the other phone has TUNE 13 closed, or
+    // open on something other than a party, and neither phone can see that. A
+    // line after a while is the only honest way to say it.
+    LaunchedEffect(tapping, nfc) {
+        tapHint = false
+        if (tapping && nfc == NfcState.Ready) {
+            delay(TAP_HINT_DELAY_MS)
+            tapHint = true
+        }
+    }
+
+    // While the invite sheet is up, ask to be the service a reader talks to.
+    // Nothing on this phone competes for the NDEF application today, and asking
+    // anyway is what keeps a tap landing if something ever does.
+    DisposableEffect(sheet == PartySheet.Invite, screenActivity) {
+        val activity = screenActivity
+        if (sheet == PartySheet.Invite && activity != null) JamTapRadio.prefer(activity)
+        onDispose { if (activity != null) JamTapRadio.stopPreferring(activity) }
     }
 
     pendingServerSwitchInvite?.let { (codeToJoin, serverToSet) ->
@@ -343,6 +508,7 @@ fun ListenTogetherScreen(
                 // would surface it on the page underneath, as a line about a
                 // sheet that is no longer there.
                 failure = null
+                trouble = null
             },
             sheetState = sheetState,
             containerColor = MaterialTheme.colorScheme.background,
@@ -446,6 +612,9 @@ fun ListenTogetherScreen(
                 PartySheet.Invite -> InviteSheet(
                     code = state.code.orEmpty(),
                     link = inviteLinkFor(state.code.orEmpty()),
+                    nfc = nfc,
+                    canEmulate = JamTapRadio.canEmulate(context),
+                    onTurnOnNfc = { JamTapRadio.openSettings(context) },
                     onShareLink = {
                         sheet = null
                         shareInvite()
@@ -459,8 +628,37 @@ fun ListenTogetherScreen(
                         ).show()
                     },
                 )
+
+                PartySheet.TapToJoin -> TapToJoinSheet(
+                    nfc = nfc,
+                    hint = if (tapHint && nfc == NfcState.Ready) {
+                        stringResource(R.string.listen_together_tap_hint)
+                    } else {
+                        null
+                    },
+                    onTurnOnNfc = { JamTapRadio.openSettings(context) },
+                    onUseCode = {
+                        trouble = null
+                        sheet = PartySheet.JoinCode
+                    },
+                )
             }
         }
+    }
+
+    // Over the sheet rather than instead of it: a tap that failed leaves the
+    // listener where they were, with the card saying what went wrong and the
+    // sheet still waiting behind it.
+    trouble?.let { problem ->
+        JamTapAlert(
+            trouble = problem,
+            onOpenSettings = { JamTapRadio.openSettings(context) },
+            onUseCode = {
+                trouble = null
+                sheet = PartySheet.JoinCode
+            },
+            onDismiss = { trouble = null },
+        )
     }
 
     Column(
@@ -494,6 +692,17 @@ fun ListenTogetherScreen(
                 onJoin = {
                     failure = null
                     sheet = PartySheet.JoinCode
+                },
+                onTapToJoin = {
+                    tapHint = false
+                    // No radio: say so here rather than open a sheet that can
+                    // only wait for something this phone cannot do.
+                    trouble = when (nfc) {
+                        NfcState.Unsupported -> JamTapTrouble.NoHardware
+                        NfcState.Off -> JamTapTrouble.NfcOff
+                        NfcState.Ready -> null
+                    }
+                    if (nfc != NfcState.Unsupported) sheet = PartySheet.TapToJoin
                 },
             )
         } else {
@@ -680,6 +889,15 @@ private fun ServerConnectionLine(connection: ServerConnectionState) {
  * past, short enough that nobody has started reading the member list yet.
  */
 private const val INVITE_SHEET_DELAY_MS = 1_000L
+
+/**
+ * How long the tap sheet waits before suggesting why nothing has happened.
+ *
+ * Long enough that a tap in progress is not interrupted by a line telling the
+ * listener what they are already doing, short enough that somebody holding two
+ * phones together is not left guessing for a minute.
+ */
+private const val TAP_HINT_DELAY_MS = 20_000L
 
 /** The six cells of [PartyCodeField], and the Join button under them. */
 internal val CODE_CELL_SHAPE = RoundedCornerShape(12.dp)
@@ -1119,4 +1337,17 @@ private fun elapsed(ms: Long): String {
     val minutes = total / 60
     val seconds = total % 60
     return "%d:%02d".format(minutes, seconds)
+}
+
+/**
+ * The activity this composition is drawn in.
+ *
+ * Reader mode is switched on for an activity rather than for a context, and the
+ * context a composable is handed is wrapped often enough that unwrapping it is
+ * the reliable way to reach the one the screen is actually in.
+ */
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

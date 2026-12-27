@@ -1,1 +1,3 @@
 Tune 13 is a derivative of BitChord by Kushagra Singh, and the TV app is by Nithyanantha, both under the GNU GPL v3.
+
+Listen Together's tap-to-join NFC transport (the emulated Type 4 tag and the reader) is ported from Melo (aarush-io/melo), under the GNU GPL v3.

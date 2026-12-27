@@ -1,6 +1,7 @@
 package khaled.hassan.tune13.data.listentogether
 
 import android.content.Intent
+import android.nfc.NfcAdapter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,7 +14,10 @@ data class ParsedJamInvite(
     val serverUrl: String? = null,
 )
 
-/** Relays a Tune 13 web or scheme invite from [khaled.hassan.tune13.MainActivity] to Compose. */
+/**
+ * Relays a Tune 13 invite from [khaled.hassan.tune13.MainActivity] to Compose,
+ * whether it arrived as a link or as a phone held against another one.
+ */
 object JamInviteLink {
 
     const val ORIGIN = "https://khaledhassan12.github.io"
@@ -33,12 +37,16 @@ object JamInviteLink {
     private val _pending = MutableStateFlow<ParsedJamInvite?>(null)
     val pending: StateFlow<ParsedJamInvite?> = _pending.asStateFlow()
 
-    /** Reads a web invite from a cold launch or a new intent on the existing task. */
+    /** Reads an invite from a cold launch or a new intent on the existing task. */
     fun consume(intent: Intent?): Boolean {
+        if (intent == null || intent.getBooleanExtra(EXTRA_CONSUMED, false)) return false
+        // Two actions carry an invite: a tapped link, and a tag read by a phone
+        // held against another one. The second is its own action and is
+        // dispatched to its own filters, so the VIEW check this used to be
+        // would have dropped every tap that arrived with the app closed.
         if (
-            intent == null ||
-            intent.action != Intent.ACTION_VIEW ||
-            intent.getBooleanExtra(EXTRA_CONSUMED, false)
+            intent.action != Intent.ACTION_VIEW &&
+            intent.action != NfcAdapter.ACTION_NDEF_DISCOVERED
         ) return false
 
         val invite = parseInvite(intent.dataString) ?: return false

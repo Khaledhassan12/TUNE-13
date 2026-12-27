@@ -27,6 +27,20 @@
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
 
     <!--
+      Listen Together's tap-to-join: two phones held together, one reading the
+      other as a tag. A normal permission, granted at install, and the feature
+      is explicitly not required — a phone without an NFC radio gets the link,
+      the QR code and the six characters, which are the paths this one was
+      added beside rather than in place of.
+    -->
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
+    <!-- The hosting half: answering as a tag is card emulation, which a phone
+         can have NFC without. Asked for separately so a phone that only reads
+         tags still gets the joining side. -->
+    <uses-feature android:name="android.hardware.nfc.hce" android:required="false" />
+
+    <!--
       Asked for only when the output picker is first opened, and only on API 31+
       where it exists. Without it a paired headset is listed by the audio
       framework under a generic name rather than its own, which turns a list of
@@ -119,6 +133,29 @@
             <meta-data
                 android:name="autoStoreLocales"
                 android:value="true" />
+        </service>
+
+        <!--
+          The hosting half of tap-to-join: this phone, answering a reader as an
+          NDEF tag with the party's invite on it.
+
+          Bound by the system, never started by the app — a phone in a party
+          simply answers the next tap, and a phone that has left one answers
+          that the next tap carries no party. BIND_NFC_SERVICE is the permission
+          that keeps every other app on the device out of it, and
+          requireDeviceUnlock in @xml/apduservice is what keeps the invite from
+          being readable off a phone in somebody's pocket.
+        -->
+        <service
+            android:name=".data.listentogether.JamTapHostService"
+            android:exported="true"
+            android:permission="android.permission.BIND_NFC_SERVICE">
+            <intent-filter>
+                <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.nfc.cardemulation.host_apdu_service"
+                android:resource="@xml/apduservice" />
         </service>
 
         <!-- Android Auto support -->
@@ -303,6 +340,22 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="tune13"
+                    android:host="party" />
+            </intent-filter>
+
+            <!-- The same invite arriving as a tap, with Tune 13 closed.
+                
+                 A VIEW filter does not answer an NDEF tag: the system
+                 dispatches a read tag as its own action, so a phone held
+                 against another one while this app is not running needs this
+                 filter to be opened at all. With the app in front, reader mode
+                 on the Listen Together screen takes the tag instead and the
+                 system does not dispatch it here, so the two never both fire. -->
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
                 <data
                     android:scheme="tune13"
                     android:host="party" />
