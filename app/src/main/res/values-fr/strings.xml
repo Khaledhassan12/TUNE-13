@@ -1411,6 +1411,7 @@
     <string name="apple_music_import_reading">Lecture de la playlist Apple Music… %1$d sur %2$d</string>
     <string name="apple_music_import_reading_unknown">Lecture de la playlist Apple Music… %1$d titres pour l\'instant</string>
     <string name="amazon_music_import_title">Importer une playlist Amazon Music</string>
+    <string name="apple_music_import_page_cap">Apple Music affiche au maximum %1$d titres d\'une playlist. Le reste n\'a pas pu être lu cette fois.</string>
     <string name="amazon_music_import_description">Collez la liste des titres de la playlist, un titre par ligne. Les titres sont recherchés sur YouTube Music.</string>
     <string name="amazon_music_import_list_hint">Housewife - Tate McRae</string>
     <string name="amazon_music_import_name_hint">Nom de la playlist</string>

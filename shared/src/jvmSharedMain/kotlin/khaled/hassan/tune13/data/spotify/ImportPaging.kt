@@ -38,6 +38,21 @@ const val MAX_IMPORT_TRACKS = 5_000
 const val MAX_IMPORT_PAGES = 120
 
 /**
+ * The songs an import brings in, with a song the playlist lists twice kept once.
+ *
+ * Title and artist are compared with case and surrounding spaces ignored: the same track
+ * arrives spelled slightly differently from a copied page and from a playlist page. The first
+ * copy wins, so the playlist's own order is kept.
+ */
+fun distinctTracks(tracks: List<SpotifyImportTrack>): List<SpotifyImportTrack> {
+    val seen = HashSet<String>()
+    return tracks.filter { seen.add(it.importKey()) }
+}
+
+private fun SpotifyImportTrack.importKey(): String =
+    title.trim().lowercase() + "\u0000" + artist.trim().lowercase()
+
+/**
  * The client imports use: the app's, with a deadline on each whole call.
  *
  * A read timeout alone lets a response that trickles in hold a request open indefinitely,
@@ -121,6 +136,8 @@ data class ImportPage(
     val total: Int?,
     /** The next page's URL or path, null when this is the last one. */
     val next: String?,
+    /** Rows the page moved past, which is more than [tracks] when a row held no song. */
+    val rows: Int = tracks.size,
 )
 
 /** The songs read past a playlist's first page, its size if known, and what cut the read short. */
@@ -156,7 +173,7 @@ object ImportPages {
             if (title.isEmpty()) return@mapNotNull null
             SpotifyImportTrack(title, attributes.str("artistName")?.trim().orEmpty())
         }
-        return ImportPage(tracks, root.obj("meta")?.int("total"), root.str("next"))
+        return ImportPage(tracks, root.obj("meta")?.int("total"), root.str("next"), rows = data.size)
     }
 
     /** The scripts music.apple.com's page loads its web app from (`/assets/index….js`). */

@@ -32,6 +32,8 @@ data class ImportedPlaylist(
     val tracks: List<SpotifyImportTrack>,
     val declared: Int? = null,
     val stoppedBy: Throwable? = null,
+    /** How many songs arrived when a page limit, not the playlist, ended the read. */
+    val cappedAt: Int? = null,
 )
 
 /**
@@ -63,8 +65,11 @@ object AppleMusicImporter {
     private const val WEB = "https://music.apple.com"
     private const val API = "https://amp-api.music.apple.com"
 
-    /** Songs the catalog API answers per page. Its maximum. */
-    private const val API_PAGE = 100
+    /** Songs Apple prints on a playlist's page, and the most its catalog API answers at once. */
+    internal const val PAGE_LIMIT = 300
+
+    /** Songs the catalog API answers per page. Its maximum, so a long playlist is few calls. */
+    private const val API_PAGE = PAGE_LIMIT
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -109,10 +114,13 @@ object AppleMusicImporter {
     /**
      * Every song of the playlist at [url]: the page's, then the rest from the catalog API.
      *
-     * The page's header `trackCount` is the number of songs *on the page*, not in the
-     * playlist, so it cannot say whether to read on. The page's own link to its next page of
-     * tracks (`…/tracks?offset=…`) does. Paging then runs until Apple's `next` runs out, and
-     * Apple's `meta.total`, when sent, is the playlist's size.
+     * The page prints at most [PAGE_LIMIT] songs and no longer links to the ones after them,
+     * so a page shorter than that is the whole playlist and a page that reaches it is only
+     * the start. The rest comes from the catalog API's `tracks` relationship — the request
+     * Apple's own web player makes — paged from where the page stopped until `next` runs out.
+     *
+     * When the web app's token cannot be read the page's songs stand and [ImportedPlaylist.cappedAt]
+     * says how many arrived, so the dialog can name the reason instead of claiming the lot.
      */
     suspend fun fetchAll(
         url: String,
@@ -120,17 +128,19 @@ object AppleMusicImporter {
     ): ImportedPlaylist = withContext(Dispatchers.IO) {
         val (page, html) = fetchPage(url)
         onProgress(page.tracks.size, null)
-        val nextOffset = nextPageOffset(html)
-        ImportLog.i("apple: page holds ${page.tracks.size} songs (trackCount=${page.declaredCount}), next page at ${nextOffset ?: "none"}")
-        if (nextOffset == null) {
+        ImportLog.i("apple: page holds ${page.tracks.size} songs (trackCount=${page.declaredCount})")
+        if (pageHoldsWholePlaylist(page.tracks.size)) {
             return@withContext ImportedPlaylist(page.title, page.tracks, page.tracks.size)
         }
         val segments = java.net.URI(url).path.split('/').filter { it.isNotEmpty() }
         val storefront = segments.first()
         val id = segments.last()
+        // Where the page stopped, in Apple's own numbering: a row that produced no song still
+        // moved Apple's offset on, so paging starts at the page's size, never inside it.
+        val start = maxOf(page.tracks.size, PAGE_LIMIT)
         val rest = runCatching { developerToken(html) }.fold(
             onSuccess = { token ->
-                pageAll(page.tracks.size, onPage = { read, total -> onProgress(page.tracks.size + read, total) }) { offset ->
+                pageAll(start, onPage = { read, total -> onProgress(start + read, total) }) { offset ->
                     catalogPage(storefront, id, token, offset)
                 }
             },
@@ -143,18 +153,19 @@ object AppleMusicImporter {
             "apple: read past the page via the catalog API: ${rest.tracks.size} songs, " +
                 "total=${rest.total}, stopped=${rest.stoppedBy?.message}",
         )
+        val read = page.tracks.size + rest.tracks.size
         ImportedPlaylist(
             title = page.title,
             tracks = page.tracks + rest.tracks,
-            declared = rest.total ?: if (rest.stoppedBy == null) page.tracks.size + rest.tracks.size else null,
+            // A read that ran to the end is the playlist, so its size is the count itself.
+            declared = if (rest.stoppedBy == null) read else rest.total,
             stoppedBy = rest.stoppedBy,
+            cappedAt = if (rest.stoppedBy != null) read else null,
         )
     }
 
-    /** The offset of the page's link to its next page of tracks, if it has one. */
-    internal fun nextPageOffset(html: String): Int? =
-        Regex("""/v1/catalog/[a-z]{2}/playlists/[^"?]+/tracks\?[^"]*?offset=(\d+)""")
-            .find(html)?.groupValues?.get(1)?.toIntOrNull()
+    /** Whether a page of [size] songs is the playlist, or only the first part of one. */
+    internal fun pageHoldsWholePlaylist(size: Int): Boolean = size < PAGE_LIMIT
 
     private suspend fun fetchPage(url: String): Pair<AppleMusicPlaylist, String> = withContext(Dispatchers.IO) {
         val request = Request.Builder()
@@ -206,9 +217,8 @@ object AppleMusicImporter {
             throw e
         }
         val page = ImportPages.appleTracks(body) ?: error("unreadable Apple Music page")
-        // Apple's `next` is the path of the following page; its absence is the end of the list.
-        val rows = if (page.next == null) page.tracks.size else API_PAGE
-        return page to rows
+        // Every row moves Apple's offset on, even one that produced no song.
+        return page to page.rows
     }
 
     private fun pageRequest(url: String) = Request.Builder()
@@ -243,7 +253,17 @@ object AppleMusicImporter {
                     ?: (item["subtitleLinks"] as? JsonArray)
                         ?.mapNotNull { (it as? JsonObject)?.str("title") }
                         ?.joinToString(", ")
-                SpotifyImportTrack(title = title, artist = artist?.trim().orEmpty())
+                // The row carries the runtime and the album the song is on; the matcher uses
+                // both to tell the album cut from the live take, the remix and the loop.
+                SpotifyImportTrack(
+                    title = title,
+                    artist = artist?.trim().orEmpty(),
+                    durationMs = item["duration"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0,
+                    album = (item["tertiaryLinks"] as? JsonArray)
+                        ?.firstOrNull()
+                        ?.let { (it as? JsonObject)?.str("title")?.trim() }
+                        ?.takeIf { it.isNotEmpty() },
+                )
             }
         if (tracks.isEmpty()) return null
         return AppleMusicPlaylist(

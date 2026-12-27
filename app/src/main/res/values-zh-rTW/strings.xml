@@ -1387,6 +1387,7 @@
     <string name="apple_music_import_reading">正在讀取 Apple Music 播放列表… %1$d / %2$d</string>
     <string name="apple_music_import_reading_unknown">正在讀取 Apple Music 播放列表… 已有 %1$d 首</string>
     <string name="amazon_music_import_title">匯入 Amazon Music 播放列表</string>
+    <string name="apple_music_import_page_cap">Apple Music 最多只顯示播放清單中的 %1$d 首歌曲。這次未能讀取其餘部分。</string>
     <string name="amazon_music_import_description">貼上播放列表的歌曲清單，每行一首。歌曲將在 YouTube Music 上匹配。</string>
     <string name="amazon_music_import_list_hint">Housewife - Tate McRae</string>
     <string name="amazon_music_import_name_hint">播放列表名稱</string>
