@@ -434,6 +434,39 @@ object LocalMediaRepository {
     /** Human-readable path for the folder setting without exposing provider internals. */
     fun selectedFolderLabel(treeUri: String): String? = selectedFolder(treeUri)?.label
 
+    /**
+     * The content uri of the file at [absolutePath], when the music folder the
+     * listener granted covers it — else null.
+     *
+     * Android 11 and up will not read a non-media file (a `.lrc` beside a
+     * track, say) by its path, however the audio beside it is read: the tree
+     * they picked is the one grant that still reaches those files. The
+     * document id is rebuilt the way the provider names its children —
+     * `<volume>:<path under the volume root>` — which is the shape
+     * [selectedFolder] decodes in the other direction.
+     */
+    fun treeFileUri(absolutePath: String?): Uri? {
+        val path = absolutePath ?: return null
+        val treeUri = AppSettings.localMusicFolderUri.value
+        if (treeUri.isBlank()) return null
+        val tree = Uri.parse(treeUri)
+        val documentId = runCatching { DocumentsContract.getTreeDocumentId(tree) }.getOrNull()
+            ?: return null
+        val childId = if (documentId.startsWith("raw:")) {
+            "raw:$path"
+        } else {
+            val volume = documentId.substringBefore(':')
+            val volumeRoot = if (volume.equals("primary", ignoreCase = true)) {
+                "/storage/emulated/0"
+            } else {
+                "/storage/$volume"
+            }
+            if (!path.startsWith("$volumeRoot/", ignoreCase = true)) return null
+            "$volume:${path.substring(volumeRoot.length + 1)}"
+        }
+        return runCatching { DocumentsContract.buildDocumentUriUsingTree(tree, childId) }.getOrNull()
+    }
+
     internal fun isInSelectedFolder(path: String?, treeUri: String): Boolean {
         if (treeUri.isBlank()) return true
         return isInFolder(path, selectedFolder(treeUri))

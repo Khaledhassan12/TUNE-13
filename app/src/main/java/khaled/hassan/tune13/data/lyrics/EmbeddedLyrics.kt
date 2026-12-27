@@ -2,12 +2,15 @@ package khaled.hassan.tune13.data.lyrics
 
 import android.content.Context
 import android.net.Uri
+import android.provider.MediaStore
+import khaled.hassan.tune13.data.LocalMediaRepository
 import khaled.hassan.tune13.data.DebugLog as Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
+import java.util.Locale
 
 /**
  * The lyrics already sitting inside a downloaded file.
@@ -43,6 +46,15 @@ import java.io.InputStream
  * a tagged file's. Without it those tracks fetched their lyrics from the
  * network on every play and showed none at all offline, which is the failure
  * this whole object exists to prevent.
+ *
+ * ### A `.lrc` beside the song
+ *
+ * One more place words live: a local `song.lrc` next to `song.flac`, the way
+ * someone files their own lyrics by hand. No tagger and no server is involved.
+ * Android 11 and up will not hand such a file out by its path — it is not
+ * media, so `READ_MEDIA_AUDIO` never covered it — so [siblingLrc] reads it
+ * through the music folder the listener granted, and falls back to a direct
+ * read on the versions that still allow one.
  */
 object EmbeddedLyrics {
 
@@ -65,9 +77,9 @@ object EmbeddedLyrics {
      * Touches the filesystem, so it runs on [Dispatchers.IO] regardless of
      * where it is called from.
      */
-    suspend fun forUri(context: Context, uriString: String): List<LyricLine>? =
+    suspend fun forUri(context: Context, uriString: String, path: String? = null): List<LyricLine>? =
         withContext(Dispatchers.IO) {
-            val raw = runCatching { read(context, Uri.parse(uriString)) }
+            val raw = runCatching { read(context, Uri.parse(uriString), path) }
                 .onFailure { Log.d(TAG, "no embedded lyrics in $uriString: ${it.message}") }
                 .getOrNull()
                 ?: return@withContext null
@@ -98,10 +110,86 @@ object EmbeddedLyrics {
      */
     fun isSynced(lines: List<LyricLine>): Boolean = lines.any { it.timeMs > 0L }
 
-    /** The raw LRC text for the file, preferring this app's word-timed field. */
-    private fun read(context: Context, uri: Uri): String? =
-        sidecar(uri.path.takeIf { uri.scheme == "file" })
+    /**
+     * The raw text for the file: the `.lrc` beside it, then an offline
+     * package's sidecar, then the words in its own tag — in that order.
+     *
+     * [path] is the file's place on disk where the caller knows it, since a
+     * `content://` uri does not carry one; a MediaStore row's is looked up
+     * when it is not given.
+     */
+    private fun read(context: Context, uri: Uri, path: String?): String? {
+        val file = path ?: uri.path.takeIf { uri.scheme == "file" } ?: mediaStorePath(context, uri)
+        return siblingLrc(context, file)
+            ?: sidecar(file)
             ?: open(context, uri)?.use { fromBytes(it.readAtMost(MAX_TAG_BYTES)) }
+    }
+
+    /**
+     * The file behind a MediaStore audio uri, for a caller that only has the uri.
+     *
+     * The column is deprecated and returns null for a row the app may not see
+     * the path of, which is a plain "no sibling" rather than an error: the
+     * lyrics inside the file are still read either way.
+     */
+    private fun mediaStorePath(context: Context, uri: Uri): String? = runCatching {
+        if (uri.scheme != "content" || uri.authority != MediaStore.AUTHORITY) return null
+        context.contentResolver
+            .query(uri, arrayOf(MediaStore.Audio.Media.DATA), null, null, null)
+            ?.use { if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null }
+    }.getOrNull()
+
+    /**
+     * The text of the `song.lrc` beside the audio at [file], read through the
+     * music folder the listener granted, or straight off the disk where the
+     * platform still allows that.
+     *
+     * A person who files their own lyrics puts them here — same folder, same
+     * name — so this comes before everything the app or a tagger wrote: theirs
+     * is the deliberate answer, and the others are what may be absent.
+     */
+    private fun siblingLrc(context: Context, file: String?): String? {
+        val lrcPath = siblingLrcPath(file) ?: return null
+        val fromTree = LocalMediaRepository.treeFileUri(lrcPath)?.let { uri ->
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use {
+                    // A `.lrc` is text, not one of the containers [fromBytes]
+                    // sniffs, so its bytes are the lyrics as they stand.
+                    String(it.readAtMost(MAX_TAG_BYTES), Charsets.UTF_8)
+                }
+            }
+                .onFailure { Log.d(TAG, "no lyrics at $uri: ${it.message}") }
+                .getOrNull()
+        }
+        if (!fromTree.isNullOrBlank()) return fromTree.withoutBom()
+        val direct = File(lrcPath).takeIf { it.isFile && it.length() in 1..MAX_TAG_BYTES.toLong() }
+            ?: return null
+        return runCatching { direct.readText() }
+            .onFailure { Log.d(TAG, "could not read $lrcPath: ${it.message}") }
+            .getOrNull()
+            ?.takeIf { it.isNotBlank() }
+            ?.withoutBom()
+    }
+
+    /** Windows editors open a text file with a byte-order mark, which would hide the first line's stamp. */
+    private fun String.withoutBom() = removePrefix("\uFEFF")
+
+    /**
+     * Where the `.lrc` for the audio at [path] would be, or null when [path]
+     * is not an audio file this looks beside.
+     *
+     * Split from the reading so the naming can be tested without a device. The
+     * extension gate is what keeps a playlist (`playlist.m3u8`, whose lyrics
+     * have their own fixed name in [sidecar]) from being given a sibling
+     * nobody wrote.
+     */
+    internal fun siblingLrcPath(path: String?): String? {
+        val audio = path?.let(::File) ?: return null
+        val name = audio.name
+        if (name.substringAfterLast('.', "").lowercase(Locale.ROOT) !in AUDIO_EXTENSIONS) return null
+        val parent = audio.parentFile ?: return null
+        return File(parent, name.substringBeforeLast('.') + ".lrc").path
+    }
 
     /**
      * The `lyrics.lrc` written next to the offline package playlist at [path].
@@ -484,6 +572,10 @@ object EmbeddedLyrics {
     }
 
     private const val FLAC_VORBIS_COMMENT = 4
+
+    /** Extensions a sibling `.lrc` is looked for beside; `.m3u8` is deliberately not one. */
+    private val AUDIO_EXTENSIONS =
+        setOf("mp3", "m4a", "mp4", "flac", "ogg", "oga", "opus", "aac", "webm", "wav", "mkv", "dsf", "dff")
     private val FLAC_MAGIC = "fLaC".toByteArray(Charsets.US_ASCII)
     private val ID3_MAGIC = "ID3".toByteArray(Charsets.US_ASCII)
     private val LRC_ID_TAG = Regex("""\[[A-Za-z#]+:[^\]]*]""")
