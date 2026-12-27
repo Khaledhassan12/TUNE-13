@@ -147,10 +147,10 @@
     <string name="dolby_atmos_open_failed">Kunde inte öppna Dolby Atmos-inställningar</string>
     <string name="update_available">Uppdatering tillgänglig: v%1$s</string>
     <string name="software_update">Programuppdatering</string>
-    <string name="update_available_body">bitchord %1$s finns att ladda ner.</string>
-    <string name="update_downloading_body">Laddar ner bitchord %1$s…</string>
-    <string name="update_ready_body">bitchord %1$s är redo att installeras.</string>
-    <string name="update_failed_body">Kunde inte ladda ner bitchord %1$s.</string>
+    <string name="update_available_body">TUNE 13 %1$s finns att ladda ner.</string>
+    <string name="update_downloading_body">Laddar ner TUNE 13 %1$s…</string>
+    <string name="update_ready_body">TUNE 13 %1$s är redo att installeras.</string>
+    <string name="update_failed_body">Kunde inte ladda ner TUNE 13 %1$s.</string>
     <string name="download_now">Ladda ner nu</string>
     <string name="install_now">Installera nu</string>
     <string name="later">Senare</string>
