@@ -7,6 +7,14 @@
 # Wildcards rather than a recorded profile: recording one needs a macrobenchmark
 # run on an API 33+ or rooted device. This is a superset of any recorded journey
 # for our own code; the libraries' own profiles cover theirs.
-HSPLcom/music/tune13/**->**(**)**
+#
+# The packages named here have to be the ones the app ships under. These rules
+# used to say `com.music.tune13` and `com.music.bitchord`, which is where the
+# code lived before the rename to `khaled.hassan.tune13`; a rule naming a
+# package nothing lives in compiles nothing, so every rule of ours matched no
+# class at all and the profile only ever covered the libraries. Keep these in
+# step with `namespace` in app/build.gradle.kts.
+HSPLkhaled/hassan/tune13/**->**(**)**
+# The shared module's Discord gateway (Kizzy), which is its own package.
 HSPLcom/my/kizzy/**->**(**)**
-Lcom/music/tune13/**;
+Lkhaled/hassan/tune13/**;
