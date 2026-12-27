@@ -2,21 +2,22 @@
 # only a trusted controller such as Android Auto may bind the library session, so the generator
 # can't record it. Without these rules the car path is only precompiled while a blanket
 # wildcard profile is in place.
-HSPLcom/music/bitchord/playback/PlaybackService$MediaLibraryCallback;->**(**)**
-HSPLcom/music/bitchord/playback/PlaybackService$MediaLibraryCallback$*;->**(**)**
-HSPLcom/music/bitchord/playback/CarArtwork;->**(**)**
-HSPLcom/music/bitchord/playback/CarArtworkProvider;->**(**)**
-HSPLcom/music/bitchord/playback/ShortLivedCache;->**(**)**
-HSPLcom/music/bitchord/playback/PlaybackService;->*forCar*(**)**
-HSPLcom/music/bitchord/playback/PlaybackService;->*withInlineCovers*(**)**
-HSPLcom/music/bitchord/playback/PlaybackService;->*createFolderItem*(**)**
-HSPLcom/music/bitchord/playback/PlaybackService;->*createGridPlaylistItem*(**)**
-HSPLcom/music/bitchord/playback/PlaybackService;->*createInfoItem*(**)**
-HSPLcom/music/bitchord/playback/PlaybackService;->*loadFailedItem*(**)**
-HSPLcom/music/bitchord/playback/PlaybackService;->*autoBrowseItems*(**)**
-HSPLcom/music/bitchord/playback/PlaybackService;->*browsePage*(**)**
-HSPLcom/music/bitchord/playback/PlaybackService;->*fetchBrowsePage*(**)**
-HSPLcom/music/bitchord/playback/PlaybackService;->*browseItemToGridItem*(**)**
-HSPLcom/music/bitchord/playback/PlaybackService;->*buildContentStyleBundle*(**)**
-HSPLcom/music/bitchord/playback/PlaybackService;->*playableStyleFor*(**)**
-HSPLcom/music/bitchord/playback/PlaybackService;->*paginate*(**)**
+#
+# Same package rename as baseline-prof.txt: these said `com.music.bitchord` and matched
+# nothing. The two methods that no longer exist (`forCar`, `paginate`) are gone with it.
+HSPLkhaled/hassan/tune13/playback/PlaybackService$MediaLibraryCallback;->**(**)**
+HSPLkhaled/hassan/tune13/playback/PlaybackService$MediaLibraryCallback$*;->**(**)**
+HSPLkhaled/hassan/tune13/playback/CarArtwork;->**(**)**
+HSPLkhaled/hassan/tune13/playback/CarArtworkProvider;->**(**)**
+HSPLkhaled/hassan/tune13/playback/ShortLivedCache;->**(**)**
+HSPLkhaled/hassan/tune13/playback/PlaybackService;->*withInlineCovers*(**)**
+HSPLkhaled/hassan/tune13/playback/PlaybackService;->*createFolderItem*(**)**
+HSPLkhaled/hassan/tune13/playback/PlaybackService;->*createGridPlaylistItem*(**)**
+HSPLkhaled/hassan/tune13/playback/PlaybackService;->*createInfoItem*(**)**
+HSPLkhaled/hassan/tune13/playback/PlaybackService;->*loadFailedItem*(**)**
+HSPLkhaled/hassan/tune13/playback/PlaybackService;->*autoBrowseItems*(**)**
+HSPLkhaled/hassan/tune13/playback/PlaybackService;->*browsePage*(**)**
+HSPLkhaled/hassan/tune13/playback/PlaybackService;->*fetchBrowsePage*(**)**
+HSPLkhaled/hassan/tune13/playback/PlaybackService;->*browseItemToGridItem*(**)**
+HSPLkhaled/hassan/tune13/playback/PlaybackService;->*buildContentStyleBundle*(**)**
+HSPLkhaled/hassan/tune13/playback/PlaybackService;->*playableStyleFor*(**)**
