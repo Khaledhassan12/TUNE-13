@@ -1917,6 +1917,10 @@
     <string name="audiobooks_card_chapter">第 %1$d 章 · %2$d%%</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">最近 %1$d 本，共 %2$d 本</string>
+    <string name="book_player_chapter">第 %1$d 章，共 %2$d 章 · %3$s</string>
+    <string name="book_player_whole">%1$s 全書 · 剩 %2$s</string>
+    <string name="book_player_sleep_armed">睡眠 · %1$s</string>
+    <string name="book_player_sleep_after">睡眠 · 本章結束後</string>
     <string name="audiobooks_history_today">今天</string>
     <string name="audiobooks_history_yesterday">昨天</string>
     <plurals name="audiobooks_history_days_ago">
