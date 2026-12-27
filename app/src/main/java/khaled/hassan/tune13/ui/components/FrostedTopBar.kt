@@ -598,9 +598,14 @@ fun TopBarAccountButton(
  *
  * Laid out at zero height, so the bar keeps its size and the puck overhangs
  * the content without taking any touches from it.
+ *
+ * Internal rather than private because a page that draws its own bar instead of
+ * the app's - the books pages - draws this same puck under it, so a pull on one
+ * of those pages shows the indicator every other page shows rather than a second
+ * one that only looks like it.
  */
 @Composable
-private fun RefreshPuck(refreshing: Boolean, pullFraction: () -> Float, modifier: Modifier = Modifier) {
+internal fun RefreshPuck(refreshing: Boolean, pullFraction: () -> Float, modifier: Modifier = Modifier) {
     val currentFraction by rememberUpdatedState(pullFraction)
     val pulling by remember { derivedStateOf { currentFraction() > 0f } }
     if (!refreshing && !pulling) return

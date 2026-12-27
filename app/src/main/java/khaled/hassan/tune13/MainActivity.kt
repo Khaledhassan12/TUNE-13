@@ -1414,6 +1414,11 @@ private fun Tune13App(
     val explorePull = rememberPullToRefreshState()
     val libraryPull = rememberPullToRefreshState()
     val mixesPull = rememberPullToRefreshState()
+    // The books page is not one of the ViewModel's feeds - what it pulls is his own shows, read
+    // from their addresses - so its drag and its spinner are its own, and the bar follows them
+    // while that page is on screen.
+    val booksPull = rememberPullToRefreshState()
+    var booksRefreshing by remember { mutableStateOf(false) }
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
     val currentFeed = when {
         route != null || detail != null -> null
@@ -3218,6 +3223,9 @@ private fun Tune13App(
                                 hazeState = hazeState,
                                 appBarInset = chromeTop,
                                 onRootChange = { booksAtRoot = it },
+                                pullState = booksPull,
+                                refreshing = booksRefreshing,
+                                onRefreshing = { booksRefreshing = it },
                             )
                         } else if (pageRoute == AppRoute.Sources) {
                             SourcesScreen(
@@ -3932,6 +3940,9 @@ private fun Tune13App(
                                 hazeState = hazeState,
                                 appBarInset = chromeTop,
                                 onRootChange = { booksAtRoot = it },
+                                pullState = booksPull,
+                                refreshing = booksRefreshing,
+                                onRefreshing = { booksRefreshing = it },
                             )
                             else -> LibraryScreen(
                                 signedIn = signedIn,
@@ -4095,8 +4106,14 @@ private fun Tune13App(
                             detailScrolled = detailScrolled,
                         )
                     },
-                    refreshing = currentFeed != null && currentFeed in refreshing,
-                    pullFraction = { currentPull?.distanceFraction ?: 0f },
+                    // The books tab is not one of the ViewModel's feeds: its drag and its spinner
+                    // are its own, and the bar follows those while that page is on screen.
+                    refreshing = (currentFeed != null && currentFeed in refreshing) ||
+                        (booksPageVisible && booksRefreshing),
+                    pullFraction = {
+                        if (booksPageVisible) booksPull.distanceFraction
+                        else currentPull?.distanceFraction ?: 0f
+                    },
                     // The same step the back gesture takes — see [goBack] —
                     // offered on anything pushed over a tab.
                     onBack = when {

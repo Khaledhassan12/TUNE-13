@@ -49,11 +49,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
@@ -83,6 +85,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.ui.components.BottomFadeScrim
+import khaled.hassan.tune13.ui.components.PullToRefresh
+import khaled.hassan.tune13.ui.components.RefreshPuck
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 
@@ -111,7 +115,11 @@ import coil3.compose.AsyncImagePainter
  * tab's root, and the app's bar - with the account pill on it - stands over it as it does over
  * Library. Its content starts at [topInset] instead, the foot of that bar, and the fade it would
  * have drawn at the seam is the app's own, which is already there behind the bar.
+ *
+ * [pull] is the page's pull-to-refresh, drawn here rather than by each page so that all of them get
+ * the same box and the same puck the tabs do - see [BooksPagePull].
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BooksPageScaffold(
     /** The page's own control bar. Absent where the app's bar is the one over the page. */
@@ -120,18 +128,58 @@ fun BooksPageScaffold(
     scrollState: LazyListState? = null,
     /** How far down the page the app's bar reaches, where that bar is the one over the page. */
     topInset: Dp = 0.dp,
+    /** The page's pull-to-refresh, or null where the page does not pull. */
+    pull: BooksPagePull? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Column(modifier.fillMaxWidth()) {
             if (topBar != null) topBar()
             Box(Modifier.fillMaxWidth()) {
-                content(PaddingValues(top = topInset + BooksLayout.Space3))
+                val body: @Composable () -> Unit = {
+                    content(PaddingValues(top = topInset + BooksLayout.Space3))
+                }
+                if (pull == null) {
+                    body()
+                } else {
+                    PullToRefresh(
+                        refreshing = pull.refreshing,
+                        onRefresh = pull.onRefresh,
+                        state = pull.state,
+                    ) { body() }
+                }
                 if (scrollState != null) BooksHeadFade(scrollState)
+                // Over the content and over the fade: the puck is the one thing on the page that
+                // has to stay legible while everything under it moves.
+                if (pull != null && pull.ownPuck) {
+                    RefreshPuck(
+                        refreshing = pull.refreshing,
+                        pullFraction = { pull.state.distanceFraction },
+                        modifier = Modifier.align(Alignment.TopCenter),
+                    )
+                }
             }
         }
     }
 }
+
+/**
+ * A books page's pull-to-refresh, as the page frame draws it.
+ *
+ * The same box the tab feeds use ([PullToRefresh]) and the same puck the app's bar draws
+ * ([RefreshPuck]), because a pull on a books page should be the pull the rest of the app taught
+ * him, not a second one that happens to be nearby.
+ *
+ * [ownPuck] is false on the hub alone: the app's bar stands over that page and already draws the
+ * puck from the same [state], and two of them would slide out together.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+class BooksPagePull(
+    val state: PullToRefreshState,
+    val refreshing: Boolean,
+    val onRefresh: () -> Unit,
+    val ownPuck: Boolean = true,
+)
 
 /** How far the page scrolls before the head fade is fully up: about one row. */
 private val HEAD_FADE_RAMP = 72.dp
