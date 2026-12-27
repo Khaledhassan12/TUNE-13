@@ -1778,6 +1778,10 @@
     <string name="audiobooks_history_chapter">%2$d장 중 %1$d장</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">%2$d권 중 최근 %1$d권</string>
+    <string name="book_player_chapter">%2$d장 중 %1$d장 · %3$s</string>
+    <string name="book_player_whole">책의 %1$s · %2$s 남음</string>
+    <string name="book_player_sleep_armed">수면 타이머 · %1$s</string>
+    <string name="book_player_sleep_after">수면 타이머 · 이 장이 끝나면</string>
     <string name="audiobooks_history_today">오늘</string>
     <string name="audiobooks_history_yesterday">어제</string>
     <plurals name="audiobooks_history_days_ago">
