@@ -24,14 +24,23 @@ object JamInvite {
      */
     fun parse(value: String?): String? {
         val text = value?.trim() ?: return null
-        val prefix = "$ORIGIN/invite/"
+        // The slash is not part of the shape: `/invite/<CODE>` and `/invite?c=<CODE>` are the
+        // same invite, and the query form is the one shared now.
+        val prefix = "$ORIGIN/invite"
         if (!text.startsWith(prefix, ignoreCase = true)) return null
         // Not removePrefix: it is case-sensitive, and the check above is not.
-        val rest = text.substring(prefix.length)
+        val after = text.substring(prefix.length)
+        // Only a slash or a query may follow "/invite". "/invites/<CODE>" and "/inviteXYZ" look
+        // close enough to be dangerous, and are refused rather than half-parsed.
+        val rest = when {
+            after.startsWith("/") -> after.substring(1)
+            after.startsWith("?") -> after
+            else -> return null
+        }
         val code = if (rest.startsWith("?")) {
             queryCode(rest.substringBefore('#'))
         } else {
-            rest.substringBefore('?').substringBefore('#')
+            rest.substringBefore('?').substringBefore('#').ifEmpty { null }
         } ?: return null
         if (code.length != CODE_LENGTH || !code.all(Char::isLetterOrDigit)) return null
         return code.uppercase()

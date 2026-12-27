@@ -57,6 +57,49 @@ class JamInviteTest {
         assertNull(JamInvite.parse("ABC123"))
     }
 
+    /** A share link carries the parameters it was shared with; they must not hide the code. */
+    @Test
+    fun `extra query parameters do not hide the code`() {
+        assertEquals(
+            "ABC123",
+            JamInvite.parse("${JamInvite.ORIGIN}/invite?c=ABC123&server=https%3A%2F%2Fjam.example.com&utm=share"),
+        )
+        assertEquals(
+            "ABC123",
+            JamInvite.parse("${JamInvite.ORIGIN}/invite?server=https%3A%2F%2Fjam.example.com&c=ABC123"),
+        )
+    }
+
+    /** A fragment is not part of the code, in either form of the link. */
+    @Test
+    fun `a fragment is cut off before the code is read`() {
+        assertEquals("ABC123", JamInvite.parse("${JamInvite.ORIGIN}/invite?c=ABC123#top"))
+        assertEquals("ABC123", JamInvite.parse("${JamInvite.ORIGIN}/invite/?c=ABC123#top"))
+        assertEquals("ABC123", JamInvite.parse("${JamInvite.ORIGIN}/invite/ABC123#top"))
+    }
+
+    /**
+     * Links that only start the same way must not half-parse into a join attempt: a party code
+     * read out of the wrong link would join somebody else's room.
+     */
+    @Test
+    fun `a link that only looks like an invite is refused`() {
+        assertNull(JamInvite.parse("${JamInvite.ORIGIN}/invites/ABC123"))
+        assertNull(JamInvite.parse("${JamInvite.ORIGIN}/inviteXYZ"))
+        assertNull(JamInvite.parse("${JamInvite.ORIGIN}/invite/ABC123/extra"))
+        assertNull(JamInvite.parse("https://example.com/invite?c=ABC123"))
+        assertNull(JamInvite.parse("${JamInvite.ORIGIN}/invite?code=ABC123"))
+    }
+
+    /** An empty or malformed `c=` is refused rather than turned into a code. */
+    @Test
+    fun `an empty code in the query is refused`() {
+        assertNull(JamInvite.parse("${JamInvite.ORIGIN}/invite?c="))
+        assertNull(JamInvite.parse("${JamInvite.ORIGIN}/invite?c=&server=https%3A%2F%2Fjam.example.com"))
+        assertNull(JamInvite.parse("${JamInvite.ORIGIN}/invite?"))
+        assertNull(JamInvite.parse("${JamInvite.ORIGIN}/invite?c"))
+    }
+
     @Test
     fun `a built url round-trips`() {
         assertEquals("ZZ99QQ", JamInvite.parse(JamInvite.url("zz99qq")))
