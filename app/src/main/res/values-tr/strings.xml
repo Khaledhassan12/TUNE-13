@@ -1898,10 +1898,6 @@
     <string name="audiobooks_history_chapter">Bölüm %1$d / %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">%2$d kitaptan en son %1$d tanesi</string>
-    <string name="book_player_chapter">Bölüm %1$d / %2$d · %3$s</string>
-    <string name="book_player_whole">Kitabın %1$s · %2$s kaldı</string>
-    <string name="book_player_sleep_armed">Uyku zamanlayıcısı · %1$s</string>
-    <string name="book_player_sleep_after">Uyku zamanlayıcısı · bu bölümden sonra</string>
     <string name="audiobooks_history_today">Bugün</string>
     <string name="audiobooks_history_yesterday">Dün</string>
     <plurals name="audiobooks_history_days_ago">
