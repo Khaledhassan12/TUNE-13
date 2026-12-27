@@ -929,6 +929,9 @@
     <string name="liquid_glass">Kaca Cair</string>
 
     <string name="liquid_glass_subtitle">Efek kaca pada bilah navigasi. Khusus Android 12+.</string>
+    <string name="glass_strength">Kekuatan Kaca</string>
+    <string name="glass_strength_subtitle">Seberapa kuat kaca mengaburkan, membiaskan, dan mewarnai isi di belakangnya. 100% adalah bawaan.</string>
+    <string name="glass_strength_value">%1$d%%</string>
 
     <string name="liquid_glass_unavailable">Memerlukan Android 12 atau yang lebih baru</string>
 

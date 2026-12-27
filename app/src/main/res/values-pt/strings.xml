@@ -955,6 +955,9 @@
     <string name="liquid_glass">Vidro Líquido</string>
 
     <string name="liquid_glass_subtitle">Efeito de vidro na barra de navegação. Requer Android 12+.</string>
+    <string name="glass_strength">Intensidade do vidro</string>
+    <string name="glass_strength_subtitle">O quanto o vidro desfoca, refrata e tinge o que está atrás. 100% é o padrão.</string>
+    <string name="glass_strength_value">%1$d%%</string>
 
     <string name="liquid_glass_unavailable">Requer Android 12 ou superior</string>
 

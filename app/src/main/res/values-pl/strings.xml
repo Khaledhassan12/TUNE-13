@@ -988,6 +988,9 @@
     <string name="liquid_glass">Płynne szkło</string>
 
     <string name="liquid_glass_subtitle">Efekt szkła na pasku nawigacyjnym. Tylko Android 12+.</string>
+    <string name="glass_strength">Intensywność szkła</string>
+    <string name="glass_strength_subtitle">Jak mocno szkło rozmywa, załamuje i barwi to, co jest z tyłu. 100% to wartość domyślna.</string>
+    <string name="glass_strength_value">%1$d%%</string>
 
     <string name="liquid_glass_unavailable">Wymaga systemu Android 12 lub nowszego</string>
 

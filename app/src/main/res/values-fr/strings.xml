@@ -951,6 +951,9 @@
     <string name="liquid_glass">Verre liquide</string>
 
     <string name="liquid_glass_subtitle">Effet de verre réfracté sur la barre flottante. Android 12+ uniquement.</string>
+    <string name="glass_strength">Intensité du verre</string>
+    <string name="glass_strength_subtitle">À quel point le verre floute, réfracte et teinte ce qui se trouve derrière. 100 % est la valeur par défaut.</string>
+    <string name="glass_strength_value">%1$d %%</string>
 
     <string name="liquid_glass_unavailable">Nécessite Android 12 ou plus récent</string>
 

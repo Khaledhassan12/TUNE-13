@@ -929,6 +929,9 @@
     <string name="liquid_glass">液態玻璃 （Liquid Glass）</string>
 
     <string name="liquid_glass_subtitle">浮動導航欄上的折射玻璃效果。僅限 Android 12+；會佔用更多 GPU。</string>
+    <string name="glass_strength">玻璃強度</string>
+    <string name="glass_strength_subtitle">玻璃對背景的模糊、折射與著色程度。100% 為預設值。</string>
+    <string name="glass_strength_value">%1$d%%</string>
 
     <string name="liquid_glass_unavailable">需要 Android 12 或更高版本</string>
 

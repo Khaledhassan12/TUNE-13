@@ -581,6 +581,9 @@
     <string name="reduce_dynamic_blur_subtitle">بيستبدل الزجاج الضبابي بألوان ثابتة في التطبيق</string>
     <string name="disable_blend_effects_subtitle">بيخلّي أيقونات المشغّل والنص والقوائم الداكنة باللون الأبيض بدل ما ياخدوا لون صورة الألبوم</string>
     <string name="liquid_glass_subtitle">زجاج حقيقي بيعكس اللي حواليه في شريط التنقل العائم. محتاج Android 12 أو أحدث وبيستخدم معالج الرسوميات أكتر.</string>
+    <string name="glass_strength">قوة الزجاج</string>
+    <string name="glass_strength_subtitle">قد إيه الزجاج بيضبّب ويعكس ويلوّن اللي وراه. 100% هو الافتراضي.</string>
+    <string name="glass_strength_value">%1$d%%</string>
     <string name="progressive_blur">ضبابية تدريجية</string>
     <string name="glass_performance">أداء أفضل للزجاج</string>
     <string name="player_theme_default_subtitle">ألوان الغلاف نفسها بتكمل تحته</string>

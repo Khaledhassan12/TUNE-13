@@ -3,9 +3,10 @@
  * [khaled.hassan.tune13.ui.components.backdrop] — see that package for the
  * upstream attribution. This file is the integration glue, adapted from
  * EchoMusicApp/Echo-Music's GlassEffectConfig/Modifier.liquidGlass
- * (GPL-3.0), cut down from Echo's full per-component/vibrancy-slider config
- * to the single on/off switch Tune 13 exposes in Settings. It is used by the
- * floating nav bar and, while enabled, the app-wide floating top controls.
+ * (GPL-3.0), cut down from Echo's full per-component config to the on/off
+ * switch, the two qualifiers and the strength slider Tune 13 exposes in
+ * Settings. It is used by the floating nav bar and, while enabled, the
+ * app-wide floating top controls.
  */
 package khaled.hassan.tune13.ui.components
 
@@ -59,7 +60,12 @@ internal val LocalGlassExport = compositionLocalOf<LayerBackdrop?> { null }
  */
 fun isGlassSupported(sdkInt: Int = Build.VERSION.SDK_INT): Boolean = sdkInt >= Build.VERSION_CODES.S
 
-/** Apple-matched defaults (Echo's GlassEffectConfig()), fixed rather than user sliders. */
+/**
+ * Apple-matched defaults (Echo's GlassEffectConfig()) at
+ * [AppSettings.DEFAULT_GLASS_STRENGTH], which [AppSettings.glassStrength]
+ * scales as one: the shipped glass is these numbers untouched, and a listener
+ * moves all of them together.
+ */
 private const val VIBRANCY = 1f
 private const val BLUR_RADIUS_DP = 8f
 private const val LENS_HEIGHT = 0.5f
@@ -132,6 +138,14 @@ fun glassIndicatorColor(): Color =
 private const val DARK_INDICATOR_OPACITY = 0.14f
 
 /**
+ * The surface tint's alpha at [strength]: the shipped opacity scaled by it,
+ * never past solid. Used by both the full glass and [lightweightLiquidGlass],
+ * so the two keep the same weight at every strength.
+ */
+private fun glassOpacity(strength: Float): Float =
+    (SURFACE_OPACITY * strength).coerceIn(0f, 1f)
+
+/**
  * A lightweight visual match for liquid glass over a stable background.
  *
  * This keeps the same translucent tint, directional highlight and hairline as
@@ -145,6 +159,7 @@ fun Modifier.lightweightLiquidGlass(
     fallbackColor: Color,
 ): Modifier {
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
+    val glassStrength by AppSettings.glassStrength.collectAsStateWithLifecycle()
     val glassTint = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
         Color(0xFFFAFAFA)
     } else {
@@ -154,7 +169,7 @@ fun Modifier.lightweightLiquidGlass(
 
     return clip(shape)
         .background(
-            color = if (useGlass) glassTint.copy(alpha = SURFACE_OPACITY) else fallbackColor,
+            color = if (useGlass) glassTint.copy(alpha = glassOpacity(glassStrength)) else fallbackColor,
             shape = shape,
         )
         .then(
@@ -208,6 +223,11 @@ fun Modifier.liquidGlassRim(shape: CornerBasedShape): Modifier {
  * for phones that can't spare the refraction shader. The vibrancy, tint, rim and
  * shadow are the same either way.
  *
+ * Under [AppSettings.glassStrength] every part of that (the vibrancy, the blur,
+ * the lens and the tint) scales together, so the surface reads softer or
+ * stronger without becoming a different effect. It is one multiplier rather
+ * than four settings, and 1 is the glass as it shipped.
+ *
  * [shape] is restricted to [CornerBasedShape] because the backdrop's lens effect
  * throws for any other shape type.
  */
@@ -224,26 +244,27 @@ fun Modifier.liquidGlass(
             .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
     }
     val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
+    val glassStrength by AppSettings.glassStrength.collectAsStateWithLifecycle()
     val backdrop = LocalAppBackdrop.current
     val exportedBackdrop = LocalGlassExport.current
     val density = LocalDensity.current
     val resolutionScale = if (glassPerformance) FROST_RESOLUTION_SCALE else GLASS_RESOLUTION_SCALE
-    val blurRadiusDp = if (glassPerformance) FROST_BLUR_RADIUS_DP else BLUR_RADIUS_DP
+    val blurRadiusDp = (if (glassPerformance) FROST_BLUR_RADIUS_DP else BLUR_RADIUS_DP) * glassStrength
     val blurPx = with(density) { blurRadiusDp.dp.toPx() } * resolutionScale
-    val lensHeightPx = with(density) { (LENS_HEIGHT * LENS_MAX_DP).dp.toPx() } * resolutionScale
-    val lensAmountPx = with(density) { (LENS_AMOUNT * LENS_MAX_DP).dp.toPx() } * resolutionScale
+    val lensHeightPx = with(density) { (LENS_HEIGHT * LENS_MAX_DP * glassStrength).dp.toPx() } * resolutionScale
+    val lensAmountPx = with(density) { (LENS_AMOUNT * LENS_MAX_DP * glassStrength).dp.toPx() } * resolutionScale
     val themeTint = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
         Color(0xFFFAFAFA)
     } else {
         Color(0xFF121212)
     }
-    val surfaceTintColor = surfaceTint ?: themeTint.copy(alpha = SURFACE_OPACITY)
+    val surfaceTintColor = surfaceTint ?: themeTint.copy(alpha = glassOpacity(glassStrength))
 
     return drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
         effects = {
-            colorControls(saturation = 1f + 0.5f * VIBRANCY)
+            colorControls(saturation = 1f + 0.5f * VIBRANCY * glassStrength)
             blur(blurPx)
             if (!glassPerformance && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 lens(

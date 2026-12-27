@@ -688,6 +688,15 @@ object AppSettings {
     val glassPerformance = MutableStateFlow(false)
 
     /**
+     * How strongly the glass reads, as one multiplier over the vibrancy, the
+     * blur, the lens and the surface tint together. [DEFAULT_GLASS_STRENGTH] is
+     * the glass exactly as it shipped; anything else takes the whole effect
+     * softer or harder at once rather than one part of it. A Liquid Glass
+     * option, honoured only while [liquidGlass] is on.
+     */
+    val glassStrength = MutableStateFlow(DEFAULT_GLASS_STRENGTH)
+
+    /**
      * Blurs what scrolls under the status bar and the top controls, easing out
      * just below them, instead of fading it to the page colour. A Liquid Glass
      * option, honoured only while [liquidGlass] is on. Off by default: it costs
@@ -1423,6 +1432,8 @@ object AppSettings {
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, false)
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
+        glassStrength.value = prefs.getFloat(KEY_GLASS_STRENGTH, DEFAULT_GLASS_STRENGTH)
+            .coerceIn(MIN_GLASS_STRENGTH, MAX_GLASS_STRENGTH)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
@@ -2079,6 +2090,12 @@ object AppSettings {
     fun setGlassPerformance(value: Boolean) {
         glassPerformance.value = value
         prefs.edit().putBoolean(KEY_GLASS_PERFORMANCE, value).apply()
+    }
+
+    fun setGlassStrength(value: Float) {
+        val clamped = value.coerceIn(MIN_GLASS_STRENGTH, MAX_GLASS_STRENGTH)
+        glassStrength.value = clamped
+        prefs.edit().putFloat(KEY_GLASS_STRENGTH, clamped).apply()
     }
 
     fun setProgressiveBlur(value: Boolean) {
@@ -2888,6 +2905,15 @@ object AppSettings {
     const val MIN_LYRICS_OFFSET_MS = -5_000
     const val MAX_LYRICS_OFFSET_MS = 5_000
 
+    /**
+     * [glassStrength] as it shipped, and the range a listener can take it to.
+     * 1 is the glass before the control existed, so leaving it alone changes
+     * nothing; the ends are half and half again as strong.
+     */
+    const val DEFAULT_GLASS_STRENGTH = 1f
+    const val MIN_GLASS_STRENGTH = 0.5f
+    const val MAX_GLASS_STRENGTH = 1.5f
+
     const val DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS = 5
     const val MIN_UPGRADE_LENGTH_SLACK_SECONDS = 0
     const val MAX_UPGRADE_LENGTH_SLACK_SECONDS = 10
@@ -2989,6 +3015,7 @@ object AppSettings {
     private const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
     private const val KEY_LIQUID_GLASS = "liquid_glass"
     private const val KEY_GLASS_PERFORMANCE = "glass_performance"
+    private const val KEY_GLASS_STRENGTH = "glass_strength"
     private const val KEY_PROGRESSIVE_BLUR = "progressive_blur"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"

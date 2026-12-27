@@ -959,6 +959,9 @@
     <string name="liquid_glass">זכוכית נוזלית</string>
 
     <string name="liquid_glass_subtitle">אפקט זכוכית בסרגל הניווט. Android 12+ בלבד.</string>
+    <string name="glass_strength">עוצמת הזכוכית</string>
+    <string name="glass_strength_subtitle">כמה הזכוכית מטשטשת, שוברת וצובעת את מה שמאחוריה. 100% הוא ברירת המחדל.</string>
+    <string name="glass_strength_value">%1$d%%</string>
 
     <string name="liquid_glass_unavailable">דורש Android 12 ומעלה</string>
 

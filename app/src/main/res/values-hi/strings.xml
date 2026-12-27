@@ -950,6 +950,9 @@
     <string name="liquid_glass">लिक्विड ग्लास</string>
 
     <string name="liquid_glass_subtitle">नेविगेशन बार पर ग्लास प्रभाव। केवल Android 12+।</string>
+    <string name="glass_strength">ग्लास की तीव्रता</string>
+    <string name="glass_strength_subtitle">ग्लास पीछे की चीज़ों को कितना धुंधला, मोड़ता और रंगता है। 100% डिफ़ॉल्ट है।</string>
+    <string name="glass_strength_value">%1$d%%</string>
 
     <string name="liquid_glass_unavailable">Android 12 या नए की आवश्यकता है</string>
 

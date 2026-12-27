@@ -286,6 +286,7 @@ fun SettingsScreen(
     val disableBlendEffects by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
+    val glassStrength by AppSettings.glassStrength.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
@@ -1468,6 +1469,28 @@ fun SettingsScreen(
             // on their own. Progressive Blur has its own switch because it costs
             // frames of its own. Reduce dynamic blur turns it off.
             if (liquidGlass && liquidGlassSupported) {
+                // Strength comes first: it is the one that changes what the glass
+                // looks like rather than what it costs.
+                val glassStrengthTitle = stringResource(R.string.glass_strength)
+                row(
+                    glassStrengthTitle,
+                    "glass", "strength", "frost", "blur", "refraction", "opacity", "tint",
+                    divided = false,
+                ) {
+                    SliderRow(
+                        icon = SfIcons.BlurOn,
+                        title = glassStrengthTitle,
+                        subtitle = stringResource(R.string.glass_strength_subtitle),
+                        value = stringResource(
+                            R.string.glass_strength_value,
+                            (glassStrength * 100).roundToInt(),
+                        ),
+                        sliderValue = glassStrength,
+                        onSliderValue = AppSettings::setGlassStrength,
+                        valueRange = AppSettings.MIN_GLASS_STRENGTH..AppSettings.MAX_GLASS_STRENGTH,
+                        steps = GLASS_STRENGTH_STEPS,
+                    )
+                }
                 val glassPerformanceTitle = stringResource(R.string.glass_performance)
                 row(glassPerformanceTitle, "glass", "performance", "refraction", "frosted", "lag", divided = false) {
                     SettingsSubRow(
@@ -2786,6 +2809,12 @@ internal fun openEqualizer(context: Context, sessionId: Int) {
 
 /** Above this, the cache limit slider's subtitle warns rather than reassures. */
 private const val CACHE_WARNING_MB = 2048
+
+/**
+ * Stops between the ends of the glass strength slider, one per 10%: 50%, 60%,
+ * … 150%, with the shipped 100% sitting on one of them.
+ */
+private const val GLASS_STRENGTH_STEPS = 9
 
 /**
  * Where the cache limit slider's "Unlimited" stop sits: one 512MB step past
