@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What this app emulates when another phone is held against it: the NDEF
+  application of a Type 4 tag, in the "other" category because it is not a
+  payment card.
+
+  requireDeviceUnlock is true on purpose. The invite is not a secret — it is a
+  code people read out loud — but a phone in a pocket that answers any reader
+  would be handing out party codes to whoever walked past. Locked is exactly
+  the state in which nobody is tapping phones.
+-->
+<host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/listen_together_tap_service_description"
+    android:requireDeviceUnlock="true">
+    <aid-group
+        android:category="other"
+        android:description="@string/listen_together_tap_service_description">
+        <!-- The NDEF application id every Type 4 reader selects first. -->
+        <aid-filter android:name="D2760000850101" />
+    </aid-group>
+</host-apdu-service>

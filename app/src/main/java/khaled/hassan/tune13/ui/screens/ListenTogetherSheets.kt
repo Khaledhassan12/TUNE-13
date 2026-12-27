@@ -8,11 +8,13 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -21,9 +23,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Nfc
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -33,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -48,12 +53,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.listentogether.ListenTogether
+import khaled.hassan.tune13.data.listentogether.NfcState
 import khaled.hassan.tune13.data.listentogether.PartyPreview
+import khaled.hassan.tune13.ui.components.ALERT_CORNER
+import khaled.hassan.tune13.ui.components.ALERT_WIDTH
+import khaled.hassan.tune13.ui.components.AlertAction
+import khaled.hassan.tune13.ui.components.AlertRule
 import khaled.hassan.tune13.ui.components.PillTextField
 import khaled.hassan.tune13.ui.components.QrCode
+import khaled.hassan.tune13.ui.components.SCRIM_COLOR
+import khaled.hassan.tune13.ui.components.lightweightLiquidGlass
 
 /**
  * Which of the party sheets is up, if any.
@@ -81,6 +95,17 @@ internal sealed interface PartySheet {
 
     /** A link and a square, for getting somebody else in. */
     data object Invite : PartySheet
+
+    /**
+     * This phone held out, listening for the other one.
+     *
+     * A sheet rather than a mode on the landing screen because it is the only
+     * door that has to be *held open*: reader mode runs while it is up and
+     * stops when it closes, and a screen that quietly held the NFC stack for as
+     * long as it was on screen would be doing something the listener never
+     * asked for.
+     */
+    data object TapToJoin : PartySheet
 }
 
 /**
@@ -185,10 +210,13 @@ internal fun GlowingAvatar(
 /**
  * What the screen is when there is no party yet.
  *
- * Two doors rather than one, and they are not equals: creating is the common
- * case and gets the filled button; joining is what somebody does who already
- * has a code, and a text button is enough for a person who arrived looking for
- * it.
+ * Three doors, and they are not equals. Creating is the common case and gets
+ * the filled button; joining with a code is what somebody does who already has
+ * one, and a text button is enough for a person who arrived looking for it;
+ * tapping is the quietest of the three, because it is the only one that needs
+ * something of the person on the other side too — a phone in a party, held out
+ * — and offering it as loudly as the others would be offering something that
+ * fails whenever the friend has not got there yet.
  */
 @Composable
 internal fun PartyLanding(
@@ -196,6 +224,7 @@ internal fun PartyLanding(
     enabled: Boolean,
     onCreate: () -> Unit,
     onJoin: () -> Unit,
+    onTapToJoin: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -244,6 +273,24 @@ internal fun PartyLanding(
         ) {
             Text(
                 text = stringResource(R.string.listen_together_join_existing),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        TextButton(
+            onClick = onTapToJoin,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+        ) {
+            Icon(
+                Icons.Rounded.Nfc,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = stringResource(R.string.listen_together_tap_to_join),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -651,17 +698,22 @@ internal fun JoinConfirmSheet(
 }
 
 /**
- * How somebody else gets in: a link to send, or a square to point a camera at.
+ * How somebody else gets in: a tap, a link to send, or a square to point a
+ * camera at.
  *
- * No tap-to-join over NFC, which the obvious reference for this sheet has.
- * Android's side of that is a foreground-dispatch dance that needs both phones
- * awake, unlocked, and in the app, which is a lot of explaining for something
- * slower than reading six characters aloud.
+ * The tap is first because it is the fastest way into a party in the same room,
+ * and the one that needs nothing read out loud. It is not offered on a phone
+ * with no radio, and where the radio is switched off it says so and offers to
+ * switch it on — a tap that silently does nothing is indistinguishable from a
+ * phone ignoring you.
  */
 @Composable
 internal fun InviteSheet(
     code: String,
     link: String,
+    nfc: NfcState,
+    canEmulate: Boolean,
+    onTurnOnNfc: () -> Unit,
     onShareLink: () -> Unit,
     onCopyCode: () -> Unit,
 ) {
@@ -683,6 +735,42 @@ internal fun InviteSheet(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
+        }
+        Spacer(Modifier.height(24.dp))
+        // The second way in. The subtitle is the part that matters: a tap only
+        // lands when the other phone has the app open and is in a party, and
+        // saying so here is cheaper than explaining it to somebody who has
+        // already held two phones together for nothing.
+        when (nfc) {
+            // Ready to read tags is not the same as ready to be one: a phone
+            // with a radio and no card-emulation controller can join a party by
+            // tap and can never invite by one, and it should say so here rather
+            // than after somebody has held two phones together for nothing.
+            NfcState.Ready -> if (canEmulate) {
+                TapInviteRow(
+                    title = stringResource(R.string.listen_together_tap_invite_title),
+                    subtitle = stringResource(R.string.listen_together_tap_invite_subtitle),
+                )
+            } else {
+                TapInviteRow(
+                    title = stringResource(R.string.listen_together_tap_no_emulation_title),
+                    subtitle = stringResource(R.string.listen_together_tap_no_emulation_body),
+                    muted = true,
+                )
+            }
+
+            NfcState.Off -> TapInviteRow(
+                title = stringResource(R.string.listen_together_nfc_off),
+                subtitle = stringResource(R.string.listen_together_tap_nfc_off_invite),
+                muted = true,
+                action = {
+                    TextButton(onClick = onTurnOnNfc) {
+                        Text(stringResource(R.string.listen_together_tap_nfc_off_action))
+                    }
+                },
+            )
+
+            NfcState.Unsupported -> Unit
         }
         Spacer(Modifier.height(24.dp))
         Row(
@@ -725,6 +813,317 @@ internal fun InviteSheet(
         }
         Spacer(Modifier.height(16.dp))
     }
+}
+
+/**
+ * This phone held out, waiting for the other one to be touched against it.
+ *
+ * The three states are three different sheets' worth of meaning on one page,
+ * because they are the same moment: the listener has committed to tapping, and
+ * everything that can go wrong with that has to be answerable where they are
+ * standing. A radio that is off gets a way to switch it on; a phone that cannot
+ * tap at all gets the code instead; a tap that landed and was refused says why,
+ * in the sheet, next to the thing that refused it.
+ */
+@Composable
+internal fun TapToJoinSheet(
+    nfc: NfcState,
+    hint: String?,
+    onTurnOnNfc: () -> Unit,
+    onUseCode: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.height(8.dp))
+        TapGlyph(ready = nfc == NfcState.Ready)
+        Spacer(Modifier.height(16.dp))
+        SheetHeader(
+            title = stringResource(
+                when (nfc) {
+                    NfcState.Ready -> R.string.listen_together_tap_title
+                    NfcState.Off -> R.string.listen_together_nfc_off
+                    NfcState.Unsupported -> R.string.listen_together_tap_unavailable_title
+                },
+            ),
+            subtitle = stringResource(
+                when (nfc) {
+                    NfcState.Ready -> R.string.listen_together_tap_subtitle
+                    NfcState.Off -> R.string.listen_together_tap_nfc_off_body
+                    NfcState.Unsupported -> R.string.listen_together_tap_unavailable_body
+                },
+            ),
+        )
+        if (nfc == NfcState.Off) {
+            Spacer(Modifier.height(22.dp))
+            Button(
+                onClick = onTurnOnNfc,
+                shape = RoundedCornerShape(percent = 50),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.listen_together_nfc_turn_on),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+        SheetError(hint)
+        Spacer(Modifier.height(if (nfc == NfcState.Off) 4.dp else 16.dp))
+        TextButton(
+            onClick = onUseCode,
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.listen_together_tap_use_code),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+/**
+ * The radio glyph, lit from behind while it is listening.
+ *
+ * The same light as the avatar on the landing screen, for the same reason: it
+ * is the one thing on the sheet that is doing something, and it has to read as
+ * alive without a spinner, which would say "working" rather than "waiting for
+ * you".
+ */
+@Composable
+private fun TapGlyph(ready: Boolean) {
+    val breathe = rememberInfiniteTransition(label = "tapGlyph")
+    val spread by breathe.animateFloat(
+        initialValue = 0.94f,
+        targetValue = 1.1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2_200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "tapGlyphSpread",
+    )
+    val tint = if (ready) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Box(contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .size(104.dp)
+                .scale(if (ready) spread else 1f)
+                // Unbounded for the same reason as the avatar's glow: the
+                // default edge treatment clips the blur to the layout box and
+                // slices a straight edge across a round light.
+                .blur(22.dp, BlurredEdgeTreatment.Unbounded)
+                .background(
+                    brush = Brush.radialGradient(
+                        colors = listOf(tint.copy(alpha = 0.4f), Color.Transparent),
+                    ),
+                    shape = CircleShape,
+                ),
+        )
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Rounded.Nfc,
+                contentDescription = null,
+                tint = tint,
+                modifier = Modifier.size(34.dp),
+            )
+        }
+    }
+}
+
+/**
+ * One line about tapping, in the invite sheet.
+ *
+ * A row rather than a button: nothing here is pressed. The phone in the hand is
+ * already doing the inviting, and what this says is what the other person has
+ * to do for it to land.
+ */
+@Composable
+private fun TapInviteRow(
+    title: String,
+    subtitle: String,
+    muted: Boolean = false,
+    action: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Rounded.Nfc,
+            contentDescription = null,
+            tint = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(22.dp),
+        )
+        Spacer(Modifier.width(ICON_GAP))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (action != null) action()
+    }
+}
+
+/**
+ * A tap that could not be made to work, and the one thing to do about it.
+ *
+ * Every one of these is a real answer to a phone being held against another one
+ * and nothing happening, which is otherwise indistinguishable from the feature
+ * being broken. It is drawn as the app's own alert: a glass card in the app's
+ * styling rather than a system dialog, because a tap that failed is still part
+ * of the party flow and should look like it.
+ */
+internal enum class JamTapTrouble {
+    /** The radio is off. Android will not switch it on for an app, so this is guidance. */
+    NfcOff,
+
+    /** A radio, but no card emulation: this phone can read a tap and cannot give one. */
+    NoEmulation,
+
+    /** No NFC hardware at all. */
+    NoHardware,
+
+    /** The other phone answered, and it is not in a party. */
+    NotInParty,
+
+    /** The payload was built too long ago to trust. */
+    Stale,
+
+    /** The tag was not a TUNE 13 party. */
+    NotAnInvite,
+
+    /** This device is in that party already. */
+    OwnParty,
+}
+
+@Composable
+internal fun JamTapAlert(
+    trouble: JamTapTrouble,
+    onOpenSettings: () -> Unit,
+    onUseCode: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val shape = RoundedCornerShape(ALERT_CORNER)
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(SCRIM_COLOR)
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { MutableInteractionSource() },
+                    onClick = onDismiss,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(
+                modifier = Modifier
+                    .width(ALERT_WIDTH)
+                    // The app's own glass: a translucent tint and a lit rim over
+                    // whatever is behind it, and the plain surface when Liquid
+                    // Glass is switched off.
+                    .lightweightLiquidGlass(shape, MaterialTheme.colorScheme.surface)
+                    // Swallows the tap before it reaches the scrim, so touching
+                    // the card itself never dismisses it.
+                    .clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                        onClick = {},
+                    ),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 19.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = stringResource(trouble.titleRes()),
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.W600,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(trouble.bodyRes()),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 13.sp,
+                            lineHeight = 17.sp,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                AlertRule()
+                AlertAction(
+                    label = stringResource(trouble.actionRes()),
+                    emphasised = true,
+                    onClick = when (trouble) {
+                        JamTapTrouble.NfcOff -> onOpenSettings
+                        JamTapTrouble.NoHardware -> onUseCode
+                        else -> onDismiss
+                    },
+                )
+                // The one case that is not self-contained: sending somebody to
+                // the settings page needs a way back out of the card too.
+                if (trouble == JamTapTrouble.NfcOff) {
+                    AlertRule()
+                    AlertAction(
+                        label = stringResource(R.string.cancel),
+                        emphasised = false,
+                        onClick = onDismiss,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun JamTapTrouble.titleRes(): Int = when (this) {
+    JamTapTrouble.NfcOff -> R.string.listen_together_nfc_off
+    JamTapTrouble.NoEmulation -> R.string.listen_together_tap_no_emulation_title
+    JamTapTrouble.NoHardware -> R.string.listen_together_tap_unavailable_title
+    JamTapTrouble.NotInParty -> R.string.listen_together_tap_not_in_party_title
+    JamTapTrouble.Stale -> R.string.listen_together_tap_stale_title
+    JamTapTrouble.NotAnInvite -> R.string.listen_together_tap_not_an_invite_title
+    JamTapTrouble.OwnParty -> R.string.listen_together_tap_own_party_title
+}
+
+private fun JamTapTrouble.bodyRes(): Int = when (this) {
+    JamTapTrouble.NfcOff -> R.string.listen_together_tap_nfc_off_body
+    JamTapTrouble.NoEmulation -> R.string.listen_together_tap_no_emulation_body
+    JamTapTrouble.NoHardware -> R.string.listen_together_tap_unavailable_body
+    JamTapTrouble.NotInParty -> R.string.listen_together_tap_not_in_party_body
+    JamTapTrouble.Stale -> R.string.listen_together_tap_stale_body
+    JamTapTrouble.NotAnInvite -> R.string.listen_together_tap_not_an_invite_body
+    JamTapTrouble.OwnParty -> R.string.listen_together_tap_own_party_body
+}
+
+private fun JamTapTrouble.actionRes(): Int = when (this) {
+    JamTapTrouble.NfcOff -> R.string.listen_together_tap_nfc_off_action
+    JamTapTrouble.NoHardware -> R.string.listen_together_tap_use_code
+    else -> R.string.listen_together_tap_ok
 }
 
 /** @see ListenTogether.myAvatarUrl */
