@@ -186,6 +186,8 @@ import khaled.hassan.tune13.data.listentogether.JamInviteLink
 import khaled.hassan.tune13.data.listentogether.ListenTogether
 import khaled.hassan.tune13.data.listentogether.ServerConnectionState
 import khaled.hassan.tune13.data.listentogether.partyQueueIndexOf
+import khaled.hassan.tune13.data.lyrics.LyricLine
+import khaled.hassan.tune13.data.lyrics.LyricsSource
 import khaled.hassan.tune13.data.model.Account
 import khaled.hassan.tune13.data.model.BrowseType
 import khaled.hassan.tune13.data.model.DetailPage
@@ -247,6 +249,7 @@ import khaled.hassan.tune13.playback.QueueCoordinator.asQueueEntry
 import khaled.hassan.tune13.playback.QueueScreenUndo
 import khaled.hassan.tune13.playback.QueueShuffle
 import khaled.hassan.tune13.playback.QueueSource
+import khaled.hassan.tune13.playback.QueueUndoNotice
 import khaled.hassan.tune13.playback.audio.bitperfect.BitPerfectOutput
 import khaled.hassan.tune13.playback.autoplayEnabledFor
 import khaled.hassan.tune13.playback.autoplaySectionStart
@@ -282,6 +285,7 @@ import khaled.hassan.tune13.sharedui.resources.search_addons_hint
 import khaled.hassan.tune13.sharedui.resources.search_hint
 import khaled.hassan.tune13.sharedui.resources.search_library_hint
 import khaled.hassan.tune13.ui.AddonBlockedAlert
+import khaled.hassan.tune13.ui.LyricsProviderState
 import khaled.hassan.tune13.ui.MainViewModel
 import khaled.hassan.tune13.ui.SearchSource
 import khaled.hassan.tune13.ui.auth.SignInConfirmScreen
@@ -375,6 +379,7 @@ import khaled.hassan.tune13.ui.player.PlayerDock
 import khaled.hassan.tune13.ui.player.PlayerSheetMotion
 import khaled.hassan.tune13.ui.player.QueueAutoMixPill
 import khaled.hassan.tune13.ui.player.QueueBulkAction
+import khaled.hassan.tune13.ui.player.rememberBookPlayer
 import khaled.hassan.tune13.ui.player.rememberMiniAutoMixArtwork
 import khaled.hassan.tune13.ui.replay.ReplayScreen
 import khaled.hassan.tune13.ui.replay.ReplayShareSheet
@@ -487,6 +492,7 @@ internal class OverlayFlags {
     val offlinePlaylistTarget = mutableStateOf<Song?>(null)
     val optimisticVersionSong = mutableStateOf<Song?>(null)
     val playerLiveCanvas = mutableStateOf(false)
+    val playerMenuSleep = mutableStateOf(false)
     val playlistTarget = mutableStateOf<Song?>(null)
     val queuePlaylistCompletion = mutableStateOf<CompletableDeferred<Boolean>?>(null)
     val queuePlaylistSongs = mutableStateOf<List<Song>?>(null)
@@ -638,6 +644,7 @@ internal fun AppOverlays(
         SongActionsMenuHost(
             heldSong = heldSong,
             menuFromPlayer = state.menuFromPlayer.value,
+            openSleepTimer = state.playerMenuSleep.value,
             menuFromQueue = state.menuFromQueue.value,
             menuFromHistory = state.menuFromHistory.value,
             linksLoading = state.linksLoading.value,
@@ -826,6 +833,7 @@ internal fun AppOverlays(
                 state.songMenuAnchor.value = null
                 state.menuFromQueue.value = false
                 state.menuFromHistory.value = false
+                state.playerMenuSleep.value = false
             }
         }
     }

@@ -1944,6 +1944,10 @@
     <string name="audiobooks_card_chapter">Chapitre %1$d · %2$d%%</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">Les %1$d plus récents sur %2$d livres</string>
+    <string name="book_player_chapter">Chapitre %1$d sur %2$d · %3$s</string>
+    <string name="book_player_whole">%1$s du livre · %2$s restants</string>
+    <string name="book_player_sleep_armed">Minuteur · %1$s</string>
+    <string name="book_player_sleep_after">Minuteur · après ce chapitre</string>
     <string name="audiobooks_history_today">Aujourd\'hui</string>
     <string name="audiobooks_history_yesterday">Hier</string>
     <plurals name="audiobooks_history_days_ago">
