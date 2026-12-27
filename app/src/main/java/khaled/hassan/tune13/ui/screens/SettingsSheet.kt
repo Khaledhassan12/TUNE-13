@@ -102,6 +102,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -286,6 +287,9 @@ fun SettingsScreen(
     val disableBlendEffects by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
+    val glassTransparency by AppSettings.glassTransparency.collectAsStateWithLifecycle()
+    val glassBlur by AppSettings.glassBlur.collectAsStateWithLifecycle()
+    val glassSaturation by AppSettings.glassSaturation.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val liquidGlassSupported = isGlassSupported()
     val lyricsBlur by AppSettings.lyricsBlur.collectAsStateWithLifecycle()
@@ -1468,6 +1472,60 @@ fun SettingsScreen(
             // on their own. Progressive Blur has its own switch because it costs
             // frames of its own. Reduce dynamic blur turns it off.
             if (liquidGlass && liquidGlassSupported) {
+                // The three glass sliders, ported from Melo's glass options: what the
+                // glass looks like, listed before the two switches that decide what it
+                // costs. Each keeps its own value while the finger is down and saves
+                // once on release, so a drag is one write.
+                val glassTransparencyTitle = stringResource(R.string.glass_transparency)
+                row(
+                    glassTransparencyTitle,
+                    "glass", "transparency", "clear", "see through", "opacity", "tint",
+                    divided = false,
+                ) {
+                    var transparency by remember(glassTransparency) { mutableFloatStateOf(glassTransparency) }
+                    SliderRow(
+                        icon = SfIcons.Gradient,
+                        title = glassTransparencyTitle,
+                        value = stringResource(R.string.glass_percent_value, (transparency * 100).roundToInt()),
+                        sliderValue = transparency,
+                        onSliderValue = { transparency = it },
+                        onSliderValueFinished = { AppSettings.setGlassTransparency(transparency) },
+                        valueRange = 0f..1f,
+                        steps = 0,
+                    )
+                }
+                val glassBlurTitle = stringResource(R.string.glass_blur)
+                row(glassBlurTitle, "glass", "blur", "frost", "frosted", "radius", divided = false) {
+                    var blur by remember(glassBlur) { mutableFloatStateOf(glassBlur) }
+                    SliderRow(
+                        icon = SfIcons.BlurOn,
+                        title = glassBlurTitle,
+                        value = stringResource(R.string.glass_blur_value, blur.roundToInt()),
+                        sliderValue = blur,
+                        onSliderValue = { blur = it },
+                        onSliderValueFinished = { AppSettings.setGlassBlur(blur) },
+                        valueRange = 0f..AppSettings.MAX_GLASS_BLUR_DP,
+                        steps = 0,
+                    )
+                }
+                val glassSaturationTitle = stringResource(R.string.glass_saturation)
+                row(
+                    glassSaturationTitle,
+                    "glass", "saturation", "colour", "color", "vibrant",
+                    divided = false,
+                ) {
+                    var saturation by remember(glassSaturation) { mutableFloatStateOf(glassSaturation) }
+                    SliderRow(
+                        icon = SfIcons.Brightness,
+                        title = glassSaturationTitle,
+                        value = stringResource(R.string.glass_percent_value, (saturation * 100).roundToInt()),
+                        sliderValue = saturation,
+                        onSliderValue = { saturation = it },
+                        onSliderValueFinished = { AppSettings.setGlassSaturation(saturation) },
+                        valueRange = 0f..AppSettings.MAX_GLASS_SATURATION,
+                        steps = 0,
+                    )
+                }
                 val glassPerformanceTitle = stringResource(R.string.glass_performance)
                 row(glassPerformanceTitle, "glass", "performance", "refraction", "frosted", "lag", divided = false) {
                     SettingsSubRow(
@@ -3415,6 +3473,8 @@ internal fun SliderRow(
     valueRange: ClosedFloatingPointRange<Float>,
     steps: Int,
     subtitle: String? = null,
+    /** Called once when the finger lifts, for a caller that saves the drag as one write. */
+    onSliderValueFinished: (() -> Unit)? = null,
 ) {
     val colors = SliderDefaults.colors(
         thumbColor = MaterialTheme.colorScheme.primary,
@@ -3454,6 +3514,7 @@ internal fun SliderRow(
         Slider(
             value = sliderValue,
             onValueChange = onSliderValue,
+            onValueChangeFinished = onSliderValueFinished,
             valueRange = valueRange,
             steps = steps,
             colors = colors,

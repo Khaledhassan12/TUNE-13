@@ -252,6 +252,11 @@
     <string name="disable_blend_effects_subtitle">แสดงไอคอน ข้อความ และเมนูสีเข้มของเครื่องเล่นเป็นสีขาวล้วน แทนการย้อมด้วยสีจากปกอัลบั้ม</string>
     <string name="liquid_glass">Liquid Glass</string>
     <string name="liquid_glass_subtitle">กระจกหักเหแสงจริงบนแถบนำทางแบบลอย ใช้ได้เฉพาะ Android 12 ขึ้นไป และใช้ GPU มากขึ้น</string>
+    <string name="glass_transparency">ความโปร่งใสของกระจก</string>
+    <string name="glass_blur">ความเบลอของกระจก</string>
+    <string name="glass_saturation">ความอิ่มตัวของกระจก</string>
+    <string name="glass_percent_value">%1$d%%</string>
+    <string name="glass_blur_value">%1$d dp</string>
     <string name="liquid_glass_unavailable">ต้องใช้ Android 12 ขึ้นไป</string>
     <string name="full_screen_cover_art">ปกอัลบั้มเต็มจอ</string>
     <string name="animated_cover_art">ปกอัลบั้มเคลื่อนไหว</string>

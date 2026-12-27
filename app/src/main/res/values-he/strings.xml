@@ -959,6 +959,11 @@
     <string name="liquid_glass">זכוכית נוזלית</string>
 
     <string name="liquid_glass_subtitle">אפקט זכוכית בסרגל הניווט. Android 12+ בלבד.</string>
+    <string name="glass_transparency">שקיפות הזכוכית</string>
+    <string name="glass_blur">טשטוש הזכוכית</string>
+    <string name="glass_saturation">רוויית הזכוכית</string>
+    <string name="glass_percent_value">%1$d%%</string>
+    <string name="glass_blur_value">%1$d dp</string>
 
     <string name="liquid_glass_unavailable">דורש Android 12 ומעלה</string>
 

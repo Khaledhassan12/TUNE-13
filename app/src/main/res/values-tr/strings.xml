@@ -258,6 +258,11 @@
     <string name="disable_blend_effects_subtitle">Oynatıcı simgelerini, metni ve koyu menüleri kapak rengiyle boyamak yerine düz beyaz gösterir</string>
     <string name="liquid_glass">Liquid Glass</string>
     <string name="liquid_glass_subtitle">Yüzen gezinme çubuğunda gerçek kırılan cam. Yalnızca Android 12+; daha fazla GPU kullanır.</string>
+    <string name="glass_transparency">Cam saydamlığı</string>
+    <string name="glass_blur">Cam bulanıklığı</string>
+    <string name="glass_saturation">Cam doygunluğu</string>
+    <string name="glass_percent_value">%%%1$d</string>
+    <string name="glass_blur_value">%1$d dp</string>
     <string name="liquid_glass_unavailable">Android 12 veya daha yenisini gerektirir</string>
     <string name="full_screen_cover_art">Tam ekran kapak resmi</string>
     <string name="animated_cover_art">Hareketli kapak resmi</string>

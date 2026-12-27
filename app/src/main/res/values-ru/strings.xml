@@ -978,6 +978,11 @@
     <string name="liquid_glass">Жидкое стекло</string>
 
     <string name="liquid_glass_subtitle">Эффект стекла на панели навигации. Только Android 12+.</string>
+    <string name="glass_transparency">Прозрачность стекла</string>
+    <string name="glass_blur">Размытие стекла</string>
+    <string name="glass_saturation">Насыщенность стекла</string>
+    <string name="glass_percent_value">%1$d%%</string>
+    <string name="glass_blur_value">%1$d dp</string>
 
     <string name="liquid_glass_unavailable">Требуется Android 12 или новее</string>
 
