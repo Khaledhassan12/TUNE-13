@@ -1916,6 +1916,8 @@
 
     <string name="tab_bar">Barra inferior</string>
     <string name="tab_bar_last_tab">A barra mantém um separador</string>
+    <string name="tab_reminder_off_bar">%1$s não está na barra inferior. Toque para trazê-la de volta.</string>
+    <string name="tab_reminder_dismiss">Ocultar este lembrete</string>
     <string name="nav_tab_books">Livros</string>    <string name="audiobooks_title">Audiolivros</string>
     <string name="audiobooks_search_hint">Pesquisar audiolivros</string>
     <string name="audiobooks_continue">Continuar ouvindo</string>

@@ -1773,6 +1773,9 @@
 
     <string name="tab_bar">Bottom bar</string>
     <string name="tab_bar_last_tab">The bar keeps one tab</string>
+    <!-- Above the bar: the name of a tab that was switched off, see HiddenTabReminder. -->
+    <string name="tab_reminder_off_bar">%1$s is off the bottom bar. Tap to bring it back.</string>
+    <string name="tab_reminder_dismiss">Hide this reminder</string>
     <string name="nav_tab_books">Books</string>    <!-- Audiobooks (LibriVox). -->
     <string name="audiobooks_title">Audiobooks</string>
     <string name="audiobooks_search_hint">Search audiobooks</string>

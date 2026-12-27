@@ -1949,6 +1949,8 @@
 
     <string name="tab_bar">Нижняя панель</string>
     <string name="tab_bar_last_tab">На панели остаётся одна вкладка</string>
+    <string name="tab_reminder_off_bar">%1$s нет на нижней панели. Нажмите, чтобы вернуть.</string>
+    <string name="tab_reminder_dismiss">Скрыть это напоминание</string>
     <string name="nav_tab_books">Книги</string>    <string name="audiobooks_title">Аудиокниги</string>
     <string name="audiobooks_search_hint">Поиск аудиокниг</string>
     <string name="audiobooks_continue">Продолжить слушать</string>

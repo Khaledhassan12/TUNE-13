@@ -1850,6 +1850,8 @@
 
     <string name="tab_bar">Barra inferiore</string>
     <string name="tab_bar_last_tab">La barra mantiene una scheda</string>
+    <string name="tab_reminder_off_bar">%1$s non è nella barra inferiore. Tocca per riportarla.</string>
+    <string name="tab_reminder_dismiss">Nascondi questo promemoria</string>
     <string name="nav_tab_books">Libri</string>    <string name="audiobooks_title">Audiolibri</string>
     <string name="audiobooks_search_hint">Cerca audiolibri</string>
     <string name="audiobooks_continue">Continua ad ascoltare</string>

@@ -1957,6 +1957,8 @@
 
     <string name="tab_bar">Dolny pasek</string>
     <string name="tab_bar_last_tab">Pasek zachowuje jedną kartę</string>
+    <string name="tab_reminder_off_bar">%1$s nie ma na dolnym pasku. Dotknij, aby ją przywrócić.</string>
+    <string name="tab_reminder_dismiss">Ukryj to przypomnienie</string>
     <string name="nav_tab_books">Książki</string>    <string name="audiobooks_title">Audiobooki</string>
     <string name="audiobooks_search_hint">Szukaj audiobooków</string>
     <string name="audiobooks_continue">Kontynuuj słuchanie</string>

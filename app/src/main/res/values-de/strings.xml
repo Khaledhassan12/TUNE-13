@@ -1911,6 +1911,8 @@
 
     <string name="tab_bar">Untere Leiste</string>
     <string name="tab_bar_last_tab">Ein Tab bleibt immer</string>
+    <string name="tab_reminder_off_bar">%1$s ist nicht in der unteren Leiste. Tippen zum Zurückholen.</string>
+    <string name="tab_reminder_dismiss">Diesen Hinweis ausblenden</string>
     <string name="nav_tab_books">Bücher</string>    <string name="audiobooks_title">Hörbücher</string>
     <string name="audiobooks_search_hint">Hörbücher suchen</string>
     <string name="audiobooks_continue">Weiterhören</string>

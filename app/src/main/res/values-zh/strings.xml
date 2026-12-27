@@ -1885,6 +1885,8 @@
 
     <string name="tab_bar">底部栏</string>
     <string name="tab_bar_last_tab">栏中至少保留一个标签页</string>
+    <string name="tab_reminder_off_bar">%1$s 不在底部栏中。点按即可恢复。</string>
+    <string name="tab_reminder_dismiss">隐藏此提醒</string>
     <string name="nav_tab_books">书籍</string>    <string name="audiobooks_title">有声书</string>
     <string name="audiobooks_search_hint">搜索有声书</string>
     <string name="audiobooks_continue">继续收听</string>

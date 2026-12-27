@@ -1747,6 +1747,8 @@
 
     <string name="tab_bar">하단 바</string>
     <string name="tab_bar_last_tab">바에는 탭 하나가 남습니다</string>
+    <string name="tab_reminder_off_bar">%1$s 탭은 하단 바에 없습니다. 눌러서 다시 표시하세요.</string>
+    <string name="tab_reminder_dismiss">이 알림 숨기기</string>
     <string name="nav_tab_books">책</string>    <string name="audiobooks_title">오디오북</string>
     <string name="audiobooks_search_hint">오디오북 검색</string>
     <string name="audiobooks_continue">이어 듣기</string>

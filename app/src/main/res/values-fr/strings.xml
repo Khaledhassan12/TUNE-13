@@ -1912,6 +1912,8 @@
 
     <string name="tab_bar">Barre inférieure</string>
     <string name="tab_bar_last_tab">La barre garde un onglet</string>
+    <string name="tab_reminder_off_bar">%1$s n\'est pas dans la barre inférieure. Touchez pour le récupérer.</string>
+    <string name="tab_reminder_dismiss">Masquer ce rappel</string>
     <string name="nav_tab_books">Livres</string>    <string name="audiobooks_title">Livres audio</string>
     <string name="audiobooks_search_hint">Rechercher des livres audio</string>
     <string name="audiobooks_continue">Continuer l\'écoute</string>

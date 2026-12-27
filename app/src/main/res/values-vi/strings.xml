@@ -1825,6 +1825,8 @@
 
     <string name="tab_bar">Thanh dưới</string>
     <string name="tab_bar_last_tab">Thanh luôn giữ một tab</string>
+    <string name="tab_reminder_off_bar">%1$s không có trên thanh dưới. Chạm để đưa trở lại.</string>
+    <string name="tab_reminder_dismiss">Ẩn lời nhắc này</string>
     <string name="nav_tab_books">Sách</string>    <string name="audiobooks_title">Sách nói</string>
     <string name="audiobooks_search_hint">Tìm sách nói</string>
     <string name="audiobooks_continue">Tiếp tục nghe</string>

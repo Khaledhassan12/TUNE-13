@@ -1911,6 +1911,8 @@
 
     <string name="tab_bar">निचला बार</string>
     <string name="tab_bar_last_tab">बार में एक टैब रहेगा</string>
+    <string name="tab_reminder_off_bar">%1$s निचली बार में नहीं है। वापस लाने के लिए टैप करें।</string>
+    <string name="tab_reminder_dismiss">यह अनुस्मारक छिपाएँ</string>
     <string name="nav_tab_books">किताबें</string>    <string name="audiobooks_title">ऑडियोबुक</string>
     <string name="audiobooks_search_hint">ऑडियोबुक खोजें</string>
     <string name="audiobooks_continue">सुनना जारी रखें</string>
