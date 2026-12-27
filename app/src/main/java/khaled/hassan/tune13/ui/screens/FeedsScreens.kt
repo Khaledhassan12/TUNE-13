@@ -336,7 +336,7 @@ fun AddFeedScreen(
                         BooksSectionHeader(stringResource(R.string.feeds_latest), contentPadding = PaddingValues(0.dp))
                     }
                     items(shown.episodes.take(PREVIEW_EPISODES), key = { "preview:${it.url}" }) { episode ->
-                        EpisodeRow(episode, playing = false, onClick = null)
+                        EpisodeRow(episode, coverUrl = shown.coverUrl, playing = false, onClick = null)
                     }
                 }
             }
@@ -533,6 +533,7 @@ fun FeedDetailScreen(
                     val episode = shown.episodes[index]
                     EpisodeRow(
                         episode = episode,
+                        coverUrl = shown.coverUrl,
                         playing = resumed == index,
                         onClick = { onPlay(tracks, index, FeedStore.progressOf(episode.url)) },
                     )
@@ -670,39 +671,54 @@ fun FeedRow(feed: Feed, unheard: Int, source: String, modifier: Modifier = Modif
 
 /** One episode: its name, and how long it runs and when it came out. */
 @Composable
-private fun EpisodeRow(episode: FeedEpisode, playing: Boolean, onClick: (() -> Unit)?) {
+private fun EpisodeRow(
+    episode: FeedEpisode,
+    /** The show's cover: an episode of a feed has no picture of its own, and a row of text alone is
+     *  the one thing this page had that no other list in the app has. */
+    coverUrl: String?,
+    playing: Boolean,
+    onClick: (() -> Unit)?,
+) {
     Row(
         Modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(vertical = BooksLayout.Space2),
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .padding(vertical = BooksLayout.Space2)
+            .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
     ) {
-        Text(
-            episode.title,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (playing) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
+        BooksArtwork(
+            url = coverUrl,
+            contentDescription = null,
+            shape = BooksLayout.ArtworkShape,
+            modifier = Modifier.size(BooksLayout.RowArtwork),
         )
-        val published = if (episode.publishedAt > 0) {
-            DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(episode.publishedAt))
-        } else {
-            ""
-        }
-        val facts = listOf(
-            episode.durationSec?.let { seconds -> String.format("%d:%02d", seconds / 60, seconds % 60) }.orEmpty(),
-            published,
-        ).filter(String::isNotBlank).joinToString(" · ")
-        if (facts.isNotEmpty()) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                facts,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                episode.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = if (playing) FontWeight.Bold else FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
+            val published = if (episode.publishedAt > 0) {
+                DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(episode.publishedAt))
+            } else {
+                ""
+            }
+            val facts = listOf(
+                episode.durationSec?.let { seconds -> String.format("%d:%02d", seconds / 60, seconds % 60) }.orEmpty(),
+                published,
+            ).filter(String::isNotBlank).joinToString(" · ")
+            if (facts.isNotEmpty()) {
+                Text(
+                    facts,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
