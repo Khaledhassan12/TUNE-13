@@ -248,7 +248,14 @@ fun BooksSearchField(
     }
 }
 
-/** A heading over a shelf, with Melo's size and weight. */
+/**
+ * A heading over a shelf, in the size the rest of the app heads a shelf with.
+ *
+ * [MaterialTheme.typography.titleMedium], the same style Home, Explore and Library use through
+ * [SectionHeader], rather than the headline size this page used to reach for: that size is not in
+ * this app's own scale, so it fell back to Material's default weight, and it drew bigger than the
+ * page title above it. A heading is a step below the page it sits on, not above it.
+ */
 @Composable
 fun BooksSectionHeader(
     title: String,
@@ -265,7 +272,7 @@ fun BooksSectionHeader(
         Text(
             text = title,
             modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
