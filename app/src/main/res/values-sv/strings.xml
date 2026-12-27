@@ -1693,6 +1693,8 @@
 
     <string name="tab_bar">Nedre fältet</string>
     <string name="tab_bar_last_tab">Fältet behåller en flik</string>
+    <string name="tab_reminder_off_bar">%1$s saknas i nedre fältet. Tryck för att få tillbaka den.</string>
+    <string name="tab_reminder_dismiss">Dölj den här påminnelsen</string>
     <string name="nav_tab_books">Böcker</string>    <string name="audiobooks_title">Ljudböcker</string>
     <string name="audiobooks_search_hint">Sök ljudböcker</string>
     <string name="audiobooks_continue">Fortsätt lyssna</string>

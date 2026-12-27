@@ -219,6 +219,7 @@ import khaled.hassan.tune13.ui.screens.ListenTogetherScreen
 import khaled.hassan.tune13.ui.screens.PartyServerEditor
 import khaled.hassan.tune13.ui.screens.SignatureApiEditor
 import khaled.hassan.tune13.ui.screens.SettingsScreen
+import khaled.hassan.tune13.ui.screens.SettingsCategory
 import khaled.hassan.tune13.ui.screens.KhaLedHassanScreen
 import khaled.hassan.tune13.ui.screens.SourceEditorAlert
 import khaled.hassan.tune13.ui.screens.SourcesScreen
@@ -277,6 +278,7 @@ import khaled.hassan.tune13.ui.components.BrowseTarget
 import khaled.hassan.tune13.ui.components.ConfirmationAlert
 import khaled.hassan.tune13.ui.components.InfoAlert
 import khaled.hassan.tune13.ui.components.DownloadManagerPage
+import khaled.hassan.tune13.ui.components.HiddenTabReminderHost
 import khaled.hassan.tune13.ui.components.PlaylistPickerSheet
 import khaled.hassan.tune13.ui.components.QueuePlaylistPicker
 import khaled.hassan.tune13.ui.components.ReorderPlaylistPage
@@ -4456,6 +4458,10 @@ private fun Tune13App(
                         .fillMaxWidth()
                         .onSizeChanged { floatingBarsHeight.intValue = it.height },
                 ) {
+                    HiddenTabReminderHost(
+                        shown = route == null && detail == null && !showNowPlaying,
+                        onOpenTabBar = { navigator.push(AppRoute.SettingsSection(SettingsCategory.TAB_BAR)) },
+                    )
                     QueueActionNoticeHost(queueNotice)
                     // Liquid glass replaces the two stacked bars with the single
                     // component they are stacked to imitate: the now playing
@@ -4502,6 +4508,10 @@ private fun Tune13App(
                         .onSizeChanged { floatingBarsHeight.intValue = it.height },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    HiddenTabReminderHost(
+                        shown = route == null && detail == null && !showNowPlaying,
+                        onOpenTabBar = { navigator.push(AppRoute.SettingsSection(SettingsCategory.TAB_BAR)) },
+                    )
                     QueueActionNoticeHost(queueNotice)
                     player.song?.let { song ->
                         MiniPlayer(

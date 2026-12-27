@@ -521,6 +521,13 @@ object AppSettings {
      */
     val hiddenTabs = MutableStateFlow(BottomTabs.DEFAULT_HIDDEN)
 
+    /**
+     * What the app remembers about the tabs it took off the bar at somebody's
+     * asking, so it can mention them once in a while — see [HiddenTabReminder].
+     * Keyed by the tab's name, and holding nothing for a tab on the bar.
+     */
+    val hiddenTabRecords = MutableStateFlow<Map<String, HiddenTabRecord>>(emptyMap())
+
     /** Keep playing similar music once the queue runs out. */
     val autoplay = MutableStateFlow(true)
 
@@ -1382,6 +1389,8 @@ object AppSettings {
         } else {
             BottomTabs.DEFAULT_HIDDEN
         }
+        readHiddenTabRecords()
+        seedHiddenTabRecords()
         showBestPart.value = prefs.getBoolean(KEY_BEST_PART, true)
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
         keepScreenOn.value = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false)
@@ -1869,8 +1878,87 @@ object AppSettings {
      */
     fun setTabShown(tab: String, shown: Boolean) {
         val next = withTabHidden(hiddenTabs.value, tab, hide = !shown)
+        // Refused — the bar cannot be emptied — and then nothing is recorded
+        // either: the switch did not move, so the tab is not off the bar.
+        if (next == hiddenTabs.value) return
         hiddenTabs.value = next
         prefs.edit().putString(KEY_HIDDEN_TABS, encodeHiddenTabs(next)).apply()
+        // The clock on a hidden tab starts the moment it goes, and a tab put
+        // back starts over: nothing is remembered about a page on the bar.
+        if (tab in next) startHiddenTabRecord(tab) else forgetHiddenTabRecord(tab)
+    }
+
+    /**
+     * Notes that the app mentioned [tab] above the bar. Counted here rather than
+     * in the strip that draws it, because it is what spaces the next mention
+     * out and what stops it for good.
+     */
+    fun noteTabReminderShown(tab: String, now: Long = System.currentTimeMillis()) {
+        val record = hiddenTabRecords.value[tab] ?: return
+        val next = record.copy(mentionedAt = now, mentions = record.mentions + 1)
+        hiddenTabRecords.value = hiddenTabRecords.value + (tab to next)
+        writeHiddenTabRecord(tab, next)
+    }
+
+    /**
+     * The listener closed the reminder: they know the tab is off the bar, so it
+     * is never mentioned again. Putting the tab back and taking it off again is
+     * a fresh decision and starts a fresh record.
+     */
+    fun dismissTabReminder(tab: String) {
+        val record = hiddenTabRecords.value[tab] ?: return
+        val next = record.copy(mentions = HiddenTabReminder.MAX_MENTIONS)
+        hiddenTabRecords.value = hiddenTabRecords.value + (tab to next)
+        writeHiddenTabRecord(tab, next)
+    }
+
+    private fun startHiddenTabRecord(tab: String) {
+        if (tab in hiddenTabRecords.value) return
+        val record = HiddenTabRecord(since = System.currentTimeMillis())
+        hiddenTabRecords.value = hiddenTabRecords.value + (tab to record)
+        writeHiddenTabRecord(tab, record)
+    }
+
+    private fun forgetHiddenTabRecord(tab: String) {
+        if (tab !in hiddenTabRecords.value) return
+        hiddenTabRecords.value = hiddenTabRecords.value - tab
+        if (this::prefs.isInitialized) prefs.edit().remove(KEY_HIDDEN_TAB_REMINDER + tab).apply()
+    }
+
+    private fun writeHiddenTabRecord(tab: String, record: HiddenTabRecord) {
+        if (!this::prefs.isInitialized) return
+        prefs.edit().putString(KEY_HIDDEN_TAB_REMINDER + tab, encodeHiddenTabRecord(record)).apply()
+    }
+
+    private fun readHiddenTabRecords() {
+        hiddenTabRecords.value = prefs.all
+            .filterKeys { it.startsWith(KEY_HIDDEN_TAB_REMINDER) }
+            .mapNotNull { (key, value) ->
+                val tab = key.removePrefix(KEY_HIDDEN_TAB_REMINDER)
+                if (tab !in BottomTabs.NUMBERS) return@mapNotNull null
+                parseHiddenTabRecord(value as? String)?.let { tab to it }
+            }
+            .toMap()
+    }
+
+    /**
+     * Dates the tabs that were already off the bar before this version arrived.
+     *
+     * Without this, every tab somebody hid on an older build would stay silent
+     * forever, which is the very case the reminder exists for. The two tabs a
+     * fresh install leaves off are skipped: nobody switched those off, so there
+     * is nothing to remind them of. A tab that comes back and goes again gets
+     * its own date from [startHiddenTabRecord] and stops depending on this.
+     */
+    private fun seedHiddenTabRecords() {
+        val unrecorded = hiddenTabs.value.filter {
+            it !in BottomTabs.DEFAULT_HIDDEN && it !in hiddenTabRecords.value
+        }
+        if (unrecorded.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val seeded = unrecorded.associateWith { HiddenTabRecord(since = now) }
+        hiddenTabRecords.value = hiddenTabRecords.value + seeded
+        seeded.forEach { (tab, record) -> writeHiddenTabRecord(tab, record) }
     }
 
     fun setShowBestPart(value: Boolean) {
@@ -2949,6 +3037,8 @@ object AppSettings {
     private const val KEY_REPEAT_MODE = "repeat_mode"
     private const val KEY_NERD_STATS = "show_nerd_stats"
     private const val KEY_HIDDEN_TABS = "hidden_bottom_tabs"
+    /** One tab's reminder record, under its own name: see [HiddenTabRecord]. */
+    private const val KEY_HIDDEN_TAB_REMINDER = "hidden_tab_reminder_"
     private const val KEY_BEST_PART = "show_best_part"
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
     private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"

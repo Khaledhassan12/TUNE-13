@@ -1769,6 +1769,8 @@
 
     <string name="tab_bar">الشريط السفلي</string>
     <string name="tab_bar_last_tab">الشريط لازم يفضل فيه تاب واحد</string>
+    <string name="tab_reminder_off_bar">%1$s مش على الشريط السفلي. دوس ترجّعه.</string>
+    <string name="tab_reminder_dismiss">شيل التنبيه ده</string>
     <string name="nav_tab_books">كتب</string>    <!-- Audiobooks (LibriVox). The page ships English; Arabic is a real translation. -->
     <string name="audiobooks_title">الكتب الصوتية</string>
     <string name="audiobooks_search_hint">ابحث في الكتب الصوتية</string>

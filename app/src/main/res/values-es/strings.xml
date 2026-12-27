@@ -1883,6 +1883,8 @@
 
     <string name="tab_bar">Barra inferior</string>
     <string name="tab_bar_last_tab">La barra conserva una pestaña</string>
+    <string name="tab_reminder_off_bar">%1$s no está en la barra inferior. Toca para traerla de vuelta.</string>
+    <string name="tab_reminder_dismiss">Ocultar este aviso</string>
     <string name="nav_tab_books">Libros</string>    <string name="audiobooks_title">Audiolibros</string>
     <string name="audiobooks_search_hint">Buscar audiolibros</string>
     <string name="audiobooks_continue">Seguir escuchando</string>

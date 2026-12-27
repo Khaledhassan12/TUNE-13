@@ -1867,6 +1867,8 @@
 
     <string name="tab_bar">底部欄</string>
     <string name="tab_bar_last_tab">欄中至少保留一個分頁</string>
+    <string name="tab_reminder_off_bar">%1$s 不在底部欄中。點一下即可恢復。</string>
+    <string name="tab_reminder_dismiss">隱藏此提醒</string>
     <string name="nav_tab_books">書籍</string>    <string name="audiobooks_title">有聲書</string>
     <string name="audiobooks_search_hint">搜尋有聲書</string>
     <string name="audiobooks_continue">繼續收聽</string>

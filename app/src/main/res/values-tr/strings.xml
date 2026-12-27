@@ -1867,6 +1867,8 @@
 
     <string name="tab_bar">Alt çubuk</string>
     <string name="tab_bar_last_tab">Çubukta bir sekme kalır</string>
+    <string name="tab_reminder_off_bar">%1$s alt çubukta değil. Geri getirmek için dokun.</string>
+    <string name="tab_reminder_dismiss">Bu hatırlatıcıyı gizle</string>
     <string name="nav_tab_books">Kitaplar</string>    <string name="audiobooks_title">Sesli kitaplar</string>
     <string name="audiobooks_search_hint">Sesli kitap ara</string>
     <string name="audiobooks_continue">Dinlemeye devam et</string>

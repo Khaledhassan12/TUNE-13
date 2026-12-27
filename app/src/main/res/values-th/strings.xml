@@ -1891,6 +1891,8 @@
 
     <string name="tab_bar">แถบด้านล่าง</string>
     <string name="tab_bar_last_tab">แถบจะเหลือหนึ่งแท็บ</string>
+    <string name="tab_reminder_off_bar">%1$s ไม่ได้อยู่ในแถบด้านล่าง แตะเพื่อนำกลับมา</string>
+    <string name="tab_reminder_dismiss">ซ่อนการแจ้งเตือนนี้</string>
     <string name="nav_tab_books">หนังสือ</string>    <string name="audiobooks_title">หนังสือเสียง</string>
     <string name="audiobooks_search_hint">ค้นหาหนังสือเสียง</string>
     <string name="audiobooks_continue">ฟังต่อ</string>

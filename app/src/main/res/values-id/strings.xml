@@ -1885,6 +1885,8 @@
 
     <string name="tab_bar">Bilah bawah</string>
     <string name="tab_bar_last_tab">Bilah menyisakan satu tab</string>
+    <string name="tab_reminder_off_bar">%1$s tidak ada di bilah bawah. Ketuk untuk mengembalikannya.</string>
+    <string name="tab_reminder_dismiss">Sembunyikan pengingat ini</string>
     <string name="nav_tab_books">Buku</string>    <string name="audiobooks_title">Buku audio</string>
     <string name="audiobooks_search_hint">Cari buku audio</string>
     <string name="audiobooks_continue">Lanjutkan mendengarkan</string>
