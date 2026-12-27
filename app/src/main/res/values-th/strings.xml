@@ -1923,10 +1923,6 @@
     <string name="audiobooks_card_chapter">บทที่ %1$d · %2$d%%</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">%1$d รายการล่าสุดจาก %2$d เล่ม</string>
-    <string name="book_player_chapter">บทที่ %1$d จาก %2$d · %3$s</string>
-    <string name="book_player_whole">%1$s ของหนังสือ · เหลือ %2$s</string>
-    <string name="book_player_sleep_armed">ตัวจับเวลา · %1$s</string>
-    <string name="book_player_sleep_after">ตัวจับเวลา · หลังบทนี้</string>
     <string name="audiobooks_history_today">วันนี้</string>
     <string name="audiobooks_history_yesterday">เมื่อวาน</string>
     <plurals name="audiobooks_history_days_ago">

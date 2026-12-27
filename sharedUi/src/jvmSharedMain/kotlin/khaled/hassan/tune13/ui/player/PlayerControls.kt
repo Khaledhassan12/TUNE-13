@@ -800,15 +800,6 @@ internal fun PlayerActionRow(
     onListenTogether: () -> Unit,
     /** Opens [ListenTogetherMembersSheet] rather than settings directly. */
     onOpenListenTogetherMembers: () -> Unit,
-    /**
-     * Whether this track has the two glyphs either side of the pill.
-     *
-     * A book has no lyrics to open, and its chapters are the queue it is playing
-     * from — the player's book chips are the way to both (see BookPlayerUi).
-     * False leaves the pill alone in the middle, which is the whole row a book
-     * needs; music never passes false.
-     */
-    showTrackGlyphs: Boolean = true,
 ) {
     val showPartyButton by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val inParty = rememberPartyBadge().inParty
@@ -844,7 +835,6 @@ internal fun PlayerActionRow(
                     .align(Alignment.CenterStart)
                     .offset { IntOffset((closeIn.toPx() * compactness.value).roundToInt(), 0) },
             ) {
-                if (showTrackGlyphs) {
                 BottomGlyph(
                     icon = Tune13Icons.LyricsQuote,
                     contentDescription = stringResource(if (lyricsOpen) Res.string.close_lyrics else Res.string.open_lyrics),
@@ -854,7 +844,6 @@ internal fun PlayerActionRow(
                     highlighted = lyricsOpen,
                     vibrant = true,
                 )
-                }
             }
             AnimatedContent(
                 targetState = queueOpen,
@@ -940,7 +929,6 @@ internal fun PlayerActionRow(
                         },
                     ),
             ) {
-                if (showTrackGlyphs) {
                 BottomGlyph(
                     icon = Tune13Icons.Queue,
                     contentDescription = stringResource(Res.string.up_next),
@@ -955,7 +943,6 @@ internal fun PlayerActionRow(
                     // Draw above the selected cut-out, not into it. This overlay
                     // measures only after the unchanged button fixes the size.
                     QueueRepeatBadge(badgeIcon, queueRepeatBadgePresence, blendInParent, Modifier.matchParentSize())
-                }
                 }
             }
         }

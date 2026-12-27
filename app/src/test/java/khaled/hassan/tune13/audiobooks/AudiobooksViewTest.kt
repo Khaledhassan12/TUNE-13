@@ -94,36 +94,6 @@ class AudiobooksViewTest {
     }
 
     @Test
-    fun theCountdownStartsAtTheWholeBookAndEndsAtZero() {
-        // The player's whole-book bar counts down from the book, not the chapter:
-        // three chapters of 100 s are 300 s, and the last second of the last one
-        // has nothing left in it.
-        val start = audiobookPlace("chapter_0.mp3", 0L, chapters(100, 100, 100))!!
-        assertEquals(300_000L, start.leftMs)
-        val end = audiobookPlace("chapter_2.mp3", 100_000L, chapters(100, 100, 100))!!
-        assertEquals(0L, end.leftMs)
-    }
-
-    @Test
-    fun skippingAChapterMovesTheCountdownByThatChapter() {
-        // Half way through chapter 1, then the start of chapter 2: the difference
-        // is exactly the half chapter left behind, which is what makes the bar
-        // move by the right amount when a chapter is skipped.
-        val book = chapters(100, 200, 100)
-        val before = audiobookPlace("chapter_0.mp3", 50_000L, book)!!
-        val after = audiobookPlace("chapter_1.mp3", 0L, book)!!
-        assertEquals(50_000L, before.leftMs!! - after.leftMs!!)
-    }
-
-    @Test
-    fun aBookThatCannotBeMeasuredHasNoCountdown() {
-        // A countdown from a total the book does not have is a wrong number that
-        // looks right: the bar keeps its share and says nothing about time left.
-        val place = audiobookPlace("chapter_1.mp3", 50_000L, chapters(100, 100, null))!!
-        assertNull(place.leftMs)
-    }
-
-    @Test
     fun aChapterWithNoLengthStillHasAPlace() {
         // The catalogue gives no length for some chapters; the book still has
         // an honest place, as the chapter it is in out of the chapters there are.
