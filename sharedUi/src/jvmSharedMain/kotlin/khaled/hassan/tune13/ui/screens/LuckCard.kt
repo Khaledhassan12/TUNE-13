@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Casino
@@ -24,20 +23,30 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -46,9 +55,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import khaled.hassan.tune13.data.luck.LuckCopy
 import khaled.hassan.tune13.data.luck.LuckKind
 import khaled.hassan.tune13.data.luck.LuckPicker
@@ -56,11 +67,14 @@ import khaled.hassan.tune13.data.luck.LuckPick
 import khaled.hassan.tune13.data.luck.LuckReason
 import khaled.hassan.tune13.data.model.TopPick
 import khaled.hassan.tune13.sharedui.resources.*
+import khaled.hassan.tune13.ui.components.MOTION_FRAME_GAP_MS
 import khaled.hassan.tune13.ui.components.PAGE_GUTTER
 import khaled.hassan.tune13.ui.components.liveMenuFrost
-import khaled.hassan.tune13.ui.components.thumbnailBorder
+import khaled.hassan.tune13.ui.rememberReduceMotion
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.PI
+import kotlin.math.sin
 
 /**
  * What the Home card does when it is used, and the state it shows: what the
@@ -102,9 +116,10 @@ class LuckCardActions(
         private set
 
     /**
-     * The page's haze, which the card on Home is frosted from — null when the
-     * app cannot or must not blur. Set by the card's controller, which is the
-     * one place that knows both the page and the setting.
+     * The page's haze. The card on Home no longer frosts from it — it has no
+     * surface to frost (see [LuckCard]) — so this is what the ceremony's own
+     * card blurs with. Set by the card's controller, which is the one place
+     * that knows both the page and the setting.
      */
     var haze: HazeState? by mutableStateOf(null)
         private set
@@ -124,12 +139,23 @@ class LuckCardActions(
 /**
  * "Your luck today": the way into the draw, and nothing about what it will be.
  *
- * Two faces — the mark with the tap prompt and the card's two actions, and a
- * quiet line for a listener there is nothing to offer yet. The card never
- * carries the pick. Showing it here is what spoiled the ceremony: the card
- * sits on Home all day, so a pick on it is the answer before the question, and
- * the reveal is left with nothing to reveal. The pick exists on the reveal card
- * and nowhere else, and every tap draws a fresh one.
+ * Two faces — the mark at the card's leading edge with the tap prompt beside it
+ * and the card's two actions under them, and a quiet line for a listener there
+ * is nothing to offer yet. The card never carries the pick. Showing it here is
+ * what spoiled the ceremony: the card sits on Home all day, so a pick on it is
+ * the answer before the question, and the reveal is left with nothing to
+ * reveal. The pick exists on the reveal card and nowhere else, and every tap
+ * draws a fresh one.
+ *
+ * ## No surface
+ *
+ * The card is not a panel: it has no fill, no frost and no outline. What it
+ * has instead is light — the mark's own two colours pooling behind the mark and
+ * under the card — laid on the page's own near-black. The glass it used to be
+ * frosted from is the ceremony's alone; on Home a slab under a mark made the
+ * card read as another shelf tile rather than as the one thing on the page that
+ * is alive. Nothing here may paint a background, and [haze] is left for the
+ * caller only.
  */
 @Composable
 fun LuckCard(
@@ -139,14 +165,19 @@ fun LuckCard(
     seed: Int = 0,
     /** A draw has finished and found nothing at all to offer — see `LuckCardActions.empty`. */
     empty: Boolean = false,
-    /** The page's haze, which the card is frosted from — null when it cannot be. */
-    haze: HazeState? = null,
+    /**
+     * The page's haze, kept for the caller and unused here: the card has no
+     * surface to frost (see the note above). The controller still hands it over
+     * and the ceremony still frosts its own card with it, so the parameter
+     * stays until that plumbing is tidied in one go.
+     */
+    @Suppress("UNUSED_PARAMETER") haze: HazeState? = null,
 ) {
     Column(modifier.padding(bottom = 26.dp)) {
         SectionHeader(stringResource(Res.string.luck_title), large = true)
         // Nothing to offer: said plainly, and asking for nothing. A tap there
         // would open a ceremony over an empty hand.
-        if (empty) LuckNothing(seed, haze) else LuckInvitation(haze, onOpen)
+        if (empty) LuckNothing(seed) else LuckInvitation(onOpen)
     }
 }
 
@@ -156,16 +187,16 @@ fun LuckCard(
  * Not a button and not an invitation. The line is one of several and changes
  * with the draw, because the one thing a card can do in this state is talk to
  * the person rather than wait for them to notice it has nothing.
+ *
+ * The same no-surface rule as the invitation, and the same inset, so the two
+ * faces sit on the page in the same place.
  */
 @Composable
-private fun LuckNothing(seed: Int, haze: HazeState?) {
+private fun LuckNothing(seed: Int) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER)
-            .thumbnailBorder(LUCK_SHAPE)
-            .luckCardGlass(haze, LUCK_SHAPE)
-            .padding(horizontal = 16.dp, vertical = 18.dp),
+            .padding(start = PAGE_GUTTER + 16.dp, end = PAGE_GUTTER + 16.dp, top = 18.dp, bottom = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -184,8 +215,8 @@ private fun LuckNothing(seed: Int, haze: HazeState?) {
 }
 
 /**
- * The way in: the app's mark in its own colours, and the card's two actions
- * under it.
+ * The way in: the app's mark at the card's leading edge, the prompt beside it,
+ * and the card's two actions under them.
  *
  * Nothing of the pick is on it, and nothing of the reason — the card is the
  * door to the ceremony, and everything the ceremony is for stays behind it.
@@ -196,43 +227,59 @@ private fun LuckNothing(seed: Int, haze: HazeState?) {
  * do anything but tap the whole of it. With nothing revealed yet, both of them
  * open the ceremony, and they only part company on the card it lands on, where
  * play starts the song and another deals the next one.
+ *
+ * The shape is the one the card had before the ceremony took the pick off Home:
+ * the mark at the side, its line beside it, the two actions on their own row
+ * under the mark's edge — rather than everything stacked and centred, which is
+ * a poster, not a row of a feed. The whole card is the tap; the pills are the
+ * two things it can do.
+ *
+ * Both pills keep to the card's plain leading edge, where nothing of the glow
+ * reaches: "Another" is the quieter of the two and is drawn in a 10% wash of
+ * the page's ink, which is legible on the page's near-black and would not be
+ * over the mark's colour.
  */
 @Composable
-private fun LuckInvitation(haze: HazeState?, onOpen: () -> Unit) {
+private fun LuckInvitation(onOpen: () -> Unit) {
+    // One clock for the whole card: the light breathes, the mark breathes with
+    // it and leans on a slower period, and the two are never quite in step, so
+    // the card reads as alive rather than as a loop.
+    val clock = luckClock()
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = PAGE_GUTTER)
-            .thumbnailBorder(LUCK_SHAPE)
-            .luckCardGlass(haze, LUCK_SHAPE)
+            // The light goes down first and outside the clip, so it spills past
+            // the card's own edge into the page's gutter the way a real glow
+            // would. Nothing of it is a surface: it is drawn on the page. Cut to
+            // the card's size once, then only its alpha moves per frame.
+            .drawWithCache {
+                val lights = LuckLights(size)
+                onDrawBehind { drawLuckLight(lights, clock.value) }
+            }
+            .clip(LUCK_SHAPE)
             .clickable(role = Role.Button, onClick = onOpen)
-            .padding(horizontal = 16.dp, vertical = 18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(horizontal = 16.dp, vertical = 16.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .size(LUCK_MARK_CIRCLE)
-                .thumbnailBorder(CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            LuckMark()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            LuckMark(clock)
+            Spacer(Modifier.width(16.dp))
+            Text(
+                text = stringResource(Res.string.luck_draw),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
         }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = stringResource(Res.string.luck_draw),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
         Spacer(Modifier.height(14.dp))
-        // The row takes the card's width and centres its two pills, and each
-        // pill's label stays on one line: at the largest system font the two
-        // together are wider than a narrow phone's card, and a row that only
-        // wrapped would grow the card instead of fitting it. Measured with the
-        // row filling the width, the second pill gets what the first leaves and
-        // its label shortens, so nothing leaves the card.
+        // The pills on their own row, at the card's leading edge: at the largest
+        // system font the two together are wider than a narrow phone's card, so
+        // a row that carried them beside the mark would have to wrap and grow
+        // the card. Measured with the row filling the width, the second pill
+        // gets what the first leaves and its label shortens, so nothing leaves
+        // the card.
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             LuckPlayButton(stringResource(Res.string.luck_play), onOpen)
@@ -250,27 +297,182 @@ private fun LuckInvitation(haze: HazeState?, onOpen: () -> Unit) {
  * only where the path is: an offscreen layer, then the gradient drawn through
  * it. That is what makes the mark itself the coloured thing, rather than a
  * gradient with a hole in it.
+ *
+ * It is the card's pulse. A breath on [LUCK_MARK_BREATH] and a lean on the
+ * slower [LUCK_MARK_SWAY_SECONDS] run on the card's clock, with a pool of its
+ * own colours breathing behind it, and they never come back into step with the
+ * glow behind the card — two slow periods instead of one is what stops the
+ * motion reading as a spinner. Both are read inside the layer, so a frame of it
+ * costs the mark's own redraw and never the card's.
  */
 @Composable
-private fun LuckMark() {
+private fun LuckMark(clock: State<Float>) {
     val brush = remember { Brush.verticalGradient(listOf(LUCK_MARK_TOP, LUCK_MARK_BOTTOM)) }
     Box(
         modifier = Modifier
-            .width(LUCK_MARK_IN_CIRCLE)
-            .aspectRatio(LUCK_MARK_ASPECT)
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+            .size(LUCK_MARK_HOME_BOX)
+            .graphicsLayer {
+                val breath = pulseAt(clock.value, LUCK_BREATH_SECONDS)
+                val scale = 1f + LUCK_MARK_BREATH * breath
+                scaleX = scale
+                scaleY = scale
+                rotationZ = LUCK_MARK_SWAY * pulseAt(clock.value, LUCK_MARK_SWAY_SECONDS)
+            },
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            painter = painterResource(Res.drawable.ic_logo),
-            contentDescription = null,
-            tint = Color.White,
-            modifier = Modifier.fillMaxSize(),
-        )
-        Spacer(
+        // The mark's own light, in the same two colours and on the same breath,
+        // so the mark looks lit rather than pasted on. A circle rather than a
+        // disc with an edge: nothing on this card may draw a line.
+        Canvas(Modifier.fillMaxSize()) {
+            val pulse = 0.5f + 0.5f * pulseAt(clock.value, LUCK_BREATH_SECONDS)
+            drawCircle(
+                brush = LuckMarkHaloBrush,
+                radius = size.minDimension * 0.5f,
+                alpha = LUCK_MARK_HALO_ALPHA + LUCK_MARK_HALO_SPAN * pulse,
+            )
+        }
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .drawBehind { drawRect(brush = brush, blendMode = BlendMode.SrcIn) },
-        )
+                .width(LUCK_MARK_HOME_WIDTH)
+                .aspectRatio(LUCK_MARK_ASPECT)
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+        ) {
+            Icon(
+                painter = painterResource(Res.drawable.ic_logo),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Spacer(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .drawBehind { drawRect(brush = brush, blendMode = BlendMode.SrcIn) },
+            )
+        }
+    }
+}
+
+/**
+ * The card's clock, in seconds since it started.
+ *
+ * One number every moving part is worked out from, so there is one loop to
+ * start and stop rather than three that could drift apart. It holds still — and
+ * starts again from where it was — while Home isn't being looked at
+ * ([LocalArtworkMotion]), while the page is being scrolled
+ * ([LocalArtworkScrolling]) and when the listener has asked the app for less
+ * motion. Read it inside a draw or a layer block, never in the composition: a
+ * frame then redraws one canvas instead of recomposing the card.
+ */
+@Composable
+private fun luckClock(): State<Float> {
+    val seconds = remember { mutableFloatStateOf(0f) }
+    val running = LocalArtworkMotion.current && !rememberReduceMotion()
+    val scrolling = LocalArtworkScrolling.current
+    LaunchedEffect(running, scrolling) {
+        if (!running) return@LaunchedEffect
+        var last = Long.MIN_VALUE
+        while (true) {
+            if (scrolling()) {
+                // No frames asked for until the scroll is over, so nothing is
+                // redrawn; the time spent waiting isn't counted.
+                snapshotFlow { scrolling() }.first { !it }
+                last = Long.MIN_VALUE
+            }
+            withFrameNanos { now ->
+                if (last != Long.MIN_VALUE) {
+                    seconds.floatValue += (now - last) / 1_000_000_000f
+                }
+                last = now
+            }
+            // A four-second breath doesn't need every vsync, and each frame of
+            // it is a redraw of the light under a translucent page.
+            delay(MOTION_FRAME_GAP_MS)
+        }
+    }
+    return seconds
+}
+
+/** A sine of [seconds] on a [period] of its own, -1 to 1. */
+private fun pulseAt(seconds: Float, period: Float): Float =
+    sin(2f * PI.toFloat() * (seconds % period) / period)
+
+/**
+ * What the card is made of, since it is made of no surface at all: a pool of the
+ * mark's blue under it, the shadow it throws into that pool, and the glow of its
+ * violet around the mark itself. All three breathe on the card's clock.
+ *
+ * The page is near-black, so a shadow here has nothing to darken on its own and
+ * a slab would be the filled card this is not. Light first, then the shade the
+ * card throws into it: the shadow is drawn over the pool and nowhere else, which
+ * is why it shows only where there is something to darken, the way a shadow
+ * behaves in a dark room.
+ *
+ * The light is what keeps off the two pills: "Another" is a 10% wash of the
+ * page's ink and stays legible on the page's black, but over the mark's violet
+ * it would not be. So the glow lives at the card's leading top and the pills sit
+ * below it, on the black.
+ *
+ * Every shape is an ellipse faded to nothing at its own edge: a light cut off at
+ * the card's corner radius would draw the outline this card must not have.
+ */
+private class LuckLights(size: Size) {
+    val poolCentre = Offset(size.width * 0.5f, size.height * LUCK_POOL_CENTRE_Y)
+    val poolRadius = size.width * LUCK_POOL_RX
+    val poolSquash = size.height * LUCK_POOL_RY / poolRadius
+    val poolBrush = softBrush(LUCK_MARK_BOTTOM, poolCentre, poolRadius)
+
+    val shadeCentre = Offset(size.width * 0.5f, size.height * LUCK_SHADE_CENTRE_Y)
+    val shadeRadius = size.width * LUCK_SHADE_RX
+    val shadeSquash = size.height * LUCK_SHADE_RY / shadeRadius
+    val shadeBrush = softBrush(Color.Black, shadeCentre, shadeRadius)
+
+    val auraCentre = Offset(size.width * LUCK_AURA_CENTRE_X, size.height * LUCK_AURA_CENTRE_Y)
+    val auraRadius = size.width * LUCK_AURA_RX
+    val auraSquash = size.height * LUCK_AURA_RY / auraRadius
+    val auraBrush = softBrush(LUCK_MARK_TOP, auraCentre, auraRadius)
+}
+
+/**
+ * A light with no edge: [colour] at its centre, a third of it halfway out, and
+ * nothing at all at [radius].
+ *
+ * The centre and the radius are given rather than left to the drawing call,
+ * because a radial gradient left to itself centres on the whole surface it is
+ * drawn into — which on this card is the card, not the mark.
+ */
+private fun softBrush(colour: Color, centre: Offset, radius: Float): Brush = Brush.radialGradient(
+    0f to colour,
+    0.5f to colour.copy(alpha = 0.35f),
+    1f to Color.Transparent,
+    center = centre,
+    radius = radius,
+)
+
+/** The card's three lights, drawn under everything it says. */
+private fun DrawScope.drawLuckLight(lights: LuckLights, seconds: Float) {
+    val breath = 0.5f + 0.5f * pulseAt(seconds, LUCK_BREATH_SECONDS)
+    drawSoft(lights.poolCentre, lights.poolRadius, lights.poolSquash, lights.poolBrush, LUCK_POOL_ALPHA)
+    drawSoft(lights.shadeCentre, lights.shadeRadius, lights.shadeSquash, lights.shadeBrush, LUCK_SHADE_ALPHA)
+    // The glow around the mark, on the other half of the breath, and swinging
+    // slowly on a period of its own so it is never quite where it was.
+    val swing = LUCK_AURA_SWING * pulseAt(seconds, LUCK_AURA_SWING_SECONDS)
+    val alpha = LUCK_AURA_ALPHA * (0.55f + 0.45f * (1f - breath))
+    withTransform({ rotate(swing, pivot = lights.auraCentre) }) {
+        drawSoft(lights.auraCentre, lights.auraRadius, lights.auraSquash, lights.auraBrush, alpha)
+    }
+}
+
+/** One soft light: [brush] drawn as an ellipse [radius] wide and squashed by [squash]. */
+private fun DrawScope.drawSoft(
+    centre: Offset,
+    radius: Float,
+    squash: Float,
+    brush: Brush,
+    alpha: Float,
+) {
+    if (alpha <= 0f || radius <= 0f || squash <= 0f) return
+    withTransform({ scale(1f, squash, pivot = centre) }) {
+        drawCircle(brush = brush, radius = radius, center = centre, alpha = alpha)
     }
 }
 
@@ -671,11 +873,44 @@ private val LUCK_FROST_BLUR = 24.dp
 /** The mark on the spinning card, a little larger than a caption's logo. */
 private val LUCK_MARK_WIDTH = 54.dp
 
-/** The circle the mark sits in on Home. */
-private val LUCK_MARK_CIRCLE = 70.dp
+/** The mark's box on Home: room around the ink for its own light to fade out in. */
+private val LUCK_MARK_HOME_BOX = 64.dp
 
-/** The mark's own box inside that circle; its ink fills 91% of the canvas height. */
-private val LUCK_MARK_IN_CIRCLE = 70.dp
+/** The mark on Home, a little larger than the ceremony's caption mark. */
+private val LUCK_MARK_HOME_WIDTH = 44.dp
+
+/** One breath of the card's light, and how far the mark moves with it. */
+private const val LUCK_BREATH_SECONDS = 4.4f
+private const val LUCK_MARK_BREATH = 0.05f
+
+/** The mark's lean, on a period of its own so the two never settle into step. */
+private const val LUCK_MARK_SWAY_SECONDS = 7.3f
+private const val LUCK_MARK_SWAY = 3f
+
+/** How strong the mark's own halo is, at the bottom and the top of its breath. */
+private const val LUCK_MARK_HALO_ALPHA = 0.22f
+private const val LUCK_MARK_HALO_SPAN = 0.16f
+
+/** The pool under the card: wide and flat, so the page reads as lit, not shaped. */
+private const val LUCK_POOL_CENTRE_Y = 1.02f
+private const val LUCK_POOL_RX = 0.62f
+private const val LUCK_POOL_RY = 0.34f
+private const val LUCK_POOL_ALPHA = 0.07f
+
+/** The shadow the card throws into that pool, just under its own edge. */
+private const val LUCK_SHADE_CENTRE_Y = 1.04f
+private const val LUCK_SHADE_RX = 0.46f
+private const val LUCK_SHADE_RY = 0.13f
+private const val LUCK_SHADE_ALPHA = 0.65f
+
+/** The glow around the mark: where it sits, how wide, and how far it swings. */
+private const val LUCK_AURA_CENTRE_X = 0.16f
+private const val LUCK_AURA_CENTRE_Y = 0.33f
+private const val LUCK_AURA_RX = 0.36f
+private const val LUCK_AURA_RY = 0.34f
+private const val LUCK_AURA_ALPHA = 0.34f
+private const val LUCK_AURA_SWING_SECONDS = 11.7f
+private const val LUCK_AURA_SWING = 8f
 
 /** ic_logo's viewport, 730 x 484. */
 private const val LUCK_MARK_ASPECT = 730f / 484f
@@ -693,3 +928,14 @@ private const val LUCK_MARK_GLOW_ALPHA = 0.18f
 
 /** The second action's fill: the page's ink, faint enough to read as the quieter of the two. */
 private const val LUCK_ANOTHER_FILL_ALPHA = 0.10f
+
+/**
+ * The mark's own halo. It is drawn into a canvas the size of the mark's box,
+ * and a radial gradient left to itself centres on the surface it is drawn into
+ * and fills it, which is exactly the circle the mark's light is.
+ */
+private val LuckMarkHaloBrush = Brush.radialGradient(
+    0f to LUCK_MARK_TOP,
+    0.5f to LUCK_MARK_BOTTOM.copy(alpha = 0.30f),
+    1f to Color.Transparent,
+)
