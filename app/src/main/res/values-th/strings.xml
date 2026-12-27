@@ -561,6 +561,7 @@
     <string name="hour_am">%1$d โมงเช้า</string>
     <string name="hour_pm">%1$d โมงเย็น</string>
     <string name="hours_minutes_short">%1$dชม. %2$dนาที</string>
+    <string name="hours_minutes_long">%1$d ชม. %2$d น.</string>
     <string name="listen_most_around">คุณฟังเพลงมากที่สุดช่วง %1$s</string>
     <string name="lyrics_share_title">แชร์เนื้อเพลง</string>
     <string name="lyrics_share_description">บรรทัดที่คุณเลือก เรียงเป็นการ์ดพร้อมปก</string>
@@ -1921,6 +1922,19 @@
     <string name="audiobooks_history_chapter">บทที่ %1$d จาก %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">%1$d รายการล่าสุดจาก %2$d เล่ม</string>
+    <string name="audiobooks_history_today">วันนี้</string>
+    <string name="audiobooks_history_yesterday">เมื่อวาน</string>
+    <plurals name="audiobooks_history_days_ago">
+        <item quantity="other">%1$d วันที่แล้ว</item>
+    </plurals>
+    <string name="audiobooks_history_left">เหลือ %1$s</string>
+    <string name="audiobooks_history_left_less">เหลือน้อยกว่าหนึ่งนาที</string>
+    <plurals name="audiobooks_history_finished">
+        <item quantity="other">จบแล้ว %1$d เล่ม</item>
+    </plurals>
+    <string name="audiobooks_history_none_finished">ยังไม่มีเล่มที่จบ</string>
+    <string name="audiobooks_history_listened">ฟังไป %1$s ตั้งแต่การอัปเดตนี้</string>
+    <string name="audiobooks_history_finished_mark">จบแล้ว</string>
     <!-- Podcasts and audiobook feeds the listener adds themselves. -->
     <string name="feeds_add_card">เพิ่มพอดแคสต์ของคุณเอง</string>
     <string name="feeds_add_card_subtitle">วางที่อยู่ฟีดหรือเว็บไซต์</string>

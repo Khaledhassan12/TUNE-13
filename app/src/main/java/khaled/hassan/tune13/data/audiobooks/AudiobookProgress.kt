@@ -31,6 +31,16 @@ data class AudiobookBookmark(
      * did not keep them, until the book is opened once.
      */
     val chapters: List<AudiobookChapterMark> = emptyList(),
+    /**
+     * Time actually heard in this book, in milliseconds, as [AudiobookListening]
+     * measured it. Counted from the build that started counting: a bookmark written
+     * before it reads as zero rather than as an estimate of the time already spent, and
+     * the totals line says so.
+     *
+     * Optional in the backup JSON for the same reason: a backup from before this field
+     * still restores, with none of it.
+     */
+    val listened: Long = 0L,
 )
 
 /**
@@ -49,6 +59,8 @@ object AudiobookProgress {
     private const val MAX_BOOKS = 30
 
     private val mutableBookmarks = MutableStateFlow<List<AudiobookBookmark>>(emptyList())
+    /** What the player has said since the last write, kept in memory (see [AudiobookListening]). */
+    private val listening = AudiobookListening()
     private var loaded = false
 
     /** Most recently listened first. */
@@ -71,8 +83,24 @@ object AudiobookProgress {
         positionMs: Long = 0,
     ) {
         load(context)
-        save(context, AudiobookBookmark(book, fileName, positionMs, System.currentTimeMillis(), chapters))
+        // Opening a book again moves its place; it does not uncount the time already
+        // heard in it, which is the one thing on the row that a fresh start would lose.
+        val known = mutableBookmarks.value.firstOrNull { it.book.id == book.id }
+        save(
+            context,
+            AudiobookBookmark(
+                book = book,
+                fileName = fileName,
+                positionMs = positionMs,
+                updatedAt = System.currentTimeMillis(),
+                chapters = chapters,
+                listened = known?.listened ?: 0L,
+            ),
+        )
         writeChapters(context)
+        // The first sample after opening a book must not count the step from wherever
+        // the player was before as listening: the tally starts where the book does.
+        listening.anchor(book.id, fileName, positionMs)
     }
 
     /**
@@ -109,10 +137,23 @@ object AudiobookProgress {
         val (bookId, file) = LibriVox.chapterOf(chapterId) ?: return
         load(context)
         val known = mutableBookmarks.value.firstOrNull { it.book.id == bookId } ?: return
+        // Every sample is offered to the tally, including the ones too small to write: a
+        // second of listening is not worth rewriting the file, but it is still a second
+        // heard, and it is written with the next tick that does.
+        listening.sample(bookId, file, positionMs)
         // Written from a ticker that runs about once a second: four seconds of movement is
         // enough to keep the page honest without rewriting the file on every tick.
         if (known.fileName == file && kotlin.math.abs(known.positionMs - positionMs) < 4_000) return
-        save(context, known.copy(fileName = file, positionMs = positionMs.coerceAtLeast(0), updatedAt = System.currentTimeMillis()))
+        val heard = listening.commit()
+        save(
+            context,
+            known.copy(
+                fileName = file,
+                positionMs = positionMs.coerceAtLeast(0),
+                updatedAt = System.currentTimeMillis(),
+                listened = known.listened + heard,
+            ),
+        )
     }
 
     fun forget(context: Context, bookId: String) {
@@ -120,6 +161,7 @@ object AudiobookProgress {
         mutableBookmarks.value = mutableBookmarks.value.filterNot { it.book.id == bookId }
         writeBookmarks(context)
         writeChapters(context)
+        listening.forget(bookId)
     }
 
     /** The places kept in each book, as a backup holds them. */
@@ -131,6 +173,8 @@ object AudiobookProgress {
         mutableBookmarks.value = books.take(MAX_BOOKS)
         writeBookmarks(context)
         writeChapters(context)
+        // The list that was being followed is gone; the next book opened anchors again.
+        listening.reset()
     }
 
     private fun save(context: Context, bookmark: AudiobookBookmark) {
@@ -184,6 +228,9 @@ object AudiobookProgress {
                 .put("file", mark.fileName)
                 .put("position", mark.positionMs)
                 .put("at", mark.updatedAt)
+                // Optional on the way back in: a backup written before this field
+                // restores with no time counted rather than failing to restore.
+                .put("listened", mark.listened)
             if (withChapters) row.put("chapters", encodeChapterList(mark.chapters))
             put(row)
         }
@@ -215,6 +262,7 @@ object AudiobookProgress {
                 positionMs = row.optLong("position", 0L),
                 updatedAt = row.optLong("at", 0L),
                 chapters = row.optJSONArray("chapters").toChapterMarks(),
+                listened = row.optLong("listened", 0L).coerceAtLeast(0L),
             )
         }
     }

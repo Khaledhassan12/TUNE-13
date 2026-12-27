@@ -2,16 +2,24 @@ package khaled.hassan.tune13.audiobooks
 
 import khaled.hassan.tune13.data.audiobooks.AudiobookBookmark
 import khaled.hassan.tune13.data.audiobooks.AudiobookChapterMark
+import khaled.hassan.tune13.data.audiobooks.AudiobookListening
+import khaled.hassan.tune13.data.audiobooks.AudiobookPlace
 import khaled.hassan.tune13.data.audiobooks.AudiobookProgress
 import khaled.hassan.tune13.data.audiobooks.AudiobookSummary
 import khaled.hassan.tune13.data.audiobooks.audiobookPlace
+import khaled.hassan.tune13.data.audiobooks.audiobookWhen
 import khaled.hassan.tune13.ui.screens.audiobookHistory
+import khaled.hassan.tune13.ui.screens.audiobookTimeLeft
+import khaled.hassan.tune13.ui.screens.audiobookTotals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
@@ -118,6 +126,174 @@ class AudiobooksViewTest {
     }
 
     @Test
+    fun theEndOfTheLastChapterIsAFinishedBook() {
+        // Finished is the place's own answer, not a flag kept beside it: the player
+        // stops a second or two short of the length it was told, so the last couple of
+        // seconds of the last chapter count as the end of the book.
+        val out = audiobookPlace("chapter_2.mp3", 100_000L, chapters(100, 100, 100))!!
+        assertTrue("a book heard to its last second was not finished", out.finished)
+        assertNull("a finished book still offered a time left", audiobookTimeLeft(out, finished = true))
+
+        val stoppingShort = audiobookPlace("chapter_2.mp3", 98_500L, chapters(100, 100, 100))!!
+        assertTrue("a book stopped just short of its end was not finished", stoppingShort.finished)
+
+        val aChapterLeft = audiobookPlace("chapter_2.mp3", 40_000L, chapters(100, 100, 100))!!
+        assertFalse("a book with a chapter left was called finished", aChapterLeft.finished)
+        assertEquals(60_000L, audiobookTimeLeft(aChapterLeft, finished = false))
+    }
+
+    @Test
+    fun aBookWithAnUnknownChapterIsNeverFinishedAndHasNoTimeLeft() {
+        // Its place cannot say where the end is, so it cannot say he reached it - and it
+        // cannot say what is left of the book either. The same condition the share is
+        // refused on, because a total short by an unknown chapter is short by it.
+        val place = audiobookPlace("chapter_2.mp3", 100_000L, chapters(100, 100, null))!!
+        assertFalse(place.finished)
+        assertNull("a book that cannot be measured was given a time left", place.leftMs)
+        assertNull("a book that cannot be measured was given a time left", audiobookTimeLeft(place, finished = false))
+    }
+
+    @Test
+    fun theTimeLeftIsTheWholeBookLessWhatHeHeard() {
+        // 50 s into chapter 2 of four of 100 s: 150 s heard of 400 s, so 250 s left.
+        // The figure is the place's own leftMs, which the book page adds for the same
+        // reason; the row only decides whether it may be said.
+        val place = audiobookPlace("chapter_1.mp3", 50_000L, chapters(100, 100, 100, 100))!!
+        assertEquals(250_000L, place.leftMs)
+        assertEquals(250_000L, audiobookTimeLeft(place, finished = false))
+    }
+
+    @Test
+    fun noPlaceNoTimeLeft() {
+        assertNull(audiobookTimeLeft(null, finished = false))
+        // And a figure offered by a book that cannot be measured is refused here, whatever
+        // the place hands over: the row's rule is its own.
+        val unmeasured = AudiobookPlace(chapterIndex = 0, chapterCount = 3, fraction = 0.5f, measured = false, leftMs = 60_000L)
+        assertNull(audiobookTimeLeft(unmeasured, finished = false))
+    }
+
+    @Test
+    fun aJumpIsASeekAndNotListening() {
+        // The one thing that has to hold for the totals line: dragging the bar is not
+        // time heard. Two seconds reported a second at a time are two seconds; a minute
+        // of movement in one step is the listener moving the bar.
+        val listening = AudiobookListening()
+        listening.anchor("book", "chapter_0.mp3", 0L)
+        listening.sample("book", "chapter_0.mp3", 1_000L)
+        listening.sample("book", "chapter_0.mp3", 2_000L)
+        assertEquals(2_000L, listening.commit())
+
+        listening.sample("book", "chapter_0.mp3", 62_000L)
+        assertEquals("a seek forward was counted as listening", 0L, listening.commit())
+
+        listening.sample("book", "chapter_0.mp3", 10_000L)
+        assertEquals("a seek back was counted as listening", 0L, listening.commit())
+    }
+
+    @Test
+    fun tenSecondsInOneStepIsAlreadyASeek() {
+        // "Under ten seconds at a time" is the rule, so 9 999 ms is listening and the
+        // step past it is not.
+        val listening = AudiobookListening()
+        listening.anchor("book", "chapter_0.mp3", 0L)
+        listening.sample("book", "chapter_0.mp3", 9_999L)
+        assertEquals(9_999L, listening.commit())
+        listening.sample("book", "chapter_0.mp3", 20_000L)
+        assertEquals("a ten-second step was counted as listening", 0L, listening.commit())
+    }
+
+    @Test
+    fun aChapterChangeIsNotListeningEither() {
+        // The next chapter starts at zero, so the step from the end of one file to the
+        // start of the next says nothing about time heard. The seconds heard before it
+        // are kept.
+        val listening = AudiobookListening()
+        listening.anchor("book", "chapter_0.mp3", 0L)
+        listening.sample("book", "chapter_0.mp3", 5_000L)
+        listening.sample("book", "chapter_1.mp3", 0L)
+        listening.sample("book", "chapter_1.mp3", 1_000L)
+        assertEquals(6_000L, listening.commit())
+    }
+
+    @Test
+    fun anotherBookIsNotFollowedOnFromWhereTheLastOneStopped() {
+        val listening = AudiobookListening()
+        listening.anchor("one", "chapter_0.mp3", 120_000L)
+        // A different book at 2 s is not a step back of 118 s and not a step forward
+        // either: it is another book, and the tally starts counting when it is anchored.
+        assertEquals(0L, listening.sample("two", "chapter_0.mp3", 2_000L))
+        assertEquals(0L, listening.commit())
+    }
+
+    @Test
+    fun theTimeHeardSurvivesABackupAndAnOldBackupStillRestores() {
+        val book = AudiobookSummary(id = "book", title = "A Book", author = "An Author", runtime = "1:40:00")
+        val mark = AudiobookBookmark(book, "one.mp3", 30_000L, 1_700_000_000_000L, emptyList(), listened = 754_000L)
+        assertEquals(754_000L, AudiobookProgress.decode(AudiobookProgress.encode(listOf(mark))).single().listened)
+
+        // A backup written before the time was counted restores as a bookmark with none
+        // of it, not as no bookmark at all.
+        val old = """[{"id":"book","title":"A Book","author":"An Author","runtime":"1:00:00",""" +
+            """"file":"one.mp3","position":5000,"at":1700000000000}]"""
+        val restored = AudiobookProgress.decode(old).single()
+        assertEquals(0L, restored.listened)
+        assertEquals(5_000L, restored.positionMs)
+    }
+
+    @Test
+    fun theTotalsCountTheBooksHeardOutAndTheTimeHeard() {
+        fun mark(id: String, file: String, positionMs: Long, listened: Long) = AudiobookBookmark(
+            book = AudiobookSummary(id = id, title = "Book $id", author = "An Author", runtime = "1:00:00"),
+            fileName = file,
+            positionMs = positionMs,
+            updatedAt = 1_700_000_000_000L,
+            chapters = chapters(100, 100, 100),
+            listened = listened,
+        )
+        val totals = audiobookTotals(
+            listOf(
+                mark("a", "chapter_2.mp3", 100_000L, 500_000L),
+                mark("b", "chapter_2.mp3", 100_000L, 120_000L),
+                mark("part", "chapter_1.mp3", 0L, 60_000L),
+            ),
+        )
+        assertEquals(2, totals.finished)
+        assertEquals(680_000L, totals.listenedMs)
+    }
+
+    @Test
+    fun theTotalsAreOverTheWholeRecordAndNotTheRowsThePageShows() {
+        // The list stops at ten and says so; the line above it is the record's total,
+        // which is the reason the capped line has to stay honest about the cut.
+        val bookmarks = bookmarksOf(30).mapIndexed { index, mark ->
+            mark.copy(fileName = "chapter_0.mp3", listened = if (index < 12) 60_000L else 0L)
+        }
+        val history = audiobookHistory(bookmarks)
+        assertEquals("the list grew past its cap", 10, history.rows.size)
+        assertTrue(history.capped)
+        assertEquals(720_000L, audiobookTotals(bookmarks).listenedMs)
+    }
+
+    @Test
+    fun aRowSaysWhenInDaysRatherThanOnACalendar() {
+        val zone = ZoneId.of("Africa/Cairo")
+        val now = ZonedDateTime.of(2026, 12, 27, 15, 0, 0, 0, zone).toInstant().toEpochMilli()
+        fun at(year: Int, month: Int, day: Int) =
+            ZonedDateTime.of(year, month, day, 21, 30, 0, 0, zone).toInstant().toEpochMilli()
+
+        assertEquals("today", 0L, audiobookWhen(at(2026, 12, 27), now, zone).days)
+        assertEquals("yesterday", 1L, audiobookWhen(at(2026, 12, 26), now, zone).days)
+        assertEquals(2L, audiobookWhen(at(2026, 12, 25), now, zone).days)
+        val older = audiobookWhen(at(2026, 12, 21), now, zone)
+        assertEquals(6L, older.days)
+        assertEquals(LocalDate.of(2026, 12, 21), older.date)
+        // A bookmark stamped later than the clock - a phone whose time moved back, or a
+        // backup restored from a device that was ahead - reads as today, not as minus
+        // one day.
+        assertEquals(0L, audiobookWhen(at(2026, 12, 28), now, zone).days)
+    }
+
+    @Test
     fun aBookmarkKeepsTheChaptersItsPlaceNeeds() {
         // The page's chapter cache is memory only, so a bookmark that did not
         // keep the lengths would come back after a restart with no numbers at
@@ -218,7 +394,7 @@ class AudiobooksViewTest {
 
     @Test
     fun everyLanguageHasTheViewAndHistoryStrings() {
-        val keys = listOf(
+        val strings = listOf(
             "audiobooks_view_grid",
             "audiobooks_view_list",
             "audiobooks_history",
@@ -226,6 +402,20 @@ class AudiobooksViewTest {
             "audiobooks_history_percent",
             "audiobooks_history_capped",
             "audiobooks_card_free",
+            "audiobooks_history_today",
+            "audiobooks_history_yesterday",
+            "audiobooks_history_left",
+            "audiobooks_history_left_less",
+            "audiobooks_history_none_finished",
+            "audiobooks_history_listened",
+            "audiobooks_history_finished_mark",
+            // The page's long duration, added beside the short one this patch stops
+            // using for books: every locale carries both.
+            "hours_minutes_long",
+        )
+        val plurals = listOf(
+            "audiobooks_history_days_ago",
+            "audiobooks_history_finished",
         )
         val root = File(".").canonicalFile
         val res = listOf(File(root, "app/src/main/res"), File(root, "src/main/res"))
@@ -243,8 +433,16 @@ class AudiobooksViewTest {
             for (index in 0 until nodes.length) {
                 nodes.item(index).attributes.getNamedItem("name")?.nodeValue?.let(names::add)
             }
-            for (key in keys) {
+            for (key in strings) {
                 assertTrue("${locale.name} is missing $key", key in names)
+            }
+            val pluralNames = mutableSetOf<String>()
+            val pluralNodes = document.getElementsByTagName("plurals")
+            for (index in 0 until pluralNodes.length) {
+                pluralNodes.item(index).attributes.getNamedItem("name")?.nodeValue?.let(pluralNames::add)
+            }
+            for (key in plurals) {
+                assertTrue("${locale.name} is missing the plural $key", key in pluralNames)
             }
         }
     }

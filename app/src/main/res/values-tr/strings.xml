@@ -577,6 +577,7 @@
     <string name="hour_am">%1$d, sabah</string>
     <string name="hour_pm">%1$d, akşam</string>
     <string name="hours_minutes_short">%1$dsa %2$ddk</string>
+    <string name="hours_minutes_long">%1$d sa %2$d dk</string>
     <string name="listen_most_around">En çok %1$s civarında dinliyorsun.</string>
     <string name="lyrics_share_title">Şarkı sözlerini paylaş</string>
     <string name="lyrics_share_description">Seçtiğin satırlar, kapakla birlikte bir kart üzerine yerleştirildi.</string>
@@ -1897,6 +1898,21 @@
     <string name="audiobooks_history_chapter">Bölüm %1$d / %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">%2$d kitaptan en son %1$d tanesi</string>
+    <string name="audiobooks_history_today">Bugün</string>
+    <string name="audiobooks_history_yesterday">Dün</string>
+    <plurals name="audiobooks_history_days_ago">
+        <item quantity="one">%1$d gün önce</item>
+        <item quantity="other">%1$d gün önce</item>
+    </plurals>
+    <string name="audiobooks_history_left">%1$s kaldı</string>
+    <string name="audiobooks_history_left_less">Bir dakikadan az kaldı</string>
+    <plurals name="audiobooks_history_finished">
+        <item quantity="one">%1$d kitap bitti</item>
+        <item quantity="other">%1$d kitap bitti</item>
+    </plurals>
+    <string name="audiobooks_history_none_finished">Henüz biten kitap yok</string>
+    <string name="audiobooks_history_listened">Bu güncellemeden beri %1$s dinlendi</string>
+    <string name="audiobooks_history_finished_mark">Bitti</string>
     <!-- Podcasts and audiobook feeds the listener adds themselves. -->
     <string name="feeds_add_card">Kendi podcast\'ini ekle</string>
     <string name="feeds_add_card_subtitle">Bir akış veya site adresi yapıştır</string>

@@ -576,6 +576,7 @@
     <string name="hour_am">%1$d SA</string>
     <string name="hour_pm">%1$d CH</string>
     <string name="hours_minutes_short">%1$d giờ %2$d phút</string>
+    <string name="hours_minutes_long">%1$d giờ %2$d phút</string>
     <string name="listen_most_around">Bạn nghe nhiều nhất vào khoảng %1$s.</string>
     <string name="lyrics_share_title">Chia sẻ lời bài hát</string>
     <string name="lyrics_share_description">Những dòng bạn chọn, được bố trí trên một thẻ cùng ảnh bìa.</string>
@@ -1855,6 +1856,19 @@
     <string name="audiobooks_history_chapter">Chương %1$d trên %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">%1$d gần đây nhất trong %2$d sách</string>
+    <string name="audiobooks_history_today">Hôm nay</string>
+    <string name="audiobooks_history_yesterday">Hôm qua</string>
+    <plurals name="audiobooks_history_days_ago">
+        <item quantity="other">%1$d ngày trước</item>
+    </plurals>
+    <string name="audiobooks_history_left">còn %1$s</string>
+    <string name="audiobooks_history_left_less">Còn dưới một phút</string>
+    <plurals name="audiobooks_history_finished">
+        <item quantity="other">%1$d sách đã xong</item>
+    </plurals>
+    <string name="audiobooks_history_none_finished">Chưa có sách nào xong</string>
+    <string name="audiobooks_history_listened">%1$s đã nghe từ bản cập nhật này</string>
+    <string name="audiobooks_history_finished_mark">Đã xong</string>
     <!-- Podcasts and audiobook feeds the listener adds themselves. -->
     <string name="feeds_add_card">Thêm podcast của bạn</string>
     <string name="feeds_add_card_subtitle">Dán địa chỉ feed hoặc trang web</string>

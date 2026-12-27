@@ -761,6 +761,7 @@
     <string name="hour_am">오전 %1$d시</string>
     <string name="hour_pm">오후 %1$d시</string>
     <string name="hours_minutes_short">%1$d시간 %2$d분</string>
+    <string name="hours_minutes_long">%1$d시간 %2$d분</string>
     <string name="listen_most_around">%1$s쯤에 가장 많이 들었습니다.</string>
     <string name="lyrics_share_title">가사 공유</string>
     <string name="lyrics_share_description">선택한 가사가 커버와 함께 카드에 나타납니다.</string>
@@ -1777,6 +1778,19 @@
     <string name="audiobooks_history_chapter">%2$d장 중 %1$d장</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">%2$d권 중 최근 %1$d권</string>
+    <string name="audiobooks_history_today">오늘</string>
+    <string name="audiobooks_history_yesterday">어제</string>
+    <plurals name="audiobooks_history_days_ago">
+        <item quantity="other">%1$d일 전</item>
+    </plurals>
+    <string name="audiobooks_history_left">%1$s 남음</string>
+    <string name="audiobooks_history_left_less">1분 미만 남음</string>
+    <plurals name="audiobooks_history_finished">
+        <item quantity="other">%1$d권 완료</item>
+    </plurals>
+    <string name="audiobooks_history_none_finished">아직 완료한 책이 없습니다</string>
+    <string name="audiobooks_history_listened">이번 업데이트 이후 %1$s 청취</string>
+    <string name="audiobooks_history_finished_mark">완료</string>
     <!-- Podcasts and audiobook feeds the listener adds themselves. -->
     <string name="feeds_add_card">내 팟캐스트 추가</string>
     <string name="feeds_add_card_subtitle">피드 또는 웹사이트 주소 붙여넣기</string>

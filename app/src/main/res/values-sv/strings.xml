@@ -715,6 +715,7 @@
     <string name="hour_am">%1$d FM</string>
     <string name="hour_pm">%1$d EM</string>
     <string name="hours_minutes_short">%1$dh %2$dm</string>
+    <string name="hours_minutes_long">%1$d tim %2$d min</string>
     <string name="listen_most_around">Du lyssnar mest runt %1$s.</string>
     <string name="lyrics_share_title">Dela text</string>
     <string name="lyrics_share_description">Raderna du valde, lagda på ett kort med omslaget.</string>
@@ -1723,6 +1724,21 @@
     <string name="audiobooks_history_chapter">Kapitel %1$d av %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">De %1$d senaste av %2$d böcker</string>
+    <string name="audiobooks_history_today">I dag</string>
+    <string name="audiobooks_history_yesterday">I går</string>
+    <plurals name="audiobooks_history_days_ago">
+        <item quantity="one">för %1$d dag sedan</item>
+        <item quantity="other">för %1$d dagar sedan</item>
+    </plurals>
+    <string name="audiobooks_history_left">%1$s kvar</string>
+    <string name="audiobooks_history_left_less">Mindre än en minut kvar</string>
+    <plurals name="audiobooks_history_finished">
+        <item quantity="one">%1$d bok klar</item>
+        <item quantity="other">%1$d böcker klara</item>
+    </plurals>
+    <string name="audiobooks_history_none_finished">Inga böcker klara än</string>
+    <string name="audiobooks_history_listened">%1$s lyssnat sedan den här uppdateringen</string>
+    <string name="audiobooks_history_finished_mark">Klar</string>
     <!-- Podcasts and audiobook feeds the listener adds themselves. -->
     <string name="feeds_add_card">Lägg till din egen podd</string>
     <string name="feeds_add_card_subtitle">Klistra in en feed- eller webbadress</string>

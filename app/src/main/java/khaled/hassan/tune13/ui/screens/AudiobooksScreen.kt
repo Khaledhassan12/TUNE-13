@@ -53,6 +53,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
@@ -74,6 +75,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -84,15 +86,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import khaled.hassan.tune13.data.audiobooks.AudiobookViewMode
+import khaled.hassan.tune13.data.audiobooks.AudiobookWhen
 import khaled.hassan.tune13.data.audiobooks.asMarks
 import khaled.hassan.tune13.data.audiobooks.audiobookPlace
+import khaled.hassan.tune13.data.audiobooks.audiobookWhen
 import khaled.hassan.tune13.ui.icons.Tune13Icons
 import java.text.DateFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Date
 import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.audiobooks.Audiobook
 import khaled.hassan.tune13.data.audiobooks.AudiobookBookmark
+import khaled.hassan.tune13.data.audiobooks.AudiobookChapterMark
 import khaled.hassan.tune13.data.audiobooks.AudiobookPage
+import khaled.hassan.tune13.data.audiobooks.AudiobookPlace
 import khaled.hassan.tune13.data.audiobooks.AudiobookProgress
 import khaled.hassan.tune13.data.audiobooks.AudiobookSummary
 import khaled.hassan.tune13.data.audiobooks.LibriVox
@@ -424,6 +432,14 @@ private fun AudiobookHub(
     // book he has listened to, with the chapter, the share and the day.
     val recent = remember(bookmarks) { bookmarks.take(RECENT_BOOKS) }
     val history = remember(bookmarks) { audiobookHistory(bookmarks) }
+    // Over every bookmark, not only the rows below: the line under the heading is what
+    // the record adds up to, and the capped line under the list says how much of it the
+    // list is showing.
+    val totals = remember(bookmarks) {
+        audiobookTotals(bookmarks) { mark ->
+            AudiobookCache.books[mark.book.id]?.chapters?.asMarks() ?: mark.chapters
+        }
+    }
 
     val backIcon: (@Composable () -> Unit)? = onBack?.let { back ->
         { BooksIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.audiobooks_back), back) }
@@ -509,6 +525,17 @@ private fun AudiobookHub(
             if (history.rows.isNotEmpty()) {
                 item(key = "audiobook_history_title") {
                     BooksSectionHeader(stringResource(R.string.audiobooks_history))
+                }
+                // What the record adds up to, above the rows it adds up: the books heard
+                // out and the time heard in them, counted from the build that started
+                // counting, and said so rather than left to read as all time.
+                item(key = "audiobook_history_totals") {
+                    Text(
+                        text = historyTotalsLine(totals),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
+                    )
                 }
                 items(history.rows, key = { "history:${it.book.id}" }) { mark ->
                     HistoryRow(mark, if (reduceMotion) Modifier else Modifier.animateItem()) {
@@ -1435,6 +1462,38 @@ internal fun audiobookHistory(
 ): AudiobookHistory = AudiobookHistory(bookmarks.take(limit), bookmarks.size)
 
 /**
+ * What the whole record adds up to: the books heard out, and the time heard in them.
+ *
+ * Over every bookmark kept, not only the ten rows the page lists: a total that stopped
+ * at the end of the list would be the list's total, and this line is the record's.
+ * [chaptersOf] is how the page reaches a row's chapter lengths - the ones in memory
+ * first, the ones the bookmark kept second - so a row that has just been opened is
+ * counted the same way the row itself reads.
+ */
+internal data class AudiobookTotals(val finished: Int, val listenedMs: Long)
+
+internal fun audiobookTotals(
+    bookmarks: List<AudiobookBookmark>,
+    chaptersOf: (AudiobookBookmark) -> List<AudiobookChapterMark> = { it.chapters },
+): AudiobookTotals = AudiobookTotals(
+    finished = bookmarks.count { mark ->
+        audiobookPlace(mark.fileName, mark.positionMs, chaptersOf(mark))?.finished == true
+    },
+    listenedMs = bookmarks.sumOf { it.listened },
+)
+
+/**
+ * How much of the book the history row may say is left, in milliseconds: the place's
+ * own figure, and only when it can be stood behind.
+ *
+ * A book with a chapter of unknown length has no total to subtract from, so it has no
+ * time left to give - the same condition the share is refused on. A book heard out has
+ * none either: there is nothing left to fill, and the row carries a tick instead.
+ */
+internal fun audiobookTimeLeft(place: AudiobookPlace?, finished: Boolean): Long? =
+    if (place == null || !place.measured || finished) null else place.leftMs
+
+/**
  * One book as a card: the cover, its title, its author, lifted off the page on
  * a shadow and dipping under a finger.
  *
@@ -1509,12 +1568,16 @@ private fun BookCard(
 private val CARD_ELEVATION = 6.dp
 
 /**
- * One book in the listening history: where he got to, and when.
+ * One book in the listening history: where he got to, how much is left, and when.
  *
  * The place is worked out from the book's own chapters when they are still in
  * hand — the page keeps the last few books it opened — and falls back to the
  * time inside the chapter when they are not, rather than inventing a share of
  * a book it cannot measure.
+ *
+ * A book heard out is not a place with a share and a line under it: it carries a
+ * tick instead of the line, because there is nothing left to fill and the number
+ * beside it would only say 100%.
  */
 @Composable
 private fun HistoryRow(mark: AudiobookBookmark, modifier: Modifier = Modifier, onClick: () -> Unit) {
@@ -1523,16 +1586,22 @@ private fun HistoryRow(mark: AudiobookBookmark, modifier: Modifier = Modifier, o
     // chapter he is in and how far in.
     val chapters = AudiobookCache.books[mark.book.id]?.chapters?.asMarks() ?: mark.chapters
     val place = audiobookPlace(mark.fileName, mark.positionMs, chapters)
-    val date = remember(mark.updatedAt) {
-        DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(mark.updatedAt))
-    }
+    // Finished is the place's own answer rather than a flag kept beside it: the
+    // bookmark says where he stopped, and stopping at the end of the last chapter
+    // is what finished means.
+    val finished = place?.finished == true
+    val date = historyDay(remember(mark.updatedAt) { audiobookWhen(mark.updatedAt) })
+    // How much of the book is still to hear. Only when every chapter's length is
+    // known: the same condition the share is refused on, because a total short by an
+    // unknown chapter cannot say what is left of it either.
+    val left = audiobookTimeLeft(place, finished)?.let { historyLeft(it) }
     val where = when {
         place != null -> listOfNotNull(
             stringResource(R.string.audiobooks_history_chapter, place.chapterIndex + 1, place.chapterCount),
-            // A book with a chapter of unknown length has no share that can be
-            // stood behind: the missing chapter could put the true figure either
-            // side of it. The row gives the chapter it knows and stops there.
-            if (place.measured) stringResource(R.string.audiobooks_history_percent, place.percent) else null,
+            // A finished book has no share worth writing beside a tick, and a book with a
+            // chapter of unknown length has no share that can be stood behind: the
+            // missing chapter could put the true figure either side of it.
+            if (place.measured && !finished) stringResource(R.string.audiobooks_history_percent, place.percent) else null,
         ).joinToString(" · ")
         mark.positionMs > 0 -> String.format("%d:%02d", mark.positionMs / 60000, (mark.positionMs / 1000) % 60)
         else -> ""
@@ -1582,16 +1651,117 @@ private fun HistoryRow(mark: AudiobookBookmark, modifier: Modifier = Modifier, o
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (place != null && place.measured) {
-                BooksProgressBar(
-                    progress = { reached.value },
+            if (place != null && place.measured && !finished) {
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = BooksLayout.Space1),
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space2),
+                ) {
+                    BooksProgressBar(progress = { reached.value }, modifier = Modifier.weight(1f))
+                    if (left != null) {
+                        Text(
+                            left,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
         }
+        // A tick where the line would have been, at the row's own trailing edge: a
+        // book heard out is said in one mark, not in a bar that is full.
+        if (finished) {
+            Icon(
+                Icons.Rounded.Check,
+                contentDescription = stringResource(R.string.audiobooks_history_finished_mark),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
+}
+
+/**
+ * How much of the book is still to hear, in the same long form the page writes a book's
+ * runtime in: "11 h 32 min left", "45 min left", and under a minute "Less than a minute
+ * left". A short form here beside a long one on the book page would be two styles on one
+ * screen.
+ */
+@Composable
+private fun historyLeft(leftMs: Long): String {
+    val seconds = (leftMs / 1000L).coerceAtLeast(0L)
+    return if (seconds < 60) {
+        stringResource(R.string.audiobooks_history_left_less)
+    } else {
+        stringResource(R.string.audiobooks_history_left, longDuration(seconds))
+    }
+}
+
+/** "11 h 32 min" from an hour up, "45 min" below: the page's own way of writing a length. */
+@Composable
+private fun longDuration(seconds: Long): String {
+    val minutes = (seconds / 60L).coerceAtLeast(0L)
+    return if (minutes >= 60L) {
+        stringResource(R.string.hours_minutes_long, (minutes / 60L).toInt(), (minutes % 60L).toInt())
+    } else {
+        stringResource(R.string.minutes_short, minutes.toInt())
+    }
+}
+
+/** The day a row was last listened to: "Today", "Yesterday", "3 days ago", or the date. */
+@Composable
+private fun historyDay(day: AudiobookWhen): String = when {
+    day.days <= 0L -> stringResource(R.string.audiobooks_history_today)
+    day.days == 1L -> stringResource(R.string.audiobooks_history_yesterday)
+    // Up to a week a count of days is easier to place than a date; past that the day
+    // itself is what a listener is looking for.
+    day.days < 7L -> pluralStringResource(
+        R.plurals.audiobooks_history_days_ago,
+        day.days.toInt(),
+        day.days.toInt(),
+    )
+    else -> historyDate(day.date)
+}
+
+/** "Dec 21", or "Dec 21, 2025" for a day in another year. */
+@Composable
+private fun historyDate(date: LocalDate): String {
+    val locale = LocalConfiguration.current.locales[0]
+    // Read, not remembered: it is a cheap call, and a page left open across New Year
+    // would otherwise keep last year's answer.
+    val thisYear = LocalDate.now().year
+    // The platform's own order for the locale - "Dec 21" in English, "21 ديسمبر" in
+    // Arabic - rather than a pattern written here for one language.
+    val pattern = remember(locale, date.year, thisYear) {
+        android.text.format.DateFormat.getBestDateTimePattern(
+            locale,
+            if (date.year == thisYear) "MMMd" else "yMMMd",
+        )
+    }
+    return remember(date, locale, pattern) {
+        DateTimeFormatter.ofPattern(pattern, locale).format(date)
+    }
+}
+
+/**
+ * The line above the history: what the record adds up to, and that the count starts
+ * here rather than covering every book he has ever heard.
+ */
+@Composable
+private fun historyTotalsLine(totals: AudiobookTotals): String {
+    val finished = if (totals.finished == 0) {
+        stringResource(R.string.audiobooks_history_none_finished)
+    } else {
+        pluralStringResource(R.plurals.audiobooks_history_finished, totals.finished, totals.finished)
+    }
+    val listened = stringResource(
+        R.string.audiobooks_history_listened,
+        longDuration(totals.listenedMs / 1000L),
+    )
+    return finished + " · " + listened
 }
 
 /** Keeps the open book across rotation: an id, a title, an author and a runtime. */

@@ -533,6 +533,7 @@
     <string name="hour_am">午前%1$d時</string>
     <string name="hour_pm">午後%1$d時</string>
     <string name="hours_minutes_short">%1$d時間%2$d分</string>
+    <string name="hours_minutes_long">%1$d時間%2$d分</string>
     <string name="listen_most_around">最もよく聴くのは%1$s頃です。</string>
     <string name="lyrics_share_title">歌詞を共有</string>
     <string name="lyrics_share_description">選んだ行を、ジャケットと一緒にカードにレイアウトします。</string>
@@ -1916,6 +1917,19 @@
     <string name="audiobooks_history_chapter">第%1$d章 / 全%2$d章</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">全%2$d冊のうち新しい%1$d冊</string>
+    <string name="audiobooks_history_today">今日</string>
+    <string name="audiobooks_history_yesterday">昨日</string>
+    <plurals name="audiobooks_history_days_ago">
+        <item quantity="other">%1$d日前</item>
+    </plurals>
+    <string name="audiobooks_history_left">残り%1$s</string>
+    <string name="audiobooks_history_left_less">残り1分未満</string>
+    <plurals name="audiobooks_history_finished">
+        <item quantity="other">%1$d冊完了</item>
+    </plurals>
+    <string name="audiobooks_history_none_finished">完了した本はまだありません</string>
+    <string name="audiobooks_history_listened">この更新から%1$s再生</string>
+    <string name="audiobooks_history_finished_mark">完了</string>
     <!-- Podcasts and audiobook feeds the listener adds themselves. -->
     <string name="feeds_add_card">自分のポッドキャストを追加</string>
     <string name="feeds_add_card_subtitle">フィードかサイトのアドレスを貼り付け</string>

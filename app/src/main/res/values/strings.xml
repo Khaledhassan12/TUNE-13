@@ -815,6 +815,7 @@
     <string name="hour_am">%1$d AM</string>
     <string name="hour_pm">%1$d PM</string>
     <string name="hours_minutes_short">%1$dh %2$dm</string>
+    <string name="hours_minutes_long">%1$d h %2$d min</string>
     <string name="listen_most_around">You listen most around %1$s.</string>
     <string name="lyrics_share_title">Share lyrics</string>
     <string name="lyrics_share_description">The lines you picked, laid out on a card with the cover.</string>
@@ -1804,6 +1805,21 @@
     <string name="audiobooks_history_chapter">Chapter %1$d of %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">The %1$d most recent of %2$d books</string>
+    <string name="audiobooks_history_today">Today</string>
+    <string name="audiobooks_history_yesterday">Yesterday</string>
+    <plurals name="audiobooks_history_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <string name="audiobooks_history_left">%1$s left</string>
+    <string name="audiobooks_history_left_less">Less than a minute left</string>
+    <plurals name="audiobooks_history_finished">
+        <item quantity="one">%1$d book finished</item>
+        <item quantity="other">%1$d books finished</item>
+    </plurals>
+    <string name="audiobooks_history_none_finished">No books finished yet</string>
+    <string name="audiobooks_history_listened">%1$s listened since this update</string>
+    <string name="audiobooks_history_finished_mark">Finished</string>
     <!-- Podcasts and audiobook feeds the listener adds themselves. -->
     <string name="feeds_add_card">Add your own podcast</string>
     <string name="feeds_add_card_subtitle">Paste a feed or website address</string>

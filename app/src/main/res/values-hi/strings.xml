@@ -548,6 +548,7 @@
     <string name="hour_am">%1$d AM</string>
     <string name="hour_pm">%1$d PM</string>
     <string name="hours_minutes_short">%1$dh %2$dm</string>
+    <string name="hours_minutes_long">%1$d घं %2$d मि</string>
     <string name="listen_most_around">आप सबसे ज़्यादा %1$s के आसपास सुनते हैं।</string>
     <string name="lyrics_share_title">गाने के शब्द साझा करें</string>
     <string name="lyrics_share_description">आपकी चुनी हुई पंक्तियाँ, कवर के साथ एक कार्ड पर।</string>
@@ -1941,6 +1942,21 @@
     <string name="audiobooks_history_chapter">अध्याय %1$d / %2$d में से</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">%2$d पुस्तकों में से नवीनतम %1$d</string>
+    <string name="audiobooks_history_today">आज</string>
+    <string name="audiobooks_history_yesterday">कल</string>
+    <plurals name="audiobooks_history_days_ago">
+        <item quantity="one">%1$d दिन पहले</item>
+        <item quantity="other">%1$d दिन पहले</item>
+    </plurals>
+    <string name="audiobooks_history_left">%1$s बाकी</string>
+    <string name="audiobooks_history_left_less">एक मिनट से कम बाकी</string>
+    <plurals name="audiobooks_history_finished">
+        <item quantity="one">%1$d किताब पूरी</item>
+        <item quantity="other">%1$d किताबें पूरी</item>
+    </plurals>
+    <string name="audiobooks_history_none_finished">अभी कोई किताब पूरी नहीं</string>
+    <string name="audiobooks_history_listened">इस अपडेट से %1$s सुना</string>
+    <string name="audiobooks_history_finished_mark">पूरी</string>
     <!-- Podcasts and audiobook feeds the listener adds themselves. -->
     <string name="feeds_add_card">अपना पॉडकास्ट जोड़ें</string>
     <string name="feeds_add_card_subtitle">फ़ीड या वेबसाइट का पता चिपकाएँ</string>

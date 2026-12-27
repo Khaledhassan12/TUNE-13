@@ -1311,6 +1311,7 @@
     <string name="hour_am">%1$d صباحًا</string>
     <string name="hour_pm">%1$d مساءً</string>
     <string name="hours_minutes_short">%1$d س و%2$d د</string>
+    <string name="hours_minutes_long">%1$d س و%2$d د</string>
     <string name="listen_most_around">أكتر وقت بتسمع فيه بيكون حوالي %1$s.</string>
     <string name="lyrics_share_title">مشاركة كلمات الأغنية</string>
     <string name="lyrics_share_description">الكلمات اللي اخترتها على بطاقة مع غلاف الألبوم.</string>
@@ -1800,6 +1801,29 @@
     <string name="audiobooks_history_chapter">الفصل %1$d من %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">أحدث %1$d من %2$d كتابًا</string>
+    <string name="audiobooks_history_today">النهاردة</string>
+    <string name="audiobooks_history_yesterday">امبارح</string>
+    <plurals name="audiobooks_history_days_ago">
+        <item quantity="zero">من %1$d يوم</item>
+        <item quantity="one">من يوم</item>
+        <item quantity="two">من يومين</item>
+        <item quantity="few">من %1$d أيام</item>
+        <item quantity="many">من %1$d يوم</item>
+        <item quantity="other">من %1$d يوم</item>
+    </plurals>
+    <string name="audiobooks_history_left">فاضل %1$s</string>
+    <string name="audiobooks_history_left_less">فاضل أقل من دقيقة</string>
+    <plurals name="audiobooks_history_finished">
+        <item quantity="zero">لسه مفيش كتاب خلص</item>
+        <item quantity="one">كتاب خلص</item>
+        <item quantity="two">كتابين خلصوا</item>
+        <item quantity="few">%1$d كتب خلصوا</item>
+        <item quantity="many">%1$d كتاب خلصوا</item>
+        <item quantity="other">%1$d كتاب خلص</item>
+    </plurals>
+    <string name="audiobooks_history_none_finished">لسه مفيش كتب خلصت</string>
+    <string name="audiobooks_history_listened">%1$s استماع من التحديث ده</string>
+    <string name="audiobooks_history_finished_mark">خلص</string>
     <!-- Podcasts and audiobook feeds the listener adds themselves. -->
     <string name="feeds_add_card">ضيف بودكاست بتاعك</string>
     <string name="feeds_add_card_subtitle">الصق لينك فيد أو لينك موقع</string>

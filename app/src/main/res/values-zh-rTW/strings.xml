@@ -533,6 +533,7 @@
     <string name="hour_am">上午%1$d點</string>
     <string name="hour_pm">下午%1$d點</string>
     <string name="hours_minutes_short">%1$d時%2$d分</string>
+    <string name="hours_minutes_long">%1$d 小時 %2$d 分鐘</string>
     <string name="listen_most_around">你通常在%1$s左右收聽最多。</string>
     <string name="lyrics_share_title">分享歌詞</string>
     <string name="lyrics_share_description">你選中的幾行，連同封面排在一張卡片上。</string>
@@ -1915,6 +1916,19 @@
     <string name="audiobooks_history_chapter">第 %1$d 章，共 %2$d 章</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">最近 %1$d 本，共 %2$d 本</string>
+    <string name="audiobooks_history_today">今天</string>
+    <string name="audiobooks_history_yesterday">昨天</string>
+    <plurals name="audiobooks_history_days_ago">
+        <item quantity="other">%1$d 天前</item>
+    </plurals>
+    <string name="audiobooks_history_left">還剩 %1$s</string>
+    <string name="audiobooks_history_left_less">還剩不到一分鐘</string>
+    <plurals name="audiobooks_history_finished">
+        <item quantity="other">已完成 %1$d 本</item>
+    </plurals>
+    <string name="audiobooks_history_none_finished">還沒有完成的書</string>
+    <string name="audiobooks_history_listened">自本次更新以來已聽 %1$s</string>
+    <string name="audiobooks_history_finished_mark">已完成</string>
     <!-- Podcasts and audiobook feeds the listener adds themselves. -->
     <string name="feeds_add_card">新增你自己的播客</string>
     <string name="feeds_add_card_subtitle">貼上 Feed 或網站網址</string>

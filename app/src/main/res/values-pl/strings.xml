@@ -509,6 +509,7 @@
     <string name="hour_am">%1$d AM</string>
     <string name="hour_pm">%1$d PM</string>
     <string name="hours_minutes_short">%1$dh %2$dm</string>
+    <string name="hours_minutes_long">%1$d godz. %2$d min</string>
     <string name="listen_most_around">Słuchasz muzyki głównie około %1$s.</string>
     <string name="lyrics_share_title">Udostępnij tekst</string>
     <string name="lyrics_share_description">Wybrane wersy, ułożone na karcie z okładką.</string>
@@ -1987,6 +1988,25 @@
     <string name="audiobooks_history_chapter">Rozdział %1$d z %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">Najnowsze %1$d z %2$d książek</string>
+    <string name="audiobooks_history_today">Dziś</string>
+    <string name="audiobooks_history_yesterday">Wczoraj</string>
+    <plurals name="audiobooks_history_days_ago">
+        <item quantity="one">%1$d dzień temu</item>
+        <item quantity="few">%1$d dni temu</item>
+        <item quantity="many">%1$d dni temu</item>
+        <item quantity="other">%1$d dnia temu</item>
+    </plurals>
+    <string name="audiobooks_history_left">zostało %1$s</string>
+    <string name="audiobooks_history_left_less">Zostało mniej niż minuta</string>
+    <plurals name="audiobooks_history_finished">
+        <item quantity="one">%1$d książka ukończona</item>
+        <item quantity="few">%1$d książki ukończone</item>
+        <item quantity="many">%1$d książek ukończonych</item>
+        <item quantity="other">%1$d książki ukończone</item>
+    </plurals>
+    <string name="audiobooks_history_none_finished">Brak ukończonych książek</string>
+    <string name="audiobooks_history_listened">%1$s odsłuchane od tej aktualizacji</string>
+    <string name="audiobooks_history_finished_mark">Ukończono</string>
     <!-- Podcasts and audiobook feeds the listener adds themselves. -->
     <string name="feeds_add_card">Dodaj własny podcast</string>
     <string name="feeds_add_card_subtitle">Wklej adres kanału lub strony</string>

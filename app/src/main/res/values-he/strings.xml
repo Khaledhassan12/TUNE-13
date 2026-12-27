@@ -512,6 +512,7 @@
     <string name="hour_am">%1$d AM</string>
     <string name="hour_pm">%1$d PM</string>
     <string name="hours_minutes_short">%1$dh %2$dm</string>
+    <string name="hours_minutes_long">%1$d ש׳ %2$d ד׳</string>
     <string name="listen_most_around">אתה מאזין בעיקר סביב %1$s.</string>
     <string name="lyrics_share_title">שיתוף המילים</string>
     <string name="lyrics_share_description">השורות שבחרת, על כרטיס עם העטיפה.</string>
@@ -1948,6 +1949,23 @@
     <string name="audiobooks_history_chapter">פרק %1$d מתוך %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">%1$d האחרונים מתוך %2$d ספרים</string>
+    <string name="audiobooks_history_today">היום</string>
+    <string name="audiobooks_history_yesterday">אתמול</string>
+    <plurals name="audiobooks_history_days_ago">
+        <item quantity="one">לפני יום</item>
+        <item quantity="two">לפני יומיים</item>
+        <item quantity="other">לפני %1$d ימים</item>
+    </plurals>
+    <string name="audiobooks_history_left">נותרו %1$s</string>
+    <string name="audiobooks_history_left_less">נותרה פחות מדקה</string>
+    <plurals name="audiobooks_history_finished">
+        <item quantity="one">ספר אחד הושלם</item>
+        <item quantity="two">שני ספרים הושלמו</item>
+        <item quantity="other">%1$d ספרים הושלמו</item>
+    </plurals>
+    <string name="audiobooks_history_none_finished">אין עדיין ספרים שהושלמו</string>
+    <string name="audiobooks_history_listened">%1$s האזנה מאז העדכון הזה</string>
+    <string name="audiobooks_history_finished_mark">הושלם</string>
     <!-- Podcasts and audiobook feeds the listener adds themselves. -->
     <string name="feeds_add_card">הוסיפו פודקאסט משלכם</string>
     <string name="feeds_add_card_subtitle">הדביקו כתובת פיד או כתובת אתר</string>

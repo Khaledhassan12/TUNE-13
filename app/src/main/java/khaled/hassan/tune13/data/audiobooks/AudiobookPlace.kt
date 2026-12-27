@@ -24,9 +24,29 @@ data class AudiobookPlace(
      * claiming a figure it cannot stand behind.
      */
     val measured: Boolean,
+    /**
+     * How much of the book is still to hear, or null when a chapter's length is
+     * missing: the same condition the share is refused on, because a total short by
+     * one chapter cannot say what is left of it either.
+     *
+     * Milliseconds, and a Long: a book can run past 24 days of audio, where a count of
+     * seconds stops fitting in an Int. The book page reads the same figure for its
+     * resume bar.
+     */
+    val leftMs: Long? = null,
 ) {
     /** The same fraction as the number the page shows. */
     val percent: Int get() = (fraction * 100f).toInt().coerceIn(0, 100)
+
+    /**
+     * Whether he has heard the book out.
+     *
+     * Derived from the place rather than kept beside it: a bookmark stores where it
+     * is, and a book is finished when that place is the end of the book. A book whose
+     * lengths are not all known is never finished, because its place cannot say where
+     * the end is - the same reason the page refuses its share.
+     */
+    val finished: Boolean get() = measured && percent >= 100
 }
 
 /**
@@ -39,6 +59,13 @@ data class AudiobookChapterMark(val fileName: String, val durationSec: Int?)
 /** The chapters of a book the page holds in full, as a bookmark keeps them. */
 fun List<AudiobookChapter>.asMarks(): List<AudiobookChapterMark> =
     map { AudiobookChapterMark(it.fileName, it.durationSec) }
+
+/**
+ * How near the end of the last chapter counts as the end of the book: the player
+ * stops just short of the length it was told, and a book heard out has to read as
+ * heard out.
+ */
+private const val END_TOLERANCE_SEC = 2
 
 /**
  * The place [fileName] and [positionMs] name, or null when the file is not one
@@ -66,6 +93,21 @@ fun audiobookPlace(
     val before = lengths.take(index).sum()
     val length = lengths[index]
     val inside = (positionMs / 1000L).toInt().let { if (length > 0) it.coerceIn(0, length) else 0 }
-    val fraction = (before + inside).toFloat() / total.toFloat()
-    return AudiobookPlace(index, chapters.size, fraction.coerceIn(0f, 1f), measured)
+    val heard = before + inside
+    // The player stops a second or two short of the length it was told - it fades the
+    // last moment out - so the end of the last chapter is the end of the book within a
+    // couple of seconds. Without that a book heard right through reads as 99% and is
+    // never finished, which is the one thing a history is for.
+    val atEnd = index == chapters.lastIndex && length > 0 && inside >= length - END_TOLERANCE_SEC
+    val fraction = if (atEnd) 1f else heard.toFloat() / total.toFloat()
+    return AudiobookPlace(
+        chapterIndex = index,
+        chapterCount = chapters.size,
+        fraction = fraction.coerceIn(0f, 1f),
+        measured = measured,
+        // The whole book less what he heard, in the unit the player counts in, and only
+        // when every chapter could be measured: a total short by an unknown chapter
+        // would understate what is left of it.
+        leftMs = if (measured) (total - heard).coerceAtLeast(0).toLong() * 1000L else null,
+    )
 }

@@ -561,6 +561,7 @@
     <string name="hour_am">%1$d a. m.</string>
     <string name="hour_pm">%1$d p. m.</string>
     <string name="hours_minutes_short">%1$dh %2$dmin</string>
+    <string name="hours_minutes_long">%1$d h %2$d min</string>
     <string name="listen_most_around">Sueles escuchar más cerca de las %1$s.</string>
     <string name="lyrics_share_title">Compartir la letra</string>
     <string name="lyrics_share_description">Las líneas que elegiste, maquetadas en una tarjeta con la portada.</string>
@@ -1913,6 +1914,21 @@
     <string name="audiobooks_history_chapter">Capítulo %1$d de %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">Los %1$d más recientes de %2$d libros</string>
+    <string name="audiobooks_history_today">Hoy</string>
+    <string name="audiobooks_history_yesterday">Ayer</string>
+    <plurals name="audiobooks_history_days_ago">
+        <item quantity="one">hace %1$d día</item>
+        <item quantity="other">hace %1$d días</item>
+    </plurals>
+    <string name="audiobooks_history_left">quedan %1$s</string>
+    <string name="audiobooks_history_left_less">Queda menos de un minuto</string>
+    <plurals name="audiobooks_history_finished">
+        <item quantity="one">%1$d libro terminado</item>
+        <item quantity="other">%1$d libros terminados</item>
+    </plurals>
+    <string name="audiobooks_history_none_finished">Aún no hay libros terminados</string>
+    <string name="audiobooks_history_listened">%1$s escuchados desde esta actualización</string>
+    <string name="audiobooks_history_finished_mark">Terminado</string>
     <!-- Podcasts and audiobook feeds the listener adds themselves. -->
     <string name="feeds_add_card">Añade tu propio pódcast</string>
     <string name="feeds_add_card_subtitle">Pega la dirección de un feed o de un sitio web</string>
