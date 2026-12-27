@@ -1303,6 +1303,7 @@
     <string name="cast_stop">Stop casting</string>
     <string name="cast_track_unsupported">This track can\'t be cast</string>
     <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
+    <string name="cast_format_unsupported">Dieses Gerät kann das Format dieses Titels nicht wiedergeben. Wiedergabe läuft hier weiter</string>
     <string name="audio_pipeline_subtitle">Live-Signalweg vom Decoder bis zur Ausgabe</string>
 
     <string name="pipeline_track_info">Track Info</string>

@@ -1303,6 +1303,7 @@
     <string name="cast_stop">Stop casting</string>
     <string name="cast_track_unsupported">This track can\'t be cast</string>
     <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
+    <string name="cast_format_unsupported">यह डिवाइस इस ट्रैक का फ़ॉर्मैट नहीं चला सकता। अब यहीं चल रहा है</string>
     <string name="audio_pipeline_subtitle">डीकोडर से आउटपुट तक लाइव सिग्नल पाथ</string>
 
     <string name="pipeline_track_info">Track Info</string>

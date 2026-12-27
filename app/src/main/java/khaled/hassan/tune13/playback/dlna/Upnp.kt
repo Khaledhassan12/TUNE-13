@@ -20,6 +20,15 @@ data class DlnaDevice(
     val name: String,
     val avTransportUrl: String,
     val renderingControlUrl: String?,
+    /**
+     * Its ConnectionManager, which is how it is asked what it can receive — see
+     * [Upnp.sinkProtocolInfo] and [DlnaProfile]. Null on a renderer that does
+     * not publish one, which is rare but legal.
+     */
+    val connectionManagerUrl: String? = null,
+    /** From the device description: kept for the log, so a stubborn renderer can be named in a bug report. */
+    val manufacturer: String? = null,
+    val modelName: String? = null,
 )
 
 /**
@@ -37,6 +46,7 @@ internal object Upnp {
     const val RENDERER = "urn:schemas-upnp-org:device:MediaRenderer:1"
     const val AV_TRANSPORT = "urn:schemas-upnp-org:service:AVTransport:1"
     const val RENDERING_CONTROL = "urn:schemas-upnp-org:service:RenderingControl:1"
+    const val CONNECTION_MANAGER = "urn:schemas-upnp-org:service:ConnectionManager:1"
 
     // ---- discovery ------------------------------------------------------------
 
@@ -95,7 +105,31 @@ internal object Upnp {
         val name = tag(xml, "friendlyName")?.let(::unescape) ?: "DLNA"
         val avt = controlUrl(xml, AV_TRANSPORT)?.let { resolve(base, it) } ?: return null
         val rcs = controlUrl(xml, RENDERING_CONTROL)?.let { resolve(base, it) }
-        return DlnaDevice(id = udn.trim(), name = name.trim(), avTransportUrl = avt, renderingControlUrl = rcs)
+        val cm = controlUrl(xml, CONNECTION_MANAGER)?.let { resolve(base, it) }
+        return DlnaDevice(
+            id = udn.trim(),
+            name = name.trim(),
+            avTransportUrl = avt,
+            renderingControlUrl = rcs,
+            connectionManagerUrl = cm,
+            manufacturer = tag(xml, "manufacturer")?.let(::unescape)?.trim()?.takeIf { it.isNotEmpty() },
+            modelName = tag(xml, "modelName")?.let(::unescape)?.trim()?.takeIf { it.isNotEmpty() },
+        )
+    }
+
+    /**
+     * What a renderer says it can receive: its ConnectionManager's `Sink` list,
+     * one `http-get:*:<mime>:<features>` entry per format, or null when it does
+     * not answer.
+     *
+     * An empty list is a real answer — a renderer that publishes the service and
+     * advertises nothing — and is different from null, which means the question
+     * could not be put. [DlnaProfile] treats the two differently.
+     */
+    fun sinkProtocolInfo(connectionManagerUrl: String): List<String>? {
+        val answer = soap(connectionManagerUrl, CONNECTION_MANAGER, "GetProtocolInfo", emptyList())
+        val sink = answer["Sink"] ?: return null
+        return sink.split(',').map { it.trim() }.filter { it.isNotEmpty() }
     }
 
     private fun controlUrl(xml: String, serviceType: String): String? {

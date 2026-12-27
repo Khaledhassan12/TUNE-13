@@ -1275,6 +1275,7 @@
     <string name="cast_stop">Stop casting</string>
     <string name="cast_track_unsupported">This track can\'t be cast</string>
     <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
+    <string name="cast_format_unsupported">Este dispositivo no puede reproducir el formato de esta canción. La reproducción sigue aquí</string>
     <string name="audio_pipeline_subtitle">Ruta de la señal en vivo, del decodificador a la salida</string>
 
     <string name="pipeline_track_info">Track Info</string>

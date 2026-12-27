@@ -675,6 +675,7 @@
     <string name="cast_searching_hint">لازم الموبايل وجهاز الاستقبال يكونوا على نفس شبكة Wi-Fi.</string>
     <string name="cast_track_unsupported">مش ممكن نبث الأغنية دي</string>
     <string name="cast_connect_failed">ماقدرناش نتصل بجهاز الاستقبال</string>
+    <string name="cast_format_unsupported">الجهاز ده مش بيقدر يشغل الفورمات دي. هنكمل هنا بدل كده</string>
     <string name="audio_pipeline_subtitle">مسار الإشارة لحظيًا من فك الترميز لحد الإخراج</string>
     <string name="pipeline_track_info">معلومات الأغنية</string>
     <string name="pipeline_decoder">مفكّك الترميز</string>

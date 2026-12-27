@@ -1304,6 +1304,7 @@
     <string name="cast_stop">Arrêter la diffusion</string>
     <string name="cast_track_unsupported">Ce titre ne peut pas être casté</string>
     <string name="cast_connect_failed">Impossible de se connecter au récepteur</string>
+    <string name="cast_format_unsupported">Cet appareil ne peut pas lire le format de ce titre. La lecture continue ici</string>
     <string name="audio_pipeline_subtitle">Chemin du signal en direct, du décodeur à la sortie</string>
 
     <string name="pipeline_track_info">Informations sur la piste</string>

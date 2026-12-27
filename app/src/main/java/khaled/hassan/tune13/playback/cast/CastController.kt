@@ -100,9 +100,12 @@ object CastController {
         override fun onSessionResumeFailed(session: CastSession, error: Int) =
             update { it.copy(connecting = false) }
 
-        // A dropped connection the framework is still trying to win back.
-        // Nothing to do: the receiver keeps playing its queue meanwhile.
-        override fun onSessionSuspended(session: CastSession, reason: Int) = Unit
+        // A dropped connection the framework is still trying to win back. The
+        // receiver keeps playing its queue meanwhile; if the session does end
+        // after this, the phone takes the music back playing rather than
+        // paused — see CastPlayback.onSessionEnded.
+        override fun onSessionSuspended(session: CastSession, reason: Int) =
+            playback?.onSessionSuspended()
     }
 
     /**

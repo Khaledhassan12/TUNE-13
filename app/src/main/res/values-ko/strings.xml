@@ -509,6 +509,7 @@
     <string name="cast_stop">캐스팅 중단</string>
     <string name="cast_track_unsupported">이 음악은 캐스팅할 수 없습니다</string>
     <string name="cast_connect_failed">수신기에 연결할 수 없습니다</string>
+    <string name="cast_format_unsupported">이 기기에서는 이 곡의 형식을 재생할 수 없습니다. 여기서 재생합니다</string>
     <string name="audio_pipeline_subtitle">디코더부터 출력까지의 실시간 신호 경로</string>
     <string name="pipeline_track_info">음악 정보</string>
     <string name="pipeline_decoder">디코더</string>

@@ -295,6 +295,86 @@ object StreamResolver {
         return stream.url
     }
 
+    private class Renderable(val url: String, val kbps: Int, val mimeType: String, val at: Long)
+
+    /** [resolveForRenderer]'s answers, kept apart from [recent] in both directions — see there. */
+    private val renderable = ConcurrentHashMap<String, Renderable>()
+
+    /**
+     * A stream a plain DLNA / UPnP renderer can open: AAC in MP4, at a URL that
+     * serves without the headers this phone would have sent. Null when the
+     * track has neither.
+     *
+     * This exists because [resolve] answers a different question. It hands back
+     * whatever ExoPlayer plays best, which for YouTube is Opus in WebM: a
+     * format a phone and a Chromecast decode and a television does not. Handed
+     * that, a TV says "file not supported" and stops — a cast that looks like a
+     * broken app on both ends, since the very same stream plays perfectly here.
+     *
+     * AAC in MP4 is the one audio format every DLNA renderer implements, and
+     * YouTube serves it (itags 139/140/141) for effectively every track — no
+     * transcoding and no server, just a different ask of the same endpoint. When
+     * no client offers it the answer is null rather than the WebM URL: a
+     * renderer that cannot decode what it is given fails slowly and silently,
+     * so saying so up front is the honest answer and lets the caller keep the
+     * music here.
+     *
+     * The probe is bare for the same reason: a renderer fetches with its own
+     * User-Agent and none of ours, so a URL the CDN refuses without this app's
+     * headers is not one the renderer can play either. Only a refusal counts —
+     * a probe that merely failed to complete disqualifies nothing.
+     *
+     * Kept out of [recent] in both directions: that cache is what this phone
+     * plays, and seeding or reading it here would put Opus on the TV or MP4 on
+     * the phone.
+     */
+    suspend fun resolveForRenderer(videoId: String): Stream? {
+        init
+        renderable[videoId]
+            ?.takeIf { MonotonicClock.nowMs() - it.at < URL_TTL_MS }
+            ?.let { return Stream(it.url, it.kbps, it.mimeType) }
+
+        val found = try {
+            innerTubeXStream(videoId, maxKbps(), requireM4a = true)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            TrackLog.w(TAG, "no renderable stream for $videoId from InnerTubeX: ${t.javaClass.simpleName}: ${t.message}")
+            null
+        }
+        // The failsafe changes how the URL is found, not which container a
+        // renderer can decode.
+        val stream = found ?: run {
+            val extracted = try {
+                newPipeStream(videoId) { candidates ->
+                    underCeiling(candidates.filter { it.second.isM4a }, maxKbps())
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                TrackLog.w(TAG, "extraction found no MP4 for $videoId: ${t.message}")
+                null
+            } ?: return null
+            extracted
+        }
+
+        // Asked again with none of our headers, because that is the fetch a
+        // renderer makes. Only a refusal counts against the URL: a probe that
+        // merely failed to complete says nothing about what the renderer will
+        // be served, and disqualifying a good URL for it would cost the cast
+        // rather than save it.
+        val bare = probe(stream.url, bare = true)
+        if (bare == Probe.REFUSED) {
+            TrackLog.w(TAG, "renderer copy of $videoId is refused without this app's headers: $bare")
+            return null
+        }
+
+        if (renderable.size >= MAX_REMEMBERED) renderable.clear()
+        renderable[videoId] = Renderable(stream.url, stream.kbps, stream.mimeType, MonotonicClock.nowMs())
+        TrackLog.d(TAG, "renderable stream for $videoId @ ${stream.kbps}kbps ${stream.mimeType}")
+        return stream
+    }
+
     /** Per-track loudness, read once and kept for as long as the process runs. */
     private val loudness = ConcurrentHashMap<String, Double>()
 
@@ -859,8 +939,15 @@ object StreamResolver {
      * The headers are the ones the media fetch will really use — see
      * [PlayerClient.forStreamUrl] — so this tests the request that matters
      * rather than a more favourable version of it.
+     *
+     * [bare] asks the question a renderer asks: no headers at all, because a
+     * DLNA device fetches with its own User-Agent and none of ours. A URL that
+     * only serves when dressed as the client that minted it is not one a
+     * renderer can play, and finding that out here is the difference between a
+     * cast that is refused with a sentence and one that hangs on the TV. See
+     * [resolveForRenderer].
      */
-    private fun probe(url: String): Probe {
+    private fun probe(url: String, bare: Boolean = false): Probe {
         val length = url.toHttpUrlOrNull()?.queryParameter("clen")?.toLongOrNull()
         val start = if (length != null && length > AUTH_BOUNDARY_BYTES + PROBE_READ_BYTES) AUTH_BOUNDARY_BYTES else 0L
         // A host with no range cap of its own reports Long.MAX_VALUE, which
@@ -875,7 +962,7 @@ object StreamResolver {
         }
         val builder = okhttp3.Request.Builder().url(url)
             .header("Range", range)
-        val sentHeaders = mediaHeadersFor(url)
+        val sentHeaders: Map<String, String> = if (bare) emptyMap() else mediaHeadersFor(url)
         sentHeaders.forEach { (name, value) -> builder.header(name, value) }
         return try {
             prober.newCall(builder.build()).execute().use { response ->
