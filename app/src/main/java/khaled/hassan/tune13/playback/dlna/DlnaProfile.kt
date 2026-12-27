@@ -81,7 +81,7 @@ internal data class DlnaProfile(
                         entry.contains("AAC_ISO", ignoreCase = true) ||
                         entry.contains("AAC_ADTS", ignoreCase = true)
                 }
-                val webm = sink.any { entryMime(entry) in WEBM_MIMES }
+                val webm = sink.any { entry -> entryMime(entry) in WEBM_MIMES }
                 val seen = sink.mapNotNull(::entryMime).distinct().take(8).joinToString()
                 when {
                     aac && webm -> DlnaProfile(UNKNOWN, "advertises AAC and WebM")

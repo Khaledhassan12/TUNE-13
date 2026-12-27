@@ -104,8 +104,9 @@ object CastController {
         // receiver keeps playing its queue meanwhile; if the session does end
         // after this, the phone takes the music back playing rather than
         // paused — see CastPlayback.onSessionEnded.
-        override fun onSessionSuspended(session: CastSession, reason: Int) =
+        override fun onSessionSuspended(session: CastSession, reason: Int) {
             playback?.onSessionSuspended()
+        }
     }
 
     /**
