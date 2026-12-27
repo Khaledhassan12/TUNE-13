@@ -1948,6 +1948,10 @@
     <string name="audiobooks_card_chapter">Capítulo %1$d · %2$d%%</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">Os %1$d mais recentes de %2$d livros</string>
+    <string name="book_player_chapter">Capítulo %1$d de %2$d · %3$s</string>
+    <string name="book_player_whole">%1$s do livro · faltam %2$s</string>
+    <string name="book_player_sleep_armed">Temporizador · %1$s</string>
+    <string name="book_player_sleep_after">Temporizador · após este capítulo</string>
     <string name="audiobooks_history_today">Hoje</string>
     <string name="audiobooks_history_yesterday">Ontem</string>
     <plurals name="audiobooks_history_days_ago">

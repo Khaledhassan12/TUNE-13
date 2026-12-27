@@ -1857,6 +1857,10 @@
     <string name="audiobooks_card_chapter">Chương %1$d · %2$d%%</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">%1$d gần đây nhất trong %2$d sách</string>
+    <string name="book_player_chapter">Chương %1$d trên %2$d · %3$s</string>
+    <string name="book_player_whole">%1$s của sách · còn %2$s</string>
+    <string name="book_player_sleep_armed">Hẹn giờ · %1$s</string>
+    <string name="book_player_sleep_after">Hẹn giờ · sau chương này</string>
     <string name="audiobooks_history_today">Hôm nay</string>
     <string name="audiobooks_history_yesterday">Hôm qua</string>
     <plurals name="audiobooks_history_days_ago">

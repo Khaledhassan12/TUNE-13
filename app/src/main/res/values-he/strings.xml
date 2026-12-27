@@ -1950,6 +1950,10 @@
     <string name="audiobooks_card_chapter">פרק %1$d · %2$d%%</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">%1$d האחרונים מתוך %2$d ספרים</string>
+    <string name="book_player_chapter">פרק %1$d מתוך %2$d · %3$s</string>
+    <string name="book_player_whole">%1$s מהספר · נותרו %2$s</string>
+    <string name="book_player_sleep_armed">טיימר שינה · %1$s</string>
+    <string name="book_player_sleep_after">טיימר שינה · אחרי הפרק הזה</string>
     <string name="audiobooks_history_today">היום</string>
     <string name="audiobooks_history_yesterday">אתמול</string>
     <plurals name="audiobooks_history_days_ago">
