@@ -2819,62 +2819,66 @@ private fun Tune13App(
                     }?.displayName?.takeIf(String::isNotBlank)
             }
         PlayerSheet(
-            song = song,
-            displayedSong = displayedSong,
-            playedBy = playedBy,
-            account = account,
-            windowWidth = windowWidth,
-            windowHeight = windowHeight,
-            player = player,
-            playPauseBusy = playPauseBusy,
-            switchingAudioVersion = switchingAudioVersion,
-            viewModel = viewModel,
-            controller = controller,
-            context = context,
-            scope = scope,
-            navigator = navigator,
-            route = route,
-            hazeState = hazeState,
-            playerBackdrop = playerBackdrop,
-            reduceDynamicBlur = reduceDynamicBlur,
-            replayLandingPage = replayLandingPage,
-            selectedTab = selectedTab,
-            signedIn = signedIn,
-            autoplayEnabled = autoplayEnabled,
-            shuffleEnabled = shuffleEnabled,
-            lyrics = lyrics,
-            lyricsSource = lyricsSource,
-            lyricsProviderStates = lyricsProviderStates,
-            lyricsChecked = lyricsChecked,
-            queueLabel = queueLabel,
-            queueUndo = queueUndo,
-            queueUndoNotice = queueUndoNotice,
-            menuFromPlayer = menuFromPlayer,
-            menuFromQueue = menuFromQueue,
-            songActions = songActions,
-            songMenuOrigin = songMenuOrigin,
-            songMenuAnchor = songMenuAnchor,
-            playerLiveCanvas = playerLiveCanvas,
-            showLyricsOffset = showLyricsOffset,
-            playerMenuSleep = playerMenuSleep,
-            dismissPlayer = dismissPlayer,
-            refusedByHost = refusedByHost,
-            showHostOnlyNotice = showHostOnlyNotice,
-            togglePlayPause = togglePlayPause,
-            likeStatusOf = likeStatusOf,
-            toggleLikeOf = toggleLikeOf,
-            play = play,
-            performQueueBulkAction = performQueueBulkAction,
-            onMenuFromPlayer = { menuFromPlayer = it },
-            onMenuFromQueue = { menuFromQueue = it },
-            onSongActions = { songActions = it },
-            onSongMenuOrigin = { songMenuOrigin = it },
-            onSongMenuAnchor = { songMenuAnchor = it },
-            onPlayerLiveCanvas = { playerLiveCanvas = it },
-            onShowLyricsOffset = { showLyricsOffset = it },
-            onPlayerMenuSleep = { playerMenuSleep = it },
-            onSelectedTab = { selectedTab = it },
-            onReplayLandingPage = { replayLandingPage = it },
+            values = PlayerSheetValues(
+                song = song,
+                displayedSong = displayedSong,
+                playedBy = playedBy,
+                account = account,
+                windowWidth = windowWidth,
+                windowHeight = windowHeight,
+                player = player,
+                playPauseBusy = playPauseBusy,
+                switchingAudioVersion = switchingAudioVersion,
+                viewModel = viewModel,
+                controller = controller,
+                context = context,
+                scope = scope,
+                navigator = navigator,
+                route = route,
+                hazeState = hazeState,
+                playerBackdrop = playerBackdrop,
+                reduceDynamicBlur = reduceDynamicBlur,
+                replayLandingPage = replayLandingPage,
+                selectedTab = selectedTab,
+                signedIn = signedIn,
+                autoplayEnabled = autoplayEnabled,
+                shuffleEnabled = shuffleEnabled,
+                lyrics = lyrics,
+                lyricsSource = lyricsSource,
+                lyricsProviderStates = lyricsProviderStates,
+                lyricsChecked = lyricsChecked,
+                queueLabel = queueLabel,
+                queueUndo = queueUndo,
+                queueUndoNotice = queueUndoNotice,
+                menuFromPlayer = menuFromPlayer,
+                menuFromQueue = menuFromQueue,
+                songActions = songActions,
+                songMenuOrigin = songMenuOrigin,
+                songMenuAnchor = songMenuAnchor,
+                playerLiveCanvas = playerLiveCanvas,
+                showLyricsOffset = showLyricsOffset,
+                playerMenuSleep = playerMenuSleep,
+            ),
+            actions = PlayerSheetActions(
+                dismissPlayer = dismissPlayer,
+                refusedByHost = refusedByHost,
+                showHostOnlyNotice = showHostOnlyNotice,
+                togglePlayPause = togglePlayPause,
+                likeStatusOf = likeStatusOf,
+                toggleLikeOf = toggleLikeOf,
+                play = play,
+                performQueueBulkAction = performQueueBulkAction,
+                onMenuFromPlayer = { menuFromPlayer = it },
+                onMenuFromQueue = { menuFromQueue = it },
+                onSongActions = { songActions = it },
+                onSongMenuOrigin = { songMenuOrigin = it },
+                onSongMenuAnchor = { songMenuAnchor = it },
+                onPlayerLiveCanvas = { playerLiveCanvas = it },
+                onShowLyricsOffset = { showLyricsOffset = it },
+                onPlayerMenuSleep = { playerMenuSleep = it },
+                onSelectedTab = { selectedTab = it },
+                onReplayLandingPage = { replayLandingPage = it },
+            ),
         )
     }
 
@@ -6309,124 +6313,135 @@ private fun homeSectionsFor(
  * and the replay page are the app's; this function only asks for the change.
  */
 @Composable
+/** Everything the player sheet reads, gathered once where the app holds it. */
+private class PlayerSheetValues(
+    val song: Song,
+    val displayedSong: Song,
+    val playedBy: String?,
+    val account: Account?,
+    val windowWidth: Dp,
+    val windowHeight: Dp,
+    val player: PlayerState,
+    val playPauseBusy: Boolean,
+    val switchingAudioVersion: Boolean,
+    val viewModel: MainViewModel,
+    val controller: MediaController?,
+    val context: Context,
+    val scope: CoroutineScope,
+    val navigator: AppNavigator,
+    val route: AppRoute?,
+    val hazeState: HazeState,
+    val playerBackdrop: SnapshotBackdrop,
+    val reduceDynamicBlur: Boolean,
+    val replayLandingPage: ReplayStoryPage,
+    val selectedTab: Int,
+    val signedIn: Boolean,
+    val autoplayEnabled: Boolean,
+    val shuffleEnabled: Boolean,
+    val lyrics: List<LyricLine>?,
+    val lyricsSource: LyricsSource?,
+    val lyricsProviderStates: Map<LyricsSource, LyricsProviderState>,
+    val lyricsChecked: Boolean,
+    val queueLabel: String,
+    val queueUndo: QueueUndoNotice?,
+    val queueUndoNotice: QueueActionNotice?,
+    val menuFromPlayer: Boolean,
+    val menuFromQueue: Boolean,
+    val songActions: Song?,
+    val songMenuOrigin: HeldItem?,
+    val songMenuAnchor: Rect?,
+    val playerLiveCanvas: Boolean,
+    val showLyricsOffset: Boolean,
+    val playerMenuSleep: Boolean,
+)
+
+/** Everything the player sheet asks the app to do. */
+private class PlayerSheetActions(
+    val dismissPlayer: () -> Unit,
+    val refusedByHost: () -> Boolean,
+    val showHostOnlyNotice: () -> Unit,
+    val togglePlayPause: () -> Unit,
+    val likeStatusOf: (Song) -> LikeStatus,
+    val toggleLikeOf: (Song) -> Unit,
+    val play: (List<Song>, Int) -> Unit,
+    val performQueueBulkAction: suspend (List<Song>, QueueBulkAction) -> Boolean,
+    val onMenuFromPlayer: (Boolean) -> Unit,
+    val onMenuFromQueue: (Boolean) -> Unit,
+    val onSongActions: (Song?) -> Unit,
+    val onSongMenuOrigin: (HeldItem?) -> Unit,
+    val onSongMenuAnchor: (Rect?) -> Unit,
+    val onPlayerLiveCanvas: (Boolean) -> Unit,
+    val onShowLyricsOffset: (Boolean) -> Unit,
+    val onPlayerMenuSleep: (Boolean) -> Unit,
+    val onSelectedTab: (Int) -> Unit,
+    val onReplayLandingPage: (ReplayStoryPage) -> Unit,
+)
+
+@Composable
 private fun PlayerSheet(
-    song: Song,
-    displayedSong: Song,
-    playedBy: String?,
-    account: Account?,
-    windowWidth: Dp,
-    windowHeight: Dp,
-    player: PlayerState,
-    playPauseBusy: Boolean,
-    switchingAudioVersion: Boolean,
-    viewModel: MainViewModel,
-    controller: MediaController?,
-    context: Context,
-    scope: CoroutineScope,
-    navigator: AppNavigator,
-    route: AppRoute?,
-    hazeState: HazeState,
-    playerBackdrop: SnapshotBackdrop,
-    reduceDynamicBlur: Boolean,
-    replayLandingPage: ReplayStoryPage,
-    selectedTab: Int,
-    signedIn: Boolean,
-    autoplayEnabled: Boolean,
-    shuffleEnabled: Boolean,
-    lyrics: List<LyricLine>?,
-    lyricsSource: LyricsSource?,
-    lyricsProviderStates: Map<LyricsSource, LyricsProviderState>,
-    lyricsChecked: Boolean,
-    queueLabel: String,
-    queueUndo: QueueUndoNotice?,
-    queueUndoNotice: QueueActionNotice?,
-    menuFromPlayer: Boolean,
-    menuFromQueue: Boolean,
-    songActions: Song?,
-    songMenuOrigin: HeldItem?,
-    songMenuAnchor: Rect?,
-    playerLiveCanvas: Boolean,
-    showLyricsOffset: Boolean,
-    playerMenuSleep: Boolean,
-    dismissPlayer: () -> Unit,
-    refusedByHost: () -> Boolean,
-    showHostOnlyNotice: () -> Unit,
-    togglePlayPause: () -> Unit,
-    likeStatusOf: (Song) -> LikeStatus,
-    toggleLikeOf: (Song) -> Unit,
-    play: (List<Song>, Int) -> Unit,
-    performQueueBulkAction: suspend (List<Song>, QueueBulkAction) -> Boolean,
-    onMenuFromPlayer: (Boolean) -> Unit,
-    onMenuFromQueue: (Boolean) -> Unit,
-    onSongActions: (Song?) -> Unit,
-    onSongMenuOrigin: (HeldItem?) -> Unit,
-    onSongMenuAnchor: (Rect?) -> Unit,
-    onPlayerLiveCanvas: (Boolean) -> Unit,
-    onShowLyricsOffset: (Boolean) -> Unit,
-    onPlayerMenuSleep: (Boolean) -> Unit,
-    onSelectedTab: (Int) -> Unit,
-    onReplayLandingPage: (ReplayStoryPage) -> Unit,
+    values: PlayerSheetValues,
+    actions: PlayerSheetActions,
 ) {
 
     // One way into the player's ⋯ menu, shared by the ⋯ glyph and by the
     // sleep chip a book shows: the chip asks for the timer's own page, and
     // the menu opens straight onto it. See [SongActionsMenu].
     val openPlayerMenu: (Boolean) -> Unit = { ontoSleepTimer ->
-        onPlayerMenuSleep(ontoSleepTimer)
-        onMenuFromQueue(false)
-        onMenuFromPlayer(true)
-        onSongMenuOrigin(null)
-        onSongMenuAnchor(MenuAnchor.consume())
-        onSongActions(song)
+        actions.onPlayerMenuSleep(ontoSleepTimer)
+        actions.onMenuFromQueue(false)
+        actions.onMenuFromPlayer(true)
+        actions.onSongMenuOrigin(null)
+        actions.onSongMenuAnchor(MenuAnchor.consume())
+        actions.onSongActions(values.song)
         // Taken on the frame the menu opens on, which is long anyway,
         // rather than on one of its spring's.
-        if (!AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
+        if (!AppSettings.reduceDynamicBlur.value && !values.playerLiveCanvas) values.playerBackdrop.capture()
     }
     NowPlayingScreen(
-        song = displayedSong,
-        playedBy = playedBy,
-        accountName = account?.name,
-        windowWidth = windowWidth,
-        windowHeight = windowHeight,
+        song = values.displayedSong,
+        playedBy = values.playedBy,
+        accountName = values.account?.name,
+        windowWidth = values.windowWidth,
+        windowHeight = values.windowHeight,
         // The book behind this chapter, or nothing at all for music.
         book = rememberBookPlayer(
-            song = displayedSong,
-            position = player.position,
+            song = values.displayedSong,
+            position = values.player.position,
             onSleepTimer = { openPlayerMenu(true) },
         ),
         // A canvas under the ⋯ menu holds still. Asked, not passed — see
         // the parameter.
-        menuOpen = { songActions != null && menuFromPlayer && songMenuOrigin == null },
-        onLiveCanvasChanged = { onPlayerLiveCanvas(it) },
-        isPlaying = player.isPlaying,
-        isLoading = playPauseBusy,
-        position = player.position,
-        durationMs = player.durationMs,
-        audioVersionSwitching = switchingAudioVersion,
-        qualityUpgraded = player.isQualityUpgraded,
+        menuOpen = { values.songActions != null && values.menuFromPlayer && values.songMenuOrigin == null },
+        onLiveCanvasChanged = { actions.onPlayerLiveCanvas(it) },
+        isPlaying = values.player.isPlaying,
+        isLoading = values.playPauseBusy,
+        position = values.player.position,
+        durationMs = values.player.durationMs,
+        audioVersionSwitching = values.switchingAudioVersion,
+        qualityUpgraded = values.player.isQualityUpgraded,
         onPlayPause = {
-            togglePlayPause()
+            actions.togglePlayPause()
         },
-        onNext = { controller?.seekToNextMediaItem() },
-        onPrevious = { controller?.seekToPrevious() },
+        onNext = { values.controller?.seekToNextMediaItem() },
+        onPrevious = { values.controller?.seekToPrevious() },
         previousRestarts = {
-            controller?.let {
+            values.controller?.let {
                 it.currentPosition > it.maxSeekToPreviousPosition || !it.hasPreviousMediaItem()
             } ?: true
         },
-        currentPlaybackSong = { controller?.currentMediaItem?.toSong() },
-        onBlockedControl = showHostOnlyNotice,
+        currentPlaybackSong = { values.controller?.currentMediaItem?.toSong() },
+        onBlockedControl = actions.showHostOnlyNotice,
         onSeekFraction = { fraction ->
-            controller?.let { player ->
+            values.controller?.let { values.player ->
                 // Read at the moment of the seek, not from the
                 // polled snapshot the screen draws with: a track
                 // change updates the current item before it updates
                 // the duration, so a fraction dropped seconds after
                 // a transition would otherwise be scaled by the
                 // previous song's length.
-                val duration = player.duration
+                val duration = values.player.duration
                 if (duration > 0) {
-                    player.seekTo(
+                    values.player.seekTo(
                         (fraction * duration).toLong()
                             .coerceIn(0L, (duration - SEEK_END_GUARD_MS).coerceAtLeast(0L)),
                     )
@@ -6434,7 +6449,7 @@ private fun PlayerSheet(
             }
         },
         onSeek = { target ->
-            controller?.let { player ->
+            values.controller?.let { values.player ->
                 // Clamped here rather than at each caller because
                 // not every caller can clamp. The scrubber's target
                 // is a fraction of the duration and cannot overrun,
@@ -6447,8 +6462,8 @@ private fun PlayerSheet(
                 // final millisecond, which ends the track and starts
                 // the next one: tapping the last line of a song
                 // skipped it.
-                val duration = player.duration
-                player.seekTo(
+                val duration = values.player.duration
+                values.player.seekTo(
                     if (duration > 0) {
                         target.coerceIn(0L, (duration - SEEK_END_GUARD_MS).coerceAtLeast(0L))
                     } else {
@@ -6457,24 +6472,24 @@ private fun PlayerSheet(
                 )
             }
         },
-        queue = player.queue,
-        queueIndex = player.queueIndex,
-        hasPrevious = player.hasPrevious,
-        hasNext = player.hasNext,
-        repeatMode = player.repeatMode,
-        queueRepeatMode = player.queueRepeatMode,
-        queuePresentationPending = player.queuePresentationPending,
-        shuffleEnabled = shuffleEnabled,
-        autoplayEnabled = autoplayEnabled,
-        signedIn = signedIn,
-        likeStatus = likeStatusOf(song),
-        onToggleLike = { toggleLikeOf(song) },
+        queue = values.player.queue,
+        queueIndex = values.player.queueIndex,
+        hasPrevious = values.player.hasPrevious,
+        hasNext = values.player.hasNext,
+        repeatMode = values.player.repeatMode,
+        queueRepeatMode = values.player.queueRepeatMode,
+        queuePresentationPending = values.player.queuePresentationPending,
+        shuffleEnabled = values.shuffleEnabled,
+        autoplayEnabled = values.autoplayEnabled,
+        signedIn = values.signedIn,
+        likeStatus = actions.likeStatusOf(values.song),
+        onToggleLike = { actions.toggleLikeOf(values.song) },
         // The service owns both the queue and the Shuffle state. Keeping
         // the toggle on that side prevents the UI from changing the icon
         // before its asynchronous reorder command has actually landed.
-        onToggleShuffle = { if (!refusedByHost()) controller?.toggleShuffle() },
+        onToggleShuffle = { if (!actions.refusedByHost()) values.controller?.toggleShuffle() },
         onCycleRepeat = {
-            controller?.let {
+            values.controller?.let {
                 val next = when (it.repeatMode) {
                     Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
                     Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
@@ -6493,7 +6508,7 @@ private fun PlayerSheet(
         onToggleAutoplay = {
             // PlaybackService owns the setting and queue extension so
             // this path and the notification use exactly one loader.
-            if (!refusedByHost()) controller?.toggleAutoplay()
+            if (!actions.refusedByHost()) values.controller?.toggleAutoplay()
         },
         queueAutoMixControl = { pillModifier ->
             val autoMix by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
@@ -6510,12 +6525,12 @@ private fun PlayerSheet(
             )
         },
         onJumpTo = { index ->
-            controller?.let { c ->
+            values.controller?.let { c ->
                 // The session applies the jump plan to its own player (see
                 // its seekTo override); editing the queue from here would
                 // round-trip every item through the controller and lose
                 // their bounded-window metadata.
-                val historySong = player.queue.getOrNull(index)
+                val historySong = values.player.queue.getOrNull(index)
                     ?.takeIf { index < c.currentMediaItemIndex }
                 if (historySong == null) {
                     c.seekTo(index, 0L)
@@ -6524,7 +6539,7 @@ private fun PlayerSheet(
                     // A history row plays again at the playhead, so what was
                     // played after it stays history rather than coming back
                     // as upcoming. The seek is the service's fallback.
-                    scope.launch {
+                    values.scope.launch {
                         if (!c.replayFromHistory(index, historySong)) c.seekTo(index, 0L)
                         c.play()
                     }
@@ -6532,41 +6547,41 @@ private fun PlayerSheet(
             }
         },
         onRemoveFromQueue = { index ->
-            val queueSong = player.queue.getOrNull(index)
-            val c = controller
-            if (c != null && queueSong != null) scope.launch { c.removeQueueItemWithUndo(index, queueSong) }
+            val queueSong = values.player.queue.getOrNull(index)
+            val c = values.controller
+            if (c != null && queueSong != null) values.scope.launch { c.removeQueueItemWithUndo(index, queueSong) }
         },
-        onQueueSwipeToQueue = { index, queueSong -> controller?.moveQueueEntryToUser(index, queueSong) ?: false },
-        onQueueBulkAction = performQueueBulkAction,
+        onQueueSwipeToQueue = { index, queueSong -> values.controller?.moveQueueEntryToUser(index, queueSong) ?: false },
+        onQueueBulkAction = actions.performQueueBulkAction,
         onQueueRemoveEntries = { entries ->
-            controller?.removeQueueEntriesWithUndo(entries)
+            values.controller?.removeQueueEntriesWithUndo(entries)
             Unit
         },
         onQueueAddAllToPlaylist = { songs ->
-            scope.launch { performQueueBulkAction(songs, QueueBulkAction.PLAYLIST) }
+            values.scope.launch { actions.performQueueBulkAction(songs, QueueBulkAction.PLAYLIST) }
         },
         queueUndoNotice = { queueHaze ->
             QueueActionNoticeHost(
-                notice = queueUndoNotice,
+                notice = values.queueUndoNotice,
                 hazeState = queueHaze,
                 modifier = Modifier.navigationBarsPadding(),
                 actionLabel = stringResource(R.string.queue_undo_action),
                 onAction = {
-                    val token = queueUndo?.token
-                    val c = controller
-                    if (c != null && token != null) scope.launch { c.undoQueueEdit(token) }
+                    val token = values.queueUndo?.token
+                    val c = values.controller
+                    if (c != null && token != null) values.scope.launch { c.undoQueueEdit(token) }
                 },
             )
         },
-        onMoveInQueue = { from, to -> controller?.moveMediaItem(from, to) },
-        onQueueDragActiveChange = { active -> controller?.setQueueDragActive(active) },
+        onMoveInQueue = { from, to -> values.controller?.moveMediaItem(from, to) },
+        onQueueDragActiveChange = { active -> values.controller?.setQueueDragActive(active) },
         onQueueSongMenu = { _, queueSong ->
-            onMenuFromQueue(true)
-            onMenuFromPlayer(true)
-            onSongMenuOrigin(LongPressOrigin.consume())
-            onSongMenuAnchor(MenuAnchor.consume())
-            onSongActions(queueSong)
-            if (!AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
+            actions.onMenuFromQueue(true)
+            actions.onMenuFromPlayer(true)
+            actions.onSongMenuOrigin(LongPressOrigin.consume())
+            actions.onSongMenuAnchor(MenuAnchor.consume())
+            actions.onSongActions(queueSong)
+            if (!AppSettings.reduceDynamicBlur.value && !values.playerLiveCanvas) values.playerBackdrop.capture()
         },
         // The enriched copy, not player.song — otherwise the menu
         // hides the album and artist rows even once their browse
@@ -6577,12 +6592,12 @@ private fun PlayerSheet(
         // Pushed over whatever page is under the player, so back from it
         // returns there.
         onOpenAlbum = { id ->
-            dismissPlayer()
-            viewModel.openDetail(
+            actions.dismissPlayer()
+            values.viewModel.openDetail(
                 id,
-                song.albumName ?: song.title,
-                song.artist,
-                song.thumbnailUrl,
+                values.song.albumName ?: values.song.title,
+                values.song.artist,
+                values.song.thumbnailUrl,
                 BrowseType.ALBUM,
             )
         },
@@ -6596,30 +6611,30 @@ private fun PlayerSheet(
         // No artwork: this track's cover isn't the artist's
         // picture, and the page fills its own in once loaded.
         onOpenArtist = { id, name ->
-            dismissPlayer()
+            actions.dismissPlayer()
             if (id != null) {
-                viewModel.openDetail(
+                values.viewModel.openDetail(
                     id,
                     name,
-                    context.getString(R.string.artist),
+                    values.context.getString(R.string.artist),
                     null,
                     BrowseType.ARTIST,
                 )
             } else {
-                scope.launch {
+                values.scope.launch {
                     val found = YtMusicRepository.findArtistPageId(name).getOrNull()
                     if (found != null) {
-                        viewModel.openDetail(
+                        values.viewModel.openDetail(
                             found,
                             name,
-                            context.getString(R.string.artist),
+                            values.context.getString(R.string.artist),
                             null,
                             BrowseType.ARTIST,
                         )
                     } else {
                         Toast.makeText(
-                            context,
-                            context.getString(R.string.couldnt_find, name),
+                            values.context,
+                            values.context.getString(R.string.couldnt_find, name),
                             Toast.LENGTH_SHORT,
                         ).show()
                     }
@@ -6627,43 +6642,43 @@ private fun PlayerSheet(
             }
         },
         onOpenPlaybackSource = openSource@{
-            val sourceType = displayedSong.playbackSourceType ?: PlaybackSourceType.QUEUE
-            val sourceTitle = displayedSong.playbackSource
-                ?: displayedSong.albumName
-                ?: queueLabel
-            val sourceId = displayedSong.playbackSourceId
+            val sourceType = values.displayedSong.playbackSourceType ?: PlaybackSourceType.QUEUE
+            val sourceTitle = values.displayedSong.playbackSource
+                ?: values.displayedSong.albumName
+                ?: values.queueLabel
+            val sourceId = values.displayedSong.playbackSourceId
 
             // A context link is navigation, not another page stacked over
             // Now Playing. Clear the current route before restoring it.
-            dismissPlayer()
-            navigator.clear()
+            actions.dismissPlayer()
+            values.navigator.clear()
 
             when (sourceType) {
                 PlaybackSourceType.BROWSE -> {
                     val id = sourceId ?: return@openSource
-                    viewModel.closeMoodGenre()
-                    viewModel.openDetail(id, sourceTitle)
+                    values.viewModel.closeMoodGenre()
+                    values.viewModel.openDetail(id, sourceTitle)
                 }
                 PlaybackSourceType.HOME -> {
-                    viewModel.closeMoodGenre()
-                    onSelectedTab(TAB_HOME)
+                    values.viewModel.closeMoodGenre()
+                    actions.onSelectedTab(TAB_HOME)
                 }
                 PlaybackSourceType.SEARCH -> {
-                    viewModel.closeMoodGenre()
-                    onSelectedTab(TAB_SEARCH)
+                    values.viewModel.closeMoodGenre()
+                    actions.onSelectedTab(TAB_SEARCH)
                 }
                 PlaybackSourceType.HISTORY -> {
-                    navigator.push(AppRoute.History)
-                    viewModel.loadHistory()
+                    values.navigator.push(AppRoute.History)
+                    values.viewModel.loadHistory()
                 }
                 PlaybackSourceType.REPLAY -> {
-                    onReplayLandingPage(ReplayStoryPage.INTRO)
-                    navigator.push(AppRoute.Replay)
+                    actions.onReplayLandingPage(ReplayStoryPage.INTRO)
+                    values.navigator.push(AppRoute.Replay)
                 }
-                PlaybackSourceType.EXPLORE -> onSelectedTab(TAB_EXPLORE)
+                PlaybackSourceType.EXPLORE -> actions.onSelectedTab(TAB_EXPLORE)
                 PlaybackSourceType.SHARED_LINK -> {
                     val id = sourceId ?: return@openSource
-                    context.startActivity(
+                    values.context.startActivity(
                         Intent(
                             Intent.ACTION_VIEW,
                             Uri.parse("https://music.youtube.com/watch?v=$id"),
@@ -6674,23 +6689,23 @@ private fun PlayerSheet(
                 PlaybackSourceType.QUEUE -> Unit
             }
         },
-        lyrics = lyrics,
-        lyricsSource = lyricsSource,
-        lyricsProviderStates = lyricsProviderStates,
-        onSelectLyricsProvider = viewModel::selectLyricsProvider,
-        lyricsUnavailable = lyricsChecked && lyrics.isNullOrEmpty(),
-        lyricsOffsetOpen = showLyricsOffset,
-        onDismissLyricsOffset = { onShowLyricsOffset(false) },
+        lyrics = values.lyrics,
+        lyricsSource = values.lyricsSource,
+        lyricsProviderStates = values.lyricsProviderStates,
+        onSelectLyricsProvider = values.viewModel::selectLyricsProvider,
+        lyricsUnavailable = values.lyricsChecked && values.lyrics.isNullOrEmpty(),
+        lyricsOffsetOpen = values.showLyricsOffset,
+        onDismissLyricsOffset = { actions.onShowLyricsOffset(false) },
         onListenTogether = {
             // The player is a sheet over the page, so it has to come down
             // for the page to be read at all.
-            dismissPlayer()
-            navigator.pushAll(AppRoute.Settings, AppRoute.ListenTogether)
+            actions.dismissPlayer()
+            values.navigator.pushAll(AppRoute.Settings, AppRoute.ListenTogether)
         },
         onClearQueue = {
             // Keep what's playing and context/autoplay; drop user-queued tracks.
-            controller?.let { c ->
-                scope.launch { c.clearUserQueueWithUndo() }
+            values.controller?.let { c ->
+                values.scope.launch { c.clearUserQueueWithUndo() }
             }
         },
     )
