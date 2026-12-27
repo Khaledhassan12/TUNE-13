@@ -68,15 +68,16 @@ import dev.chrisbanes.haze.HazeState
 import khaled.hassan.tune13.ui.components.ConfirmationAlert
 import khaled.hassan.tune13.ui.components.scrollEdges
 import khaled.hassan.tune13.ui.components.books.BooksArtwork
+import khaled.hassan.tune13.ui.components.books.BooksControlBar
 import khaled.hassan.tune13.ui.components.books.BooksIconButton
 import khaled.hassan.tune13.ui.components.books.BooksLayout
 import khaled.hassan.tune13.ui.components.books.BooksPageScaffold
+import khaled.hassan.tune13.ui.components.books.BooksPageTitle
 import khaled.hassan.tune13.ui.components.books.BooksPrimaryButton
 import khaled.hassan.tune13.ui.components.books.BooksSearchField
 import khaled.hassan.tune13.ui.components.books.BooksSectionHeader
 import khaled.hassan.tune13.ui.components.books.BooksStatusCard
 import khaled.hassan.tune13.ui.components.books.BooksTextButton
-import khaled.hassan.tune13.ui.components.books.BooksTopBar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.text.DateFormat
@@ -177,8 +178,7 @@ fun AddFeedScreen(
 
     BooksPageScaffold(
         topBar = {
-            BooksTopBar(
-                title = stringResource(R.string.feeds_add_title),
+            BooksControlBar(
                 navigationIcon = { BooksIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.audiobooks_back), onBack) },
             )
         },
@@ -198,6 +198,10 @@ fun AddFeedScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
         ) {
+            item(key = "feeds_add_page_title") {
+                // The list pads its own content, so the title takes no second gutter.
+                BooksPageTitle(stringResource(R.string.feeds_add_title), gutter = 0.dp)
+            }
             // The head of the show: the feed once it has been read, and until then the row he
             // tapped, which already carries the cover, the name, the publisher and how many
             // episodes there are. Either way the page is the show from its first frame.
@@ -386,7 +390,7 @@ private fun FeedPreviewHeader(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BooksLayout.Space1)) {
             Text(
                 title,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
@@ -452,8 +456,7 @@ fun FeedDetailScreen(
     Box(modifier.fillMaxSize()) {
         BooksPageScaffold(
             topBar = {
-                BooksTopBar(
-                    title = shown.title,
+                BooksControlBar(
                     navigationIcon = { BooksIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.audiobooks_back), onBack) },
                 )
             },

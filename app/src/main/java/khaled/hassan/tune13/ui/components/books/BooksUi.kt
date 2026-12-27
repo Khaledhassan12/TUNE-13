@@ -78,6 +78,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import khaled.hassan.tune13.data.settings.AppSettings
@@ -159,10 +160,41 @@ private fun BoxScope.BooksHeadFade(scrollState: LazyListState) {
     )
 }
 
-/** The bar over a book page: one line of title, and the way back. */
+/**
+ * The page's own title, at the size the app titles its bottom-bar pages with.
+ *
+ * Library, Explore and Radio open with their name at displayLarge, left, at the page gutter, and no bar
+ * over it. A page one step in keeps the same placement one size down, headlineMedium, so its title still
+ * reads as the page's name. The books pages drew a small title in a bar instead, which is the header
+ * system every other page in this app has left behind.
+ */
 @Composable
-fun BooksTopBar(
+fun BooksPageTitle(
     title: String,
+    modifier: Modifier = Modifier,
+    large: Boolean = false,
+    /** The gutter the title sits in. Zero on a page whose list already pads its own content. */
+    gutter: Dp = BooksLayout.PageGutter,
+) {
+    Text(
+        text = title,
+        style = if (large) MaterialTheme.typography.displayLarge else MaterialTheme.typography.headlineMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.padding(horizontal = gutter, vertical = BooksLayout.Space2),
+    )
+}
+
+/**
+ * A books page's controls, and nothing else: the way back at one end, whatever the page puts at the other.
+ *
+ * The title lives in the page itself now - see [BooksPageTitle] - so the bar keeps only the controls, which
+ * is what every other page in the app does: the title scrolls with the content instead of sitting in a strip
+ * above it.
+ */
+@Composable
+fun BooksControlBar(
     navigationIcon: (@Composable () -> Unit)? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
@@ -174,14 +206,7 @@ fun BooksTopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         navigationIcon?.invoke()
-        Text(
-            text = title,
-            modifier = Modifier.weight(1f).padding(horizontal = BooksLayout.Space2),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Spacer(Modifier.weight(1f))
         trailing()
     }
 }

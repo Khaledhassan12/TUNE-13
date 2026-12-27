@@ -121,9 +121,11 @@ import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.ui.components.libraryGrid
 import khaled.hassan.tune13.ui.components.EntryCard
 import khaled.hassan.tune13.ui.components.books.BooksArtwork
+import khaled.hassan.tune13.ui.components.books.BooksControlBar
 import khaled.hassan.tune13.ui.components.books.BooksIconButton
 import khaled.hassan.tune13.ui.components.books.BooksLayout
 import khaled.hassan.tune13.ui.components.books.BooksPageScaffold
+import khaled.hassan.tune13.ui.components.books.BooksPageTitle
 import khaled.hassan.tune13.ui.components.books.BooksPrimaryButton
 import khaled.hassan.tune13.ui.components.books.BooksProgressBar
 import khaled.hassan.tune13.ui.components.books.BooksSearchField
@@ -131,7 +133,6 @@ import khaled.hassan.tune13.ui.components.books.BooksSectionHeader
 import khaled.hassan.tune13.ui.components.books.BooksShelfPlaceholder
 import khaled.hassan.tune13.ui.components.books.BooksStatusCard
 import khaled.hassan.tune13.ui.components.books.BooksTextButton
-import khaled.hassan.tune13.ui.components.books.BooksTopBar
 import khaled.hassan.tune13.ui.components.SHELF_MAX_CARDS
 import khaled.hassan.tune13.ui.components.scrollEdges
 import kotlinx.coroutines.CancellationException
@@ -450,11 +451,9 @@ private fun AudiobookHub(
 
     BooksPageScaffold(
         topBar = {
-            BooksTopBar(
-                title = stringResource(R.string.audiobooks_title),
-                // Only when the page was pushed: as a tab there is nothing behind it.
-                navigationIcon = backIcon,
-            )
+            // The root of a bottom-bar tab: its title is in the page, at the size and place Library and
+            // Explore use, and there is nothing behind it to go back to.
+            BooksControlBar(navigationIcon = backIcon)
         },
         modifier = modifier,
         scrollState = listState,
@@ -470,6 +469,9 @@ private fun AudiobookHub(
             ),
             verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
         ) {
+            item(key = "audiobooks_page_title") {
+                BooksPageTitle(stringResource(R.string.audiobooks_title), large = true)
+            }
             item(key = "audiobook_entry") {
                 EntryCard(
                     title = stringResource(R.string.audiobooks_title),
@@ -711,8 +713,7 @@ private fun AudiobookCatalogue(
 
     BooksPageScaffold(
         topBar = {
-            BooksTopBar(
-                title = stringResource(R.string.audiobooks_title),
+            BooksControlBar(
                 navigationIcon = {
                     BooksIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.audiobooks_back), onBack)
                 },
@@ -765,7 +766,10 @@ private fun AudiobookCatalogue(
                 ),
                 verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
             ) {
-                item(key = "audiobook_search") {
+                item(key = "audiobooks_page_title") {
+                BooksPageTitle(stringResource(R.string.audiobooks_title))
+            }
+            item(key = "audiobook_search") {
                     BooksSearchField(
                         value = state.query,
                         onValueChange = { state.query = it },
@@ -1041,8 +1045,9 @@ private fun AudiobookDetail(
 
     BooksPageScaffold(
         topBar = {
-            BooksTopBar(
-                title = book?.title ?: stringResource(R.string.audiobooks_title),
+            // A book's own page keeps its way back, and its title is the one its own header draws: the
+            // bar has nothing to add.
+            BooksControlBar(
                 navigationIcon = {
                     BooksIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.audiobooks_back), onBack)
                 },
@@ -1105,7 +1110,7 @@ private fun AudiobookDetail(
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BooksLayout.Space1)) {
                         Text(
                             shown.title,
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis,
