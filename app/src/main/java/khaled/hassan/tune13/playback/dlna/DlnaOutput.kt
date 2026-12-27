@@ -93,11 +93,14 @@ object DlnaOutput {
         }
     }
 
-    /** Built by the playback service; see [DlnaSpeaker]. */
+    /**
+     * Built by the playback service; see [DlnaSpeaker]. [resolve] is handed the
+     * item and the container this renderer said it decodes — see [DlnaProfile].
+     */
     fun createSpeaker(
         scope: CoroutineScope,
         localPlayer: () -> ExoPlayer?,
-        resolve: suspend (MediaItem) -> CastStream?,
+        resolve: suspend (MediaItem, String) -> CastStream?,
         say: (Int) -> Unit,
         onChanged: () -> Unit,
     ): RemoteSpeaker = DlnaSpeaker(scope, localPlayer, resolve, say, onChanged).also { speaker = it }

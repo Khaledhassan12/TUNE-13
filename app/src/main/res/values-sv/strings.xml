@@ -478,6 +478,7 @@
     <string name="cast_stop">Stoppa casting</string>
     <string name="cast_track_unsupported">Det här spåret kan inte castas</string>
     <string name="cast_connect_failed">Kunde inte ansluta till mottagaren</string>
+    <string name="cast_format_unsupported">Den här enheten kan inte spela upp formatet för det här spåret. Spelas här i stället</string>
     <string name="audio_pipeline_subtitle">Live signalväg, avkodare till utgång</string>
     <string name="pipeline_track_info">Spårinfo</string>
     <string name="pipeline_decoder">Avkodare</string>

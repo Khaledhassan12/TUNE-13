@@ -87,6 +87,7 @@ import khaled.hassan.tune13.playback.cast.CastSink
 import khaled.hassan.tune13.playback.cast.RemoteSpeaker
 import khaled.hassan.tune13.playback.cast.Speakers
 import khaled.hassan.tune13.playback.dlna.DlnaOutput
+import khaled.hassan.tune13.playback.dlna.DlnaProfile
 import khaled.hassan.tune13.playback.cast.CastStream
 import khaled.hassan.tune13.playback.audio.PrecisionAudioSink
 import khaled.hassan.tune13.playback.dsd.DsdExtractorsFactory
@@ -1071,13 +1072,14 @@ class PlaybackService : MediaLibraryService() {
     /** Every remote speaker, as the one the session player reports. */
     /**
      * A DLNA / UPnP renderer on the Wi-Fi as the speaker — the same model again,
-     * with the stream resolved here as for Cast. See [DlnaSpeaker][khaled.hassan.tune13.playback.dlna.DlnaSpeaker].
+     * with the stream resolved for what a renderer can decode rather than for
+     * what this phone plays. See [DlnaSpeaker][khaled.hassan.tune13.playback.dlna.DlnaSpeaker].
      */
     private val dlnaSpeaker by lazy {
         DlnaOutput.createSpeaker(
             scope = scope,
             localPlayer = { player },
-            resolve = ::resolveForCast,
+            resolve = ::resolveForDlna,
             say = { message -> Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show() },
             onChanged = { publishWidgetState() },
         )
@@ -2566,6 +2568,40 @@ class PlaybackService : MediaLibraryService() {
                     CastStream(url.toString(), CastPlayback.mimeTypeOf(url))
                 }
             } else null
+        }
+    }
+
+    /**
+     * The stream a DLNA renderer can open for [item], in the [container] that
+     * renderer said it decodes — see [DlnaProfile], which asks it.
+     *
+     * A renderer gets a different answer from this phone: AAC in MP4 rather
+     * than the Opus-in-WebM ExoPlayer plays — see
+     * [StreamResolver.resolveForRenderer], which is where the format a
+     * television can decode is asked for, and null comes back when the track
+     * has none. Null is then handed back to [DlnaSpeaker], which tries the next
+     * container the renderer named and otherwise says so and keeps the music
+     * here.
+     *
+     * A track served by a module (`tune13://source…`) has no second rendition
+     * to ask YouTube for, and neither has a file on this phone; both take
+     * [resolveForCast] exactly as before, whatever container was asked for.
+     */
+    private suspend fun resolveForDlna(item: MediaItem, container: String): CastStream? = withContext(Dispatchers.IO) {
+        val uri = item.localConfiguration?.uri ?: return@withContext null
+        val videoId = when {
+            uri.scheme == "tune13" && uri.authority == "watch" -> uri.getQueryParameter("v")
+            // A downloaded track is a file no renderer can reach; its remote
+            // copy is what the TV gets, as in [resolveForCast]'s fallback.
+            uri.scheme == "content" || uri.scheme == "file" ->
+                item.mediaId.takeIf { it.isNotBlank() && Downloads.saved.value.containsKey(it) }
+            else -> null
+        }
+        // Not a YouTube track, or the renderer's own last-ditch choice of the
+        // stream this phone plays: hand over what the phone would play.
+        if (videoId.isNullOrBlank() || container == DlnaProfile.WEBM_OPUS) return@withContext resolveForCast(item)
+        StreamResolver.resolveForRenderer(videoId)?.let { stream ->
+            CastStream(stream.url, stream.mimeType)
         }
     }
 

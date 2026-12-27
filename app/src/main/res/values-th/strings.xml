@@ -1099,6 +1099,7 @@
     <string name="cast_stop">Stop casting</string>
     <string name="cast_track_unsupported">This track can\'t be cast</string>
     <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
+    <string name="cast_format_unsupported">อุปกรณ์นี้ไม่สามารถเล่นรูปแบบของเพลงนี้ได้ กำลังเล่นที่นี่แทน</string>
     <string name="audio_pipeline_subtitle">เส้นทางสัญญาณแบบเรียลไทม์ จากตัวถอดรหัสถึงเอาต์พุต</string>
 
     <string name="pipeline_track_info">Track Info</string>

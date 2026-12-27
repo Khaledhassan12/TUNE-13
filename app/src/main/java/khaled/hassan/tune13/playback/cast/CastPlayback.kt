@@ -121,6 +121,21 @@ class CastPlayback(
     private var reconcileJob: Job? = null
     private var reconcileAgain = false
 
+    /**
+     * The load the receiver was last asked for. A cast that fails carries this
+     * place back to the phone's player, which was only paused when the receiver
+     * took the music — see [castFailed].
+     */
+    private var loadMediaId: String? = null
+    private var loadPositionMs = 0L
+
+    /**
+     * The framework reported the connection dropped and is trying to win it
+     * back. If the session then ends, even cleanly, the receiver went away
+     * rather than the listener leaving it — so the music comes back playing.
+     */
+    private var suspended = false
+
     private var lastItemId = MediaQueueItem.INVALID_ITEM_ID
 
     /** What the receiver was doing when its session started to end. */
@@ -226,10 +241,15 @@ class CastPlayback(
             beginSession(newSession, resumed)
         } catch (t: Throwable) {
             // This runs inside the framework's callback; an exception here ends
-            // the app. A receiver that could not be set up is a failed cast.
+            // the app. A receiver that could not be set up is a failed cast, and
+            // the phone it was silenced for gets its player back.
             Log.e(TAG, "onSessionBegan threw", t)
             release()
+            localPlayer()?.let { player ->
+                if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) player.prepare()
+            }
             say(R.string.cast_connect_failed)
+            CastController.disconnect(resumeHere = false)
         }
     }
 
@@ -242,6 +262,7 @@ class CastPlayback(
         remote.registerCallback(callback)
         active = true
         finished = false
+        suspended = false
 
         val player = localPlayer()
         if (player != null) {
@@ -286,8 +307,14 @@ class CastPlayback(
      */
     fun onSessionEnded(error: Int) {
         if (!active) return
-        val resume = resumeHereOnEnd && endWasPlaying
+        // The listener asked for this phone, or the session ended with an error:
+        // a receiver that dropped the stream, lost the network, or was switched
+        // off mid-track. Either way the music goes on here, at the place it had
+        // reached. A clean end nobody asked for is carried back paused, so the
+        // phone does not start playing out loud unprompted.
+        val resume = endWasPlaying && (resumeHereOnEnd || error != 0 || suspended)
         resumeHereOnEnd = false
+        suspended = false
         release()
         val player = localPlayer()
         if (player != null) {
@@ -302,6 +329,52 @@ class CastPlayback(
     }
 
     fun onConnectFailed() = say(R.string.cast_connect_failed)
+
+    /** The connection dropped; the framework may still win it back. See [onSessionEnded]. */
+    fun onSessionSuspended() {
+        if (active) suspended = true
+    }
+
+    /**
+     * The receiver is not going to play this, or has dropped it. Say so and hand
+     * the music back to this phone, playing, at the place the track was asked to
+     * start — the same guarantee
+     * [DlnaSpeaker][khaled.hassan.tune13.playback.dlna.DlnaSpeaker] gives a
+     * network renderer.
+     *
+     * Without this the session stayed up with nothing playing on it: the
+     * receiver owned the transport, so [play] asked a receiver that had nothing
+     * to play, and the phone's own player — paused when the receiver took the
+     * music — was never resumed. The listener's only way out was to pick this
+     * phone in the output drawer.
+     *
+     * The hand-back is done here rather than left to [onSessionEnded] so that it
+     * does not depend on the framework answering: by the time the session
+     * callbacks arrive this player is no longer the speaker and they return
+     * immediately. Ending the session is still what puts the selection back on
+     * the phone, so the drawer and the notification stop naming a receiver that
+     * is doing nothing.
+     */
+    private fun castFailed(message: Int) {
+        if (!active) return
+        say(message)
+        val player = localPlayer()
+        val mediaId = loadMediaId ?: player?.currentMediaItem?.mediaId
+        val position = loadPositionMs
+        val resume = wantsPlay
+        release()
+        if (player != null) {
+            val index = indexOfMediaId(player, mediaId)
+            if (index != null) player.seekTo(index, position) else player.seekTo(position)
+            if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) player.prepare()
+            if (resume) player.play()
+        }
+        Log.i(TAG, "cast failed: back on this phone at ${position}ms, playing=$resume")
+        // resumeHereOnEnd stays false: the hand-back above already happened.
+        CastController.disconnect(resumeHere = false)
+        sink?.onRemoteRouteChanged()
+        sink?.onRemotePlaybackChanged()
+    }
 
     /** Lets go of the receiver without touching the phone's player. */
     fun release() {
@@ -408,9 +481,8 @@ class CastPlayback(
                     wantsPlay = false
                     onReceiverFinished()
                 } else if (status.idleReason == MediaStatus.IDLE_REASON_ERROR) {
-                    wantsPlay = false
-                    loading = false
-                    say(R.string.cast_track_unsupported)
+                    castFailed(R.string.cast_track_unsupported)
+                    return
                 }
             }
         }
@@ -452,6 +524,8 @@ class CastPlayback(
         val remote = client ?: return
         loadJob?.cancel()
         val generation = ++loadGeneration
+        loadMediaId = item?.mediaId
+        loadPositionMs = positionMs.coerceAtLeast(0L)
         wantsPlay = play
         loading = true
         finished = false
@@ -466,10 +540,7 @@ class CastPlayback(
                 throw e
             } catch (t: Throwable) {
                 Log.e(TAG, "load threw", t)
-                loading = false
-                wantsPlay = false
-                say(R.string.cast_connect_failed)
-                sink?.onRemotePlaybackChanged()
+                castFailed(R.string.cast_connect_failed)
             }
         }
     }
@@ -479,11 +550,11 @@ class CastPlayback(
             val queueItem = item?.let { buildQueueItem(it, play) }
             if (generation != loadGeneration || !active) return@run
             if (queueItem == null) {
-                // Nothing to play, so nothing to wait for. The receiver is left
-                // as it was; only the phone's idea of it is corrected.
+                // Nothing the receiver can open: a file on this phone, a source
+                // that needs headers it cannot send, or a track with no
+                // rendition it can play. Nothing to wait for.
                 loading = false
-                wantsPlay = false
-                if (item != null) say(R.string.cast_track_unsupported)
+                if (item != null) castFailed(R.string.cast_track_unsupported) else wantsPlay = false
                 sink?.onRemotePlaybackChanged()
                 return@run
             }
@@ -504,10 +575,7 @@ class CastPlayback(
             if (generation != loadGeneration || !active) return@run
             if (!result.status.isSuccess) {
                 Log.w(TAG, "load failed: ${result.status.statusCode}")
-                loading = false
-                wantsPlay = false
-                say(R.string.cast_track_unsupported)
-                sink?.onRemotePlaybackChanged()
+                castFailed(R.string.cast_track_unsupported)
                 return@run
             }
             lastItemId = remote.mediaStatus?.currentItemId ?: lastItemId

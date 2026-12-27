@@ -29,17 +29,27 @@ import kotlin.math.roundToInt
  *
  * The phone's player keeps the queue and is held idle; the renderer plays the
  * current track and owns the clock, which the session player reports. The
- * stream URL is resolved here, exactly as for Cast, and handed over finished.
+ * stream URL is resolved here, exactly as for Cast, and handed over finished —
+ * except that a renderer is asked what it decodes and gets that (see
+ * [DlnaProfile] and `PlaybackService.resolveForDlna`), with the next container
+ * it named tried when one is dropped, and a track it has no format for refused
+ * with a sentence instead of being sent and left to fail on the TV.
  * The next track is queued with `SetNextAVTransportURI` so the renderer moves on
  * gaplessly by itself; renderers without it are moved on when they stop at the
  * end of a track. UPnP has no push here (no event subscription, which would
  * need a server on the phone), so the renderer is polled about once a second
  * while it is the speaker. Main thread throughout; SOAP runs on IO.
+ *
+ * Every way a cast can fail ends the same way: [failed] says what happened and
+ * hands the music back to this phone, playing, at the renderer's place. A cast
+ * that does not work must never be the reason the music stops, and a renderer
+ * that took a stream and then dropped it must not leave the app reporting a
+ * speaker that is silent while the phone's own player sits stopped behind it.
  */
 internal class DlnaSpeaker(
     private val scope: CoroutineScope,
     private val localPlayer: () -> ExoPlayer?,
-    private val resolve: suspend (MediaItem) -> CastStream?,
+    private val resolve: suspend (MediaItem, String) -> CastStream?,
     private val say: (Int) -> Unit,
     private val onChanged: () -> Unit,
 ) : RemoteSpeaker {
@@ -125,7 +135,16 @@ internal class DlnaSpeaker(
 
     /** Make [target] the speaker, picking the queue up where the phone's player is. */
     fun start(target: DlnaDevice) {
-        if (active && device?.id == target.id) return
+        if (active && device?.id == target.id) {
+            // The same renderer again. Nothing to hand over, unless it is not
+            // holding our stream in any state a tap could resume: a load that
+            // failed leaves it idle, and a tap that does nothing reads as the
+            // app ignoring it.
+            if (!loading && transportState != PLAYING && transportState != PAUSED) {
+                load(localPlayer()?.currentMediaItem, positionMs, play = true)
+            }
+            return
+        }
         if (active) stop(resumeHere = false) // another renderer: hand back first, then over
         val player = localPlayer() ?: return
         if (player.mediaItemCount == 0) return
@@ -163,6 +182,12 @@ internal class DlnaSpeaker(
             val index = id?.let { indexOf(player, it) }
             if (index != null) player.seekTo(index, position) else player.seekTo(position)
             if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) player.prepare()
+            // [resumeHere] is the music coming back, whoever asked for it: the
+            // listener picking this phone, or [failed] after a cast that did not
+            // work. The player was stopped, not just paused, when the renderer
+            // took it — so a bare play() here would set playWhenReady on an idle
+            // player and produce silence, which is why the prepare above comes
+            // first and is not conditional on the renderer being at fault.
             if (resumeHere && wasPlaying) player.play()
         }
         device = null
@@ -185,6 +210,44 @@ internal class DlnaSpeaker(
         nextId = null
         nextUrl = null
         sawPlaying = false
+        pendingItem = null
+        candidates = emptyList()
+        candidateIndex = 0
+    }
+
+    /**
+     * The renderer is not going to play this. Say so, and hand the music back to
+     * this phone playing, at the place the renderer was asked to start from.
+     *
+     * [wantsPlay] is deliberately left as it is: [stop] reads it to decide
+     * whether the music was meant to be playing, which is the whole question a
+     * failed cast has to answer. Clearing it here is what left the app silent
+     * and its play button doing nothing.
+     */
+    private fun failed(message: Int) {
+        if (!active) return
+        loading = false
+        say(message)
+        stop(resumeHere = true)
+    }
+
+    /**
+     * The renderer will not play the container it was given, or the track has
+     * none in it. Another container it named is worth one more try before the
+     * cast is called off — that is the whole point of asking a renderer what it
+     * decodes. Nothing is said to the listener until every candidate is spent.
+     */
+    private fun tryNext() {
+        if (candidateIndex + 1 < candidates.size) {
+            candidateIndex++
+            Log.i(
+                TAG,
+                "${device?.name} will not take ${candidates[candidateIndex - 1]}; trying ${candidates[candidateIndex]}",
+            )
+            attempt()
+            return
+        }
+        failed(R.string.cast_format_unsupported)
     }
 
     // ---- transport ------------------------------------------------------------
@@ -290,47 +353,83 @@ internal class DlnaSpeaker(
 
     // ---- loading ------------------------------------------------------------------
 
+    /** The track being handed over, and how far through this renderer's containers the attempt is. */
+    private var pendingItem: MediaItem? = null
+    private var pendingPositionMs = 0L
+    private var pendingPlay = false
+    private var candidates: List<String> = emptyList()
+    private var candidateIndex = 0
+
     private fun load(item: MediaItem?, positionMs: Long, play: Boolean) {
-        val target = device ?: return
+        if (device == null) return
         item ?: return
+        pendingItem = item
+        pendingPositionMs = positionMs
+        pendingPlay = play
+        candidates = emptyList()
+        candidateIndex = 0
+        attempt()
+    }
+
+    /**
+     * Hands [pendingItem] to the renderer in the next container [candidates]
+     * allows — asking the renderer what it decodes on the first attempt, and
+     * taking the next answer after that. See [DlnaProfile].
+     */
+    private fun attempt() {
+        val target = device ?: return
+        val item = pendingItem ?: return
         loadJob?.cancel()
         nextJob?.cancel()
         val gen = ++generation
-        wantsPlay = play
+        // A retry keeps whatever the listener has asked for since; only the
+        // first attempt takes the state it was started with.
+        if (candidateIndex == 0) wantsPlay = pendingPlay
         loading = true
         loadSent = false
         loadStartedAt = SystemClock.elapsedRealtime()
         finished = false
         sawPlaying = false
-        requestedPositionMs = positionMs
+        requestedPositionMs = pendingPositionMs
         requestedAt = SystemClock.elapsedRealtime()
-        pendingSeekMs = if (positionMs > 1_500) positionMs else 0L
+        pendingSeekMs = if (pendingPositionMs > 1_500) pendingPositionMs else 0L
         currentId = item.mediaId
         currentUrl = null
         currentDurationMs = item.mediaMetadata.durationMs ?: 0L
         nextId = null
         nextUrl = null
-        statusPositionMs = positionMs
+        statusPositionMs = pendingPositionMs
         statusDurationMs = 0L
         sink?.onRemotePlaybackChanged()
         changed()
 
         loadJob = scope.launch {
+            if (candidates.isEmpty()) {
+                val profile = DlnaProfiles.of(target)
+                if (gen != generation || !active) return@launch
+                candidates = profile.containers
+            }
+            val container = candidates.getOrNull(candidateIndex)
+            if (container == null) {
+                // Nothing this app can produce, from any format the renderer named.
+                failed(R.string.cast_format_unsupported)
+                return@launch
+            }
             val stream = try {
-                resolve(item)
+                resolve(item, container)
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
-                Log.w(TAG, "could not resolve ${item.mediaId}", t)
+                Log.w(TAG, "could not resolve ${item.mediaId} as $container", t)
                 null
             }
             if (gen != generation || !active) return@launch
             if (stream == null) {
-                loading = false
-                wantsPlay = false
-                say(R.string.cast_track_unsupported)
-                sink?.onRemotePlaybackChanged()
-                changed()
+                // Nothing a renderer can open for this track in this container: a
+                // file on this phone, a source that needs headers it cannot send,
+                // or no such rendition of the track at all. Another container it
+                // named may still work.
+                tryNext()
                 return@launch
             }
             currentUrl = stream.url
@@ -348,11 +447,7 @@ internal class DlnaSpeaker(
             if (gen != generation || !active) return@launch
             result.onFailure {
                 Log.w(TAG, "load failed on ${target.name}", it)
-                loading = false
-                wantsPlay = false
-                say(R.string.cast_track_unsupported)
-                sink?.onRemotePlaybackChanged()
-                changed()
+                failed(R.string.cast_connect_failed)
                 return@launch
             }
             loadSent = true
@@ -379,7 +474,7 @@ internal class DlnaSpeaker(
         val gen = generation
         nextJob = scope.launch {
             val stream = try {
-                resolve(next)
+                resolve(next, candidates.getOrNull(candidateIndex) ?: DlnaProfile.AAC_MP4)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {
@@ -425,11 +520,12 @@ internal class DlnaSpeaker(
                     onStatus(transport["CurrentTransportState"].orEmpty(), position, polledAt)
                 }.onFailure {
                     // The renderer went away (switched off, Wi-Fi dropped): after
-                    // ~10 s of silence the music comes back to the phone, paused.
+                    // ~10 s of silence the music comes back to the phone, playing
+                    // where the renderer had got to.
                     if (++failures >= LOST_AFTER_FAILURES) {
                         Log.w(TAG, "lost ${target.name}", it)
                         say(R.string.cast_connect_failed)
-                        stop(resumeHere = false)
+                        stop(resumeHere = true)
                     }
                 }
                 if (tick++ % VOLUME_EVERY == 0) refreshVolume()
@@ -451,7 +547,7 @@ internal class DlnaSpeaker(
         requestedAt = if (loading) requestedAt else 0L
 
         // The renderer moved on to the track queued after this one, by itself.
-        if (nextUrl != null && uri == nextUrl && uri != currentUrl) {
+        if (nextUrl != null && sameStream(uri, nextUrl) && !sameStream(uri, currentUrl)) {
             currentId = nextId
             currentUrl = nextUrl
             currentDurationMs = 0L
@@ -467,20 +563,39 @@ internal class DlnaSpeaker(
             }
         }
 
-        val ours = uri.isEmpty() || currentUrl == null || uri == currentUrl
+        val ours = uri.isEmpty() || sameStream(uri, currentUrl)
         if (loading) {
             // Until our SetAVTransportURI has gone out, the renderer is still reporting the previous
             // track (often paused): that must not settle the load nor overwrite what the listener wants.
-            val mine = loadSent && (uri.isEmpty() || uri == currentUrl)
+            val mine = loadSent && (uri.isEmpty() || sameStream(uri, currentUrl))
+            val sinceLoad = SystemClock.elapsedRealtime() - loadStartedAt
             val settled = mine && (state == PLAYING || state == PAUSED || (state == STOPPED && !wantsPlay))
-            if (settled || SystemClock.elapsedRealtime() - loadStartedAt > LOAD_TIMEOUT_MS) loading = false
+            when {
+                settled -> loading = false
+                // It took our stream and then dropped it without playing a note —
+                // what a TV does with a container it cannot decode. Waiting out
+                // the whole timeout only makes the failure slower, and the grace
+                // covers the STOPPED a renderer reports between the URI and Play.
+                mine && (state == STOPPED || state == NO_MEDIA) && sinceLoad > REFUSED_GRACE_MS -> {
+                    Log.w(TAG, "${device?.name} dropped ${currentId}")
+                    tryNext()
+                    return
+                }
+                // Nothing came back at all: not the renderer we thought it was.
+                sinceLoad > LOAD_TIMEOUT_MS -> {
+                    Log.w(TAG, "${device?.name} never started the track")
+                    failed(R.string.cast_connect_failed)
+                    return
+                }
+            }
         }
 
         if (!loading) {
             if (!ours && state != NO_MEDIA) {
                 // Something else took the renderer over — another app cast to it.
+                // The music comes back here rather than stopping with it.
                 Log.i(TAG, "${device?.name} is playing something else; letting go")
-                stop(resumeHere = false)
+                stop(resumeHere = true)
                 return
             }
             when (state) {
@@ -500,7 +615,20 @@ internal class DlnaSpeaker(
                     sawPlaying = false
                     val duration = durationMs
                     val nearEnd = duration > 0 && playedPositionMs >= duration - END_SLACK_MS
-                    if (state == STOPPED && nearEnd) onRendererFinished() else wantsPlay = false
+                    if (state == STOPPED && nearEnd) {
+                        onRendererFinished()
+                    } else if (duration <= 0 && playedPositionMs < REFUSED_PLAY_MS) {
+                        // It stopped a second or two in and never learned how long
+                        // the track was: a container it could not decode, not a
+                        // track that ended. Left as it was, the app went on
+                        // reporting a silent speaker with the play button doing
+                        // nothing — the half of this that was definitely a bug.
+                        Log.w(TAG, "${device?.name} stopped ${playedPositionMs}ms in")
+                        tryNext()
+                        return
+                    } else {
+                        wantsPlay = false
+                    }
                 }
             }
         }
@@ -549,6 +677,10 @@ internal class DlnaSpeaker(
     private fun didl(item: MediaItem, stream: CastStream): String {
         val meta = item.mediaMetadata
         val e = Upnp::escape
+        // The container, not the codec list: a renderer matches this against
+        // what it can decode, and `audio/mp4; codecs="mp4a.40.2"` matches
+        // nothing.
+        val container = stream.mimeType.substringBefore(';').trim()
         return buildString {
             append("<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" ")
             append("xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\">")
@@ -560,9 +692,52 @@ internal class DlnaSpeaker(
                 ?.let { append("<upnp:albumArtURI>${e(it.toString())}</upnp:albumArtURI>") }
             append("<upnp:class>object.item.audioItem.musicTrack</upnp:class>")
             val duration = meta.durationMs?.takeIf { it > 0 }?.let { " duration=\"${Upnp.formatTime(it)}.000\"" }.orEmpty()
-            append("<res protocolInfo=\"http-get:*:${e(stream.mimeType)}:*\"$duration>${e(stream.url)}</res>")
+            // A size, when the URL carries one, is what lets a renderer show a
+            // position and seek by bytes; googlevideo states it as `clen`.
+            val size = stream.url.substringAfter("clen=", "").substringBefore('&')
+                .takeIf { it.isNotEmpty() && it.all(Char::isDigit) }
+                ?.let { " size=\"$it\"" }.orEmpty()
+            append("<res protocolInfo=\"http-get:*:${e(container)}:${e(protocolInfo(container))}\"$duration$size>${e(stream.url)}</res>")
             append("</item></DIDL-Lite>")
         }
+    }
+
+    /**
+     * The fourth `protocolInfo` field: the DLNA content features a renderer
+     * matches the item against before it will fetch it.
+     *
+     * An empty one is legal and is what this used to send, and a television is
+     * the device least willing to overlook it: without `DLNA.ORG_PN` it has only
+     * the MIME type to go on, and without `DLNA.ORG_OP=01` it is not promised
+     * range support, which is what a seek needs. The flags are the standard
+     * "streaming, background transfer, connection stall" set DLNA servers send.
+     */
+    private fun protocolInfo(container: String): String {
+        val profile = when (container.lowercase()) {
+            "audio/mp4", "audio/m4a", "audio/aac", "audio/x-m4a" -> "DLNA.ORG_PN=AAC_ISO_320"
+            "audio/mpeg" -> "DLNA.ORG_PN=MP3"
+            "audio/flac", "audio/x-flac" -> "DLNA.ORG_PN=FLAC"
+            "audio/wav", "audio/x-wav" -> "DLNA.ORG_PN=WAV"
+            else -> null
+        }
+        return listOfNotNull(profile, "DLNA.ORG_OP=01", "DLNA.ORG_FLAGS=01700000000000000000000000000000")
+            .joinToString(";")
+    }
+
+    /**
+     * Whether the URI a renderer reports back is the one it was given.
+     *
+     * Compared leniently: several renderers re-encode what they were handed
+     * (`&amp;` for `&`, percent-escapes added or removed) and a byte-for-byte
+     * comparison reads that as "this is somebody else's track", which used to
+     * tear the cast down mid-song.
+     */
+    private fun sameStream(reported: String, ours: String?): Boolean {
+        if (ours == null) return true
+        if (reported == ours) return true
+        if (reported.isEmpty()) return false
+        val parsed = runCatching { android.net.Uri.parse(reported) }.getOrNull() ?: return false
+        return parsed.toString() == ours || android.net.Uri.decode(reported) == ours
     }
 
     /** The row of [mediaId] nearest the one playing. */
@@ -588,6 +763,10 @@ internal class DlnaSpeaker(
         private const val VOLUME_EVERY = 5
         private const val LOST_AFTER_FAILURES = 10
         private const val LOAD_TIMEOUT_MS = 20_000L
+        /** How long a renderer gets between taking the URI and playing it before STOPPED counts as a refusal. */
+        private const val REFUSED_GRACE_MS = 3_000L
+        /** A stop this far into a track, with no duration known, is a refused file rather than an ended one. */
+        private const val REFUSED_PLAY_MS = 3_000L
         private const val SEEK_GRACE_MS = 1_500L
         private const val END_SLACK_MS = 4_000L
     }

@@ -1281,6 +1281,7 @@
     <string name="cast_stop">Stop casting</string>
     <string name="cast_track_unsupported">This track can\'t be cast</string>
     <string name="cast_connect_failed">Couldn\'t connect to the receiver</string>
+    <string name="cast_format_unsupported">此裝置無法播放這首歌的格式。改為在此播放</string>
     <string name="audio_pipeline_subtitle">實時訊號路徑，從解碼器到輸出</string>
 
     <string name="pipeline_track_info">Track Info</string>
