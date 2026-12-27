@@ -2030,9 +2030,9 @@
     <string name="lock_screen_open_app">Buka Tune 13</string>
     <string name="smart_track_buffering">Buffering trek cerdas</string>
     <string name="smart_track_buffering_subtitle">Menyimpan seluruh trek untuk sementara agar pemutaran tidak terputus. Memakai ruang penyimpanan dan data tambahan</string>
-    <string name="keep_playing_background">Keep playing in the background</string>
-    <string name="keep_playing_background_ok">Your phone already lets Tune 13 play with the screen off</string>
-    <string name="keep_playing_background_maker">Android sets no limit, but your phone maker may still have one</string>
-    <string name="keep_playing_background_battery">Android\'s battery saver can stop the music. Allow Tune 13 to run without it</string>
-    <string name="keep_playing_background_restricted">Your phone restricts Tune 13 in the background, so the music can stop when the screen goes off</string>
+    <string name="keep_playing_background">Lanjutkan pemutaran di latar belakang</string>
+    <string name="keep_playing_background_ok">Ponselmu sudah mengizinkan Tune 13 memutar dengan layar mati</string>
+    <string name="keep_playing_background_maker">Android tidak memasang batas, tetapi pembuat ponselmu mungkin punya batas sendiri</string>
+    <string name="keep_playing_background_battery">Penghemat baterai Android bisa menghentikan musik. Izinkan Tune 13 berjalan tanpanya</string>
+    <string name="keep_playing_background_restricted">Ponselmu membatasi Tune 13 di latar belakang, jadi musik bisa berhenti saat layar mati</string>
 </resources>

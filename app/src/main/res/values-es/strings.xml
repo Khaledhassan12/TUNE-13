@@ -2033,9 +2033,9 @@
     <string name="lock_screen_open_app">Abrir Tune 13</string>
     <string name="smart_track_buffering">Almacenamiento inteligente de la pista</string>
     <string name="smart_track_buffering_subtitle">Guarda la pista completa temporalmente para evitar cortes en la reproducción. Usa almacenamiento y datos adicionales</string>
-    <string name="keep_playing_background">Keep playing in the background</string>
-    <string name="keep_playing_background_ok">Your phone already lets Tune 13 play with the screen off</string>
-    <string name="keep_playing_background_maker">Android sets no limit, but your phone maker may still have one</string>
-    <string name="keep_playing_background_battery">Android\'s battery saver can stop the music. Allow Tune 13 to run without it</string>
-    <string name="keep_playing_background_restricted">Your phone restricts Tune 13 in the background, so the music can stop when the screen goes off</string>
+    <string name="keep_playing_background">Sigue reproduciendo en segundo plano</string>
+    <string name="keep_playing_background_ok">Tu teléfono ya permite que Tune 13 reproduzca con la pantalla apagada</string>
+    <string name="keep_playing_background_maker">Android no pone límites, pero el fabricante de tu teléfono podría tener alguno</string>
+    <string name="keep_playing_background_battery">El ahorro de batería de Android puede detener la música. Permite que Tune 13 se ejecute sin él</string>
+    <string name="keep_playing_background_restricted">Tu teléfono restringe Tune 13 en segundo plano, así que la música puede detenerse al apagar la pantalla</string>
 </resources>

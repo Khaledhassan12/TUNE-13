@@ -1892,9 +1892,9 @@
     <string name="lock_screen_open_app">Tune 13 열기</string>
     <string name="smart_track_buffering">스마트 트랙 버퍼링</string>
     <string name="smart_track_buffering_subtitle">재생 끊김을 막기 위해 트랙 전체를 임시로 저장합니다. 추가 저장 공간과 데이터를 사용합니다</string>
-    <string name="keep_playing_background">Keep playing in the background</string>
-    <string name="keep_playing_background_ok">Your phone already lets Tune 13 play with the screen off</string>
-    <string name="keep_playing_background_maker">Android sets no limit, but your phone maker may still have one</string>
-    <string name="keep_playing_background_battery">Android\'s battery saver can stop the music. Allow Tune 13 to run without it</string>
-    <string name="keep_playing_background_restricted">Your phone restricts Tune 13 in the background, so the music can stop when the screen goes off</string>
+    <string name="keep_playing_background">백그라운드에서 계속 재생</string>
+    <string name="keep_playing_background_ok">이 기기는 화면이 꺼진 상태에서도 Tune 13 재생을 이미 허용합니다</string>
+    <string name="keep_playing_background_maker">Android 자체에는 제한이 없지만, 기기 제조사의 제한이 있을 수 있습니다</string>
+    <string name="keep_playing_background_battery">Android의 배터리 절약 모드가 음악을 멈출 수 있습니다. Tune 13이 제한 없이 실행되도록 허용하세요</string>
+    <string name="keep_playing_background_restricted">이 기기는 Tune 13의 백그라운드 실행을 제한하므로 화면이 꺼지면 음악이 멈출 수 있습니다</string>
 </resources>

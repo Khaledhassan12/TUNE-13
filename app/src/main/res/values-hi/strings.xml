@@ -2061,9 +2061,9 @@
     <string name="lock_screen_open_app">Tune 13 खोलें</string>
     <string name="smart_track_buffering">स्मार्ट ट्रैक बफ़रिंग</string>
     <string name="smart_track_buffering_subtitle">प्लेबैक बाधित होने से रोकने के लिए पूरा ट्रैक अस्थायी रूप से सहेजता है। अतिरिक्त स्टोरेज और डेटा लेता है</string>
-    <string name="keep_playing_background">Keep playing in the background</string>
-    <string name="keep_playing_background_ok">Your phone already lets Tune 13 play with the screen off</string>
-    <string name="keep_playing_background_maker">Android sets no limit, but your phone maker may still have one</string>
-    <string name="keep_playing_background_battery">Android\'s battery saver can stop the music. Allow Tune 13 to run without it</string>
-    <string name="keep_playing_background_restricted">Your phone restricts Tune 13 in the background, so the music can stop when the screen goes off</string>
+    <string name="keep_playing_background">बैकग्राउंड में चलाते रहें</string>
+    <string name="keep_playing_background_ok">आपका फ़ोन पहले से Tune 13 को स्क्रीन बंद होने पर चलाने देता है</string>
+    <string name="keep_playing_background_maker">Android कोई सीमा नहीं लगाता, लेकिन आपके फ़ोन बनाने वाली कंपनी की सीमा हो सकती है</string>
+    <string name="keep_playing_background_battery">Android का बैटरी सेवर संगीत रोक सकता है। Tune 13 को इसके बिना चलने दें</string>
+    <string name="keep_playing_background_restricted">आपका फ़ोन Tune 13 को बैकग्राउंड में सीमित करता है, इसलिए स्क्रीन बंद होने पर संगीत रुक सकता है</string>
 </resources>
