@@ -1393,6 +1393,7 @@
     <string name="apple_music_import_reading">กำลังอ่านเพลย์ลิสต์ Apple Music… %1$d จาก %2$d</string>
     <string name="apple_music_import_reading_unknown">กำลังอ่านเพลย์ลิสต์ Apple Music… %1$d เพลงแล้ว</string>
     <string name="amazon_music_import_title">นำเข้าเพลย์ลิสต์จาก Amazon Music</string>
+    <string name="apple_music_import_page_cap">Apple Music แสดงเพลงในเพลย์ลิสต์ได้สูงสุด %1$d เพลง ส่วนที่เหลืออ่านไม่ได้ในครั้งนี้</string>
     <string name="amazon_music_import_description">วางรายการเพลงของเพลย์ลิสต์ บรรทัดละหนึ่งเพลง เพลงจะถูกจับคู่บน YouTube Music</string>
     <string name="amazon_music_import_list_hint">Housewife - Tate McRae</string>
     <string name="amazon_music_import_name_hint">ชื่อเพลย์ลิสต์</string>

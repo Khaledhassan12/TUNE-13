@@ -46,6 +46,7 @@ import khaled.hassan.tune13.data.spotify.AmazonMusicImporter
 import khaled.hassan.tune13.data.spotify.AppleMusicImporter
 import khaled.hassan.tune13.data.spotify.SpotifyImportTrack
 import khaled.hassan.tune13.data.spotify.SpotifyImporter
+import khaled.hassan.tune13.data.spotify.distinctTracks
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import kotlinx.coroutines.CancellationException
@@ -70,7 +71,13 @@ private enum class ImportSource { SPOTIFY, APPLE_MUSIC, AMAZON_MUSIC }
  * How much of a playlist the service let us read: the songs that arrived, the size it states,
  * and whether something cut the read short before the end.
  */
-private data class PlaylistRead(val read: Int, val declared: Int?, val stopped: Boolean)
+private data class PlaylistRead(
+    val read: Int,
+    val declared: Int?,
+    val stopped: Boolean,
+    /** Songs that arrived when a service's own page limit ended the read. */
+    val capped: Int? = null,
+)
 
 /**
  * Bring a playlist in from Spotify, Apple Music or Amazon Music: read its songs, match them on
@@ -127,8 +134,11 @@ fun PlaylistImportAlert(
         read: PlaylistRead? = null,
     ) {
         try {
-            status = context.getString(R.string.spotify_import_matching, 0, tracks.size)
-            val (songs, missed) = SpotifyImporter.resolveToSongs(tracks, language) { done, total ->
+            // A song the playlist lists twice comes in once, whichever service it came from.
+            // The count shown while reading still comes from what the service actually sent.
+            val unique = distinctTracks(tracks)
+            status = context.getString(R.string.spotify_import_matching, 0, unique.size)
+            val (songs, missed) = SpotifyImporter.resolveToSongs(unique, language) { done, total ->
                 status = context.getString(R.string.spotify_import_matching, done, total)
             }
             if (songs.isEmpty()) error(context.getString(R.string.spotify_import_none))
@@ -136,7 +146,9 @@ fun PlaylistImportAlert(
             // How much of the playlist was read: the count when the service said how
             // many songs it holds, a plain line when it cut us off without saying.
             val partial = read?.let { got ->
+                val capped = got.capped
                 when {
+                    capped != null -> context.getString(R.string.apple_music_import_page_cap, capped)
                     got.declared != null && got.declared > got.read ->
                         context.getString(R.string.queue_playlist_added, got.read, got.declared)
                     got.stopped -> context.resources.getQuantityString(
@@ -235,7 +247,12 @@ fun PlaylistImportAlert(
                 title = fetched.title,
                 tracks = fetched.tracks,
                 language = effectiveLanguage,
-                read = PlaylistRead(fetched.tracks.size, fetched.declared, fetched.stoppedBy != null),
+                read = PlaylistRead(
+                    read = fetched.tracks.size,
+                    declared = fetched.declared,
+                    stopped = fetched.stoppedBy != null,
+                    capped = fetched.cappedAt,
+                ),
             )
         }
     }

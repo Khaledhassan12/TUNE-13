@@ -1410,6 +1410,7 @@
     <string name="apple_music_import_reading">Apple Music प्लेलिस्ट पढ़ी जा रही है… %1$d / %2$d</string>
     <string name="apple_music_import_reading_unknown">Apple Music प्लेलिस्ट पढ़ी जा रही है… अब तक %1$d गाने</string>
     <string name="amazon_music_import_title">Amazon Music प्लेलिस्ट आयात करें</string>
+    <string name="apple_music_import_page_cap">Apple Music किसी प्लेलिस्ट के ज़्यादा से ज़्यादा %1$d गाने ही दिखाता है। बाकी इस बार पढ़े नहीं जा सके।</string>
     <string name="amazon_music_import_description">प्लेलिस्ट की गानों की सूची चिपकाएँ, हर पंक्ति में एक गाना. गाने YouTube Music पर मिलाए जाते हैं.</string>
     <string name="amazon_music_import_list_hint">Housewife - Tate McRae</string>
     <string name="amazon_music_import_name_hint">प्लेलिस्ट का नाम</string>

@@ -3,6 +3,7 @@ package khaled.hassan.tune13.data.spotify
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -36,7 +37,8 @@ class AppleMusicImporterTest {
               {"itemKind":"containerDetailHeaderLockup","items":[{"title":"Road Trip","trackCount":3,
                 "artwork":{"dictionary":{"url":"https://is1-ssl.mzstatic.com/image/thumb/x/{w}x{h}bb.{f}"}}}]},
               {"itemKind":"trackLockup","items":[
-                {"title":"Housewife","artistName":"Tate McRae","duration":208810},
+                {"title":"Housewife","artistName":"Tate McRae","duration":208810,
+                 "tertiaryLinks":[{"title":"So Close To What"}]},
                 {"title":"Northern Lights","subtitleLinks":[{"title":"Paper Kites"}]}
               ]}
             ]}}]}
@@ -48,7 +50,14 @@ class AppleMusicImporterTest {
         assertEquals("https://is1-ssl.mzstatic.com/image/thumb/x/600x600bb.jpg", playlist.artworkUrl)
         assertEquals(
             listOf(
-                SpotifyImportTrack("Housewife", "Tate McRae"),
+                // The row's runtime and album travel with the song, so the matcher can tell
+                // the album cut from the live take; a row without them keeps the defaults.
+                SpotifyImportTrack(
+                    title = "Housewife",
+                    artist = "Tate McRae",
+                    durationMs = 208810,
+                    album = "So Close To What",
+                ),
                 SpotifyImportTrack("Northern Lights", "Paper Kites"),
             ),
             playlist.tracks,
@@ -70,12 +79,37 @@ class AppleMusicImporterTest {
         assertNull(AppleMusicImporter.parsePage("""<script id="serialized-server-data">{"data":[]}</script>"""))
     }
 
-    /** A long playlist's page links its next page of tracks; a short one has no such link. */
+    /**
+     * Apple prints 300 songs at most and no link to the rest, so the page is the playlist
+     * only when it came back short of that.
+     */
     @Test
-    fun findsTheNextPageOffset() {
-        val html = """{"next":"/v1/catalog/us/playlists/pl.abc/tracks?offset=300&limit=100"}"""
-        assertEquals(300, AppleMusicImporter.nextPageOffset(html))
-        assertNull(AppleMusicImporter.nextPageOffset("""{"data":[]}"""))
+    fun aFullPageIsNotTheWholePlaylist() {
+        assertTrue(AppleMusicImporter.pageHoldsWholePlaylist(297))
+        assertTrue(AppleMusicImporter.pageHoldsWholePlaylist(0))
+        assertFalse(AppleMusicImporter.pageHoldsWholePlaylist(300))
+    }
+
+    /**
+     * The check the fix stands on: a playlist whose page holds 300 songs reads the other 376
+     * from the catalog API, 676 in all, where the app used to stop at 300 and call it complete.
+     */
+    @Test
+    fun readsPastThePagesThreeHundredSongs() = runBlocking {
+        val page = (1..300).map { SpotifyImportTrack("Song $it", "Artist") }
+        val second = (301..600).map { SpotifyImportTrack("Song $it", "Artist") }
+        val last = (601..676).map { SpotifyImportTrack("Song $it", "Artist") }
+        val rest = PagedTracks(
+            pageAll(start = page.size) { offset ->
+                when (offset) {
+                    300 -> ImportPage(second, total = null, next = "/next?offset=600", rows = second.size) to second.size
+                    else -> ImportPage(last, total = null, next = null, rows = last.size) to last.size
+                }
+            },
+        )
+        assertNull(rest.stoppedBy)
+        assertEquals(376, rest.tracks.size)
+        assertEquals(676, page.size + rest.tracks.size)
     }
 
     @Test
@@ -101,6 +135,8 @@ class AppleMusicImporterTest {
         )
         assertEquals("/v1/catalog/us/playlists/pl.abc/tracks?offset=2", page.next)
         assertNull(page.total)
+        // Three rows came back even though only two carried a title, so the offset moves by three.
+        assertEquals(3, page.rows)
     }
 
     /** The bundle holds several Apple tokens; the web player's is the one the catalog API takes. */

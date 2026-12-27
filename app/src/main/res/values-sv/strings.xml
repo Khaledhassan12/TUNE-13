@@ -1206,6 +1206,7 @@
     <string name="apple_music_import_reading">Läser Apple Music-spellistan… %1$d av %2$d</string>
     <string name="apple_music_import_reading_unknown">Läser Apple Music-spellistan… %1$d låtar hittills</string>
     <string name="amazon_music_import_title">Importera Amazon Music-spellista</string>
+    <string name="apple_music_import_page_cap">Apple Music visar högst %1$d låtar från en spellista. Resten gick inte att läsa den här gången.</string>
     <string name="amazon_music_import_description">Klistra in spellistans låtlista, en låt per rad. Låtar matchas på YouTube Music.</string>
     <string name="amazon_music_import_list_hint">Housewife - Tate McRae</string>
     <string name="amazon_music_import_name_hint">Spellistans namn</string>

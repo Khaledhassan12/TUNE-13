@@ -1356,6 +1356,7 @@
     <string name="apple_music_import_reading">Reading the Apple Music playlist… %1$d of %2$d</string>
     <string name="apple_music_import_reading_unknown">Reading the Apple Music playlist… %1$d songs so far</string>
     <string name="amazon_music_import_title">Import Amazon Music playlist</string>
+    <string name="apple_music_import_page_cap">Apple Music shows at most %1$d songs of a playlist. The rest could not be read this time.</string>
     <string name="amazon_music_import_description">Paste the playlist\'s track list, one song per line. Songs are matched on YouTube Music.</string>
     <string name="amazon_music_import_list_hint">Housewife - Tate McRae</string>
     <string name="amazon_music_import_name_hint">Playlist name</string>

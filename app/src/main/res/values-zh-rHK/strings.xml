@@ -1957,4 +1957,5 @@
     <string name="lock_screen_keep_awake_subtitle">顯示播放器時防止螢幕自動關閉。會消耗更多電量</string>
     <string name="lock_screen_flashlight">手電筒</string>
     <string name="lock_screen_open_app">開啟 Tune 13</string>
+    <string name="apple_music_import_page_cap">Apple Music 最多只顯示播放清單中的 %1$d 首歌曲。這次未能讀取其餘部分。</string>
 </resources>

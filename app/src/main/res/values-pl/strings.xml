@@ -1450,6 +1450,7 @@
     <string name="apple_music_import_reading">Odczytywanie playlisty Apple Music… %1$d z %2$d</string>
     <string name="apple_music_import_reading_unknown">Odczytywanie playlisty Apple Music… na razie %1$d utworów</string>
     <string name="amazon_music_import_title">Importuj playlistę z Amazon Music</string>
+    <string name="apple_music_import_page_cap">Apple Music pokazuje najwyżej %1$d utworów z playlisty. Reszty nie udało się tym razem odczytać.</string>
     <string name="amazon_music_import_description">Wklej listę utworów playlisty, jeden utwór w wierszu. Utwory są dopasowywane w YouTube Music.</string>
     <string name="amazon_music_import_list_hint">Housewife - Tate McRae</string>
     <string name="amazon_music_import_name_hint">Nazwa playlisty</string>

@@ -1367,6 +1367,7 @@
     <string name="apple_music_import_reading">Apple Music çalma listesi okunuyor… %1$d / %2$d</string>
     <string name="apple_music_import_reading_unknown">Apple Music çalma listesi okunuyor… şimdiye kadar %1$d şarkı</string>
     <string name="amazon_music_import_title">Amazon Music çalma listesini içe aktar</string>
+    <string name="apple_music_import_page_cap">Apple Music bir çalma listesinin en fazla %1$d şarkısını gösterir. Kalanı bu sefer okunamadı.</string>
     <string name="amazon_music_import_description">Çalma listesinin şarkı listesini yapıştırın, her satırda bir şarkı. Şarkılar YouTube Music’de eşleştirilir.</string>
     <string name="amazon_music_import_list_hint">Housewife - Tate McRae</string>
     <string name="amazon_music_import_name_hint">Çalma listesi adı</string>
