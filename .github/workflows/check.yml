@@ -36,6 +36,9 @@ jobs:
       - name: Tests
         run: ./gradlew testDevDebugUnitTest
 
+      - name: Shared tests
+        run: ./gradlew :shared:jvmTest
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
