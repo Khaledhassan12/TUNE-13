@@ -39,6 +39,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -72,6 +75,7 @@ import khaled.hassan.tune13.ui.components.books.BooksControlBar
 import khaled.hassan.tune13.ui.components.books.BooksIconButton
 import khaled.hassan.tune13.ui.components.books.BooksLayout
 import khaled.hassan.tune13.ui.components.books.BooksPageScaffold
+import khaled.hassan.tune13.ui.components.books.BooksPagePull
 import khaled.hassan.tune13.ui.components.books.BooksPageTitle
 import khaled.hassan.tune13.ui.components.books.BooksPrimaryButton
 import khaled.hassan.tune13.ui.components.books.BooksSearchField
@@ -418,17 +422,31 @@ private fun FeedPreviewHeader(
  * One feed's own page: what it is, how far in the listener is, and every episode as a row that
  * queues the feed from there - the same way a chapter of a LibriVox book does.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FeedDetailScreen(
     feedId: String,
     onBack: () -> Unit,
     onPlay: (chapters: List<Song>, startIndex: Int, startPositionMs: Long) -> Unit,
     hazeState: HazeState,
+    /** The page's pull-to-refresh, as the page frame draws it. */
+    pullState: PullToRefreshState = rememberPullToRefreshState(),
+    refreshing: Boolean = false,
+    onRefreshing: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val feeds by FeedStore.feeds().collectAsStateWithLifecycle()
     val feed = feeds.firstOrNull { it.id == feedId }
     var confirming by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    /** Asks [feedUrl] for its current copy and stores it, keeping the marks that point into it. */
+    suspend fun readFeed(feedUrl: String) {
+        val result = runCatching { FeedFetch.resolve(feedUrl) }.getOrNull()
+        val fresh = (result as? FeedLookup.Found)?.feed ?: return
+        if (fresh.episodes.isNotEmpty()) FeedStore.subscribe(fresh)
+    }
+
     // Opening the page asks the feed for its current copy: a podcast that never refreshes is a
     // podcast whose new episodes never appear. The stored marks survive the refresh, and the page
     // says when it last heard from the feed, so an update is something he can see.
@@ -437,9 +455,7 @@ fun FeedDetailScreen(
         // Subscribing reads the address, and the page opens on what was read a moment ago: asking
         // again here would be the same request twice for nothing.
         if (System.currentTimeMillis() - known.fetchedAt < JUST_FETCHED_MS) return@LaunchedEffect
-        val result = runCatching { FeedFetch.resolve(known.feedUrl) }.getOrNull()
-        val fresh = (result as? FeedLookup.Found)?.feed ?: return@LaunchedEffect
-        if (fresh.episodes.isNotEmpty()) FeedStore.subscribe(fresh)
+        readFeed(known.feedUrl)
     }
     // Unsubscribed while it was open: there is no page left to be on.
     LaunchedEffect(feed) { if (feed == null) onBack() }
@@ -455,6 +471,21 @@ fun FeedDetailScreen(
     // The confirmation is an overlay, so it sits over the page rather than under the list.
     Box(modifier.fillMaxSize()) {
         BooksPageScaffold(
+            // A pull asks this feed for its current copy now, rather than only when the page opens.
+            pull = BooksPagePull(
+                state = pullState,
+                refreshing = refreshing,
+                onRefresh = {
+                    scope.launch {
+                        onRefreshing(true)
+                        try {
+                            readFeed(shown.feedUrl)
+                        } finally {
+                            onRefreshing(false)
+                        }
+                    }
+                },
+            ),
             topBar = {
                 BooksControlBar(
                     navigationIcon = { BooksIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.audiobooks_back), onBack) },

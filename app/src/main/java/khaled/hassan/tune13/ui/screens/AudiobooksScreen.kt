@@ -68,6 +68,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -111,6 +114,8 @@ import khaled.hassan.tune13.data.audiobooks.AudiobookCache
 import khaled.hassan.tune13.data.audiobooks.tracksOf
 import khaled.hassan.tune13.data.feeds.Feed
 import dev.chrisbanes.haze.HazeState
+import khaled.hassan.tune13.data.feeds.FeedFetch
+import khaled.hassan.tune13.data.feeds.FeedLookup
 import khaled.hassan.tune13.data.feeds.FeedStore
 import khaled.hassan.tune13.data.podcasts.KnownShow
 import khaled.hassan.tune13.data.podcasts.PodcastDirectory
@@ -126,6 +131,7 @@ import khaled.hassan.tune13.ui.components.books.BooksControlBar
 import khaled.hassan.tune13.ui.components.books.BooksIconButton
 import khaled.hassan.tune13.ui.components.books.BooksLayout
 import khaled.hassan.tune13.ui.components.books.BooksPageScaffold
+import khaled.hassan.tune13.ui.components.books.BooksPagePull
 import khaled.hassan.tune13.ui.components.books.BooksPageTitle
 import khaled.hassan.tune13.ui.components.books.BooksPrimaryButton
 import khaled.hassan.tune13.ui.components.books.BooksProgressBar
@@ -137,6 +143,7 @@ import khaled.hassan.tune13.ui.components.books.BooksTextButton
 import khaled.hassan.tune13.ui.components.SHELF_MAX_CARDS
 import khaled.hassan.tune13.ui.components.scrollEdges
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -269,6 +276,7 @@ internal val catalogueStateSaver: Saver<CatalogueState, String> = Saver(
  * LibriVox source, so the player, the notification and the watch all treat them
  * as they treat music.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AudiobooksScreen(
     onPlay: (chapters: List<Song>, startIndex: Int, startPositionMs: Long) -> Unit,
@@ -291,6 +299,15 @@ fun AudiobooksScreen(
      * or the add door the page's own bar takes that strip and the app's chrome stands down.
      */
     onRootChange: ((Boolean) -> Unit)? = null,
+    /**
+     * The pull-to-refresh every level of this page shares. Hoisted out of the page because the
+     * app's bar, which stands over the hub, draws the puck for it: the bar and the page have to
+     * follow the same drag or the indicator slides while the list does not.
+     */
+    pullState: PullToRefreshState = rememberPullToRefreshState(),
+    /** Whether a pull on this page is working. Hoisted for the same reason. */
+    refreshing: Boolean = false,
+    onRefreshing: (Boolean) -> Unit = {},
 ) {
     var opened by rememberSaveable(stateSaver = AudiobookSummarySaver) { mutableStateOf<AudiobookSummary?>(null) }
     // The two doors of this feature that are not the catalogue: adding a feed by its address, and
@@ -360,6 +377,9 @@ fun AudiobooksScreen(
             onBack = { openFeed = null },
             onPlay = onPlay,
             hazeState = hazeState,
+            pullState = pullState,
+            refreshing = refreshing,
+            onRefreshing = onRefreshing,
             modifier = frame,
         )
         adding -> AddFeedScreen(
@@ -396,6 +416,9 @@ fun AudiobooksScreen(
                 previewing = link
             },
             onBack = { catalogue = false },
+            pullState = pullState,
+            refreshing = refreshing,
+            onRefreshing = onRefreshing,
             modifier = frame,
         )
         else -> AudiobookHub(
@@ -405,6 +428,9 @@ fun AudiobooksScreen(
             onOpenFeed = { openFeed = it },
             appBarInset = appBarInset,
             listState = hubListState,
+            pullState = pullState,
+            refreshing = refreshing,
+            onRefreshing = onRefreshing,
             modifier = frame,
         )
     }
@@ -420,6 +446,7 @@ fun AudiobooksScreen(
  * to resume from and the history as the full record with its numbers. The same
  * book can be in both: they answer different questions.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AudiobookHub(
     onOpenCatalogue: () -> Unit,
@@ -436,9 +463,14 @@ private fun AudiobookHub(
      * this one, and coming back to it has to be coming back to the row he was on.
      */
     listState: LazyListState,
+    /** The page's pull-to-refresh, as the page frame draws it. */
+    pullState: PullToRefreshState,
+    refreshing: Boolean,
+    onRefreshing: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val bookmarks by AudiobookProgress.bookmarks(context).collectAsStateWithLifecycle()
     // The listener's own feeds, on the hub beside his own books: this page is about him, and a
     // feed he brought is his in a way the archive's catalogue is not.
@@ -468,11 +500,40 @@ private fun AudiobookHub(
         }
     }
 
+    // A pull on the hub re-reads the shows he subscribes to. They are the only thing on this page
+    // that comes from anywhere but his own device: his books, and where he got to in them, are
+    // written here, and the bookmarks flow keeps them current without being asked.
+    //
+    // Read in reverse shelf order on purpose. The shelf is sorted by when a feed was last read, so
+    // refreshing it first would put it last and turn the shelf upside down under him; last first
+    // leaves every show where it was.
+    fun refreshFeeds() {
+        scope.launch {
+            onRefreshing(true)
+            try {
+                feeds.asReversed().forEach { known ->
+                    val result = runCatching { FeedFetch.resolve(known.feedUrl) }.getOrNull()
+                    val fresh = (result as? FeedLookup.Found)?.feed ?: return@forEach
+                    if (fresh.episodes.isNotEmpty()) FeedStore.subscribe(fresh)
+                }
+            } finally {
+                onRefreshing(false)
+            }
+        }
+    }
+
     // The hub is a bottom-bar tab's root: its title is in the page, at the size and place Library
     // and Explore use, and the bar over it is the app's own - with the account pill on it and no
     // back arrow, because there is nothing behind it to go back to. So it draws no bar of its own,
-    // and its content starts at the foot of the app's.
+    // and its content starts at the foot of the app's. The puck for its pull comes with that bar,
+    // so the frame is told not to draw a second one.
     BooksPageScaffold(
+        pull = BooksPagePull(
+            state = pullState,
+            refreshing = refreshing,
+            onRefresh = { refreshFeeds() },
+            ownPuck = false,
+        ),
         modifier = modifier,
         topInset = appBarInset,
     ) { innerPadding ->
@@ -595,6 +656,7 @@ private fun AudiobookHub(
  * group under its own heading: a row that turns out to be an episode when he wanted a book is
  * worse than a row he never saw, and a heading is what tells them apart.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AudiobookCatalogue(
     state: CatalogueState,
@@ -602,6 +664,10 @@ private fun AudiobookCatalogue(
     onOpenFeed: (String) -> Unit,
     onPreviewFeed: (String, KnownShow?) -> Unit,
     onBack: () -> Unit,
+    /** The page's pull-to-refresh, as the page frame draws it. */
+    pullState: PullToRefreshState,
+    refreshing: Boolean,
+    onRefreshing: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -675,6 +741,46 @@ private fun AudiobookCatalogue(
         }
     }
 
+    /**
+     * Asks the archive for [term] and writes its answer for [retry], whichever ask it belongs to.
+     * Shared by the ask on arrival and the pull, so a refresh cannot end up fetching something the
+     * page does not read, or reading an answer nothing asked for.
+     */
+    suspend fun askBooks(term: String, retry: Int) {
+        try {
+            val page = LibriVox.search(term)
+            AudiobookCache.pages[term] = page
+            state.answerBooks(BooksAnswer(term, retry, page.books, page.hasMore, page.nextPage))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            state.answerBooks(BooksAnswer(term, retry, failed = true))
+        }
+    }
+
+    /** The directories' answer for [term], on the same rule as [askBooks]. */
+    suspend fun askPodcasts(term: String, retry: Int) {
+        val found = runCatching { PodcastDirectory.search(term) }.getOrNull()
+        state.answerPodcasts(
+            PodcastsAnswer(
+                term = term,
+                retry = retry,
+                shows = found?.shows.orEmpty(),
+                episodes = found?.episodes.orEmpty(),
+                // Nothing back at all, or a source that answered with something unreadable: either
+                // way the page says so and offers the search again, rather than claiming nothing.
+                failed = found == null || found.incomplete,
+            ),
+        )
+    }
+
+    /** The shelves the page opens on: the country's charts, and its shelf of books. */
+    suspend fun chartShelves() {
+        val country = PodcastDirectory.country()
+        state.topShows = PodcastDirectory.chart(country)
+        state.bookShows = PodcastDirectory.chart(country, genre = BOOKS_GENRE)
+    }
+
     LaunchedEffect(term, state.booksRetry) {
         // The retry this ask belongs to, taken before the request: a retry tapped while the page is
         // in flight has to be able to tell its answer from this one, or it is swallowed.
@@ -688,15 +794,7 @@ private fun AudiobookCatalogue(
         }
         // Typing is not a request: the archive is a non-profit, so only the last keystroke asks.
         if (term.isNotEmpty()) delay(SEARCH_DEBOUNCE_MS)
-        try {
-            val page = LibriVox.search(term)
-            AudiobookCache.pages[term] = page
-            state.answerBooks(BooksAnswer(term, asked, page.books, page.hasMore, page.nextPage))
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            state.answerBooks(BooksAnswer(term, asked, failed = true))
-        }
+        askBooks(term, asked)
     }
 
     // The podcasts are asked on their own, so a directory that is slow or down cannot hold the
@@ -706,30 +804,42 @@ private fun AudiobookCatalogue(
         val asked = state.podcastsRetry
         if (state.podcastsAnswered(term, asked)) return@LaunchedEffect
         delay(SEARCH_DEBOUNCE_MS)
-        val found = runCatching { PodcastDirectory.search(term) }.getOrNull()
-        state.answerPodcasts(
-            PodcastsAnswer(
-                term = term,
-                retry = asked,
-                shows = found?.shows.orEmpty(),
-                episodes = found?.episodes.orEmpty(),
-                // Nothing back at all, or a source that answered with something unreadable: either
-                // way the page says so and offers the search again, rather than claiming nothing.
-                failed = found == null || found.incomplete,
-            ),
-        )
+        askPodcasts(term, asked)
     }
 
     // The shelves before a search. Asked once for the visit, and only while the box is empty:
     // a chart is a browse, and a browse that reloads under every keystroke is a wasted request.
     LaunchedEffect(term) {
         if (term.isNotEmpty()) return@LaunchedEffect
-        val country = PodcastDirectory.country()
-        if (state.topShows.isEmpty()) state.topShows = PodcastDirectory.chart(country)
-        if (state.bookShows.isEmpty()) state.bookShows = PodcastDirectory.chart(country, genre = BOOKS_GENRE)
+        if (state.topShows.isNotEmpty() && state.bookShows.isNotEmpty()) return@LaunchedEffect
+        chartShelves()
     }
 
+    // A pull asks the same sources again for the same words, and re-charts the shelves when nothing
+    // is typed: the answers are the page, so refreshing it is asking again. The retries are left
+    // alone here - those belong to a failed answer's "try again", which has to tell its answer
+    // apart from the one it replaces; a pull already knows what it is asking for.
+    val pull = BooksPagePull(
+        state = pullState,
+        refreshing = refreshing,
+        onRefresh = {
+            scope.launch {
+                onRefreshing(true)
+                try {
+                    coroutineScope {
+                        launch { askBooks(term, state.booksRetry) }
+                        if (term.isNotEmpty()) launch { askPodcasts(term, state.podcastsRetry) }
+                        if (term.isEmpty()) launch { chartShelves() }
+                    }
+                } finally {
+                    onRefreshing(false)
+                }
+            }
+        },
+    )
+
     BooksPageScaffold(
+        pull = pull,
         topBar = {
             BooksControlBar(
                 navigationIcon = {
