@@ -78,6 +78,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import khaled.hassan.tune13.data.settings.AppSettings
@@ -105,19 +106,27 @@ import coil3.compose.AsyncImagePainter
  * [scrollState] is the page's list, and drives it: at rest there is nothing above to fade, so the
  * fade is not there either, exactly as the app's own top fade waits for a scroll. Pages that pass
  * no state get no fade rather than a wash that would sit on top of their first row.
+ *
+ * The hub passes neither a [topBar] nor a [scrollState], because it has neither of its own: it is a
+ * tab's root, and the app's bar - with the account pill on it - stands over it as it does over
+ * Library. Its content starts at [topInset] instead, the foot of that bar, and the fade it would
+ * have drawn at the seam is the app's own, which is already there behind the bar.
  */
 @Composable
 fun BooksPageScaffold(
-    topBar: @Composable () -> Unit,
+    /** The page's own control bar. Absent where the app's bar is the one over the page. */
+    topBar: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
     scrollState: LazyListState? = null,
+    /** How far down the page the app's bar reaches, where that bar is the one over the page. */
+    topInset: Dp = 0.dp,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Column(modifier.fillMaxWidth()) {
-            topBar()
+            if (topBar != null) topBar()
             Box(Modifier.fillMaxWidth()) {
-                content(PaddingValues(top = BooksLayout.Space3))
+                content(PaddingValues(top = topInset + BooksLayout.Space3))
                 if (scrollState != null) BooksHeadFade(scrollState)
             }
         }
@@ -159,10 +168,41 @@ private fun BoxScope.BooksHeadFade(scrollState: LazyListState) {
     )
 }
 
-/** The bar over a book page: one line of title, and the way back. */
+/**
+ * The page's own title, at the size the app titles its bottom-bar pages with.
+ *
+ * Library, Explore and Radio open with their name at displayLarge, left, at the page gutter, and no bar
+ * over it. A page one step in keeps the same placement one size down, headlineMedium, so its title still
+ * reads as the page's name. The books pages drew a small title in a bar instead, which is the header
+ * system every other page in this app has left behind.
+ */
 @Composable
-fun BooksTopBar(
+fun BooksPageTitle(
     title: String,
+    modifier: Modifier = Modifier,
+    large: Boolean = false,
+    /** The gutter the title sits in. Zero on a page whose list already pads its own content. */
+    gutter: Dp = BooksLayout.PageGutter,
+) {
+    Text(
+        text = title,
+        style = if (large) MaterialTheme.typography.displayLarge else MaterialTheme.typography.headlineMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.padding(horizontal = gutter, vertical = BooksLayout.Space2),
+    )
+}
+
+/**
+ * A books page's controls, and nothing else: the way back at one end, whatever the page puts at the other.
+ *
+ * The title lives in the page itself now - see [BooksPageTitle] - so the bar keeps only the controls, which
+ * is what every other page in the app does: the title scrolls with the content instead of sitting in a strip
+ * above it.
+ */
+@Composable
+fun BooksControlBar(
     navigationIcon: (@Composable () -> Unit)? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
@@ -174,14 +214,7 @@ fun BooksTopBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         navigationIcon?.invoke()
-        Text(
-            text = title,
-            modifier = Modifier.weight(1f).padding(horizontal = BooksLayout.Space2),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Spacer(Modifier.weight(1f))
         trailing()
     }
 }

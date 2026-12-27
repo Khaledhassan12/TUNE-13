@@ -660,6 +660,11 @@ private fun Tune13App(
     // The profile screen owns a large in-list heading; the shared top bar
     // takes over its small title only after that heading scrolls away.
     var khaLedHassanScrolled by rememberSaveable { mutableStateOf(false) }
+    // Whether the books page is on its hub. Its three levels are the page's own state rather than
+    // routes, so the depth cannot be read off the navigator: the page reports it. On the hub the
+    // app's bar and the account pill stand over it, as they do over Library; on the catalogue, a
+    // book, a feed or the add door the page's own control bar takes that strip.
+    var booksAtRoot by rememberSaveable { mutableStateOf(true) }
     // Explore loads the first time it's shown, not at launch beside Home.
     LaunchedEffect(selectedTab) {
         if (selectedTab == TAB_EXPLORE) viewModel.onExploreShown()
@@ -2707,8 +2712,9 @@ private fun Tune13App(
     // under the status bar inset, and that inset varies by device and by window,
     // so a fixed number only ever lines up on the one device it was picked on.
     // See [topBarContentPadding].
+    val chromeTop = topBarContentPadding()
     val listPadding = PaddingValues(
-        top = topBarContentPadding(),
+        top = chromeTop,
         bottom = if (player.song != null) 210.dp else 140.dp,
     )
 
@@ -3202,18 +3208,16 @@ private fun Tune13App(
                                 contentPadding = listPadding,
                             )
                         } else if (pageRoute == AppRoute.Audiobooks) {
-                            // Pushed over a tab, so the page's own bar carries the
-                            // way back the chrome would have offered; as the Books
-                            // tab there is nothing to go back to.
+                            // Pushed over a tab: the app's bar carries the way back on the
+                            // hub, as it does on every page, and the page's own bar takes
+                            // over on anything opened on the hub.
                             AudiobooksScreen(
                                 onPlay = { chapters, index, positionMs -> playAudiobook(chapters, index, positionMs) },
-                                onBack = {
-                                    pendingFeedId = null
-                                    navigator.pop()
-                                },
                                 modifier = Modifier.fillMaxSize(),
                                 initialFeedId = feedToOpen(pendingFeedId, pageRoute),
                                 hazeState = hazeState,
+                                appBarInset = chromeTop,
+                                onRootChange = { booksAtRoot = it },
                             )
                         } else if (pageRoute == AppRoute.Sources) {
                             SourcesScreen(
@@ -3926,6 +3930,8 @@ private fun Tune13App(
                                 onPlay = { chapters, index, positionMs -> playAudiobook(chapters, index, positionMs) },
                                 modifier = Modifier.fillMaxSize(),
                                 hazeState = hazeState,
+                                appBarInset = chromeTop,
+                                onRootChange = { booksAtRoot = it },
                             )
                             else -> LibraryScreen(
                                 signedIn = signedIn,
@@ -4030,14 +4036,16 @@ private fun Tune13App(
                             (header * fadeRamp)).coerceIn(0f, 1f)
                     }
                 }
-                // The audiobooks page brings Melo's own top bar, so the app's
-                // chrome stands down for it and the page's bar takes its place
-                // under the status bar. The fade above the page goes with it:
-                // it covers exactly the strip the page's own bar now occupies,
-                // and would haze a bar that is meant to read as the page's own.
-                val audiobooksPageVisible = route == AppRoute.Audiobooks ||
+                // The books page draws its own control bar on everything opened on its hub,
+                // and there the app's chrome stands down and the page's bar takes that strip
+                // under the status bar. The fade above the page goes with it: it covers
+                // exactly the strip the page's bar occupies, and would haze a bar that is
+                // meant to read as the page's own. On the hub the app's chrome is the one over
+                // the page, as it is over Library, and the page draws no bar at all.
+                val booksPageVisible = route == AppRoute.Audiobooks ||
                     (route == null && detail == null && selectedMoodGenre == null && selectedTab == TAB_BOOKS)
-                if (!audiobooksPageVisible) {
+                val booksOwnBar = booksPageVisible && !booksAtRoot
+                if (!booksOwnBar) {
                     if (reduceDynamicBlur || !glassActive || !progressiveBlur) {
                         BottomFadeScrim(
                             pageColor = chromePageColor,
@@ -4057,7 +4065,7 @@ private fun Tune13App(
                     }
                 }
 
-                if (!audiobooksPageVisible) FrostedTopBar(
+                if (!booksOwnBar) FrostedTopBar(
                     title = topBarTitle(
                         route = route,
                         detail = detail,
