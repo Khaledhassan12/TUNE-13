@@ -1942,6 +1942,10 @@
     <string name="audiobooks_history_chapter">अध्याय %1$d / %2$d में से</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">%2$d पुस्तकों में से नवीनतम %1$d</string>
+    <string name="book_player_chapter">अध्याय %1$d / %2$d में से · %3$s</string>
+    <string name="book_player_whole">किताब का %1$s · %2$s बाकी</string>
+    <string name="book_player_sleep_armed">स्लीप टाइमर · %1$s</string>
+    <string name="book_player_sleep_after">स्लीप टाइमर · इस अध्याय के बाद</string>
     <string name="audiobooks_history_today">आज</string>
     <string name="audiobooks_history_yesterday">कल</string>
     <plurals name="audiobooks_history_days_ago">

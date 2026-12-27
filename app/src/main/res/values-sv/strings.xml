@@ -1724,6 +1724,10 @@
     <string name="audiobooks_history_chapter">Kapitel %1$d av %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">De %1$d senaste av %2$d böcker</string>
+    <string name="book_player_chapter">Kapitel %1$d av %2$d · %3$s</string>
+    <string name="book_player_whole">%1$s av boken · %2$s kvar</string>
+    <string name="book_player_sleep_armed">Sömntimer · %1$s</string>
+    <string name="book_player_sleep_after">Sömntimer · efter det här kapitlet</string>
     <string name="audiobooks_history_today">I dag</string>
     <string name="audiobooks_history_yesterday">I går</string>
     <plurals name="audiobooks_history_days_ago">
