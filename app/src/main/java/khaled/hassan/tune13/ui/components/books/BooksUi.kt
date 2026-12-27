@@ -106,19 +106,27 @@ import coil3.compose.AsyncImagePainter
  * [scrollState] is the page's list, and drives it: at rest there is nothing above to fade, so the
  * fade is not there either, exactly as the app's own top fade waits for a scroll. Pages that pass
  * no state get no fade rather than a wash that would sit on top of their first row.
+ *
+ * The hub passes neither a [topBar] nor a [scrollState], because it has neither of its own: it is a
+ * tab's root, and the app's bar - with the account pill on it - stands over it as it does over
+ * Library. Its content starts at [topInset] instead, the foot of that bar, and the fade it would
+ * have drawn at the seam is the app's own, which is already there behind the bar.
  */
 @Composable
 fun BooksPageScaffold(
-    topBar: @Composable () -> Unit,
+    /** The page's own control bar. Absent where the app's bar is the one over the page. */
+    topBar: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
     scrollState: LazyListState? = null,
+    /** How far down the page the app's bar reaches, where that bar is the one over the page. */
+    topInset: Dp = 0.dp,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Column(modifier.fillMaxWidth()) {
-            topBar()
+            if (topBar != null) topBar()
             Box(Modifier.fillMaxWidth()) {
-                content(PaddingValues(top = BooksLayout.Space3))
+                content(PaddingValues(top = topInset + BooksLayout.Space3))
                 if (scrollState != null) BooksHeadFade(scrollState)
             }
         }

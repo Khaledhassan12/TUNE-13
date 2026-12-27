@@ -83,6 +83,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import khaled.hassan.tune13.data.audiobooks.AudiobookViewMode
@@ -271,12 +272,25 @@ internal val catalogueStateSaver: Saver<CatalogueState, String> = Saver(
 @Composable
 fun AudiobooksScreen(
     onPlay: (chapters: List<Song>, startIndex: Int, startPositionMs: Long) -> Unit,
-    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     /** A feed the listener picked elsewhere - the Library's own rows - to open on arrival. */
     initialFeedId: String? = null,
     /** The app's frosted alert state, for the one confirmation this feature asks. */
     hazeState: HazeState,
+    /**
+     * How far down the page the app's bar reaches, at the hub: the app's bar and the account pill
+     * stand over this page's root as they do over Library, and the hub's list starts under them.
+     * The pages opened on the hub keep their own control bar and start under the status bar
+     * instead, so this is read at the root only.
+     */
+    appBarInset: Dp = 0.dp,
+    /**
+     * Whether the page is on its hub. This feature's navigation is its own rather than the
+     * navigator's, so the activity cannot read the page's depth off the stack: the page reports
+     * the level. At the root the app's chrome is drawn over it; on the catalogue, a book, a feed
+     * or the add door the page's own bar takes that strip and the app's chrome stands down.
+     */
+    onRootChange: ((Boolean) -> Unit)? = null,
 ) {
     var opened by rememberSaveable(stateSaver = AudiobookSummarySaver) { mutableStateOf<AudiobookSummary?>(null) }
     // The two doors of this feature that are not the catalogue: adding a feed by its address, and
@@ -321,11 +335,16 @@ fun AudiobooksScreen(
     // the app's own navigation untouched.
     var catalogue by rememberSaveable { mutableStateOf(false) }
     val open = opened
-    // The app's own top bar stands down on this page (see MainActivity), so the
-    // page starts under the status bar itself rather than under a bar that is no
-    // longer drawn.
-    val frame = modifier.statusBarsPadding()
     val feed = openFeed
+    // Which level of this page is open. Its root is a tab's root, so the app's bar and the
+    // account pill stand over it; everything opened on it is a page pushed inside the feature,
+    // and there this page's own control bar takes that strip.
+    val atRoot = open == null && feed == null && !adding && previewing == null && !catalogue
+    LaunchedEffect(atRoot) { onRootChange?.invoke(atRoot) }
+    // The pages of this feature draw their own control bar under the status bar, so they start
+    // there. The hub does not: the app's bar is over it, and it starts at that bar's foot - the
+    // activity measures the bar and hands the height down.
+    val frame = if (atRoot) modifier else modifier.statusBarsPadding()
     when {
         // A book opened from either screen closes back onto the screen it was
         // opened from: the catalogue stays behind the book it opened.
@@ -384,7 +403,7 @@ fun AudiobooksScreen(
             onOpenBook = { opened = it },
             onAddFeed = { adding = true },
             onOpenFeed = { openFeed = it },
-            onBack = onBack,
+            appBarInset = appBarInset,
             listState = hubListState,
             modifier = frame,
         )
@@ -407,7 +426,11 @@ private fun AudiobookHub(
     onOpenBook: (AudiobookSummary) -> Unit,
     onAddFeed: () -> Unit,
     onOpenFeed: (String) -> Unit,
-    onBack: (() -> Unit)? = null,
+    /**
+     * How far down the page the app's bar reaches. The hub is the one level of this feature with
+     * no bar of its own: it is a tab's root, and the app's bar stands over it.
+     */
+    appBarInset: Dp,
     /**
      * The page's list, held by the page rather than here: the catalogue and the books open over
      * this one, and coming back to it has to be coming back to the row he was on.
@@ -445,18 +468,13 @@ private fun AudiobookHub(
         }
     }
 
-    val backIcon: (@Composable () -> Unit)? = onBack?.let { back ->
-        { BooksIconButton(Icons.Rounded.ArrowBack, stringResource(R.string.audiobooks_back), back) }
-    }
-
+    // The hub is a bottom-bar tab's root: its title is in the page, at the size and place Library
+    // and Explore use, and the bar over it is the app's own - with the account pill on it and no
+    // back arrow, because there is nothing behind it to go back to. So it draws no bar of its own,
+    // and its content starts at the foot of the app's.
     BooksPageScaffold(
-        topBar = {
-            // The root of a bottom-bar tab: its title is in the page, at the size and place Library and
-            // Explore use, and there is nothing behind it to go back to.
-            BooksControlBar(navigationIcon = backIcon)
-        },
         modifier = modifier,
-        scrollState = listState,
+        topInset = appBarInset,
     ) { innerPadding ->
         LazyColumn(
             state = listState,
