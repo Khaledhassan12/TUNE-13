@@ -626,6 +626,8 @@ private fun Tune13App(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    // The overlay stack's state, values and body live in AppOverlays.kt — see [AppOverlays].
+    val overlayFlags = remember { OverlayFlags() }
     val hazeState = remember { HazeState() }
     // Recording the backdrop layer costs a draw pass, so it only runs when a
     // liquid-glass surface (the nav bar or artwork-page back button) can sample it.
@@ -643,7 +645,8 @@ private fun Tune13App(
     // rather than inside the bar because the page's scroll is what drives it,
     // and the page is a sibling of the bar rather than a child.
     val navBarScroll = rememberFloatingTabBarScrollConnection()
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val selectedTabState = rememberSaveable { mutableIntStateOf(0) }
+    var selectedTab by selectedTabState
     // The profile screen owns a large in-list heading; the shared top bar
     // takes over its small title only after that heading scrolls away.
     var khaLedHassanScrolled by rememberSaveable { mutableStateOf(false) }
@@ -657,7 +660,7 @@ private fun Tune13App(
      * stays full-screen behind a mini player rather than losing a lane to a
      * permanent pane.
      */
-    var showNowPlaying by remember { mutableStateOf(false) }
+    var showNowPlaying by overlayFlags.showNowPlaying
     // The DAC's own volume while direct USB output owns it; the full player
     // has its own bar for that, so the HUD stays out of its way.
     androidx.compose.runtime.SideEffect { VolumeHud.suppressed = showNowPlaying }
@@ -725,66 +728,68 @@ private fun Tune13App(
      * What the in-app browser is open for, or null while it is closed —
      * signing in, or picking a channel in YouTube Music's own Accounts list.
      */
-    var webSession by remember { mutableStateOf<WebSessionMode?>(null) }
+    var webSession by overlayFlags.webSession
     // Replay: the page (a route on the back stack — see [AppNavigator]), the
     // stories over it, and the share sheet over those. Closing one has to
     // reveal what it was opened from.
     // Library cards use the same Replay page as every other entry point, but
     // category cards ask it to start at their matching ranked section.
     var replayLandingPage by rememberSaveable { mutableStateOf(ReplayStoryPage.INTRO) }
-    var replayStory by rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
-    var showReplayShare by rememberSaveable { mutableStateOf(false) }
+    val replayStoryState = rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
+    var replayStory by replayStoryState
+    val showReplayShareState = rememberSaveable { mutableStateOf(false) }
+    var showReplayShare by showReplayShareState
     /** Which story card the share sheet is for, or null for the whole Replay. */
-    var replaySharePage by rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
+    val replaySharePageState = rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
+    var replaySharePage by replaySharePageState
     // The Replay year story, opened from its button on Home, and the card of it
     // the share sheet is up for. Apart from the ordinary Replay's, because the
     // year story is drawn from a calendar year rather than the page's period.
-    var yearStoryOpen by rememberSaveable { mutableStateOf(false) }
-    var showSpotifyCanvasAuth by remember { mutableStateOf(false) }
+    val yearStoryOpenState = rememberSaveable { mutableStateOf(false) }
+    var yearStoryOpen by yearStoryOpenState
+    var showSpotifyCanvasAuth by overlayFlags.showSpotifyCanvasAuth
 
     // Hosted here rather than inside SourcesScreen so its frosted card has
     // something to blur: that screen is drawn inside the `hazeSource` subtree,
     // and a haze effect sampling the layer it is itself part of renders with no
     // background at all. Hosting it here also puts the scrim over the tab bar
     // and the mini player, like every other alert in the app.
-    var editingSource by remember { mutableStateOf<SourceConfig?>(null) }
-    var editingSourceProxy by remember { mutableStateOf<SourceConfig?>(null) }
-    var showProxyEditor by remember { mutableStateOf(false) }
-    var choosingSourceQuality by remember { mutableStateOf<SourceConfig?>(null) }
-    var confirmJioSaavn by remember { mutableStateOf(false) }
-    var confirmBitPerfect by remember { mutableStateOf<BitPerfectMode?>(null) }
-    var confirmFixedVolume by remember { mutableStateOf(false) }
+    var editingSource by overlayFlags.editingSource
+    var editingSourceProxy by overlayFlags.editingSourceProxy
+    var showProxyEditor by overlayFlags.showProxyEditor
+    var choosingSourceQuality by overlayFlags.choosingSourceQuality
+    var confirmJioSaavn by overlayFlags.confirmJioSaavn
+    var confirmBitPerfect by overlayFlags.confirmBitPerfect
+    var confirmFixedVolume by overlayFlags.confirmFixedVolume
     // Google Drive backup's questions, asked in the frosted alert like the rest.
     val driveAlerts = remember { DriveBackupAlerts() }
     /** An addon search row tapped while the quality setting skips its addon; see [AddonBlockedAlert]. */
-    var blockedAddonSong by remember { mutableStateOf<khaled.hassan.tune13.data.model.Song?>(null) }
+    var blockedAddonSong by overlayFlags.blockedAddonSong
     /** An addon a download just went ahead without, and why; see [SourceRegistry.addonsLeftOutOfDownloads]. */
-    var addonLeftOutOfDownload by remember {
-        mutableStateOf<Pair<String, SourceRegistry.DownloadExclusion>?>(null)
-    }
-    var editingPartyServer by remember { mutableStateOf(false) }
-    var editingSignatureApi by remember { mutableStateOf(false) }
+    var addonLeftOutOfDownload by overlayFlags.addonLeftOutOfDownload
+    var editingPartyServer by overlayFlags.editingPartyServer
+    var editingSignatureApi by overlayFlags.editingSignatureApi
     var librarySortMenuOpen by remember { mutableStateOf(false) }
-    var showLyricsSources by remember { mutableStateOf(false) }
-    var showHomeLayoutEditor by remember { mutableStateOf(false) }
-    var showAppLanguage by remember { mutableStateOf(false) }
-    var showTranslationLanguage by remember { mutableStateOf(false) }
-    var showAccountSelector by remember { mutableStateOf(false) }
-    var showListenBrainzLogin by remember { mutableStateOf(false) }
-    var showLastfmLogin by remember { mutableStateOf(false) }
-    var showResonanceLogin by remember { mutableStateOf(false) }
-    var showWebDavEditor by remember { mutableStateOf(false) }
-    var showSmbEditor by remember { mutableStateOf(false) }
+    var showLyricsSources by overlayFlags.showLyricsSources
+    var showHomeLayoutEditor by overlayFlags.showHomeLayoutEditor
+    var showAppLanguage by overlayFlags.showAppLanguage
+    var showTranslationLanguage by overlayFlags.showTranslationLanguage
+    var showAccountSelector by overlayFlags.showAccountSelector
+    var showListenBrainzLogin by overlayFlags.showListenBrainzLogin
+    var showLastfmLogin by overlayFlags.showLastfmLogin
+    var showResonanceLogin by overlayFlags.showResonanceLogin
+    var showWebDavEditor by overlayFlags.showWebDavEditor
+    var showSmbEditor by overlayFlags.showSmbEditor
     // Discord Rich Presence: its own page under Account & integrations (a
     // route), its own full-screen sign-in, and one slot for whichever of its
     // alerts is open. The alerts live out here rather than on the page because
     // their scrim has to cover the tab bar and mini player, which are drawn
     // after it.
-    var showDiscordLogin by remember { mutableStateOf(false) }
-    var showSpotifyLogin by remember { mutableStateOf(false) }
-    var discordDialog by remember { mutableStateOf<DiscordDialog?>(null) }
-    var songActions by remember { mutableStateOf<Song?>(null) }
-    var showLyricsOffset by remember { mutableStateOf(false) }
+    var showDiscordLogin by overlayFlags.showDiscordLogin
+    var showSpotifyLogin by overlayFlags.showSpotifyLogin
+    var discordDialog by overlayFlags.discordDialog
+    var songActions by overlayFlags.songActions
+    var showLyricsOffset by overlayFlags.showLyricsOffset
     /**
      * Whether the track menu that is up was opened from the player.
      *
@@ -795,20 +800,20 @@ private fun Tune13App(
      * never *the* thing on screen: it is always beside whatever is, so the
      * question has to be answered by whoever opened the menu.
      */
-    var menuFromPlayer by remember { mutableStateOf(false) }
+    var menuFromPlayer by overlayFlags.menuFromPlayer
     /** Whether the track menu was opened from a row in the player's queue. */
-    var menuFromQueue by remember { mutableStateOf(false) }
+    var menuFromQueue by overlayFlags.menuFromQueue
     /** Whether the track menu was opened from the History screen. */
-    var menuFromHistory by remember { mutableStateOf(false) }
+    var menuFromHistory by overlayFlags.menuFromHistory
     /**
      * The row or card that was held to open the track menu, or null when it
      * was opened any other way. Non-null lifts that item into
      * [HeldContextMenu]; null hangs the menu off [songMenuAnchor] instead —
      * which is what the ⋮ on the very same row opens.
      */
-    var songMenuOrigin by remember { mutableStateOf<HeldItem?>(null) }
+    var songMenuOrigin by overlayFlags.songMenuOrigin
     /** The ⋮ or ⋯ the track menu was opened from, for [IosMenuPopover] to hang off. */
-    var songMenuAnchor by remember { mutableStateOf<Rect?>(null) }
+    var songMenuAnchor by overlayFlags.songMenuAnchor
     /**
      * A still of the player for its ⋯ menu to blur — see the player's sheet
      * below. Up here so the tap that opens the menu can ask for it: asked any
@@ -821,7 +826,7 @@ private fun Tune13App(
      * panel. Recorded only while that is the case — see the player's sheet.
      */
     val livePlayerBackdrop = rememberLayerBackdrop()
-    var playerLiveCanvas by remember { mutableStateOf(false) }
+    var playerLiveCanvas by overlayFlags.playerLiveCanvas
     /**
      * The same for a ⋮ or ⋯ menu over a page: a still of everything under it —
      * the page, its bars, the mini player — blurred under the panel. The
@@ -841,43 +846,43 @@ private fun Tune13App(
     // Whether the player's album/artist lookup (below, for the current track)
     // is still in flight — read by the long-press sheet so it can show a
     // loading row instead of the two just being absent while it waits.
-    var linksLoading by remember { mutableStateOf(false) }
+    var linksLoading by overlayFlags.linksLoading
     // Which track the playlist picker is adding, or null when it's closed.
     // Separate from [songActions] so the menu can close behind it — the picker
     // is the next step, not a second sheet stacked on the first.
-    var playlistTarget by remember { mutableStateOf<Song?>(null) }
+    var playlistTarget by overlayFlags.playlistTarget
     // Which credited artist of a collaboration to open, or null when the picker
     // is closed. Separate from [songActions] for the same reason as
     // [playlistTarget]: the menu closes behind the picker it hands over to.
-    var artistPickerTarget by remember { mutableStateOf<Song?>(null) }
+    var artistPickerTarget by overlayFlags.artistPickerTarget
     // The album whose complete track list is being added to selected playlists.
-    var albumPlaylistTarget by remember { mutableStateOf<BrowseTarget?>(null) }
-    var queuePlaylistSongs by remember { mutableStateOf<List<Song>?>(null) }
-    var queuePlaylistCompletion by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
+    var albumPlaylistTarget by overlayFlags.albumPlaylistTarget
+    var queuePlaylistSongs by overlayFlags.queuePlaylistSongs
+    var queuePlaylistCompletion by overlayFlags.queuePlaylistCompletion
     // The picker opened from the Library tab, where there is no track and
     // creating the playlist is the whole errand.
-    var creatingPlaylist by remember { mutableStateOf(false) }
+    var creatingPlaylist by overlayFlags.creatingPlaylist
     // The same two, over the device's own playlists — for a track that is a
     // file on it, and for "New playlist" on Local Music's Playlists tab.
-    var offlinePlaylistTarget by remember { mutableStateOf<Song?>(null) }
-    var creatingOfflinePlaylist by remember { mutableStateOf(false) }
-    var showPlaylistImportDialog by remember { mutableStateOf(false) }
+    var offlinePlaylistTarget by overlayFlags.offlinePlaylistTarget
+    var creatingOfflinePlaylist by overlayFlags.creatingOfflinePlaylist
+    var showPlaylistImportDialog by overlayFlags.showPlaylistImportDialog
     // Which album or playlist the collection menu is open on, or null when it
     // is shut. One slot for every surface that can open it — the shelves on
     // three tabs, the search rows, the artist page's carousels, the release
     // page's own overflow — because only one of them can be held at a time.
-    var browseActions by remember { mutableStateOf<BrowseTarget?>(null) }
+    var browseActions by overlayFlags.browseActions
     /** The card held to open [browseActions] — see [songMenuOrigin]. */
-    var browseMenuOrigin by remember { mutableStateOf<HeldItem?>(null) }
+    var browseMenuOrigin by overlayFlags.browseMenuOrigin
     /** The ⋯ [browseActions] was opened from — see [songMenuAnchor]. */
-    var browseMenuAnchor by remember { mutableStateOf<Rect?>(null) }
+    var browseMenuAnchor by overlayFlags.browseMenuAnchor
     /** Rename asked for from the menu, which hands it on to a sheet holding only the form. */
-    var browseRenameInSheet by remember { mutableStateOf(false) }
+    var browseRenameInSheet by overlayFlags.browseRenameInSheet
     /** The playlist being rearranged, or null when the reorder page is shut. */
-    var reorderTarget by remember { mutableStateOf<UserPlaylist?>(null) }
+    var reorderTarget by overlayFlags.reorderTarget
     /** Its entries as YouTube has them now — fetched fresh when the sheet opens. */
-    var reorderEntries by remember { mutableStateOf<UiState<List<Song>>>(UiState.Loading) }
-    var reorderSaving by remember { mutableStateOf(false) }
+    var reorderEntries by overlayFlags.reorderEntries
+    var reorderSaving by overlayFlags.reorderSaving
     /** An album or playlist: lifted when it was a hold, else hung off the ⋯ that was tapped. */
     val openBrowseMenu: (BrowseTarget) -> Unit = { target ->
         browseMenuOrigin = LongPressOrigin.consume()
@@ -999,12 +1004,12 @@ private fun Tune13App(
     // rides out configuration changes on rememberSaveable so a rotation
     // doesn't bring it back — only a fresh launch does.
     var updateDialogShown by rememberSaveable { mutableStateOf(false) }
-    var showUpdateDialog by remember { mutableStateOf(false) }
+    var showUpdateDialog by overlayFlags.showUpdateDialog
     // Settings' Check for Updates answers where it was asked: the update card
     // when there is something to install, and one of these two when there is
     // not. Neither is worth remembering across a rotation.
-    var showUpToDateAlert by remember { mutableStateOf(false) }
-    var showUpdateCheckFailed by remember { mutableStateOf(false) }
+    var showUpToDateAlert by overlayFlags.showUpToDateAlert
+    var showUpdateCheckFailed by overlayFlags.showUpdateCheckFailed
     val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
 
     /**
@@ -1094,7 +1099,7 @@ private fun Tune13App(
     // across visits.
     val detailSongSorts by AppSettings.detailSongSorts.collectAsStateWithLifecycle()
     val songSort = topDetail?.browseId?.let { detailSongSorts[it] } ?: SongSort.DEFAULT
-    var songSortMenuOpen by remember { mutableStateOf(false) }
+    var songSortMenuOpen by overlayFlags.songSortMenuOpen
     // A device folder's equivalents — its sort and whether it is a grid —
     // kept apart for Downloads and shared by every other folder, as they
     // always were. Up here because both the page and the top bar's menu read
@@ -1109,11 +1114,23 @@ private fun Tune13App(
     val folderViewTypeOf: (String) -> LibraryViewType = { id ->
         if (id == "local:downloads") downloadedMusicViewType else localMusicViewType
     }
-    var folderMenuOpen by remember { mutableStateOf(false) }
+    var folderMenuOpen by overlayFlags.folderMenuOpen
     // Whether the open release page's filter box is up. Held out here with the
     // sort control because the button that opens it sits in the top bar beside
     // it, and reset with the page so a filter never follows you to the next one.
-    var detailSearching by rememberSaveable(topDetail?.browseId) { mutableStateOf(false) }
+    val detailSearchingState = rememberSaveable(topDetail?.browseId) { mutableStateOf(false) }
+    var detailSearching by detailSearchingState
+
+    val overlaySaved = remember {
+        OverlaySaved(
+            detailSearching = detailSearchingState,
+            replaySharePage = replaySharePageState,
+            replayStory = replayStoryState,
+            selectedTab = selectedTabState,
+            showReplayShare = showReplayShareState,
+            yearStoryOpen = yearStoryOpenState,
+        )
+    }
     val likeStatuses by viewModel.likeStatuses.collectAsStateWithLifecycle()
     // A device file's heart is the device's Liked playlist, not a YouTube
     // rating: the file has no identity there to rate. One rule for every
@@ -1311,18 +1328,18 @@ private fun Tune13App(
     // Keeping the complete original row here lets Revert restore the exact
     // video upload, including its title and playlist identity, rather than
     // trying to reconstruct it from the catalogue match.
-    var convertedFromVideo by remember { mutableStateOf<Song?>(null) }
-    var convertedAudioId by remember { mutableStateOf<String?>(null) }
-    var switchingAudioVersion by remember { mutableStateOf(false) }
+    var convertedFromVideo by overlayFlags.convertedFromVideo
+    var convertedAudioId by overlayFlags.convertedAudioId
+    var switchingAudioVersion by overlayFlags.switchingAudioVersion
     // Revert is an explicit choice for this occurrence of the track. Without
     // remembering it, the automatic preference would see the restored video
     // as a fresh item and immediately convert it again.
-    var keepVideoId by remember { mutableStateOf<String?>(null) }
+    var keepVideoId by overlayFlags.keepVideoId
     // Track conversion from audio to video (inverse of above)
-    var convertedFromAudio by remember { mutableStateOf<Song?>(null) }
-    var convertedVideoId by remember { mutableStateOf<String?>(null) }
+    var convertedFromAudio by overlayFlags.convertedFromAudio
+    var convertedVideoId by overlayFlags.convertedVideoId
     // Optimistically updated track for instant UI updates when switching versions
-    var optimisticVersionSong by remember { mutableStateOf<Song?>(null) }
+    var optimisticVersionSong by overlayFlags.optimisticVersionSong
 
     // Lyrics follow whatever is playing; duration lands a beat after the track.
     // Keyed on the lyric settings too, so turning a source on or off, reordering
@@ -4736,1005 +4753,81 @@ private fun Tune13App(
 
         val playerRaised = showNowPlaying && playerSong != null
 
-        // ---- The page's still, for a menu hung over it ----
-        // Taken as a ⋮ or ⋯ menu opens over a page, let go once it has played
-        // its way out — see [pageBackdrop]. Read in a scope of its own, as
-        // the menus are below, so a menu opening recomposes only this.
-        Isolated {
-            val pageMenuUp =
-                (songActions != null && songMenuOrigin == null && !(menuFromPlayer && playerRaised)) ||
-                    (browseActions != null && browseMenuOrigin == null && !browseRenameInSheet)
-            LaunchedEffect(pageMenuUp, reduceDynamicBlur) {
-                if (pageMenuUp && !reduceDynamicBlur && isGlassSupported()) {
-                    pageBackdrop.capture()
-                } else {
-                    delay(SNAPSHOT_RELEASE_DELAY_MS)
-                    pageBackdrop.release()
-                }
-            }
-        }
-
-        // ---- Long-press track actions ----
-        // One body for every frame the track menu comes in: the panel hung off
-        // a ⋮ or the player's ⋯, and the one a held row lifts into. Every
-        // callback below is the same in each; only the frame differs.
-        val songMenuBody: @Composable (Song) -> Unit = { heldSong ->
-            SongActionsMenuHost(
-                heldSong = heldSong,
-                menuFromPlayer = menuFromPlayer,
-                menuFromQueue = menuFromQueue,
-                menuFromHistory = menuFromHistory,
-                linksLoading = linksLoading,
-                optimisticVersionSong = optimisticVersionSong,
-                convertedAudioId = convertedAudioId,
-                convertedVideoId = convertedVideoId,
-                keepVideoId = keepVideoId,
-                convertedFromVideo = convertedFromVideo,
-                convertedFromAudio = convertedFromAudio,
-                switchingAudioVersion = switchingAudioVersion,
-                controller = controller,
-                playerSongId = player.song?.videoId,
-                partyInParty = partyState.inParty,
-                versionContext = versionContext,
-                context = context,
-                scope = scope,
-                viewModel = viewModel,
-                detail = detail,
-                signedIn = signedIn,
-                webdavUrl = webdavUrl,
-                pinnedToOriginal = pinnedToOriginal,
-                qualityUpgradesInFlight = qualityUpgradesInFlight,
-                missingVersions = missingVersions,
-                localPlaylists = localPlaylists,
-                likeStatusOf = likeStatusOf,
-                toggleLikeOf = toggleLikeOf,
-                playNext = playNext,
-                addToQueue = addToQueue,
-                startRadio = startRadio,
-                showQueueNotice = showQueueNotice,
-                downloadFromCache = downloadFromCache,
-                downloadSong = downloadSong,
-                uploadToWebDav = { songs -> uploadToWebDav(songs) },
-                removeFromCache = removeFromCache,
-                clipboard = clipboard,
-                switchToMusicOnly = { song, pause -> switchToMusicOnly(song, pause) },
-                switchToVideo = { song, pause -> switchToVideo(song, pause) },
-                onSongActionsChange = { songActions = it },
-                onPlaylistTargetChange = { playlistTarget = it },
-                onOfflinePlaylistTargetChange = { offlinePlaylistTarget = it },
-                onArtistPickerTargetChange = { artistPickerTarget = it },
-                onShowLyricsOffsetChange = { showLyricsOffset = it },
-                onOptimisticVersionSongChange = { optimisticVersionSong = it },
-                onConvertedFromVideoChange = { convertedFromVideo = it },
-                onConvertedAudioIdChange = { convertedAudioId = it },
-                onConvertedFromAudioChange = { convertedFromAudio = it },
-                onConvertedVideoIdChange = { convertedVideoId = it },
-                onKeepVideoIdChange = { keepVideoId = it },
-                dismissPlayer = dismissPlayer,
-            )
-        }
-
-        // ---- Now Playing ----
-        if (playerRaised) {
-            PlayerSheetHost(
-                playerSheetMotion = playerSheetMotion,
-                playerDock = playerDock,
-                reducePlayerMotion = reducePlayerMotion,
-                reduceDynamicBlur = reduceDynamicBlur,
-                activeDock = activeDock,
-                playerSong = playerSong,
-                nowPlaying = nowPlaying,
-                songActions = songActions,
-                onSongActionsChanged = { songActions = it },
-                songMenuOrigin = songMenuOrigin,
-                menuFromPlayer = menuFromPlayer,
-                menuFromQueue = menuFromQueue,
-                songMenuAnchor = songMenuAnchor,
-                playerBackdrop = playerBackdrop,
-                livePlayerBackdrop = livePlayerBackdrop,
-                playerLiveCanvas = playerLiveCanvas,
-                onClose = { showNowPlaying = false },
-                dismissPlayer = dismissPlayer,
-                viewModel = viewModel,
-                songMenuBody = songMenuBody,
-            )
-        }
-
-        // ---- Replay stories ----
-        // Mounted out here rather than inside the pane above, because a story
-        // covers the window: on a tablet the page is only the left half of the
-        // row, and a story laid out inside it would run alongside the player
-        // instead of over it.
-        replayStory?.let { start ->
-            replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
-                ReplayStories(
-                    summary = summary,
-                    start = start,
-                    onClose = { replayStory = null },
-                    onShare = { card ->
-                        replaySharePage = card
-                        showReplayShare = true
-                    },
-                    paused = showReplayShare,
-                )
-            }
-        }
-
-        // ---- Share the Replay ----
-        if (showReplayShare) {
-            replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
-                ModalBottomSheet(
-                    onDismissRequest = { showReplayShare = false },
-                    // Straight to full height. The sheet is a picture and two
-                    // buttons, and half-open it showed the picture with both
-                    // buttons below the fold — a sheet whose only two controls
-                    // need a drag to reach.
-                    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                    containerColor = MaterialTheme.colorScheme.background,
-                ) {
-                    ReplayShareSheet(
-                        summary = summary,
-                        holder = account?.name.orEmpty(),
-                        memberSince = replay.memberSince,
-                        page = replaySharePage,
-                        onDismiss = { showReplayShare = false },
-                    )
-                }
-            }
-        }
-
-        // ---- Replay year story ----
-        // Mounted over the window like the Replay story, for the same reason.
-        khaled.hassan.tune13.ui.replay.year.ReplayYearHost(
-            year = replayYear,
-            open = yearStoryOpen,
-            onClose = { yearStoryOpen = false },
-            // A chapter is watched once the story has moved past its last card,
-            // which the story itself reports as it goes.
-            onChapterWatched = { chapter ->
-                replayYear?.let { AppSettings.markReplayChapterWatched(it.year, chapter.name) }
-            },
-        )
-
-        // ---- Track menu ----
-        // In a recompose scope of its own: whether a menu is up is read in
-        // here, and read in the app's own body it recomposed all of the app
-        // on the frame the menu starts to grow — the stutter at the start of
-        // its spring, blur or no blur.
-        Isolated {
-            // Drawn over everything, tab bar and mini player included, and kept
-            // composed through its own exit — so it is not gated on songActions.
-            HeldContextMenu(
-                item = songActions?.takeUnless { menuFromPlayer && playerRaised },
-                held = songMenuOrigin,
-                hazeState = hazeState,
-                onDismiss = { songActions = null },
-                preview = if (menuFromQueue) {
-                    { song -> khaled.hassan.tune13.ui.player.QueueSongPreview(song) }
-                } else null,
-                // Tapping the lifted track opens its album, as Apple Music's does.
-                onPreviewClick = { song ->
-                    song.albumId?.let { id ->
-                        songActions = null
-                        dismissPlayer()
-                        viewModel.openDetail(id, song.albumName ?: song.title, song.artist, song.thumbnailUrl, BrowseType.ALBUM)
-                    }
-                },
-            ) { song ->
-                songMenuBody(song)
-            }
-            // A tap on a ⋮ — or on the player's ⋯ while the player is part of the
-            // page, as on a tablet — hangs the same menu off that button. While the
-            // player is a sheet the sheet draws its own (above), so it can sit
-            // over the player and blur it.
-            // A player menu goes with the player: left up, it would carry on here,
-            // over the page.
-            LaunchedEffect(playerRaised) {
-                if (!playerRaised && menuFromPlayer) songActions = null
-            }
-            IosMenuPopover(
-                item = songActions?.takeIf { songMenuOrigin == null && !(menuFromPlayer && playerRaised) },
-                anchor = songMenuAnchor,
-                onDismiss = { songActions = null },
-                backdrop = pageBackdrop,
-                hazeState = hazeState,
-            ) { song ->
-                songMenuBody(song)
-            }
-            // A closed menu forgets where it was held and what it hung off, so
-            // whatever opens it next starts from nothing.
-            LaunchedEffect(songActions == null) {
-                if (songActions == null) {
-                    songMenuOrigin = null
-                    songMenuAnchor = null
-                    menuFromQueue = false
-                    menuFromHistory = false
-                }
-            }
-        }
-
-        queuePlaylistSongs?.let { targets ->
-            val completion = queuePlaylistCompletion
-            val finish: (Boolean) -> Unit = { completed ->
-                completion?.complete(completed)
-                if (queuePlaylistCompletion === completion) queuePlaylistSongs = null
-            }
-            key(completion) {
-                QueuePlaylistPicker(
-                    songs = targets,
-                    viewModel = viewModel,
-                    onNotice = { message -> Toast.makeText(context, message, Toast.LENGTH_LONG).show() },
-                    onComplete = { finish(true) },
-                    onDismiss = { finish(false) },
-                )
-            }
-        }
-
-        // ---- Pick which credited artist to open ----
-        artistPickerTarget?.let { target ->
-            ArtistPickerHost(
-                target = target,
-                context = context,
-                viewModel = viewModel,
-                onDismiss = { artistPickerTarget = null },
-                dismissPlayer = { dismissPlayer() },
-            )
-        }
-
-        // ---- Add to playlist / new playlist ----
-        // One sheet for both, because they are one decision: the list of
-        // playlists with a way to make another. `creatingPlaylist` opens it
-        // straight onto the form, which is what the Library tile means.
-        if (playlistTarget != null || creatingPlaylist) {
-            val target = playlistTarget
-            val dismiss = {
-                playlistTarget = null
-                creatingPlaylist = false
-            }
-            PlaylistPickerSheet(
-                playlists = playlists,
-                loading = playlistsLoading,
-                song = target,
-                startCreating = target == null,
-                onDismiss = dismiss,
-                onAdd = { picked ->
-                    target?.let { song ->
-                        viewModel.addToPlaylists(picked, song) { added, alreadyThere, failed ->
-                            // One line for the whole batch, saying the outcome
-                            // that matters most: what went in, else that it was
-                            // all there already, else that it didn't work.
-                            showQueueNotice(
-                                when {
-                                    added > 1 -> context.resources.getQuantityString(
-                                        R.plurals.added_to_playlists_notice, added, added,
-                                    )
-                                    added == 1 -> context.getString(R.string.song_added_to_playlist)
-                                    alreadyThere > 0 && failed == 0 ->
-                                        context.getString(R.string.song_already_in_playlist)
-                                    else -> context.getString(R.string.failed)
-                                },
-                            )
-                        }
-                    }
-                },
-                onCreate = { title, privacy ->
-                    viewModel.createPlaylist(title, privacy, target)
-                },
-            )
-        }
-
-        albumPlaylistTarget?.let { target ->
-            PlaylistPickerSheet(
-                playlists = playlists,
-                loading = playlistsLoading,
-                song = target.songs.firstOrNull(),
-                headerTitle = target.title,
-                onDismiss = { albumPlaylistTarget = null },
-                onAdd = { picked ->
-                    viewModel.addSongsToPlaylists(picked, target.songs) { added, alreadyThere, failed ->
-                        // The whole line, brackets and all, comes from the string: this app is
-                        // Arabic first, and a sentence assembled in Kotlin puts Latin brackets
-                        // and a Latin separator around a right-to-left fragment. Only the
-                        // counts that happened are in it - this path has no "incompatible" rows.
-                        val songs = target.songs.size
-                        showQueueNotice(
-                            when {
-                                alreadyThere > 0 && failed > 0 -> context.getString(
-                                    R.string.playlist_add_partial_both, added, songs, alreadyThere, failed,
-                                )
-                                alreadyThere > 0 -> context.getString(
-                                    R.string.playlist_add_partial_already, added, songs, alreadyThere,
-                                )
-                                failed > 0 -> context.getString(
-                                    R.string.playlist_add_partial_failed, added, songs, failed,
-                                )
-                                else -> context.getString(R.string.queue_playlist_added, added, songs)
-                            },
-                        )
-                    }
-                },
-                onCreate = { title, privacy ->
-                    viewModel.createPlaylistWithVideoIds(
-                        title = title,
-                        privacy = privacy,
-                        videoIds = target.songs.map { it.videoId },
-                        songs = target.songs,
-                    )
-                },
-            )
-        }
-
-        // ---- Add to a device playlist / new device playlist ----
-        // The sheet above over the offline player's own playlists, for a track
-        // that is a file on this device. Nothing here waits on a network, so
-        // there is no loading state and the outcome is known on the tap.
-        if (offlinePlaylistTarget != null || creatingOfflinePlaylist) {
-            val target = offlinePlaylistTarget
-            val dismiss = {
-                offlinePlaylistTarget = null
-                creatingOfflinePlaylist = false
-            }
-            val choices = remember(offlinePlaylists) {
-                offlinePlaylists.map { playlist ->
-                    UserPlaylist(
-                        playlistId = playlist.id,
-                        title = playlist.title,
-                        subtitle = context.resources.getQuantityString(
-                            R.plurals.song_count_plural,
-                            playlist.songs.size,
-                            playlist.songs.size,
-                        ),
-                        thumbnailUrl = playlist.songs.firstNotNullOfOrNull { it.thumbnailUrl }
-                            .takeUnless { playlist.isLiked },
-                    )
-                }
-            }
-            PlaylistPickerSheet(
-                playlists = choices,
-                loading = false,
-                song = target,
-                startCreating = target == null,
-                offline = true,
-                onDismiss = dismiss,
-                onAdd = { picked ->
-                    target?.let { song ->
-                        val result = OfflinePlaylists.add(picked.mapTo(HashSet()) { it.playlistId }, listOf(song))
-                        showQueueNotice(
-                            when {
-                                result.added > 1 -> context.resources.getQuantityString(
-                                    R.plurals.added_to_playlists_notice, result.added, result.added,
-                                )
-                                result.added == 1 -> context.getString(R.string.song_added_to_playlist)
-                                result.alreadyThere > 0 -> context.getString(R.string.song_already_in_playlist)
-                                else -> context.getString(R.string.failed)
-                            },
-                        )
-                    }
-                },
-                onCreate = { title, _ ->
-                    OfflinePlaylists.create(title, listOfNotNull(target))
-                    if (target != null) showQueueNotice(context.getString(R.string.song_added_to_playlist))
-                },
-            )
-        }
-
-        if (showPlaylistImportDialog) {
-            BackHandler { showPlaylistImportDialog = false }
-            PlaylistImportAlert(
-                hazeState = hazeState,
-                signedIn = signedIn,
-                onImported = { title, privacy, songs ->
-                    viewModel.createPlaylistWithVideoIds(
-                        title,
-                        privacy,
-                        songs.map { it.videoId },
-                        songs,
-                    ) { browseId, pTitle, savedLocally ->
-                        showQueueNotice(
-                            context.getString(
-                                if (savedLocally && signedIn) R.string.spotify_import_local_fallback
-                                else R.string.spotify_import_done,
-                                pTitle,
-                            ),
-                        )
-                        browseId?.let { id ->
-                            viewModel.openDetail(id, pTitle, "${songs.size} songs", songs.firstOrNull()?.thumbnailUrl)
-                        }
-                    }
-                },
-                onDismiss = { showPlaylistImportDialog = false },
-            )
-        }
-
-        // ---- Album / playlist actions ----
-        // Opened by holding a card on any tab, or from the release page's own
-        // overflow. What a track's long-press menu is to one song, this is to
-        // the whole release — the queue rows above all.
-        // One body for every frame alike — see songMenuBody.
-        val browseMenuBody: @Composable (BrowseTarget) -> Unit = { target ->
-            BrowseActionsMenuHost(
-                target = target,
-                viewModel = viewModel,
-                signedIn = signedIn,
-                playlists = playlists,
-                localPlaylists = localPlaylists,
-                withBrowseSongs = withBrowseSongs,
-                playSongsNext = playSongsNext,
-                addSongsToQueue = addSongsToQueue,
-                play = play,
-                startDownload = startDownload,
-                browseRenameInSheet = browseRenameInSheet,
-                onBrowseActionsChange = { browseActions = it },
-                onBrowseRenameInSheetChange = { browseRenameInSheet = it },
-                onBrowseMenuOriginChange = { browseMenuOrigin = it },
-                onAlbumPlaylistTargetChange = { albumPlaylistTarget = it },
-                detail = detail,
-                onDetailSearchingChange = { detailSearching = it },
-                reorderTarget = reorderTarget,
-                onReorderTargetChange = { reorderTarget = it },
-                onReorderEntriesChange = { reorderEntries = it },
-                onReorderSavingChange = { reorderSaving = it },
-                context = context,
-                scope = scope,
-            )
-        }
-
-        // In a recompose scope of its own, as the track menu's is.
-        Isolated {
-            // Rename is a text field and a keyboard, which have no place on a menu
-            // floating over the page: the menu hands it on, and the form comes up
-            // here on a sheet of its own.
-            browseActions?.takeIf { browseRenameInSheet }?.let { target ->
-                ModalBottomSheet(
-                    onDismissRequest = { browseActions = null },
-                    containerColor = MaterialTheme.colorScheme.background,
-                ) {
-                    browseMenuBody(target)
-                }
-            }
-            HeldContextMenu(
-                item = browseActions,
-                held = browseMenuOrigin,
-                hazeState = hazeState,
-                onDismiss = { browseActions = null },
-                // Tapping the lifted card opens it, as a tap on it in the list
-                // would have. Not for a Local Music grouping, which has no page.
-                onPreviewClick = { target ->
-                    target.browseId?.let { id ->
-                        browseActions = null
-                        viewModel.openDetail(
-                            browseId = id,
-                            title = target.title,
-                            subtitle = target.subtitle,
-                            thumbnailUrl = target.thumbnailUrl,
-                            type = target.type,
-                        )
-                    }
-                },
-            ) { target ->
-                browseMenuBody(target)
-            }
-            // A tap on a ⋯ — the release page's own — hangs the menu off it.
-            IosMenuPopover(
-                item = browseActions?.takeIf { browseMenuOrigin == null && !browseRenameInSheet },
-                anchor = browseMenuAnchor,
-                onDismiss = { browseActions = null },
-                backdrop = pageBackdrop,
-                hazeState = hazeState,
-            ) { target ->
-                browseMenuBody(target)
-            }
-            LaunchedEffect(browseActions == null) {
-                if (browseActions == null) {
-                    browseMenuOrigin = null
-                    browseMenuAnchor = null
-                    browseRenameInSheet = false
-                }
-            }
-        }
-
-        // ---- Welcome (once; under the sign-in WebView it can open) ----
-        // There from the first frame, so no way in; on the way out it drops
-        // like a dismissed sheet onto the app it was standing in front of.
-        AnimatedVisibility(
-            visibleState = onboardingShown,
-            enter = EnterTransition.None,
-            exit = slideOutVertically(
-                tween<IntOffset>(durationMillis = 560, easing = OnboardingDismissEasing),
-            ) { it },
-        ) {
-            OnboardingScreen(
-                signedIn = signedIn,
-                initialName = remember {
-                    ListenTogether.nickname().ifBlank { account?.name.orEmpty() }
-                },
-                onNameChosen = ListenTogether::setNickname,
-                onSignIn = { webSession = WebSessionMode.SIGN_IN },
-                onFinish = AppSettings::setOnboardingComplete,
-            )
-        }
-
-        // ---- Google sign-in (full screen WebView) ----
-        webSession?.let { mode ->
-            GoogleSignInWebViewHost(
-                mode = mode,
-                googleAccounts = googleAccounts,
-                activeAccountId = activeAccountId,
-                viewModel = viewModel,
-                navigator = navigator,
-                selectedTab = selectedTab,
-                onSelectedTabChange = { selectedTab = it },
-                onWebSessionChange = { webSession = it },
-            )
-        }
-
-        // ---- Update available (once per launch; held until the welcome is done) ----
-        if (showUpdateDialog && onboardingComplete) {
-            updateNotice?.let { update ->
-                UpdateAvailableDialog(
-                    version = update.version,
-                    notes = update.notes,
-                    hazeState = hazeState,
-                    // A download in progress keeps running behind the closed
-                    // sheet — only the sheet itself goes away. The top bar's
-                    // update icon reopens it onto whatever state it reached.
-                    // Closing the sheet is the dismissal: the scrim and Remind
-                    // Me Later are the same answer, and both are remembered.
-                    onDismiss = {
-                        showUpdateDialog = false
-                        AppSettings.snoozeUpdate(update.version)
-                    },
-                    onDownload = {
-                        if (update.apkUrl != null) {
-                            scope.launch { AppUpdateChecker.downloadApk(context) }
-                        } else {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
-                            showUpdateDialog = false
-                        }
-                    },
-                    onCancelDownload = {
-                        AppUpdateChecker.cancelDownload()
-                    },
-                    onInstall = {
-                        val ready = AppUpdateChecker.download.value as? AppUpdateChecker.DownloadState.Ready
-                        ready?.let { AppUpdateChecker.installApk(context, it.file) }
-                    },
-                    onOpenReleasePage = {
-                        AppUpdateChecker.resetDownload()
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.releaseUrl)))
-                        showUpdateDialog = false
-                    },
-                )
-            }
-        }
-
-        // ---- Check for Updates: the two answers that have nothing to install ----
-        if (showUpToDateAlert) {
-            InfoAlert(
-                hazeState = hazeState,
-                title = stringResource(R.string.update_up_to_date_title),
-                description = stringResource(R.string.update_up_to_date_body, BuildConfig.VERSION_NAME),
-                onDismiss = { showUpToDateAlert = false },
-            )
-        }
-
-        if (showUpdateCheckFailed) {
-            InfoAlert(
-                hazeState = hazeState,
-                title = stringResource(R.string.update_check_failed_title),
-                description = stringResource(R.string.update_check_failed_body),
-                onDismiss = { showUpdateCheckFailed = false },
-            )
-        }
-
-        if (showLyricsSources) {
-            BackHandler { showLyricsSources = false }
-            LyricsSourcesDialog(
-                hazeState = hazeState,
-                onDismiss = { showLyricsSources = false },
-            )
-        }
-
-        if (showHomeLayoutEditor) {
-            HomeLayoutEditorHost(
-                state = visibleHomeState,
-                includeTopPicks = !hideTopPicks,
-                includeMoods = !hideHomeMoods,
-                hazeState = hazeState,
-                onDismiss = { showHomeLayoutEditor = false },
-            )
-        }
-
-        if (songSortMenuOpen) {
-            BackHandler { songSortMenuOpen = false }
-            FrostedSortMenu(
-                hazeState = hazeState,
-                selected = songSort,
-                // Only a page whose files carry track tags — a local album —
-                // has anything to sort by track number.
-                offerTrackNumber = (detail?.songs as? UiState.Success)?.data
-                    .orEmpty()
-                    .any { it.trackNumber != null },
-                onSelect = { option ->
-                    detail?.browseId?.let { AppSettings.setDetailSongSort(it, option) }
-                    songSortMenuOpen = false
-                },
-                // Flipping the date direction deliberately leaves the menu up:
-                // closing it here would cut the arrow's rotation animation off
-                // before it played, and the open menu lets the direction flip
-                // read against the list reordering behind the frost.
-                onFlipDateDirection = {
-                    detail?.browseId?.let { browseId ->
-                        val next = when (songSort) {
-                            SongSort.DATE_ADDED_DESC -> SongSort.DATE_ADDED_ASC
-                            SongSort.DATE_ADDED_ASC -> SongSort.DATE_ADDED_DESC
-                            else -> SongSort.DATE_ADDED_DESC
-                        }
-                        AppSettings.setDetailSongSort(browseId, next)
-                    }
-                },
-                onDismiss = { songSortMenuOpen = false },
-            )
-        }
-
-        val menuFolder = detail?.browseId?.takeIf { it.isDeviceFolder() }
-        if (folderMenuOpen && menuFolder != null) {
-            BackHandler { folderMenuOpen = false }
-            val downloadsFolder = menuFolder == "local:downloads"
-            val viewType = folderViewTypeOf(menuFolder)
-            FrostedFolderMenu(
-                hazeState = hazeState,
-                sort = folderSortOf(menuFolder),
-                viewType = viewType,
-                onSort = { option ->
-                    if (downloadsFolder) AppSettings.setDownloadedMusicSort(option)
-                    else AppSettings.setLocalMusicSort(option)
-                    folderMenuOpen = false
-                },
-                onToggleViewType = {
-                    val next = if (viewType == LibraryViewType.GRID) LibraryViewType.LIST else LibraryViewType.GRID
-                    if (downloadsFolder) AppSettings.setDownloadedMusicViewType(next)
-                    else AppSettings.setLocalMusicViewType(next)
-                    folderMenuOpen = false
-                },
-                onDismiss = { folderMenuOpen = false },
-            )
-        }
-
-        if (showAccountSelector) {
-            BackHandler { showAccountSelector = false }
-            AccountProfileSelector(
-                accounts = googleAccounts,
-                activeAccountId = activeAccountId,
-                activeProfileId = activeProfileId,
-                hazeState = hazeState,
-                onSelect = { selected, profile -> viewModel.selectProfile(selected.accountId, profile.profileId) },
-                onAddAccount = {
-                    showAccountSelector = false
-                    webSession = WebSessionMode.SIGN_IN
-                },
-                onRemoveAccount = { selected ->
-                    viewModel.removeAccount(selected.accountId)
-                    showAccountSelector = false
-                },
-                onOpenSettings = {
-                    showAccountSelector = false
-                    navigator.push(AppRoute.Settings)
-                },
-                onDismiss = { showAccountSelector = false },
-            )
-        }
-
-        if (showAppLanguage) {
-            BackHandler { showAppLanguage = false }
-            AppLanguageDialog(
-                hazeState = hazeState,
-                onDismiss = { showAppLanguage = false },
-            )
-        }
-
-        if (showTranslationLanguage) {
-            BackHandler { showTranslationLanguage = false }
-            TranslationLanguageDialog(
-                hazeState = hazeState,
-                onDismiss = { showTranslationLanguage = false },
-            )
-        }
-
-        SignInAndStorageHost(
+        // The overlay stack, moved out of this body: it is the largest single run of
+        // composables in it, and this body is one JVM method with a size limit.
+        val overlayValues = OverlayValues(
+            account = account,
+            activeAccountId = activeAccountId,
+            activeDock = activeDock,
+            activeProfileId = activeProfileId,
+            addSongsToQueue = addSongsToQueue,
+            addToQueue = addToQueue,
+            clipboard = clipboard,
+            context = context,
+            controller = controller,
+            detail = detail,
+            dismissPlayer = dismissPlayer,
+            downloadFromCache = downloadFromCache,
+            downloadSong = downloadSong,
+            driveAlerts = driveAlerts,
+            folderSortOf = folderSortOf,
+            folderViewTypeOf = folderViewTypeOf,
+            googleAccounts = googleAccounts,
             hazeState = hazeState,
-            showListenBrainzLogin = showListenBrainzLogin,
+            hideHomeMoods = hideHomeMoods,
+            hideTopPicks = hideTopPicks,
+            likeStatusOf = likeStatusOf,
             listenBrainzToken = listenBrainzToken,
-            showResonanceLogin = showResonanceLogin,
-            showLastfmLogin = showLastfmLogin,
-            showWebDavEditor = showWebDavEditor,
-            showSmbEditor = showSmbEditor,
-            onShowListenBrainzLoginChange = { showListenBrainzLogin = it },
-            onShowResonanceLoginChange = { showResonanceLogin = it },
-            onShowLastfmLoginChange = { showLastfmLogin = it },
-            onShowWebDavEditorChange = { showWebDavEditor = it },
-            onShowSmbEditorChange = { showSmbEditor = it },
-        )
-
-        // A clash mid-upload, answered here so the scrim covers the tab bar
-        // and mini player like every other alert. Backing out is a skip —
-        // leaving the batch suspended on a dismissed dialog would hang the
-        // upload with no way to reach the question again.
-        val uploadConflict by khaled.hassan.tune13.data.webdav.WebDavUploads.conflict.collectAsStateWithLifecycle()
-        uploadConflict?.let { req ->
-            var applyToAll by remember(req) { mutableStateOf(false) }
-            val answer: (khaled.hassan.tune13.data.webdav.WebDavUploads.Choice) -> Unit = { choice ->
-                req.answer.complete(
-                    khaled.hassan.tune13.data.webdav.WebDavUploads.Resolution(choice, applyToAll),
-                )
-            }
-            BackHandler { answer(khaled.hassan.tune13.data.webdav.WebDavUploads.Choice.SKIP) }
-            WebDavConflictAlert(
-                hazeState = hazeState,
-                fileName = req.fileName,
-                showApplyToAll = req.remaining > 0,
-                applyToAll = applyToAll,
-                onApplyToAllChange = { applyToAll = it },
-                onOverwrite = { answer(khaled.hassan.tune13.data.webdav.WebDavUploads.Choice.OVERWRITE) },
-                onKeepBoth = { answer(khaled.hassan.tune13.data.webdav.WebDavUploads.Choice.KEEP_BOTH) },
-                onSkip = { answer(khaled.hassan.tune13.data.webdav.WebDavUploads.Choice.SKIP) },
-                onDismiss = { answer(khaled.hassan.tune13.data.webdav.WebDavUploads.Choice.SKIP) },
-            )
-        }
-
-        // ---- Discord sign-in (full screen WebView) ----
-        if (showDiscordLogin) {
-            BackHandler { showDiscordLogin = false }
-            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                Column(Modifier.fillMaxSize()) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(onClick = { showDiscordLogin = false }) {
-                            Icon(
-                                Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.close),
-                                tint = MaterialTheme.colorScheme.onBackground,
-                            )
-                        }
-                        Text(
-                            "Sign in to Discord",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-                    DiscordLoginScreen(
-                        onTokenCaptured = { token ->
-                            AppSettings.setDiscordToken(token)
-                            showDiscordLogin = false
-                        },
-                    )
-                }
-            }
-        }
-
-        // ---- Spotify sign-in (full screen WebView) ----
-        // Out here with Discord's rather than on the Spotify page itself: see
-        // SpotifyLoginScreen for what the blurred content tree does to a WebView.
-        if (showSpotifyLogin) {
-            BackHandler { showSpotifyLogin = false }
-            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                Column(Modifier.fillMaxSize()) {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        IconButton(onClick = { showSpotifyLogin = false }) {
-                            Icon(
-                                Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.close),
-                                tint = MaterialTheme.colorScheme.onBackground,
-                            )
-                        }
-                        Text(
-                            stringResource(R.string.spotify_sign_in),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-                    SpotifyLoginScreen(
-                        modifier = Modifier.navigationBarsPadding(),
-                        onConnected = { token ->
-                            AppSettings.setSpotifySpdcToken(token)
-                            showSpotifyLogin = false
-                        },
-                    )
-                }
-            }
-        }
-
-        if (showSpotifyCanvasAuth) {
-            BackHandler { showSpotifyCanvasAuth = false }
-            SpotifyCanvasAuthScreen(
-                onNavigateUp = { showSpotifyCanvasAuth = false }
-            )
-        }
-
-        // At the root, like the source editor and for the same reason: the
-        // ceremony is a full-window scrim, and it has to sit over the tab bar
-        // and the mini player rather than under them — and outlive a tab
-        // change, so a spin is never cut in half and started again. It is also
-        // where the card is wired to the app's own ways to play.
-        LuckHost(
-            controller = luck,
-            nowPlayingId = player.song?.videoId, haze = hazeState,
+            livePlayerBackdrop = livePlayerBackdrop,
+            localPlaylists = localPlaylists,
+            luck = luck,
+            missingVersions = missingVersions,
+            navigator = navigator,
+            nowPlaying = nowPlaying,
+            offlinePlaylists = offlinePlaylists,
+            onboardingComplete = onboardingComplete,
+            onboardingShown = onboardingShown,
+            pageBackdrop = pageBackdrop,
+            partyState = partyState,
+            pinnedToOriginal = pinnedToOriginal,
+            play = play,
+            playAudiobook = ::playAudiobook,
+            playFrom = { songs, index, source -> playFrom(songs, index, source) },
+            playNext = playNext,
             playRadio = playRadio,
-            playList = { songs, index, source -> playFrom(songs, index, source) },
-            playBook = ::playAudiobook,
-            openAlbum = { browseId, title, subtitle, artworkUrl ->
-                viewModel.openDetail(browseId, title, subtitle, artworkUrl, BrowseType.ALBUM)
-            },
-            openBooks = { navigator.push(AppRoute.Audiobooks) },
+            playSongsNext = playSongsNext,
+            player = player,
+            playerBackdrop = playerBackdrop,
+            playerDock = playerDock,
+            playerRaised = playerRaised,
+            playerSheetMotion = playerSheetMotion,
+            playerSong = playerSong,
+            playlists = playlists,
+            playlistsLoading = playlistsLoading,
+            qualityUpgradesInFlight = qualityUpgradesInFlight,
+            reduceDynamicBlur = reduceDynamicBlur,
+            reducePlayerMotion = reducePlayerMotion,
+            removeFromCache = removeFromCache,
+            replay = replay,
+            replayYear = replayYear,
+            scope = scope,
+            showQueueNotice = showQueueNotice,
+            signedIn = signedIn,
+            songSort = songSort,
+            startDownload = startDownload,
+            startRadio = startRadio,
+            switchToMusicOnly = { song, pause -> switchToMusicOnly(song, pause) },
+            switchToVideo = { song, pause -> switchToVideo(song, pause) },
+            toggleLikeOf = toggleLikeOf,
+            updateNotice = updateNotice,
+            uploadToWebDav = ::uploadToWebDav,
+            versionContext = versionContext,
+            viewModel = viewModel,
+            visibleHomeState = visibleHomeState,
+            webdavUrl = webdavUrl,
+            withBrowseSongs = withBrowseSongs,
         )
-
-        discordDialog?.let { which ->
-            DiscordDialogHost(
-                which = which,
-                hazeState = hazeState,
-                onDismiss = { discordDialog = null },
-            )
-        }
-
-        // At the root with the source editor, and for the same two reasons: it
-        // is a haze card that has to sample the backdrop it is *not* inside,
-        // and a full-window scrim that has to be full-window.
-        if (editingPartyServer) {
-            PartyServerEditor(
-                hazeState = hazeState,
-                onDismiss = { editingPartyServer = false },
-            )
-        }
-
-        if (editingSignatureApi) {
-            SignatureApiEditor(
-                hazeState = hazeState,
-                onDismiss = { editingSignatureApi = false },
-            )
-        }
-
-        editingSource?.let { config ->
-            SourceEditorAlert(
-                hazeState = hazeState,
-                config = config,
-                onDismiss = { editingSource = null },
-                onSaved = { editingSource = null },
-                onDelete = {
-                    SourceRegistry.remove(config.id)
-                    editingSource = null
-                },
-                scope = scope,
-            )
-        }
-
-        if (showProxyEditor) {
-            GlobalProxyEditorAlert(
-                hazeState = hazeState,
-                onDismiss = { showProxyEditor = false },
-            )
-        }
-
-        editingSourceProxy?.let { config ->
-            SourceProxyEditorAlert(
-                hazeState = hazeState,
-                config = config,
-                onDismiss = { editingSourceProxy = null },
-                onSaved = { editingSourceProxy = null },
-            )
-        }
-
-        choosingSourceQuality?.let { config ->
-            ChoiceAlert(
-                hazeState = hazeState,
-                title = stringResource(R.string.audio_quality),
-                message = null,
-                options = config.qualityOptions,
-                selected = config.activeQuality,
-                label = { it?.label.orEmpty() },
-                onSelect = { option ->
-                    // Off the stored config, not the one this list opened with:
-                    // a probe may have refreshed it since.
-                    SourceRegistry.config(config.id)?.let {
-                        SourceRegistry.update(it.copy(pickedQuality = option?.value))
-                    }
-                    choosingSourceQuality = null
-                },
-                onDismiss = { choosingSourceQuality = null },
-            )
-        }
-
-        if (confirmJioSaavn) {
-            ConfirmationAlert(
-                hazeState = hazeState,
-                title = stringResource(R.string.enable_jiosaavn),
-                description = stringResource(R.string.jiosaavn_mismatch_warning),
-                confirmLabel = stringResource(R.string.enable_anyway),
-                onConfirm = {
-                    SourceRegistry.configs.value
-                        .firstOrNull { it.kind == SourceKind.JIOSAAVN }
-                        ?.let { SourceRegistry.setEnabled(it.id, true) }
-                    confirmJioSaavn = false
-                },
-                onDismiss = { confirmJioSaavn = false },
-            )
-        }
-
-        confirmBitPerfect?.let { mode ->
-            ConfirmationAlert(
-                hazeState = hazeState,
-                title = stringResource(R.string.bit_perfect_confirm_title),
-                description = stringResource(R.string.bit_perfect_confirm_message),
-                confirmLabel = stringResource(R.string.enable),
-                onConfirm = {
-                    AppSettings.setBitPerfectMode(mode)
-                    confirmBitPerfect = null
-                },
-                onDismiss = { confirmBitPerfect = null },
-            )
-        }
-
-        // Google Drive backup's questions; see DriveBackupAlertsHost.
-        DriveBackupAlertsHost(
-            alerts = driveAlerts,
-            hazeState = hazeState,
-            // Back to the backup page, where the bar shows the restore running.
-            onRestoreStarted = { if (navigator.visibleRoute() == AppRoute.DriveDevices) navigator.pop() },
-        )
-
-        if (confirmFixedVolume) {
-            ConfirmationAlert(
-                hazeState = hazeState,
-                title = stringResource(R.string.usb_allow_fixed_volume_confirm_title),
-                description = stringResource(R.string.usb_allow_fixed_volume_confirm_message),
-                confirmLabel = stringResource(R.string.enable),
-                onConfirm = {
-                    AppSettings.setUsbAllowFixedVolume(true)
-                    confirmFixedVolume = false
-                },
-                onDismiss = { confirmFixedVolume = false },
-            )
-        }
-
-        // Over the page and its frosted bars, under nothing but the alerts.
-        DacVolumeHud(hazeState)
-
-        blockedAddonSong?.let { song ->
-            AddonBlockedAlert(
-                hazeState = hazeState,
-                song = song,
-                onDismiss = { blockedAddonSong = null },
-            )
-        }
-
-        addonLeftOutOfDownload?.let { (addon, why) ->
-            InfoAlert(
-                hazeState = hazeState,
-                title = stringResource(R.string.download_addon_left_out_title, addon),
-                description = when (why) {
-                    SourceRegistry.DownloadExclusion.DOWNLOADS_NOT_ALLOWED ->
-                        stringResource(R.string.download_addon_not_allowed, addon)
-                    SourceRegistry.DownloadExclusion.NEEDS_LOSSLESS_OUTPUT ->
-                        stringResource(R.string.download_addon_needs_lossless_output, addon)
-                },
-                onDismiss = { addonLeftOutOfDownload = null },
-                // A download can be asked for from the player or from either
-                // menu, and each is a window of its own over this one. Drawn
-                // here, the alert opened behind whichever it was.
-                inOwnWindow = playerRaised || songActions != null || browseActions != null,
-            )
-        }
-
+        AppOverlays(state = overlayFlags, saved = overlaySaved, v = overlayValues)
     }
 }
 
@@ -5747,7 +4840,7 @@ private fun Tune13App(
  * [LastfmSignInHost] are out here.
  */
 @Composable
-private fun SignInAndStorageHost(
+internal fun SignInAndStorageHost(
     hazeState: HazeState,
     showListenBrainzLogin: Boolean,
     listenBrainzToken: String,
@@ -5891,9 +4984,9 @@ private fun SignInAndStorageHost(
 private val explainedDownloadExclusions = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
 /** UIKit's sheet curve: leaves at once, settles long — a sheet let go of, not pushed. */
-private val OnboardingDismissEasing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
+internal val OnboardingDismissEasing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
 
-private fun tween(durationMillis: Int) =
+internal fun tween(durationMillis: Int) =
     androidx.compose.animation.core.tween<Float>(durationMillis)
 
 @Composable
@@ -5911,7 +5004,7 @@ private fun LibrarySort.localizedLabel(): String = when (this) {
  * is blurring.
  */
 @Composable
-private fun FrostedSortMenu(
+internal fun FrostedSortMenu(
     hazeState: HazeState,
     selected: SongSort,
     offerTrackNumber: Boolean,
@@ -5972,7 +5065,7 @@ private fun FrostedSortMenu(
  * its sort orders — the Files app's arrangement, view first and order under it.
  */
 @Composable
-private fun FrostedFolderMenu(
+internal fun FrostedFolderMenu(
     hazeState: HazeState,
     sort: LocalMusicSort,
     viewType: LibraryViewType,
@@ -6104,7 +5197,7 @@ private fun SongSort.localizedLabel(): String = when (this) {
  * every other release page gets. See [Downloads.PLAYLIST_PREFIX] and
  * [LocalGroups.PREFIX] for why they share a namespace at all.
  */
-private fun String?.isDeviceFolder(): Boolean =
+internal fun String?.isDeviceFolder(): Boolean =
     this != null && startsWith("local:") &&
         !startsWith(Downloads.PLAYLIST_PREFIX) && !startsWith(LocalGroups.PREFIX) &&
         !startsWith(OfflinePlaylists.PREFIX)
@@ -6173,10 +5266,10 @@ private const val PLAYER_SCRIM_ALPHA = 0.32f
  * recomposes it alone rather than everything it is written in.
  */
 @Composable
-private fun Isolated(content: @Composable () -> Unit) = content()
+internal fun Isolated(content: @Composable () -> Unit) = content()
 
 /** Longer than the ⋯ menu's exit, so its panel keeps its frost on the way out. */
-private const val SNAPSHOT_RELEASE_DELAY_MS = 400L
+internal const val SNAPSHOT_RELEASE_DELAY_MS = 400L
 
 /**
  * The player sheet's shape: square, as [RectangleShape] was, but reaching a
@@ -6346,7 +5439,7 @@ private fun UpdateAvailableAction(version: String, onClick: () -> Unit) {
  */
 /** The collaboration picker opened from the track menu. */
 @Composable
-private fun ArtistPickerHost(
+internal fun ArtistPickerHost(
     target: Song,
     context: Context,
     viewModel: MainViewModel,
@@ -6458,7 +5551,7 @@ private fun collectAddonCeiling() = AppSettings.ceilingFor(
 )
 
 @Composable
-private fun HomeLayoutEditorHost(
+internal fun HomeLayoutEditorHost(
     state: UiState<List<HomeShelf>>,
     includeTopPicks: Boolean,
     includeMoods: Boolean,
@@ -6532,7 +5625,7 @@ private fun homeSectionsFor(
 
 /** Builds the long-press track menu once for its held and anchored surfaces. */
 @Composable
-private fun SongActionsMenuHost(
+internal fun SongActionsMenuHost(
     heldSong: Song,
     menuFromPlayer: Boolean,
     menuFromQueue: Boolean,
@@ -7002,7 +6095,7 @@ private fun SongActionsMenuHost(
 
 /** The full-screen Google sign-in WebView and its channel confirmation. */
 @Composable
-private fun GoogleSignInWebViewHost(
+internal fun GoogleSignInWebViewHost(
     mode: WebSessionMode,
     googleAccounts: List<khaled.hassan.tune13.auth.GoogleAccountSession>,
     activeAccountId: String?,
@@ -7140,7 +6233,7 @@ private fun GoogleSignInWebViewHost(
 
 /** Builds the collection menu body shared by its held, anchored, and rename frames. */
 @Composable
-private fun BrowseActionsMenuHost(
+internal fun BrowseActionsMenuHost(
     target: BrowseTarget,
     viewModel: MainViewModel,
     signedIn: Boolean,
@@ -7408,7 +6501,7 @@ private fun BrowseActionsMenuHost(
 /** The Now Playing sheet and its player-owned overlays. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PlayerSheetHost(
+internal fun PlayerSheetHost(
     playerSheetMotion: khaled.hassan.tune13.ui.player.PlayerSheetMotion,
     playerDock: PlayerDock,
     reducePlayerMotion: Boolean,
