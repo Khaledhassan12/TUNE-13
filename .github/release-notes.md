@@ -1,16 +1,18 @@
-# TUNE 13 1.18.6
+# TUNE 13 1.18.7
 
-**عربي**
+## English
 
-1. 🎤 شاشة الكاريوكي بقت بتتكلم عربي
-2. 🎤 الكاريوكي بقى بيقيس تليفونك، ويديك الأربع أجزاء لو التليفون يقدر
-3. 🎛️ وفيه زرار يشغّل الأربع أجزاء برضه على تليفون مش قوي كفاية، مع تحذير قبلها
+1. 🎵 Playlist import reads the whole list now, not the first 300 songs. Duplicates collapse, and Apple's own durations and albums are kept. Amazon still works by pasting the list.
+2. 💬 Listen Together invite links open again, in both of their forms.
+3. 📚 Audiobooks: listening history reads better now. A finished book gets a tick, and the time listened counts what you actually heard, not the bar you dragged.
+4. 📖 The books library is a card list now: each book shows the chapter you are on and how far into it you are.
 
-**English**
+## عربي
 
-1. 🎤 The karaoke screen speaks Arabic now
-2. 🎤 Karaoke measures your phone now, and gives you the four parts when it can
-3. 🎛️ And a switch runs the four parts anyway on a phone that is not strong enough, with a warning first
+1. 🎵 استيراد قوائم التشغيل بقى بيقرا القائمة كلها، مش أول ٣٠٠ أغنية. التكرار بيتشال، والمدة والألبوم بييجوا من Apple نفسها. وأمازون زي ما هي بالنسخ واللصق.
+2. 💬 روابط دعوة Listen Together بقت تفتح تاني، بالشكلين.
+3. 📚 الكتب الصوتية: سجل الاستماع بقى أوضح. الكتاب اللي خلص بياخد علامة صح، والوقت بيتحسب اللي سمعته فعلاً مش اللي عدّيته بالسحب.
+4. 📖 مكتبة الكتب بقت كروت، وكل كتاب بيوريك الفصل اللي انت فيه وواصل قد إيه.
 
 ---
 
