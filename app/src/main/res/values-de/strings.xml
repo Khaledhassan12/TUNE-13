@@ -950,6 +950,11 @@
     <string name="liquid_glass">Flüssiges Glas</string>
 
     <string name="liquid_glass_subtitle">Echtes brechendes Glas auf der Navigationsleiste. Nur Android 12+.</string>
+    <string name="glass_transparency">Transparenz des Glases</string>
+    <string name="glass_blur">Unschärfe des Glases</string>
+    <string name="glass_saturation">Sättigung des Glases</string>
+    <string name="glass_percent_value">%1$d %%</string>
+    <string name="glass_blur_value">%1$d dp</string>
 
     <string name="liquid_glass_unavailable">Erfordert Android 12 oder neuer</string>
 

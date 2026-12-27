@@ -695,6 +695,30 @@ object AppSettings {
     val glassPerformance = MutableStateFlow(false)
 
     /**
+     * How much of the glass's theme tint is left off: 0 draws the surface solid,
+     * 1 leaves only the blur, the lens and the rim. Ported from Melo's glass
+     * options, where the fill's alpha is 1 minus the transparency; the default
+     * keeps Tune 13's shipped tint (alpha 0.4). A Liquid Glass option, honoured
+     * only while [liquidGlass] is on.
+     */
+    val glassTransparency = MutableStateFlow(DEFAULT_GLASS_TRANSPARENCY)
+
+    /**
+     * The blur radius of the glass in dp, 0 to [MAX_GLASS_BLUR_DP]. The frosted
+     * glass under [glassPerformance] takes twice it, which is how the shipped
+     * 8dp glass and its 16dp frost stay as they were. Ported from Melo's glass
+     * options. A Liquid Glass option, honoured only while [liquidGlass] is on.
+     */
+    val glassBlur = MutableStateFlow(DEFAULT_GLASS_BLUR_DP)
+
+    /**
+     * The saturation of what shows through the glass, 0 to [MAX_GLASS_SATURATION].
+     * Ported from Melo's glass options; the default is the vibrancy this app
+     * shipped with. A Liquid Glass option, honoured only while [liquidGlass] is on.
+     */
+    val glassSaturation = MutableStateFlow(DEFAULT_GLASS_SATURATION)
+
+    /**
      * Blurs what scrolls under the status bar and the top controls, easing out
      * just below them, instead of fading it to the page colour. A Liquid Glass
      * option, honoured only while [liquidGlass] is on. Off by default: it costs
@@ -1432,6 +1456,12 @@ object AppSettings {
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, false)
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
+        glassTransparency.value = prefs.getFloat(KEY_GLASS_TRANSPARENCY, DEFAULT_GLASS_TRANSPARENCY)
+            .coerceIn(0f, 1f)
+        glassBlur.value = prefs.getFloat(KEY_GLASS_BLUR, DEFAULT_GLASS_BLUR_DP)
+            .coerceIn(0f, MAX_GLASS_BLUR_DP)
+        glassSaturation.value = prefs.getFloat(KEY_GLASS_SATURATION, DEFAULT_GLASS_SATURATION)
+            .coerceIn(0f, MAX_GLASS_SATURATION)
         progressiveBlur.value = prefs.getBoolean(KEY_PROGRESSIVE_BLUR, false)
         lyricsBlur.value = prefs.getBoolean(KEY_LYRICS_BLUR, true)
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
@@ -2167,6 +2197,24 @@ object AppSettings {
     fun setGlassPerformance(value: Boolean) {
         glassPerformance.value = value
         prefs.edit().putBoolean(KEY_GLASS_PERFORMANCE, value).apply()
+    }
+
+    fun setGlassTransparency(value: Float) {
+        val clamped = value.coerceIn(0f, 1f)
+        glassTransparency.value = clamped
+        prefs.edit().putFloat(KEY_GLASS_TRANSPARENCY, clamped).apply()
+    }
+
+    fun setGlassBlur(value: Float) {
+        val clamped = value.coerceIn(0f, MAX_GLASS_BLUR_DP)
+        glassBlur.value = clamped
+        prefs.edit().putFloat(KEY_GLASS_BLUR, clamped).apply()
+    }
+
+    fun setGlassSaturation(value: Float) {
+        val clamped = value.coerceIn(0f, MAX_GLASS_SATURATION)
+        glassSaturation.value = clamped
+        prefs.edit().putFloat(KEY_GLASS_SATURATION, clamped).apply()
     }
 
     fun setProgressiveBlur(value: Boolean) {
@@ -2976,6 +3024,17 @@ object AppSettings {
     const val MIN_LYRICS_OFFSET_MS = -5_000
     const val MAX_LYRICS_OFFSET_MS = 5_000
 
+    /**
+     * The three glass sliders as Tune 13 shipped: the tint at alpha 0.4 (60%
+     * transparency), the blur at 8dp and the vibrancy that came to 1.5
+     * saturation. Leaving them alone therefore changes nothing.
+     */
+    const val DEFAULT_GLASS_TRANSPARENCY = 0.6f
+    const val DEFAULT_GLASS_BLUR_DP = 8f
+    const val MAX_GLASS_BLUR_DP = 32f
+    const val DEFAULT_GLASS_SATURATION = 1.5f
+    const val MAX_GLASS_SATURATION = 2f
+
     const val DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS = 5
     const val MIN_UPGRADE_LENGTH_SLACK_SECONDS = 0
     const val MAX_UPGRADE_LENGTH_SLACK_SECONDS = 10
@@ -3079,6 +3138,9 @@ object AppSettings {
     private const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
     private const val KEY_LIQUID_GLASS = "liquid_glass"
     private const val KEY_GLASS_PERFORMANCE = "glass_performance"
+    private const val KEY_GLASS_TRANSPARENCY = "glass_transparency"
+    private const val KEY_GLASS_BLUR = "glass_blur"
+    private const val KEY_GLASS_SATURATION = "glass_saturation"
     private const val KEY_PROGRESSIVE_BLUR = "progressive_blur"
     private const val KEY_LYRICS_BLUR = "lyrics_blur"
     private const val KEY_LYRICS_OFFSET_MS = "lyrics_offset_ms"

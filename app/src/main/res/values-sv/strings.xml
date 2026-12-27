@@ -345,6 +345,11 @@
     <string name="reduce_dynamic_blur_subtitle">Byter frostat glas mot solida fyllningar i hela appen</string>
     <string name="liquid_glass">Liquid Glass</string>
     <string name="liquid_glass_subtitle">Verkligt brytande glas på den flytande navbaren. Endast Android 12+; använder mer GPU.</string>
+    <string name="glass_transparency">Glasets transparens</string>
+    <string name="glass_blur">Glasets oskärpa</string>
+    <string name="glass_saturation">Glassets mättnad</string>
+    <string name="glass_percent_value">%1$d %%</string>
+    <string name="glass_blur_value">%1$d dp</string>
     <string name="progressive_blur">Progressiv oskärpa</string>
     <string name="liquid_glass_unavailable">Kräver Android 12 eller nyare</string>
     <string name="full_screen_cover_art">Helskärms-omslag</string>

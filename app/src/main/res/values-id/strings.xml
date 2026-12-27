@@ -929,6 +929,11 @@
     <string name="liquid_glass">Kaca Cair</string>
 
     <string name="liquid_glass_subtitle">Efek kaca pada bilah navigasi. Khusus Android 12+.</string>
+    <string name="glass_transparency">Transparansi Kaca</string>
+    <string name="glass_blur">Buram Kaca</string>
+    <string name="glass_saturation">Saturasi Kaca</string>
+    <string name="glass_percent_value">%1$d%%</string>
+    <string name="glass_blur_value">%1$d dp</string>
 
     <string name="liquid_glass_unavailable">Memerlukan Android 12 atau yang lebih baru</string>
 

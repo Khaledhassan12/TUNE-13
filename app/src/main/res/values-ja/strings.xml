@@ -1045,6 +1045,11 @@
     <string name="liquid_glass">リキッド グラス</string>
 
     <string name="liquid_glass_subtitle">フローティング ナビゲーション バーの屈折ガラス効果。Android 12 以降のみ。</string>
+    <string name="glass_transparency">ガラスの透明度</string>
+    <string name="glass_blur">ガラスのぼかし</string>
+    <string name="glass_saturation">ガラスの彩度</string>
+    <string name="glass_percent_value">%1$d%%</string>
+    <string name="glass_blur_value">%1$d dp</string>
 
     <string name="liquid_glass_unavailable">Android 12 以降が必要です</string>
 

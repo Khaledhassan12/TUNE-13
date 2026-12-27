@@ -3,9 +3,11 @@
  * [khaled.hassan.tune13.ui.components.backdrop] — see that package for the
  * upstream attribution. This file is the integration glue, adapted from
  * EchoMusicApp/Echo-Music's GlassEffectConfig/Modifier.liquidGlass
- * (GPL-3.0), cut down from Echo's full per-component/vibrancy-slider config
- * to the single on/off switch Tune 13 exposes in Settings. It is used by the
- * floating nav bar and, while enabled, the app-wide floating top controls.
+ * (GPL-3.0), cut down from Echo's full per-component config to the on/off
+ * switch, the two qualifiers and the three glass sliders Tune 13 exposes in
+ * Settings (transparency, blur and saturation, ported from Melo's glass
+ * options). It is used by the floating nav bar and, while enabled, the
+ * app-wide floating top controls.
  */
 package khaled.hassan.tune13.ui.components
 
@@ -59,13 +61,16 @@ internal val LocalGlassExport = compositionLocalOf<LayerBackdrop?> { null }
  */
 fun isGlassSupported(sdkInt: Int = Build.VERSION.SDK_INT): Boolean = sdkInt >= Build.VERSION_CODES.S
 
-/** Apple-matched defaults (Echo's GlassEffectConfig()), fixed rather than user sliders. */
-private const val VIBRANCY = 1f
-private const val BLUR_RADIUS_DP = 8f
+/**
+ * The lens geometry, from Echo's GlassEffectConfig().
+ *
+ * These are the parts of the effect that stay put. What the glass looks like
+ * is the listener's, in AppSettings: [AppSettings.glassSaturation],
+ * [AppSettings.glassBlur] and [AppSettings.glassTransparency].
+ */
 private const val LENS_HEIGHT = 0.5f
 private const val LENS_AMOUNT = 0.5f
 private const val LENS_MAX_DP = 48f
-private const val SURFACE_OPACITY = 0.4f
 
 /**
  * Resolution fraction the glass surface records and processes its backdrop at.
@@ -81,13 +86,24 @@ private const val SURFACE_OPACITY = 0.4f
 private const val GLASS_RESOLUTION_SCALE = 0.33f
 
 /**
- * The blur and resolution under [AppSettings.glassPerformance]. With no lens to
- * bend what is behind it, the frost alone has to break up a page's text, so it
- * is twice the radius — and that wider blur hides a smaller recording, which
- * takes the surface from about 11% of its pixels to about 6%.
+ * The resolution under [AppSettings.glassPerformance], and how much heavier the
+ * frost is than the glass it stands in for.
+ *
+ * With no lens to bend what is behind it, the frost alone has to break up a
+ * page's text, so it takes twice the listener's blur radius: the shipped 8dp
+ * glass frosts at the 16dp it always did. That wider blur also hides a smaller
+ * recording, which takes the surface from about 11% of its pixels to about 6%.
  */
-private const val FROST_BLUR_RADIUS_DP = 16f
 private const val FROST_RESOLUTION_SCALE = 0.25f
+private const val FROST_BLUR_MULTIPLIER = 2f
+
+/**
+ * The alpha of the glass's theme tint at [transparency]: what the transparency
+ * leaves behind, so 0 draws the surface solid and 1 leaves only the blur, the
+ * lens and the rim. Melo's glass fill is computed the same way, from its own
+ * transparency setting.
+ */
+private fun glassTintAlpha(transparency: Float): Float = (1f - transparency).coerceIn(0f, 1f)
 
 /**
  * The hairline along a bar's edge, and what stands in for the glass rim
@@ -145,6 +161,7 @@ fun Modifier.lightweightLiquidGlass(
     fallbackColor: Color,
 ): Modifier {
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
+    val glassTransparency by AppSettings.glassTransparency.collectAsStateWithLifecycle()
     val glassTint = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
         Color(0xFFFAFAFA)
     } else {
@@ -154,7 +171,7 @@ fun Modifier.lightweightLiquidGlass(
 
     return clip(shape)
         .background(
-            color = if (useGlass) glassTint.copy(alpha = SURFACE_OPACITY) else fallbackColor,
+            color = if (useGlass) glassTint.copy(alpha = glassTintAlpha(glassTransparency)) else fallbackColor,
             shape = shape,
         )
         .then(
@@ -208,6 +225,13 @@ fun Modifier.liquidGlassRim(shape: CornerBasedShape): Modifier {
  * for phones that can't spare the refraction shader. The vibrancy, tint, rim and
  * shadow are the same either way.
  *
+ * The vibrancy, the blur and the tint are the listener's three glass sliders,
+ * ported from Melo's glass options: [AppSettings.glassSaturation] feeds the
+ * colour controls, [AppSettings.glassBlur] the blur radius (doubled for the
+ * frost), and [AppSettings.glassTransparency] the tint's alpha. Their defaults
+ * are the fixed values this file shipped with, so a listener who leaves them
+ * alone sees the glass exactly as before.
+ *
  * [shape] is restricted to [CornerBasedShape] because the backdrop's lens effect
  * throws for any other shape type.
  */
@@ -224,11 +248,14 @@ fun Modifier.liquidGlass(
             .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
     }
     val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
+    val glassTransparency by AppSettings.glassTransparency.collectAsStateWithLifecycle()
+    val glassBlur by AppSettings.glassBlur.collectAsStateWithLifecycle()
+    val glassSaturation by AppSettings.glassSaturation.collectAsStateWithLifecycle()
     val backdrop = LocalAppBackdrop.current
     val exportedBackdrop = LocalGlassExport.current
     val density = LocalDensity.current
     val resolutionScale = if (glassPerformance) FROST_RESOLUTION_SCALE else GLASS_RESOLUTION_SCALE
-    val blurRadiusDp = if (glassPerformance) FROST_BLUR_RADIUS_DP else BLUR_RADIUS_DP
+    val blurRadiusDp = if (glassPerformance) glassBlur * FROST_BLUR_MULTIPLIER else glassBlur
     val blurPx = with(density) { blurRadiusDp.dp.toPx() } * resolutionScale
     val lensHeightPx = with(density) { (LENS_HEIGHT * LENS_MAX_DP).dp.toPx() } * resolutionScale
     val lensAmountPx = with(density) { (LENS_AMOUNT * LENS_MAX_DP).dp.toPx() } * resolutionScale
@@ -237,13 +264,13 @@ fun Modifier.liquidGlass(
     } else {
         Color(0xFF121212)
     }
-    val surfaceTintColor = surfaceTint ?: themeTint.copy(alpha = SURFACE_OPACITY)
+    val surfaceTintColor = surfaceTint ?: themeTint.copy(alpha = glassTintAlpha(glassTransparency))
 
     return drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
         effects = {
-            colorControls(saturation = 1f + 0.5f * VIBRANCY)
+            colorControls(saturation = glassSaturation)
             blur(blurPx)
             if (!glassPerformance && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 lens(

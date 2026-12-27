@@ -246,6 +246,11 @@
     <string name="disable_blend_effects_subtitle">Muestra los iconos, el texto y los menús oscuros del reproductor en blanco, sin teñirlos con la portada</string>
     <string name="liquid_glass">Liquid Glass</string>
     <string name="liquid_glass_subtitle">Cristal refractante real en la barra de navegación flotante. Solo Android 12+; usa más GPU.</string>
+    <string name="glass_transparency">Transparencia del vidrio</string>
+    <string name="glass_blur">Desenfoque del vidrio</string>
+    <string name="glass_saturation">Saturación del vidrio</string>
+    <string name="glass_percent_value">%1$d %%</string>
+    <string name="glass_blur_value">%1$d dp</string>
     <string name="liquid_glass_unavailable">Requiere Android 12 o posterior</string>
     <string name="full_screen_cover_art">Portada a pantalla completa</string>
     <string name="animated_cover_art">Portada animada</string>
