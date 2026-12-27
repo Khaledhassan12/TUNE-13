@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -217,12 +218,18 @@ fun AddFeedScreen(
                     episodeCount = row.episodeCount.takeIf { it > 0 },
                 )
             }
-            if (working) item(key = "feed_working") {
-                Text(
-                    stringResource(R.string.feeds_finding),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            // The read happens under a spinner, and nothing about it is said in words: an
+            // address on screen and a line saying a feed is being looked for read as something
+            // having gone wrong, when the page is only waiting for the show he already picked.
+            if (working && shown == null) item(key = "feed_working") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = BooksLayout.Space6),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                }
             }
             // An episode he tapped is in hand before the show's feed is: one real row under the
             // heading while the rest of the show is still being read.
@@ -235,7 +242,10 @@ fun AddFeedScreen(
             // An address handed over from somewhere else - a show or an episode he tapped - is
             // not a box to fill in: it is looked up on arrival and the page is the show. The box
             // comes back only if that lookup fails, so a wrong address can still be corrected.
-            val showAddressField = initialLink.isNullOrBlank() || (shown == null && tried)
+            // An address he typed is his own and stays on screen while it is read; an address
+            // handed over from a search result is not something to show him at all, so the box
+            // waits until the read has finished and only comes back if it failed.
+            val showAddressField = initialLink.isNullOrBlank() || (shown == null && tried && !working)
             if (showAddressField) item(key = "feed_link") {
                 Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3)) {
                     Text(
@@ -254,7 +264,10 @@ fun AddFeedScreen(
                         leadingIcon = Icons.Rounded.Add,
                     )
                     BooksPrimaryButton(
-                        text = stringResource(if (working) R.string.feeds_finding else R.string.feeds_find),
+                        // One label, whether or not it is working: the spinner above is what says
+                        // the read is running, and a button whose word changes under the finger
+                        // is the fetching text by another name.
+                        text = stringResource(R.string.feeds_find),
                         icon = null,
                         modifier = Modifier.fillMaxWidth(),
                         onClick = { if (!working) lookUp() },

@@ -807,8 +807,30 @@ private fun AudiobookCatalogue(
                     item(key = "podcast_shows_title") {
                         BooksSectionHeader(stringResource(R.string.podcasts_shows))
                     }
-                    items(shows, key = { "show:${PodcastSearch.key(it)}" }) { show ->
-                        PodcastShowRow(show, if (reduceMotion) Modifier else Modifier.animateItem()) { openShow(show) }
+                    // The view button in the top bar shapes the shows as well as the books.
+                    // It used to shape the books only, and a search that found shows and no
+                    // books left the button flipping its own glyph and nothing on the page:
+                    // a control that looked broken. A show is the same kind of thing as a
+                    // book here - a cover with a name under it - so it takes the same answer.
+                    if (grid) {
+                        items(shows.chunked(gridColumns), key = { row -> "showgrid:${PodcastSearch.key(row.first())}" }) { row ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .then(if (reduceMotion) Modifier else Modifier.animateItem())
+                                    .padding(horizontal = BooksLayout.PageGutter),
+                                horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
+                            ) {
+                                row.forEach { show ->
+                                    PodcastShelfCard(show, Modifier.weight(1f)) { openShow(show) }
+                                }
+                                repeat(gridColumns - row.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                    } else {
+                        items(shows, key = { "show:${PodcastSearch.key(it)}" }) { show ->
+                            PodcastShowRow(show, if (reduceMotion) Modifier else Modifier.animateItem()) { openShow(show) }
+                        }
                     }
                 }
                 if (term.isNotEmpty() && episodes.isNotEmpty()) {
@@ -1165,6 +1187,7 @@ private fun AudiobookDetail(
                     title = chapter.title,
                     durationSec = chapter.durationSec,
                     playing = bookmark?.fileName == chapter.fileName,
+                    coverUrl = LibriVox.coverOf(shown.id),
                 ) {
                     onPlay(chapters, index, 0L)
                     AudiobookProgress.start(context, summary, shown.chapters.asMarks(), chapter.fileName)
@@ -1192,7 +1215,7 @@ private fun PodcastShelf(title: String, shows: List<PodcastShow>, onOpen: (Podca
             // shows below it in the same chart rotate in as the chart moves.
             items(minOf(shows.size, SHELF_MAX_CARDS), key = { index -> "shelf:$index" }) { index ->
                 val show = shows[index]
-                PodcastShelfCard(show) { onOpen(show) }
+                PodcastShelfCard(show, Modifier.width(BooksLayout.ContinueCardWidth)) { onOpen(show) }
             }
         }
     }
@@ -1200,10 +1223,9 @@ private fun PodcastShelf(title: String, shows: List<PodcastShow>, onOpen: (Podca
 
 /** One show on a shelf: its cover, its name and who makes it. */
 @Composable
-private fun PodcastShelfCard(show: PodcastShow, onClick: () -> Unit) {
+private fun PodcastShelfCard(show: PodcastShow, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
-        Modifier
-            .width(BooksLayout.ContinueCardWidth)
+        modifier
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(BooksLayout.ContinueCardGap),
@@ -1448,27 +1470,43 @@ private fun cardPlaceLine(place: AudiobookCardPlace): String? {
     return stringResource(R.string.audiobooks_card_chapter, place.chapterIndex + 1, percent)
 }
 
-/** One chapter: its number, its name, and how long it runs. */
+/** One chapter: the book's cover, its number, its name, and how long it runs. */
 @Composable
-private fun ChapterRow(number: Int, title: String, durationSec: Int?, playing: Boolean, onClick: () -> Unit) {
+private fun ChapterRow(
+    number: Int,
+    title: String,
+    durationSec: Int?,
+    playing: Boolean,
+    /** The book's own cover: a chapter belongs to a book, and a row of numbers and names alone
+     *  was the one list in the app with no picture in it. */
+    coverUrl: String?,
+    onClick: () -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = BooksLayout.Space2),
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = BooksLayout.Space2)
+            .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
     ) {
+        BooksArtwork(
+            url = coverUrl,
+            contentDescription = null,
+            shape = BooksLayout.ArtworkShape,
+            modifier = Modifier.size(BooksLayout.RowArtwork),
+        )
         Text(
             number.toString(),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(24.dp),
+            modifier = Modifier.width(20.dp),
         )
         Text(
             title,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (playing) FontWeight.SemiBold else FontWeight.Normal,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = if (playing) FontWeight.Bold else FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
