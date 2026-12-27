@@ -1916,10 +1916,6 @@
     <string name="audiobooks_history_chapter">Bab %1$d dari %2$d</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">%1$d terbaru dari %2$d buku</string>
-    <string name="book_player_chapter">Bab %1$d dari %2$d · %3$s</string>
-    <string name="book_player_whole">%1$s dari buku · sisa %2$s</string>
-    <string name="book_player_sleep_armed">Timer tidur · %1$s</string>
-    <string name="book_player_sleep_after">Timer tidur · setelah bab ini</string>
     <string name="audiobooks_history_today">Hari ini</string>
     <string name="audiobooks_history_yesterday">Kemarin</string>
     <plurals name="audiobooks_history_days_ago">

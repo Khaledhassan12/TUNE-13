@@ -1917,10 +1917,6 @@
     <string name="audiobooks_history_chapter">第%1$d章 / 全%2$d章</string>
     <string name="audiobooks_history_percent">%1$d%%</string>
     <string name="audiobooks_history_capped">全%2$d冊のうち新しい%1$d冊</string>
-    <string name="book_player_chapter">第%1$d章 / 全%2$d章 · %3$s</string>
-    <string name="book_player_whole">本の%1$s · 残り%2$s</string>
-    <string name="book_player_sleep_armed">スリープ · %1$s</string>
-    <string name="book_player_sleep_after">スリープ · この章の後</string>
     <string name="audiobooks_history_today">今日</string>
     <string name="audiobooks_history_yesterday">昨日</string>
     <plurals name="audiobooks_history_days_ago">

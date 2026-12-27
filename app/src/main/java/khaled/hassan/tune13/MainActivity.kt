@@ -347,7 +347,6 @@ import khaled.hassan.tune13.data.model.TopPickKind
 import khaled.hassan.tune13.data.model.TopPickMood
 import khaled.hassan.tune13.ui.screens.MoodGridPage
 import khaled.hassan.tune13.ui.player.NowPlayingScreen
-import khaled.hassan.tune13.ui.player.rememberBookPlayer
 import khaled.hassan.tune13.ui.player.rememberMiniAutoMixArtwork
 import khaled.hassan.tune13.ui.player.QueueBulkAction
 import khaled.hassan.tune13.data.model.HomeLayout
@@ -797,12 +796,6 @@ private fun Tune13App(
      * question has to be answered by whoever opened the menu.
      */
     var menuFromPlayer by remember { mutableStateOf(false) }
-    /**
-     * Whether the player's menu was asked for the sleep timer's own page — the
-     * book player's sleep chip opens it that way. Cleared with the menu, so the
-     * ⋯ glyph still opens the menu at its top.
-     */
-    var playerMenuSleep by remember { mutableStateOf(false) }
     /** Whether the track menu was opened from a row in the player's queue. */
     var menuFromQueue by remember { mutableStateOf(false) }
     /** Whether the track menu was opened from the History screen. */
@@ -2809,32 +2802,12 @@ private fun Tune13App(
                         it.memberId == playback.startedBy
                     }?.displayName?.takeIf(String::isNotBlank)
             }
-        // One way into the player's ⋯ menu, shared by the ⋯ glyph and by the
-        // sleep chip a book shows: the chip asks for the timer's own page, and
-        // the menu opens straight onto it. See [SongActionsMenu].
-        val openPlayerMenu: (Boolean) -> Unit = { ontoSleepTimer ->
-            playerMenuSleep = ontoSleepTimer
-            menuFromQueue = false
-            menuFromPlayer = true
-            songMenuOrigin = null
-            songMenuAnchor = MenuAnchor.consume()
-            songActions = song
-            // Taken on the frame the menu opens on, which is long anyway,
-            // rather than on one of its spring's.
-            if (!AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
-        }
         NowPlayingScreen(
             song = displayedSong,
             playedBy = playedBy,
             accountName = account?.name,
             windowWidth = windowWidth,
             windowHeight = windowHeight,
-            // The book behind this chapter, or nothing at all for music.
-            book = rememberBookPlayer(
-                song = displayedSong,
-                position = player.position,
-                onSleepTimer = { openPlayerMenu(true) },
-            ),
             // A canvas under the ⋯ menu holds still. Asked, not passed — see
             // the parameter.
             menuOpen = { songActions != null && menuFromPlayer && songMenuOrigin == null },
@@ -3013,7 +2986,14 @@ private fun Tune13App(
             // hides the album and artist rows even once their browse
             // ids have been resolved.
             onOpenMenu = {
-                openPlayerMenu(false)
+                menuFromQueue = false
+                menuFromPlayer = true
+                songMenuOrigin = null
+                songMenuAnchor = MenuAnchor.consume()
+                songActions = song
+                // Taken on the frame the menu opens on, which is long anyway,
+                // rather than on one of its spring's.
+                if (!AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
             },
             // Pushed over whatever page is under the player, so back from it
             // returns there.
@@ -4782,7 +4762,6 @@ private fun Tune13App(
             SongActionsMenuHost(
                 heldSong = heldSong,
                 menuFromPlayer = menuFromPlayer,
-                openSleepTimer = playerMenuSleep,
                 menuFromQueue = menuFromQueue,
                 menuFromHistory = menuFromHistory,
                 linksLoading = linksLoading,
@@ -4970,7 +4949,6 @@ private fun Tune13App(
                     songMenuAnchor = null
                     menuFromQueue = false
                     menuFromHistory = false
-                    playerMenuSleep = false
                 }
             }
         }
@@ -6557,8 +6535,6 @@ private fun homeSectionsFor(
 private fun SongActionsMenuHost(
     heldSong: Song,
     menuFromPlayer: Boolean,
-    /** Opens the menu on the sleep timer's page rather than its first one. */
-    openSleepTimer: Boolean,
     menuFromQueue: Boolean,
     menuFromHistory: Boolean,
     linksLoading: Boolean,
@@ -6915,7 +6891,6 @@ private fun SongActionsMenuHost(
         // looked up as the menu opens — see `needsLinks` above.
         resolvingLinks = if (fromPlayer && !fromQueue) linksLoading else needsLinks && menuLinksLoading,
         showSleepTimer = fromPlayer && !fromQueue,
-        openSleepTimer = openSleepTimer,
         // Offered for every playing track with a YouTube upload
         // behind it, not only for one an upgrade visibly swapped:
         // a source ranked above YouTube can be playing its own

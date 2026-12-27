@@ -934,16 +934,6 @@ fun NowPlayingScreen(
     onQueueAddAllToPlaylist: (List<Song>) -> Unit = {},
     /** The platform's Settings-backed AutoMix control, sized by the queue row. */
     queueAutoMixControl: (@Composable (Modifier) -> Unit)? = null,
-    /**
-     * The book a chapter belongs to, when a book is what is playing.
-     *
-     * A book reaches the player as a queue of chapters, so the player is handed
-     * one chapter and can say nothing about the book it came out of. This is that
-     * missing half, and it is the only thing the player is told about books: null
-     * for music, which is every track that is not a chapter of one, and for which
-     * every line that reads it below draws exactly what it drew before.
-     */
-    book: BookPlayerUi? = null,
     onOpenMenu: () -> Unit,
     onOpenAlbum: (String) -> Unit,
     /**
@@ -1951,10 +1941,6 @@ fun NowPlayingScreen(
             onOpenOutput = openAudioOutput,
             onListenTogether = onListenTogether,
             onOpenListenTogetherMembers = openListenTogetherMembers,
-            // A book keeps its two doors in the chips above the transport, where
-            // they are named; the glyphs that stand for lyrics and the queue are
-            // music's. See [BookChips].
-            showTrackGlyphs = book == null,
         )
         // Keep the current output caption visible in every state, except on
         // a phone on its side: its left column is only a phone's width tall,
@@ -4245,18 +4231,6 @@ fun NowPlayingScreen(
                                 val scrolls = {
                                     !(lyricsOpen || queueOpen || queueDragging) && !collapsePastSettling
                                 }
-                                // A book's own credits: the book first, then who wrote
-                                // it. The chapter's name and place are not lost — they
-                                // are the strip above its own bar, where a song's current
-                                // lyric sits. Music passes no book at all, and takes the
-                                // sliding credits it has always taken.
-                                if (book != null) {
-                                    BookCredits(
-                                        book = book,
-                                        scrolling = scrolls(),
-                                        modifier = Modifier.additiveChrome(LocalPlayerChrome.current),
-                                    )
-                                } else {
                                 SlidingSongInfo(
                                     song = song,
                                     transition = infoTransition,
@@ -4306,7 +4280,6 @@ fun NowPlayingScreen(
                                         )
                                     }
                                 }
-                                }
                             }
                             Spacer(Modifier.width(10.dp))
                             // Beside the credits rather than down in the toggle row:
@@ -4316,10 +4289,7 @@ fun NowPlayingScreen(
                             // local file or a finished download, whose star is the
                             // device's own Liked playlist and needs no account.
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                // Liking is about a song, and a chapter is not one: a
-                                // book keeps its place in the page's own bookmark, and a
-                                // star on chapter four would be a star on nothing.
-                                if (book == null && (signedIn || song.localUri != null)) {
+                                if (signedIn || song.localUri != null) {
                                     val liked = likeStatus == LikeStatus.LIKE
                                     CircleGlyph(
                                         icon = if (liked) Tune13Icons.StarFilled else Tune13Icons.Star,
@@ -4636,10 +4606,8 @@ fun NowPlayingScreen(
                     val lyricsPreviewHidden = hideLyricsPreview || !syncedLyricsEnabled
                     // Animated, so opening the lyrics panel eases the controls down
                     // to make room for the source label rather than snapping them.
-                    // A book's chapter line is not a lyric preview, so the switch that
-                    // hides those does not take the slot away from it.
                     val lyricSlot by animateDpAsState(
-                        targetValue = if (lyricsPreviewHidden && book == null && !lyricsOpen) 0.dp else lyricSlotHeight,
+                        targetValue = if (lyricsPreviewHidden && !lyricsOpen) 0.dp else lyricSlotHeight,
                         label = "lyricSlot",
                     )
                     Box(
@@ -4653,13 +4621,7 @@ fun NowPlayingScreen(
                             .then(if (lyricSlot < lyricSlotHeight) Modifier.clipToBounds() else Modifier),
                         contentAlignment = Alignment.CenterStart,
                     ) {
-                    if (!lyricsOpen && (!lyricsPreviewHidden || book != null)) {
-                        // A chapter has nothing to sing, so this slot — the one a song
-                        // fills with the line being sung — says where in the book this
-                        // chapter sits instead.
-                        if (book != null) {
-                            BookChapterStrip(book = book)
-                        } else {
+                    if (!lyricsOpen && !lyricsPreviewHidden) {
                         CurrentLyricStrip(
                             lines = lyricsTranslation.displayedLyrics,
                             trackKey = song.videoId,
@@ -4674,7 +4636,6 @@ fun NowPlayingScreen(
                             // closes lyrics behind the queue.
                             onClick = openLyrics,
                         )
-                        }
                     }
                     if (lyricsOpen) {
                         LyricsStatusWithChange(
@@ -4710,13 +4671,6 @@ fun NowPlayingScreen(
                                 .align(Alignment.Center)
                                 .padding(horizontal = 8.dp),
                         )
-                    }
-
-                    // A book's second bar and its two doors, between the chapter's own
-                    // bar and the transport. Nothing here is composed for music.
-                    if (book != null) {
-                        BookWholeBar(book = book)
-                        BookChips(book = book, onChapters = toggleQueue)
                     }
 
                     val transport: @Composable () -> Unit = {

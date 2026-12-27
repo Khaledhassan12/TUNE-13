@@ -142,12 +142,6 @@ fun SongActionsMenu(
     onRemoveFromHistory: (() -> Unit)? = null,
     showSleepTimer: Boolean = false,
     /**
-     * Opens the menu on the sleep timer's page instead of its first one — the
-     * book player's sleep chip asks for it that way. The page is the same one
-     * the row below opens; this only saves the tap.
-     */
-    openSleepTimer: Boolean = false,
-    /**
      * Sends the playing track back to YouTube's own upload, and keeps it there.
      * Offered for any player item that has one behind it — a substituted copy
      * can be the wrong recording from the first second, not only after a
@@ -202,7 +196,7 @@ fun SongActionsMenu(
     fromQueue: Boolean = false,
 ) {
     var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
-    var pickingSleepTimer by remember(openSleepTimer) { mutableStateOf(openSleepTimer) }
+    var pickingSleepTimer by remember { mutableStateOf(false) }
     // A menu has no pages to swap, so Song Info opens as a dialog.
     if (showingSongInfo) SongInfoDialog(song) { showingSongInfo = false }
     // Neutral rather than the sleeve's colours: the panel floats over the page
