@@ -129,6 +129,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Last.fm credentials are supplied locally and never committed.
+        //
+        // The secret still ends up inside the APK, and it has to: Last.fm's API
+        // has no public-client flow, so the client is the only thing that can
+        // sign a scrobble. Anyone who unpacks a release can take the pair and
+        // sign requests as Tune 13, or spend its quota. That is true of every
+        // Last.fm client, and it cannot be fixed inside this one. Accepted
+        // knowingly (ISSUES.md PB-03); the only real fix is to move scrobbling
+        // behind the backend in `backend/` so the secret stays on the server,
+        // which is a change to how accounts work rather than a build change.
         buildConfigField("String", "LASTFM_API_KEY", "\"${lastfmApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "LASTFM_SECRET", "\"${lastfmSecret.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         // Borrowed third-party client constants; see the properties above.
