@@ -227,7 +227,6 @@ fun Tune13Theme(
             font == AppFont.CAIRO -> CairoTypography
             font == AppFont.ALEXANDRIA -> AlexandriaTypography
             else -> LegacyTypography
-        }
         },
         content = content,
     )
