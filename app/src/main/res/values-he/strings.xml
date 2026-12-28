@@ -2073,4 +2073,9 @@
     <string name="lock_screen_open_app">פתיחת Tune 13</string>
     <string name="smart_track_buffering">חציצת רצועה חכמה</string>
     <string name="smart_track_buffering_subtitle">שומר זמנית את הרצועה השלמה כדי למנוע קטיעות בניגון. משתמש באחסון ובנתונים נוספים</string>
+    <string name="keep_playing_background">להמשיך לנגן ברקע</string>
+    <string name="keep_playing_background_ok">המכשיר שלך כבר מאפשר ל-Tune 13 לנגן כשהמסך כבוי</string>
+    <string name="keep_playing_background_maker">אנדרואיד לא קובע מגבלה, אבל ליצרן המכשיר עשויה להיות מגבלה משלו</string>
+    <string name="keep_playing_background_battery">חוסך הסוללה של אנדרואיד עלול לעצור את המוזיקה. אפשר ל-Tune 13 לפעול בלעדיו</string>
+    <string name="keep_playing_background_restricted">המכשיר שלך מגביל את Tune 13 ברקע, ולכן המוזיקה עלולה להיעצר כשהמסך נכבה</string>
 </resources>

@@ -2109,4 +2109,9 @@
     <string name="lock_screen_open_app">Открыть Tune 13</string>
     <string name="smart_track_buffering">Умная буферизация трека</string>
     <string name="smart_track_buffering_subtitle">Временно сохраняет весь трек, чтобы избежать прерываний воспроизведения. Расходует дополнительное место и трафик</string>
+    <string name="keep_playing_background">Продолжать играть в фоне</string>
+    <string name="keep_playing_background_ok">Ваш телефон уже разрешает Tune 13 играть с выключенным экраном</string>
+    <string name="keep_playing_background_maker">Android не ставит ограничений, но производитель телефона может</string>
+    <string name="keep_playing_background_battery">Режим экономии батареи Android может остановить музыку. Разрешите Tune 13 работать без него</string>
+    <string name="keep_playing_background_restricted">Ваш телефон ограничивает Tune 13 в фоне, поэтому музыка может останавливаться при выключении экрана</string>
 </resources>

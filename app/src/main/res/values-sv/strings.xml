@@ -1843,4 +1843,9 @@
     <string name="lock_screen_open_app">Öppna Tune 13</string>
     <string name="smart_track_buffering">Smart låtbuffring</string>
     <string name="smart_track_buffering_subtitle">Sparar hela låten tillfälligt för att undvika avbrott i uppspelningen. Använder extra lagring och data</string>
+    <string name="keep_playing_background">Fortsätt spela i bakgrunden</string>
+    <string name="keep_playing_background_ok">Din telefon låter redan Tune 13 spela med skärmen avstängd</string>
+    <string name="keep_playing_background_maker">Android sätter ingen gräns, men telefontillverkaren kan ha en egen</string>
+    <string name="keep_playing_background_battery">Androids batterisparläge kan stoppa musiken. Tillåt Tune 13 att köra utan det</string>
+    <string name="keep_playing_background_restricted">Din telefon begränsar Tune 13 i bakgrunden, så musiken kan stanna när skärmen stängs av</string>
 </resources>

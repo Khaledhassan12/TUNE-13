@@ -2031,4 +2031,9 @@
     <string name="lock_screen_open_app">Tune 13を開く</string>
     <string name="smart_track_buffering">スマートトラックバッファリング</string>
     <string name="smart_track_buffering_subtitle">再生の途切れを防ぐため、曲全体を一時的に保存します。追加のストレージとデータを使用します</string>
+    <string name="keep_playing_background">バックグラウンドで再生を続ける</string>
+    <string name="keep_playing_background_ok">この端末では画面オフのまま Tune 13 を再生できます</string>
+    <string name="keep_playing_background_maker">Android 自体に制限はありませんが、端末メーカーの制限がある場合があります</string>
+    <string name="keep_playing_background_battery">Android のバッテリー節約機能で音楽が止まることがあります。Tune 13 を制限なしで動かしてください</string>
+    <string name="keep_playing_background_restricted">この端末は Tune 13 をバックグラウンドで制限しているため、画面を消すと音楽が止まることがあります</string>
 </resources>

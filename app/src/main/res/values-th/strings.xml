@@ -2036,4 +2036,9 @@
     <string name="lock_screen_open_app">เปิด Tune 13</string>
     <string name="smart_track_buffering">บัฟเฟอร์เพลงอัจฉริยะ</string>
     <string name="smart_track_buffering_subtitle">บันทึกเพลงทั้งเพลงไว้ชั่วคราวเพื่อป้องกันการเล่นสะดุด ใช้พื้นที่จัดเก็บและข้อมูลเพิ่มเติม</string>
+    <string name="keep_playing_background">เล่นต่อในเบื้องหลัง</string>
+    <string name="keep_playing_background_ok">โทรศัพท์ของคุณอนุญาตให้ Tune 13 เล่นขณะปิดหน้าจออยู่แล้ว</string>
+    <string name="keep_playing_background_maker">Android ไม่ได้กำหนดขีดจำกัด แต่ผู้ผลิตโทรศัพท์อาจมีขีดจำกัดของตัวเอง</string>
+    <string name="keep_playing_background_battery">โหมดประหยัดแบตเตอรี่ของ Android อาจหยุดเพลงได้ อนุญาตให้ Tune 13 ทำงานโดยไม่ใช้โหมดนี้</string>
+    <string name="keep_playing_background_restricted">โทรศัพท์ของคุณจำกัด Tune 13 ในเบื้องหลัง เพลงจึงอาจหยุดเมื่อปิดหน้าจอ</string>
 </resources>

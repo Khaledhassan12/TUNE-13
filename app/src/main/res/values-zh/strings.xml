@@ -2030,4 +2030,9 @@
     <string name="lock_screen_open_app">打开 Tune 13</string>
     <string name="smart_track_buffering">智能曲目缓冲</string>
     <string name="smart_track_buffering_subtitle">临时保存整首歌曲以避免播放中断。会占用额外的存储空间和数据</string>
+    <string name="keep_playing_background">在后台继续播放</string>
+    <string name="keep_playing_background_ok">你的手机已经允许 Tune 13 在息屏时播放</string>
+    <string name="keep_playing_background_maker">Android 本身没有限制，但手机厂商可能设了限制</string>
+    <string name="keep_playing_background_battery">Android 的省电模式可能会停止音乐。请允许 Tune 13 不受限制地运行</string>
+    <string name="keep_playing_background_restricted">你的手机限制了 Tune 13 的后台运行，所以息屏时音乐可能会停止</string>
 </resources>

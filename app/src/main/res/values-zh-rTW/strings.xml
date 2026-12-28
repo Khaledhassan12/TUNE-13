@@ -2030,4 +2030,9 @@
     <string name="lock_screen_open_app">開啟 Tune 13</string>
     <string name="smart_track_buffering">智慧曲目緩衝</string>
     <string name="smart_track_buffering_subtitle">暫時儲存整首歌曲以避免播放中斷。會佔用額外的儲存空間與數據</string>
+    <string name="keep_playing_background">在背景下繼續播放</string>
+    <string name="keep_playing_background_ok">你的手機已經允許 Tune 13 在螢幕關閉時播放</string>
+    <string name="keep_playing_background_maker">Android 本身沒有限制，但手機廠商可能設了限制</string>
+    <string name="keep_playing_background_battery">Android 的省電模式可能會停止音樂。請允許 Tune 13 不受限制地執行</string>
+    <string name="keep_playing_background_restricted">你的手機限制了 Tune 13 的背景執行，所以螢幕關閉時音樂可能會停止</string>
 </resources>

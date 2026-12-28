@@ -1,6 +1,7 @@
 package khaled.hassan.tune13.ui.screens
 
 import khaled.hassan.tune13.ui.icons.SfIcons
+import khaled.hassan.tune13.playback.background.BackgroundAccess
 import khaled.hassan.tune13.wear.WatchInstaller
 import khaled.hassan.tune13.ui.icons.Tune13Icons
 import android.content.Context
@@ -2050,6 +2051,43 @@ fun SettingsScreen(
                             end = ROW_INSET,
                             bottom = 14.dp,
                         ),
+                    )
+                }
+            }
+            // The one performance setting whose switch lives outside the app: the
+            // phone's own battery pages, which on several makers' phones stop the
+            // music a few minutes after the screen goes off. Read again on every
+            // return, because the page it opens is where the change is made, and
+            // the row would otherwise go on saying the old thing.
+            if (BackgroundAccess.isOffered(context)) {
+                val keepPlayingTitle = stringResource(R.string.keep_playing_background)
+                val keepPlayingContext = LocalContext.current
+                var backgroundStep by remember { mutableStateOf(BackgroundAccess.read(keepPlayingContext)) }
+                androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                    backgroundStep = BackgroundAccess.read(keepPlayingContext)
+                }
+                val makerPage = BackgroundAccess.hasPhonePage()
+                val settled = backgroundStep == BackgroundAccess.Step.NONE
+                row(keepPlayingTitle, "battery", "background", "screen off", "optimisation", "optimization", "autostart") {
+                    SettingsRow(
+                        icon = if (settled && !makerPage) SfIcons.Check else SfIcons.Warning,
+                        title = keepPlayingTitle,
+                        subtitle = when {
+                            backgroundStep == BackgroundAccess.Step.APP_SETTINGS ->
+                                stringResource(R.string.keep_playing_background_restricted)
+                            backgroundStep == BackgroundAccess.Step.ALLOW ->
+                                stringResource(R.string.keep_playing_background_battery)
+                            makerPage -> stringResource(R.string.keep_playing_background_maker)
+                            else -> stringResource(R.string.keep_playing_background_ok)
+                        },
+                        // Nothing to open once Android allows it and the maker has no
+                        // list of its own: a row that leads nowhere is worse than a row
+                        // that plainly says there is nothing left to do.
+                        onClick = if (!settled || makerPage) {
+                            { BackgroundAccess.openNextMissing(keepPlayingContext) }
+                        } else {
+                            null
+                        },
                     )
                 }
             }
