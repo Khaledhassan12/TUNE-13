@@ -78,13 +78,13 @@ and uiautomator trees kept as artifacts of run 52354301895.
   "Mood for You" on API 31), while every neighbour on the same screen has real bounds. The scroll
   test that would have settled it never ran - not on 35, and not on 30 either, because the pass
   aborted before it.
-- **The landscape avatar's 0,0,0,0 is a semantics rect clipped at the accessibility root, not a
-  control that cannot be reached.** The app lays out and paints against the full 2340 px display —
-  the landscape sign-in card spans 48–2290, symmetric margins, centred on 1169, which is half of
+- **The landscape avatar's 0,0,0,0 is a semantics rect clipped at the accessibility root. The
+  control itself works.** The app lays out and paints against the full 2340 px display — the
+  landscape sign-in card spans 48–2290, symmetric margins, centred on 1169, which is half of
   2340 — while the accessibility root stops at 2072 and clips every rect at it. The avatar's disc
-  is drawn at 2043–2163, clear of the system buttons at 2254–2294. The avatar is on screen; the
-  tree is what under-reports it. The tap probe never executed, so whether the sheet opens is
-  untested.
+  is drawn at 2043–2163, clear of the system buttons at 2254–2294. The emulator tap probe never
+  executed, but the user opened the avatar in landscape on a real phone: the sheet appears with
+  all its options. The control works; the accessibility tree is what under-reports its rect.
 
 ## One observation for the next batch
 
