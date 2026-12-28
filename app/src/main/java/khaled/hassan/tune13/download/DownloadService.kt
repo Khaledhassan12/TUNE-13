@@ -79,7 +79,10 @@ class DownloadService : Service() {
             // Records the id without starting a drain: this request is the user
             // asking for everything in flight to stop.
             supervisor.onStartCommand(startId, drain = false)
-            Downloads.active.value.keys.toList().forEach(Downloads::cancel)
+            // One pass over the queue, not one per track: this is the main
+            // thread, and a cancel per track re-encoded and committed the whole
+            // journal for every one of them.
+            Downloads.cancelAll()
             supervisor.cancelAll()
             return START_NOT_STICKY
         }

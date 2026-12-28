@@ -320,11 +320,19 @@ object Downloads {
 
     private var appContext: Context? = null
 
-    private fun persistPendingLocked() {
+    /**
+     * Writes the journal of pending work.
+     *
+     * @param synchronous true where losing the write to a process death would
+     *   lose work nobody has been told about (an enqueue); false where one
+     *   write covers a whole queue being removed at once and the cost of a
+     *   commit per track is a frozen main thread — see [cancelAll].
+     */
+    private fun persistPendingLocked(synchronous: Boolean = true) {
         if (!::prefs.isInitialized) return
-        prefs.edit()
+        val editor = prefs.edit()
             .putString(KEY_PENDING_JOBS, DownloadJobCodec.encode(pendingJobs.values))
-            .commit()
+        if (synchronous) editor.commit() else editor.apply()
         // Nothing left to recover: stop the 15-minute safety net, or it would
         // wake the app for the rest of the install after the first download.
         if (pendingJobs.isEmpty()) {
@@ -388,6 +396,23 @@ object Downloads {
         // still resolve to one download.
         val app = context.applicationContext
         enqueueScope.launch { enqueueNow(app, song, from) }
+    }
+
+    /**
+     * Queues [song] exactly as [enqueueNow] does once past its checks.
+     *
+     * The checks themselves need a `Context` (the file on disk, the service to
+     * start), which a unit test has not got. This is the queue they leave
+     * behind, so the rules about writing it can be tested without one.
+     */
+    internal fun enqueueForTesting(song: Song) {
+        synchronized(lock) {
+            pending[song.videoId] = song
+            pendingJobs[song.videoId] = PendingDownload.from(song, null)
+            persistPendingLocked()
+        }
+        _active.update { it + (song.videoId to DownloadState.Queued) }
+        DownloadSession.queued(song, null)
     }
 
     private fun enqueueNow(app: Context, song: Song, from: String?) {
@@ -490,6 +515,33 @@ object Downloads {
         // check on, so it leaves the manager rather than sitting in it as a
         // permanent "cancelled" row.
         DownloadSession.forget(videoId)
+    }
+
+    /**
+     * Stop everything in the queue, in one pass.
+     *
+     * [cancel] is right for one track and wrong for a whole queue: each call
+     * ends in its own persist, so *n* tracks meant *n* JSON encodes of an
+     * *n*-entry journal and *n* synchronous commits. This is what the download
+     * notification's Cancel runs, and it runs on the service's main thread — a
+     * 300-track queue froze the app behind it. One removal, one write.
+     */
+    fun cancelAll() {
+        val activeIds = _active.value.keys.toList()
+        val jobs: List<Job>
+        synchronized(lock) {
+            jobs = running.values.filterNotNull()
+            pending.clear()
+            running.clear()
+            pendingJobs.clear()
+            // One write for the whole queue; nothing here is worth a commit per
+            // track, and the journal is only a recovery aid for work that has
+            // just been called off.
+            persistPendingLocked(synchronous = false)
+        }
+        jobs.forEach { it.cancel() }
+        _active.value = emptyMap()
+        activeIds.forEach { DownloadSession.forget(it) }
     }
 
     /**
