@@ -1,0 +1,451 @@
+name: Audit Runtime
+
+# Dispatch only. Phase 5 of the TUNE-13 audit: a real runtime pass on emulators.
+#
+# It publishes nothing, tags nothing, needs no secret beyond the default token,
+# and it does not touch check.yml, debug-apk.yml or audit-baseline.yml.
+#
+# It runs on the DEV DEBUG APK it builds itself. The signed prod release needs
+# the keystore secret and signing has no business inside an audit workflow, so
+# the release artifact is verified separately (manifest + hash). Any report of
+# this pass must say plainly that it ran on the debug build.
+#
+# Dispatch it against a branch other than the one this file lives on:
+#   gh workflow run audit-runtime.yml --ref <branch-with-this-file> \
+#      -f ref=audit/full-2026-12-28
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or SHA to build and test
+        required: true
+        default: audit/full-2026-12-28
+      publish_results:
+        description: Also commit the screenshots and logcat to the audit/runtime-results scratch branch
+        required: false
+        default: 'false'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-runtime-${{ github.event.inputs.ref }}
+  cancel-in-progress: true
+
+env:
+  PKG: khaled.hassan.tune13.dev
+  TEST_REF: ${{ github.event.inputs.ref }}
+
+jobs:
+  runtime:
+    name: Runtime pass · API ${{ matrix.api }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        # 30 is here for one reason: the Bluetooth codec row must be visible,
+        # dimmed and carry its reason line on Android 11 and older, which is
+        # the only version where that state exists. 31 and 35 are the pass.
+        api: [30, 31, 35]
+    steps:
+      - name: Checkout the ref under test
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref }}
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Record what is being tested
+        run: |
+          mkdir -p audit-runtime
+          {
+            echo "ref: $TEST_REF"
+            echo "commit: $(git rev-parse HEAD)"
+            echo "commit_date: $(git log -1 --format=%cI)"
+            echo "run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } | tee "audit-runtime/under-test-api-${{ matrix.api }}.txt"
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
+
+      - name: Build the dev debug APK
+        run: ./gradlew --no-daemon :app:assembleDevDebug
+
+      - name: Stage the APK
+        run: |
+          APK_DIR="app/build/outputs/apk/dev/debug"
+          mapfile -t APKS < <(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' -print)
+          if [ "${#APKS[@]}" -ne 1 ]; then
+            echo "::error::Expected exactly one dev debug APK in $APK_DIR, found ${#APKS[@]}."
+            exit 1
+          fi
+          cp "${APKS[0]}" dist-runtime.apk
+          sha256sum dist-runtime.apk | tee "audit-runtime/apk-sha256-api-${{ matrix.api }}.txt"
+
+      - name: Write the pass helpers
+        run: |
+          mkdir -p "$RUNNER_TEMP/pass"
+          cat > "$RUNNER_TEMP/pass/ui.py" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+
+          def load(path):
+              root = ET.parse(path).getroot()
+              nodes = []
+              for n in root.iter('node'):
+                  b = n.get('bounds') or ''
+                  try:
+                      l, t = b.split('][')[0].strip('[').split(',')
+                      r, bo = b.split('][')[1].strip(']').split(',')
+                      l, t, r, bo = int(l), int(t), int(r), int(bo)
+                  except Exception:
+                      continue
+                  nodes.append({
+                      'l': l, 't': t, 'r': r, 'b': bo,
+                      'cx': (l + r) // 2, 'cy': (t + bo) // 2,
+                      'text': (n.get('text') or '').strip(),
+                      'desc': (n.get('content-desc') or '').strip(),
+                      'clickable': n.get('clickable') == 'true',
+                      'cls': n.get('class') or '',
+                  })
+              return root, nodes
+
+          def label(n):
+              return n['text'] or n['desc']
+
+          def main():
+              cmd = sys.argv[1]
+              root, nodes = load(sys.argv[2])
+              # the hierarchy root carries no bounds; take the screen size from
+              # the widest node the dump reports.
+              w = max([n['r'] for n in nodes] or [1080])
+              h = max([n['b'] for n in nodes] or [2340])
+              if cmd == 'size':
+                  print(w, h)
+              elif cmd == 'find':
+                  needle = sys.argv[3].lower()
+                  for n in nodes:
+                      if needle in (label(n) or '').lower():
+                          print(n['cx'], n['cy'], label(n)); return
+                  sys.exit(1)
+              elif cmd == 'nav':
+                  # clickable nodes in the bottom band, left to right
+                  band = h * 0.80
+                  hits = [n for n in nodes if n['clickable'] and n['t'] >= band]
+                  seen = set(); out = []
+                  for n in sorted(hits, key=lambda n: n['cx']):
+                      key = (n['cx'] // 40, n['cy'] // 40)
+                      if key in seen: continue
+                      seen.add(key); out.append(n)
+                  for n in out:
+                      print(n['cx'], n['cy'], label(n) or n['cls'])
+              elif cmd == 'rows':
+                  # clickable nodes below the top bar, top to bottom
+                  top = int(sys.argv[3]) if len(sys.argv) > 3 else 220
+                  hits = [n for n in nodes if n['clickable'] and n['cy'] > top and n['b'] < h * 0.92]
+                  seen = set(); out = []
+                  for n in sorted(hits, key=lambda n: n['cy']):
+                      key = n['cy'] // 30
+                      if key in seen: continue
+                      seen.add(key); out.append(n)
+                  for i, n in enumerate(out):
+                      print(i, n['cx'], n['cy'], (label(n) or n['cls'])[:60])
+              elif cmd == 'labels':
+                  for n in nodes:
+                      if label(n):
+                          print(n['cx'], n['cy'], n['clickable'], label(n)[:80])
+          main()
+          PY
+          cat > "$RUNNER_TEMP/pass/pass.sh" <<'SH'
+          #!/usr/bin/env bash
+          # Runtime pass for the TUNE-13 audit. Every step is best-effort: a
+          # failure is recorded and the pass continues, so one odd screen does
+          # not cost the whole run.
+          set -u
+          PKG="${PKG:-khaled.hassan.tune13.dev}"
+          API="${API:-0}"
+          OUT="${OUT:-audit-runtime/api-$API}"
+          UI="$RUNNER_TEMP/pass/ui.py"
+          mkdir -p "$OUT/shots" "$OUT/ui" "$OUT/dumps"
+
+          note() { echo "[pass] $*"; }
+          shot() { sleep 1; adb exec-out screencap -p > "$OUT/shots/$1.png" 2>/dev/null || note "screencap failed: $1"; }
+          dumpui() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui/$1.xml" >/dev/null 2>&1; }
+          snap() { dumpui "$1"; shot "$1"; note "snapped $1"; }
+          tap() { adb shell input tap "$1" "$2" >/dev/null 2>&1; }
+          key() { adb shell input keyevent "$1" >/dev/null 2>&1; }
+          settle() { sleep "${1:-2}"; }
+          ui() { python3 "$UI" "$@" 2>/dev/null; }
+
+          launch() {
+            local act
+            act=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$PKG" 2>/dev/null | tail -1 | tr -d '\r')
+            if [ -n "$act" ] && [ "$act" != "No activity found" ]; then
+              adb shell am start -W -n "$act" >/dev/null 2>&1
+            else
+              adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+            fi
+          }
+
+          # ---------------------------------------------------------------- setup
+          adb shell getprop ro.build.version.sdk > "$OUT/dumps/api-level.txt" 2>/dev/null
+          adb shell wm size > "$OUT/dumps/wm-size.txt" 2>/dev/null
+          adb shell wm density > "$OUT/dumps/wm-density.txt" 2>/dev/null
+          adb shell settings get system font_scale > "$OUT/dumps/font-scale-before.txt" 2>/dev/null
+          adb shell cmd uimode night > "$OUT/dumps/night-before.txt" 2>/dev/null
+
+          adb uninstall "$PKG" >/dev/null 2>&1
+          adb install -r dist-runtime.apk > "$OUT/dumps/install.txt" 2>&1 || note "INSTALL FAILED (see dumps/install.txt)"
+          adb shell dumpsys package "$PKG" > "$OUT/dumps/package.txt" 2>/dev/null
+
+          adb logcat -c >/dev/null 2>&1
+          adb logcat -v threadtime > "$OUT/logcat-full.txt" 2>&1 &
+          LOGCAT_PID=$!
+          adb logcat -b crash -v threadtime > "$OUT/logcat-crash-buffer.txt" 2>&1 &
+          CRASH_PID=$!
+
+          # ------------------------------------------------- cold first launch
+          note "cold first launch"
+          START=$(date +%s)
+          launch
+          for i in $(seq 1 30); do
+            if adb shell dumpsys window 2>/dev/null | grep -q "mCurrentFocus.*$PKG"; then break; fi
+            sleep 1
+          done
+          note "first frame after $(( $(date +%s) - START ))s"
+          settle 8
+          snap "01-first-launch"
+          adb shell dumpsys activity activities > "$OUT/dumps/activity-first-launch.txt" 2>/dev/null
+
+          # ------------------------------------------------- bottom navigation
+          note "walking the bottom navigation"
+          n=0
+          ui nav "$OUT/ui/01-first-launch.xml" > "$OUT/dumps/nav.txt"
+          while read -r x y label; do
+            n=$((n+1))
+            [ $n -gt 8 ] && break
+            tap "$x" "$y"; settle 3
+            snap "02-nav-$(printf %02d "$n")"
+          done < "$OUT/dumps/nav.txt"
+          note "nav items walked: $n"
+
+          # ------------------------------------------------- settings walk
+          note "looking for Settings"
+          dumpui "10-home-for-settings"
+          if ui find "$OUT/ui/10-home-for-settings.xml" "settings" > /tmp/s.txt; then
+            read -r sx sy _ < /tmp/s.txt
+            tap "$sx" "$sy"; settle 3
+            snap "11-settings"
+            # every row in Settings: open, screenshot, come back
+            i=0
+            while [ $i -lt 30 ]; do
+              dumpui "12-settings-rows-$i"
+              rows=$(ui rows "$OUT/ui/12-settings-rows-$i.xml" 240)
+              line=$(echo "$rows" | sed -n "$((i+1))p")
+              [ -z "$line" ] && break
+              rx=$(echo "$line" | awk '{print $2}')
+              ry=$(echo "$line" | awk '{print $3}')
+              rname=$(echo "$line" | cut -d' ' -f4- | tr -cd 'A-Za-z0-9_-' | cut -c1-30)
+              tap "$rx" "$ry"; settle 3
+              snap "13-settings-row-$(printf %02d "$i")-${rname:-row}"
+              key KEYCODE_BACK; settle 2
+              i=$((i+1))
+            done
+            note "settings rows walked: $i"
+            # licence + about + privacy are the audit's own strings
+            for target in "about" "licences" "licenses" "privacy"; do
+              dumpui "14-settings-find-$target"
+              if ui find "$OUT/ui/14-settings-find-$target.xml" "$target" > /tmp/f.txt; then
+                read -r fx fy _ < /tmp/f.txt
+                tap "$fx" "$fy"; settle 3
+                snap "15-settings-$target"
+                key KEYCODE_BACK; settle 2
+              fi
+            done
+            key KEYCODE_BACK; settle 2
+          else
+            note "no Settings entry found on the first screen"
+          fi
+
+          # ------------------------------------------------- downloads flow
+          note "downloads flow"
+          dumpui "20-before-downloads"
+          for target in "downloads" "download"; do
+            if ui find "$OUT/ui/20-before-downloads.xml" "$target" > /tmp/d.txt; then
+              read -r dx dy _ < /tmp/d.txt
+              tap "$dx" "$dy"; settle 3
+              snap "21-downloads"
+              break
+            fi
+          done
+          ui nav "$OUT/ui/20-before-downloads.xml" > "$OUT/dumps/nav-for-downloads.txt"
+          while read -r x y label; do
+            case "$label" in
+              *ibrary*|*Song*|*Music*) tap "$x" "$y"; settle 3; snap "22-library"; break ;;
+            esac
+          done < "$OUT/dumps/nav-for-downloads.txt"
+
+          # ------------------------------------------------- rotation
+          note "rotation"
+          adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+          adb shell settings put system user_rotation 1 >/dev/null 2>&1
+          settle 4; snap "30-rotated-landscape"
+          adb shell settings put system user_rotation 0 >/dev/null 2>&1
+          settle 3; snap "31-rotated-back"
+
+          # ------------------------------------------------- lifecycle
+          note "background and foreground"
+          key KEYCODE_HOME; settle 3; snap "32-backgrounded"
+          launch; settle 4; snap "33-foregrounded"
+
+          note "force-stop and reopen"
+          adb shell am force-stop "$PKG" >/dev/null 2>&1
+          settle 2
+          launch; settle 6; snap "34-after-force-stop"
+
+          # ------------------------------------------------- offline
+          note "airplane mode"
+          adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 \
+            || { adb shell svc wifi disable; adb shell svc data disable; }
+          settle 5; snap "35-airplane-on"
+          dumpui "35-airplane-on-ui"
+          key KEYCODE_BACK; settle 2; snap "36-airplane-back"
+          adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 \
+            || { adb shell svc wifi enable; adb shell svc data enable; }
+          settle 6; snap "37-airplane-off"
+
+          # ------------------------------------------------- theme + font sweep
+          sweep() { # $1 theme (light|dark)  $2 font scale  $3 tag
+            adb shell cmd uimode night "$1" >/dev/null 2>&1
+            adb shell settings put system font_scale "$2" >/dev/null 2>&1
+            adb shell am force-stop "$PKG" >/dev/null 2>&1
+            settle 2
+            launch; settle 6
+            snap "40-$3-00-first"
+            ui nav "$OUT/ui/40-$3-00-first.xml" > "$OUT/dumps/nav-$3.txt"
+            m=0
+            while read -r x y label; do
+              m=$((m+1)); [ $m -gt 6 ] && break
+              tap "$x" "$y"; settle 3
+              snap "40-$3-nav-$(printf %02d "$m")"
+            done < "$OUT/dumps/nav-$3.txt"
+          }
+
+          note "light / normal font"
+          sweep no 1.0 "light-normal"
+          note "dark / normal font"
+          sweep yes 1.0 "dark-normal"
+          note "light / 1.3 font"
+          sweep no 1.3 "light-large"
+          note "dark / 1.3 font"
+          sweep yes 1.3 "dark-large"
+
+          adb shell settings put system font_scale 1.0 >/dev/null 2>&1
+          adb shell cmd uimode night no >/dev/null 2>&1
+
+          # ------------------------------------------------- bluetooth row
+          note "bluetooth codec row"
+          adb shell cmd uimode night no >/dev/null 2>&1
+          launch; settle 4
+          dumpui "50-bt-home"
+          if ui find "$OUT/ui/50-bt-home.xml" "settings" > /tmp/b.txt; then
+            read -r bx by _ < /tmp/b.txt
+            tap "$bx" "$by"; settle 3
+            dumpui "51-bt-settings"
+            for target in "bluetooth" "audio" "playback" "codec"; do
+              if ui find "$OUT/ui/51-bt-settings.xml" "$target" > /tmp/b2.txt; then
+                read -r cx cy _ < /tmp/b2.txt
+                tap "$cx" "$cy"; settle 3
+                snap "52-bt-$target"
+                dumpui "52-bt-$target-ui"
+                key KEYCODE_BACK; settle 2
+                break
+              fi
+            done
+            key KEYCODE_BACK; settle 2
+          fi
+
+          # ------------------------------------------------- teardown
+          settle 2
+          kill "$LOGCAT_PID" >/dev/null 2>&1
+          kill "$CRASH_PID" >/dev/null 2>&1
+          sleep 1
+          adb logcat -d -v threadtime > "$OUT/logcat-final.txt" 2>&1
+          adb logcat -b crash -d -v threadtime > "$OUT/logcat-crash-final.txt" 2>&1
+          adb shell dumpsys activity activities > "$OUT/dumps/activity-final.txt" 2>/dev/null
+          adb shell dumpsys meminfo "$PKG" > "$OUT/dumps/meminfo.txt" 2>/dev/null
+          adb shell dumpsys gfxinfo "$PKG" > "$OUT/dumps/gfxinfo.txt" 2>/dev/null
+
+          # every exception, not only the fatal ones
+          grep -h -E ' E/| F/|FATAL EXCEPTION|AndroidRuntime' \
+            "$OUT/logcat-full.txt" "$OUT/logcat-final.txt" "$OUT/logcat-crash-buffer.txt" \
+            2>/dev/null | sort -u > "$OUT/logcat-exceptions.txt" || true
+          note "exception lines: $(wc -l < "$OUT/logcat-exceptions.txt" 2>/dev/null || echo 0)"
+          note "screenshots: $(ls "$OUT/shots" | wc -l)"
+          SH
+          chmod +x "$RUNNER_TEMP/pass/pass.sh"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the pass
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full
+          script: |
+            adb wait-for-device
+            API=${{ matrix.api }} OUT=audit-runtime/api-${{ matrix.api }} bash "$RUNNER_TEMP/pass/pass.sh"
+
+      - name: Upload screenshots, logcat and dumps
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-runtime-api-${{ matrix.api }}
+          retention-days: 14
+          path: audit-runtime/
+
+  # Off by default. With publish_results=true the evidence is committed to a
+  # scratch branch so it can be read at full resolution without an artifact
+  # download: nothing on main, no tag, no release, no PR.
+  publish-results:
+    name: Publish results to the scratch branch
+    if: ${{ !cancelled() && github.event.inputs.publish_results == 'true' }}
+    needs: runtime
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Collect every API's artifact
+        uses: actions/download-artifact@v4
+        with:
+          path: collected
+          pattern: audit-runtime-api-*
+          merge-multiple: true
+
+      - name: Commit to audit/runtime-results
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd collected
+          git init -q .
+          git config user.name "audit-runtime"
+          git config user.email "audit-runtime@users.noreply.github.com"
+          git add -A
+          git commit -q -m "runtime pass: $TEST_REF"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/audit/runtime-results
