@@ -30,7 +30,7 @@ A music player for YouTube Music, with the calm of Apple Music: lossless when th
 
 - **Your music, from more than one place.** YouTube Music, plus JioSaavn, files on your phone, a folder on your network over SMB or WebDAV, and modules you add yourself.
 - **Lossless when the source has it.** Hi-res module sources with YouTube as the fallback, bit-perfect USB output to a DAC, DSD, and a chain you shape: equalizer, loudness, crossfade, spatial audio.
-- **Gapless, and no gap in a party either.** Listen Together puts up to five phones on the same second of the same song.
+- **Gapless, and no gap in a party either.** Listen Together puts up to five phones on the same second of the same song, and two phones held together join the party with a tap.
 - **Automix.** It reads the end of one track and the start of the next - beats, tempo, vocals - and mixes them natively, without re-encoding.
 - **Everywhere you listen.** Phone, Android TV, Wear OS, a desktop app for Windows, macOS and Linux, and a web player with a browser extension.
 - **Books, and the podcasts you bring.** LibriVox's public-domain audiobooks, plus any podcast or audiobook feed you paste in by its address - read and previewed before you subscribe, with what you have not heard counted.
@@ -111,6 +111,8 @@ A feed you added is the same path with one more source behind it: its episodes a
 
 Nothing is synchronised by shouting "play now". Each phone keeps its own offset from the server's clock, and the server only ever says where the music was and when.
 
+Getting in is the same party whichever door you use: a link, a QR square, six characters typed, or two phones held together. A phone that is in a party answers the next phone held against it as an NFC tag, carrying the invite the link already carries, so a tap lands on the path a shared link uses - and a tap that cannot work says which of the reasons it was, instead of leaving the screen untouched.
+
 ```mermaid
 flowchart TB
     ping["Each phone pings<br/>and keeps its clock offset"]
@@ -176,7 +178,7 @@ TUNE-13/
 | **Shape the sound** | An equalizer you draw yourself or pick from presets, loudness levelling, crossfade, and spatial audio - and playback speed, skip-silence and a sleep timer beside them. |
 | **Automix** | Reads beats, tempo and vocals, then mixes one track into the next in C++, with the mix drawn as a waveform you can watch. |
 | **Karaoke** | A mic in the lyrics pulls a song apart on your phone and lets you turn the vocals, drums, bass and instruments up or down. A slower phone gets the vocals on their own. |
-| **Listen Together** | A six-character code puts up to five phones in one party: anyone can control the music, and everyone hears the same second. |
+| **Listen Together** | A six-character code, a link, a QR square, or two phones held together puts up to five phones in one party: anyone can control the music, and everyone hears the same second. |
 | **Lyrics that follow the voice** | Word-synced lyrics from several providers, a full-screen view, and a translation button that keeps the original timing, scroll and highlighting. |
 | **Canvas artwork** | The cover moves behind the player, and the whole screen takes its colour from it. |
 | **A player on your lock screen** | The song, its cover and its controls sit over your phone's own lock screen, so your PIN, pattern and fingerprint still guard the phone. Two round buttons under the player open the flashlight, or the app. |

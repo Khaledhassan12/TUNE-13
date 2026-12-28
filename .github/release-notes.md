@@ -1,14 +1,16 @@
-# TUNE 13 1.18.17
+# TUNE 13 1.18.18
 
 ## English
 
-1. 🎨 The thin lines between rows are gone again, and the app looks the way it did in the releases you already know.
-2. 🚀 The app starts faster: the download clean-up that used to run on the first frame now waits until the app has settled.
+1. 🤝 Join a party with a tap: hold your phone against the other one and TUNE 13 shows you that party and who is in it, with the join button under it. No code to type, no link to send. NFC has to be on, on both phones.
+2. 📣 A tap that cannot work now says why, in words, instead of doing nothing: NFC switched off (with a button that opens the setting), a phone with no NFC, a phone that can read a tap but not give one, the other phone not in a party, a tap that has expired, or your own phone.
+3. 🔗 The link, the QR square and the six characters are untouched: same party, same way in, whichever of the four you use.
 
 ## عربي
 
-1. 🎨 الخطوط الرفيعة اللي بين السطور اختفت تاني، والتطبيق رجع شكله زي الإصدارات اللي انت عارفها.
-2. 🚀 التطبيق بقى يفتح أسرع: تنضيف التحميلات اللي كان بيشتغل أول ما تفتح بقى بيستنى لحد ما التطبيق يهدى.
+1. 🤝 انضم للحفلة باللمس: خلّي موبايلك يلمس موبايل صاحبك، والتطبيق يوريك الحفلة ومين معاه، وزرار الانضمام تحتها. مفيش كود تكتبه ولا لينك تبعته. لازم NFC يكون شغال على الموبايلين.
+2. 📣 ولو اللمسة مش هتنفع، التطبيق بقى يقولك السبب بكلام واضح بدل ما مفيش حاجة تحصل: NFC مقفول (وزرار يفتح الإعدادات)، موبايل مفيش فيه NFC، موبايل بيقرا اللمس بس مش بيقدر يدّيه، التاني مش في حفلة، لمسة قديمة، أو دي حفلتك انت.
+3. 🔗 اللينك والـQR والكود الستة حروف زي ما هما: نفس الحفلة، ونفس طرق الدخول، وأي واحدة من الأربعة تنفع.
 
 ---
 
