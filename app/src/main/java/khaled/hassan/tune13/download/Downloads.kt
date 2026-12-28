@@ -1475,6 +1475,18 @@ object Downloads {
         entry.value
     }
 
+    /**
+     * Whether the track at the head of the queue needs the network to arrive.
+     *
+     * False for a track asked for out of the Cached songs folder that the cache
+     * can serve whole: that download spends no data, so the Wi-Fi-only setting
+     * has nothing to say about it - the same exception [enqueueNow] makes.
+     */
+    internal fun nextNeedsNetwork(): Boolean = synchronized(lock) {
+        val next = pending.keys.firstOrNull() ?: return@synchronized false
+        !servableFromCache(next)
+    }
+
     /** Attach the job fetching [videoId], unless it has been cancelled meanwhile. */
     internal fun onRunning(videoId: String, job: Job) {
         val cancelled = synchronized(lock) {

@@ -66,6 +66,14 @@ internal class DrainSupervisor(
      */
     private var latestStartId = 0
 
+    /**
+     * Set when the drain stopped for a reason that is not an empty queue.
+     *
+     * See [pause]; cleared by the [finish] it belongs to, so it can never leak
+     * into the next pass.
+     */
+    private var paused = false
+
     /** Whether a drain pass is in flight. */
     val running: Boolean get() = drainJob?.isActive == true
 
@@ -102,6 +110,19 @@ internal class DrainSupervisor(
     }
 
     /**
+     * Nothing may run on the connection in hand: stop, and leave the queue.
+     *
+     * The difference from an empty queue is the only thing that matters here -
+     * the work is still there. [finish] would see it and start another pass, and
+     * every pass would park on the same check with the service in the foreground
+     * for nothing. So the tracks stay queued, the journal still holds them, and
+     * the recovery worker starts the service again when the connection allows.
+     */
+    fun pause() {
+        paused = true
+    }
+
+    /**
      * The pass has returned: stop, or carry on.
      *
      * Runs inside the drain job, which is why it clears the field first rather
@@ -109,12 +130,20 @@ internal class DrainSupervisor(
      */
     private fun finish() {
         drainJob = null
+        val pausedForConnection = paused
+        paused = false
         // Not "the queue was empty when the workers last looked" — that is a
-        // moment ago, and the moments in between are exactly the window.
-        if (hasWork()) {
+        // moment ago, and the moments in between are exactly the window. A
+        // paused pass is the exception: it stopped with work left on purpose.
+        if (!pausedForConnection && hasWork()) {
             begin()
             return
         }
+        stop()
+    }
+
+    /** End the pass: notification down, and the service with it if nothing newer came in. */
+    private fun stop() {
         reporterJob?.cancel()
         reporterJob = null
         clearNotification()

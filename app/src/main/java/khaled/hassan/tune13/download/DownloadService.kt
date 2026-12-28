@@ -11,7 +11,9 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import khaled.hassan.tune13.R
+import khaled.hassan.tune13.data.DebugLog as Log
 import khaled.hassan.tune13.data.model.Song
+import khaled.hassan.tune13.data.settings.AppSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -132,6 +134,18 @@ class DownloadService : Service() {
     private suspend fun work() {
         var idleFor = 0L
         while (true) {
+            // Asked here as well as at the tap, because this is the path a queue
+            // restored from the journal takes: it never went through
+            // [Downloads.enqueue] and so never met the Wi-Fi-only check, and a
+            // queue resumed after a service death comes back the same way. The
+            // queue is parked rather than failed - the journal still holds every
+            // track, and recovery starts the drain again when the connection
+            // allows it.
+            if (!AppSettings.downloadsAllowedNow && Downloads.nextNeedsNetwork()) {
+                Log.d(TAG, "downloads paused: this connection is not allowed")
+                supervisor.pause()
+                return
+            }
             val song = Downloads.takeNext()
             if (song == null) {
                 // Nothing to take, but something may still be arriving — or
@@ -261,6 +275,8 @@ class DownloadService : Service() {
     }
 
     private companion object {
+        const val TAG = "Tune 13"
+
         const val CHANNEL_ID = "downloads"
 
         /** Distinct from playback's, which Media3 owns. */
