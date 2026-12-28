@@ -111,6 +111,12 @@ run 52298441217 only by the seam added to the forget test, and it touches a
 subsystem (source ranking) that no commit in this session changes. The test's own
 name is about two answers arriving together, which is an ordering race.
 
+**Confirmation (2026-12-28):** the same tree was re-run as attempt 4 of run
+52296490781. `SourcesTest` passed in that attempt - the only failure in it was
+`DownloadForgetOffThreadTest`, which is the pre-seam test that the corrected
+commit 14 fixes. So the same test on the same code failed once and passed once:
+intermittent, not a defect.
+
 ## The real locale numbers
 
 **Decision:** the audit reports these numbers and no others.
