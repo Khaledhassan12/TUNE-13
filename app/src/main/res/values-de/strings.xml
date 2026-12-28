@@ -2086,4 +2086,5 @@
     <string name="recognition_disclosure_title">Song mit dem Mikrofon erkennen</string>
     <string name="recognition_disclosure_body">Tune 13 hört ein paar Sekunden zu, bildet daraus einen Fingerabdruck und fragt einen Erkennungsdienst, welcher Song es ist. Nichts wird aufgezeichnet oder gespeichert, und das Mikrofon schließt, sobald du diesen Bildschirm verlässt. Du kannst jederzeit stattdessen tippen.</string>
     <string name="recognition_disclosure_allow">Mikrofon erlauben</string>
+    <string name="update_status_managed_by_store">Updates kommen von Google Play</string>
 </resources>

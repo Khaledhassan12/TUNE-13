@@ -2087,4 +2087,5 @@
     <string name="recognition_disclosure_title">Trouver le titre avec le micro</string>
     <string name="recognition_disclosure_body">Tune 13 écoute quelques secondes, en fait une empreinte et demande à un service de reconnaissance de quel titre il s\'agit. Rien n\'est enregistré ni conservé, et le micro se ferme quand tu quittes cet écran. Tu peux toujours chercher en tapant.</string>
     <string name="recognition_disclosure_allow">Autoriser le micro</string>
+    <string name="update_status_managed_by_store">Les mises à jour viennent de Google Play</string>
 </resources>

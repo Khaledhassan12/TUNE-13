@@ -2061,4 +2061,5 @@
     <string name="recognition_disclosure_title">ค้นหาเพลงด้วยไมโครโฟน</string>
     <string name="recognition_disclosure_body">Tune 13 จะฟังไม่กี่วินาที แปลงเป็นลายนิ้วมือเสียงแล้วถามบริการจดจำว่าเป็นเพลงอะไร ไม่มีการบันทึกหรือจัดเก็บใด ๆ และไมโครโฟนจะปิดเมื่อออกจากหน้านี้ คุณยังค้นหาโดยพิมพ์ได้เสมอ</string>
     <string name="recognition_disclosure_allow">อนุญาตไมโครโฟน</string>
+    <string name="update_status_managed_by_store">การอัปเดตมาจาก Google Play</string>
 </resources>

@@ -2025,4 +2025,5 @@
     <string name="recognition_disclosure_title">Trova il brano con il microfono</string>
     <string name="recognition_disclosure_body">Tune 13 ascolta qualche secondo, ne ricava un\'impronta e chiede a un servizio di riconoscimento quale brano sia. Nulla viene registrato o salvato e il microfono si chiude quando lasci questa schermata. Puoi sempre cercare scrivendo.</string>
     <string name="recognition_disclosure_allow">Consenti microfono</string>
+    <string name="update_status_managed_by_store">Gli aggiornamenti arrivano da Google Play</string>
 </resources>

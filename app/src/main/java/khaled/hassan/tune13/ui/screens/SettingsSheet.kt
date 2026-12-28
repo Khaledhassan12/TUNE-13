@@ -102,8 +102,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -188,7 +186,9 @@ import khaled.hassan.tune13.data.stats.Backup
 import khaled.hassan.tune13.playback.AudioCache
 import khaled.hassan.tune13.ui.player.fullBleedArtworkAvailable
 import khaled.hassan.tune13.ui.lockscreen.LockScreenAccess
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import java.util.Locale
 
@@ -2620,6 +2620,8 @@ fun SettingsScreen(
                         is AppUpdateChecker.Status.Newer ->
                             stringResource(R.string.update_status_ready, looked.version)
                         AppUpdateChecker.Status.UpToDate -> stringResource(R.string.update_status_up_to_date)
+                        AppUpdateChecker.Status.ManagedByStore ->
+                            stringResource(R.string.update_status_managed_by_store)
                         AppUpdateChecker.Status.Failed -> stringResource(R.string.update_status_failed)
                     },
                     onClick = onCheckUpdates,

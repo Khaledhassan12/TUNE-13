@@ -147,6 +147,12 @@ object AppUpdateChecker {
         data object UpToDate : Status
         /** No usable answer: offline, rate limited, or a release with no version. */
         data object Failed : Status
+        /**
+         * This copy came from a store that updates it itself. Play forbids an
+         * app it distributes from updating itself by any other route, so the
+         * GitHub path is never offered here.
+         */
+        data object ManagedByStore : Status
     }
 
     /** What one look found, for whoever asked for it. */
@@ -180,7 +186,15 @@ object AppUpdateChecker {
      * A look that finds nothing newer clears [available]: a version installed
      * by hand must stop being offered by the app that now runs it.
      */
-    suspend fun check(): Outcome = withContext(Dispatchers.IO) {
+    suspend fun check(context: Context): Outcome = withContext(Dispatchers.IO) {
+        // A Play-installed copy is Play's to update. Offering it a GitHub APK
+        // would be the Device and Network Abuse policy's self-update case, so
+        // the look is not made at all and the row says where updates come from.
+        if (InstallSource.fromPlay(context)) {
+            _available.value = null
+            _status.value = Status.ManagedByStore
+            return@withContext Outcome.UP_TO_DATE
+        }
         _status.value = Status.Checking
         val outcome = runCatching {
             val release = latestRelease()

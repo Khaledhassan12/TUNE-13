@@ -36,6 +36,13 @@ import java.security.MessageDigest
  * Until its models are on disk a feature simply finds none: Automix falls back to
  * plain crossfades, exactly as it does for any other analysis failure, and
  * Karaoke says it is getting ready.
+ *
+ * These are model weights, not code: they are read by ONNX Runtime and the
+ * stem separator as data, never executed, and each is checked against a
+ * published SHA-256 before it is used. That distinction is what keeps this
+ * download outside the Play policy about fetching executable code from outside
+ * the store (ISSUES.md POL-03); it is written down here so a reviewer reading
+ * the network calls does not have to take that on trust.
  */
 object AutomixModels {
 

@@ -3369,7 +3369,7 @@ private fun Tune13App(
                                 onOpenKhaLedHassan = { navigator.push(AppRoute.KhaLedHassan) },
                                 onCheckUpdates = {
                                     scope.launch {
-                                        when (AppUpdateChecker.check()) {
+                                        when (AppUpdateChecker.check(context)) {
                                             // The card is the answer, the same one
                                             // the launch check brings — shown even
                                             // if this session already dismissed it.

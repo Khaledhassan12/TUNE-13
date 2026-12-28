@@ -2098,4 +2098,5 @@
     <string name="recognition_disclosure_title">איתור השיר באמצעות המיקרופון</string>
     <string name="recognition_disclosure_body">Tune 13 מאזין לכמה שניות, הופך זאת לטביעת אצבע ושואל שירות זיהוי איזה שיר זה. שום דבר לא מוקלט או נשמר, והמיקרופון נסגר כשעוזבים את המסך. אפשר תמיד לחפש בהקלדה.</string>
     <string name="recognition_disclosure_allow">אישור המיקרופון</string>
+    <string name="update_status_managed_by_store">העדכונים מגיעים מ-Google Play</string>
 </resources>

@@ -2134,4 +2134,5 @@
     <string name="recognition_disclosure_title">Найти песню через микрофон</string>
     <string name="recognition_disclosure_body">Tune 13 слушает несколько секунд, превращает это в отпечаток и спрашивает службу распознавания, что это за песня. Ничего не записывается и не сохраняется, а микрофон закрывается, когда вы уходите с этого экрана. Всегда можно искать вводом текста.</string>
     <string name="recognition_disclosure_allow">Разрешить микрофон</string>
+    <string name="update_status_managed_by_store">Обновления приходят из Google Play</string>
 </resources>

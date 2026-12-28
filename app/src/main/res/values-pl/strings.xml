@@ -2142,4 +2142,5 @@
     <string name="recognition_disclosure_title">Znajdź utwór mikrofonem</string>
     <string name="recognition_disclosure_body">Tune 13 nasłuchuje przez kilka sekund, tworzy z tego odcisk i pyta usługę rozpoznawania, jaki to utwór. Nic nie jest nagrywane ani zapisywane, a mikrofon zamyka się po opuszczeniu tego ekranu. Zawsze możesz wyszukać, wpisując tekst.</string>
     <string name="recognition_disclosure_allow">Zezwól na mikrofon</string>
+    <string name="update_status_managed_by_store">Aktualizacje pochodzą z Google Play</string>
 </resources>

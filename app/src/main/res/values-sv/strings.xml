@@ -1868,4 +1868,5 @@
     <string name="recognition_disclosure_title">Hitta låten med mikrofonen</string>
     <string name="recognition_disclosure_body">Tune 13 lyssnar i några sekunder, gör ett fingeravtryck av det och frågar en igenkänningstjänst vilken låt det är. Inget spelas in eller sparas, och mikrofonen stängs när du lämnar skärmen. Du kan alltid söka genom att skriva i stället.</string>
     <string name="recognition_disclosure_allow">Tillåt mikrofon</string>
+    <string name="update_status_managed_by_store">Uppdateringar kommer från Google Play</string>
 </resources>
