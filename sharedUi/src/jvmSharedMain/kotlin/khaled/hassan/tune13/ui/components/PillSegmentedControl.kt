@@ -205,9 +205,14 @@ private fun Modifier.atX(x: Float): Modifier = layout { measurable, constraints 
 private val TrackShape = SquirclePillShape()
 private val PillShape = SquirclePillShape()
 
-/** Apple's tertiary fill: a grey at a quarter on dark and an eighth on light. */
+/**
+ * Apple's tertiary fill: a grey at 0.45 on dark and 0.12 on light. Dark sits
+ * above Apple's own quarter on purpose: a quarter of this grey over a black
+ * page is #1C1C1F, the same value as the app's dark card, so the track had no
+ * container to show and the control read as a label rather than a picker.
+ */
 private val TRACK_FILL = Color(0xFF767680)
-private const val DARK_TRACK_ALPHA = 0.24f
+private const val DARK_TRACK_ALPHA = 0.45f
 private const val LIGHT_TRACK_ALPHA = 0.12f
 
 /** The selected segment on dark, Apple's lifted grey; on light it is white. */
