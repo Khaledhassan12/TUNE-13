@@ -545,6 +545,9 @@ object Tune13Icons {
             name = "bc_chevron_right",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
             viewportWidth = 24f, viewportHeight = 24f,
+            // A disclosure hint points into the page, and the page runs the
+            // other way in Arabic: mirrored, it still points inward.
+            autoMirror = true,
         ).apply {
             path(
                 stroke = stroke,
