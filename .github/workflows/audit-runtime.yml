@@ -786,6 +786,17 @@ jobs:
               i=$((i+1))
             done
             note "settings rows walked: $i"
+            # The font row, found by search: it is the first thing this release's
+            # notes name, and it lives inside Appearance.
+            dumpui "26-settings-before-font"
+            if ui findx "$OUT/ui/26-settings-before-font.xml" "Search settings" > /tmp/q.txt 2>/dev/null; then
+              read -r qx qy _ < /tmp/q.txt
+              tap "$qx" "$qy"; settle 2
+              timeout 30 adb shell input text "font" >/dev/null 2>&1
+              settle 3
+              snap "26-settings-font"
+              key KEYCODE_BACK; settle 2
+            fi
             for target in "About" "Licences" "Licenses" "Privacy"; do
               dumpui "24-settings-find-$target"
               if ui findx "$OUT/ui/24-settings-find-$target.xml" "$target" > /tmp/f.txt; then
@@ -813,39 +824,84 @@ jobs:
           note "player pass"
           player_pass() {
             local reached=0
-            key KEYCODE_BACK; settle 2
+            # The settings walk leaves the app where it left it; come back to the
+            # front door before looking for the tabs.
+            launch; settle 6; dismiss_dialog
             dumpui "90-player-nav"
-            if ui nav "$OUT/ui/90-player-nav.xml" > /tmp/nav.txt 2>/dev/null; then
-              while read -r nx ny nlabel; do
-                case "${nlabel:-}" in
-                  *ibrary*) tap "$nx" "$ny"; settle 3; break ;;
-                esac
-              done < /tmp/nav.txt
+            shot "89-player-start"
+            ui nav "$OUT/ui/90-player-nav.xml" > /tmp/nav.txt 2>/dev/null || true
+            # The tabs carry no labels in the tree, so Library is the third of the
+            # four, counted left to right.
+            local nx ny
+            nx=$(sed -n '3p' /tmp/nav.txt | awk '{print $1}')
+            ny=$(sed -n '3p' /tmp/nav.txt | awk '{print $2}')
+            if [ -n "${nx:-}" ]; then
+              tap "$nx" "$ny"; settle 4
             fi
+            shot "91-player-library"
             dumpui "91-player-library"
-            ui rows "$OUT/ui/91-player-library.xml" 240 > /tmp/rows.txt 2>/dev/null || true
             local line
-            line=$(sed -n '1p' /tmp/rows.txt)
-            if [ -n "$line" ]; then
+            line=$(ui rows "$OUT/ui/91-player-library.xml" 240 2>/dev/null | sed -n '1p')
+            if [ -n "${line:-}" ]; then
               tap "$(echo "$line" | awk '{print $2}')" "$(echo "$line" | awk '{print $3}')"
               settle 5
             fi
+            shot "92-player-after-play"
             dumpui "92-player-after-play"
             if ui findx "$OUT/ui/92-player-after-play.xml" "Up next" > /tmp/up.txt 2>/dev/null; then
               reached=1
-            else
+            fi
+            # A card opens its release page rather than playing: its Play does.
+            if [ "$reached" -ne 1 ] && ui findx "$OUT/ui/92-player-after-play.xml" "Play" > /tmp/p.txt 2>/dev/null; then
+              read -r px py _ < /tmp/p.txt
+              tap "$px" "$py"; settle 5
+              shot "93-player-after-pressing-play"
+              dumpui "93-player-after-pressing-play"
+              ui findx "$OUT/ui/93-player-after-pressing-play.xml" "Up next" > /tmp/up.txt 2>/dev/null && reached=1
+            fi
+            # Signed out, Library can be empty. Home's Top Picks card opens its
+            # release page, and that page's Play starts the queue.
+            if [ "$reached" -ne 1 ]; then
+              local hx hy
+              hx=$(sed -n '1p' /tmp/nav.txt | awk '{print $1}')
+              hy=$(sed -n '1p' /tmp/nav.txt | awk '{print $2}')
+              if [ -n "${hx:-}" ]; then
+                tap "$hx" "$hy"; settle 4
+                shot "95-player-home"
+                dumpui "95-player-home"
+                local card
+                card=$(ui rows "$OUT/ui/95-player-home.xml" 900 2>/dev/null | sed -n '1p')
+                if [ -n "${card:-}" ]; then
+                  tap "$(echo "$card" | awk '{print $2}')" "$(echo "$card" | awk '{print $3}')"
+                  settle 5
+                  shot "96-player-release"
+                  dumpui "96-player-release"
+                  if ui findx "$OUT/ui/96-player-release.xml" "Play" > /tmp/p.txt 2>/dev/null; then
+                    read -r px py _ < /tmp/p.txt
+                    tap "$px" "$py"; settle 5
+                    shot "97-player-after-release-play"
+                    dumpui "97-player-after-release-play"
+                    ui findx "$OUT/ui/97-player-after-release-play.xml" "Up next" > /tmp/up.txt 2>/dev/null && reached=1
+                  fi
+                fi
+              fi
+            fi
+            # Or the mini player is standing in for the full one: tap it once.
+            if [ "$reached" -ne 1 ]; then
               local my
               my=$(ui rows "$OUT/ui/92-player-after-play.xml" 200 2>/dev/null | tail -1 | awk '{print $3}')
               if [ -n "${my:-}" ]; then
-                tap 540 "$my"; settle 4
-                dumpui "93-player-after-mini"
-                ui findx "$OUT/ui/93-player-after-mini.xml" "Up next" > /tmp/up.txt 2>/dev/null && reached=1
+                tap 540 "$my"; settle 5
+                shot "94-player-after-mini"
+                dumpui "94-player-after-mini"
+                ui findx "$OUT/ui/94-player-after-mini.xml" "Up next" > /tmp/up.txt 2>/dev/null && reached=1
               fi
             fi
             if [ "$reached" -ne 1 ]; then
               note "player not reached"
               {
                 echo "The pass could not open the player, so its screens are NOT TESTED on this API."
+                echo "Screenshots: 89-player-start.png, 91-player-library.png, 92-player-after-play.png."
                 echo "Trees: $OUT/ui/91-player-library.xml, $OUT/ui/92-player-after-play.xml"
               } > "$OUT/PLAYER-NOT-REACHED.txt"
               return 1
@@ -854,19 +910,19 @@ jobs:
             shot "90-player-portrait"
             timeout 30 adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
             timeout 30 adb shell settings put system user_rotation 1 >/dev/null 2>&1
-            settle 4
+            settle 5
             shot "91-player-landscape"
             timeout 30 adb shell settings put system user_rotation 0 >/dev/null 2>&1
             settle 4
-            dumpui "94-player-upright"
-            if ui findx "$OUT/ui/94-player-upright.xml" "Up next" > /tmp/up.txt 2>/dev/null; then
+            dumpui "95-player-upright"
+            if ui findx "$OUT/ui/95-player-upright.xml" "Up next" > /tmp/up.txt 2>/dev/null; then
               read -r qx qy _ < /tmp/up.txt
               tap "$qx" "$qy"; settle 4
               shot "92-player-queue"
-              dumpui "95-player-queue"
+              dumpui "96-player-queue"
               local lrow
-              lrow=$(ui rows "$OUT/ui/95-player-queue.xml" 400 2>/dev/null | sed -n '2p')
-              if [ -n "$lrow" ]; then
+              lrow=$(ui rows "$OUT/ui/96-player-queue.xml" 400 2>/dev/null | sed -n '2p')
+              if [ -n "${lrow:-}" ]; then
                 local lx ly
                 lx=$(echo "$lrow" | awk '{print $2}'); ly=$(echo "$lrow" | awk '{print $3}')
                 timeout 30 adb shell input swipe "$lx" "$ly" "$lx" "$ly" 900 >/dev/null 2>&1
