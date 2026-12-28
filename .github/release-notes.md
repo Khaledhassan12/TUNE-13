@@ -1,16 +1,10 @@
-# TUNE 13 1.18.18
+# TUNE 13 1.19.0
 
-## English
-
-1. 🎨 Four new choices under Settings → Appearance → Font. Follow the phone sets the app in the typeface you already picked in your phone's own settings, and Readex Pro, Cairo and Alexandria come with the app, so a phone with no font store still has a choice.
-2. ✍️ Arabic is set the way Arabic wants: no letter spacing, and every row keeps its height whichever font you pick, so nothing in the app shifts when you change it.
-3. 🔐 Signed out, the sign-in card now leads Home, so a landscape window shows all of it instead of half of it.
-
-## عربي
-
-1. 🎨 إعدادات الخط فيها ٤ اختيارات جداد. خط الموبايل بياخد الخط اللي انت مختاره في إعدادات الموبايل، وReadex Pro وCairo وAlexandria جوه التطبيق، فأي موبايل ملوش متجر خطوط بردو عنده اختيار.
-2. ✍️ العربي بقى متظبط زي ما بيحب: مفيش مسافات بين الحروف، وكل سطر بيفضل بنفس طوله مهما اخترت خط، فمفيش حاجة بتتحرك لما تغيّر الخط.
-3. 🔐 وانت مش مسجل دخول، كارت تسجيل الدخول بقى أول حاجة في الرئيسية، فبقى بيبان كامل في الشاشة العرضية بدل نصه.
+1. 🎨 البلاير رجع لتصميمه الأصلي: الغلاف بقى بيملأ الشاشة كلها في الوضع العرضي وعلى التابلت، والخلفية المتدرجة بقت بتتحرك مع الفيديو بدل ما تتأخر عنه.
+2. 🖼️ في الإعدادات ← المظهر ← غلاف الألبوم بملء الشاشة، فيه اختيار جديد يخلي الغلاف الثابت بمقاس ٣:٤ زي أغلفة الفيديو.
+3. 🏷️ شرائط الأقسام في الرئيسية بقت أقراص مدورة زي باقي فلاتر المكتبة.
+4. ▶️ صفحة الألبوم: زر التشغيل أبيض تاني، والأزرار اللي جنبه بنفس شكلها الأصلي.
+5. 🔁 شريط التحكم تحت البلاير: العشوائية والتكرار والتشغيل التلقائي بقوا شارات صغيرة على أيقونة القائمة، وزر الصوت فضل في نص الشريط.
 
 ---
 
