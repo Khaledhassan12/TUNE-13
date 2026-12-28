@@ -1992,4 +1992,7 @@
     <string name="about">Giới thiệu</string>
     <string name="third_party_licences">Giấy phép bên thứ ba</string>
     <string name="third_party_licences_subtitle">Các thư viện tạo nên Tune 13 và giấy phép của chúng</string>
+    <string name="recognition_disclosure_title">Tìm bài hát bằng micrô</string>
+    <string name="recognition_disclosure_body">Tune 13 nghe trong vài giây, chuyển thành dấu vân tay âm thanh rồi hỏi dịch vụ nhận dạng xem đó là bài gì. Không có gì được ghi âm hay lưu lại, và micrô đóng khi bạn rời màn hình này. Bạn luôn có thể tìm bằng cách gõ.</string>
+    <string name="recognition_disclosure_allow">Cho phép micrô</string>
 </resources>

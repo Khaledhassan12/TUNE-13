@@ -2139,4 +2139,7 @@
     <string name="about">O aplikacji</string>
     <string name="third_party_licences">Licencje podmiotów trzecich</string>
     <string name="third_party_licences_subtitle">Biblioteki, z których zbudowano Tune 13, i ich licencje</string>
+    <string name="recognition_disclosure_title">Znajdź utwór mikrofonem</string>
+    <string name="recognition_disclosure_body">Tune 13 nasłuchuje przez kilka sekund, tworzy z tego odcisk i pyta usługę rozpoznawania, jaki to utwór. Nic nie jest nagrywane ani zapisywane, a mikrofon zamyka się po opuszczeniu tego ekranu. Zawsze możesz wyszukać, wpisując tekst.</string>
+    <string name="recognition_disclosure_allow">Zezwól na mikrofon</string>
 </resources>

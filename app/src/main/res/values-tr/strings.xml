@@ -2039,4 +2039,7 @@
     <string name="about">Hakkında</string>
     <string name="third_party_licences">Üçüncü taraf lisansları</string>
     <string name="third_party_licences_subtitle">Tune 13\'ün oluşturulduğu kitaplıklar ve lisansları</string>
+    <string name="recognition_disclosure_title">Şarkıyı mikrofonla bul</string>
+    <string name="recognition_disclosure_body">Tune 13 birkaç saniye dinler, bunu bir parmak izine çevirir ve hangi şarkı olduğunu bir tanıma hizmetine sorar. Hiçbir şey kaydedilmez veya saklanmaz; bu ekrandan ayrıldığında mikrofon kapanır. Dilediğinde yazarak da arayabilirsin.</string>
+    <string name="recognition_disclosure_allow">Mikrofona izin ver</string>
 </resources>

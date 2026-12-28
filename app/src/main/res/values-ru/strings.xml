@@ -2131,4 +2131,7 @@
     <string name="about">О приложении</string>
     <string name="third_party_licences">Лицензии сторонних компонентов</string>
     <string name="third_party_licences_subtitle">Библиотеки, из которых собран Tune 13, и их лицензии</string>
+    <string name="recognition_disclosure_title">Найти песню через микрофон</string>
+    <string name="recognition_disclosure_body">Tune 13 слушает несколько секунд, превращает это в отпечаток и спрашивает службу распознавания, что это за песня. Ничего не записывается и не сохраняется, а микрофон закрывается, когда вы уходите с этого экрана. Всегда можно искать вводом текста.</string>
+    <string name="recognition_disclosure_allow">Разрешить микрофон</string>
 </resources>

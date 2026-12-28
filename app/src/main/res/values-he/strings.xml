@@ -2095,4 +2095,7 @@
     <string name="about">אודות</string>
     <string name="third_party_licences">רישיונות צד שלישי</string>
     <string name="third_party_licences_subtitle">הספריות ש-Tune 13 בנוי מהן והרישיונות שלהן</string>
+    <string name="recognition_disclosure_title">איתור השיר באמצעות המיקרופון</string>
+    <string name="recognition_disclosure_body">Tune 13 מאזין לכמה שניות, הופך זאת לטביעת אצבע ושואל שירות זיהוי איזה שיר זה. שום דבר לא מוקלט או נשמר, והמיקרופון נסגר כשעוזבים את המסך. אפשר תמיד לחפש בהקלדה.</string>
+    <string name="recognition_disclosure_allow">אישור המיקרופון</string>
 </resources>

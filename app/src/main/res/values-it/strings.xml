@@ -2022,4 +2022,7 @@
     <string name="about">Informazioni</string>
     <string name="third_party_licences">Licenze di terze parti</string>
     <string name="third_party_licences_subtitle">Le librerie con cui è costruito Tune 13 e le loro licenze</string>
+    <string name="recognition_disclosure_title">Trova il brano con il microfono</string>
+    <string name="recognition_disclosure_body">Tune 13 ascolta qualche secondo, ne ricava un\'impronta e chiede a un servizio di riconoscimento quale brano sia. Nulla viene registrato o salvato e il microfono si chiude quando lasci questa schermata. Puoi sempre cercare scrivendo.</string>
+    <string name="recognition_disclosure_allow">Consenti microfono</string>
 </resources>

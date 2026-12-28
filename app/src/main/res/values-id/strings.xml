@@ -2052,4 +2052,7 @@
     <string name="about">Tentang</string>
     <string name="third_party_licences">Lisensi pihak ketiga</string>
     <string name="third_party_licences_subtitle">Pustaka yang membentuk Tune 13 dan lisensinya</string>
+    <string name="recognition_disclosure_title">Temukan lagu dengan mikrofon</string>
+    <string name="recognition_disclosure_body">Tune 13 mendengarkan beberapa detik, mengubahnya menjadi sidik jari, lalu bertanya ke layanan pengenal lagu apa itu. Tidak ada yang direkam atau disimpan, dan mikrofon tertutup saat kamu meninggalkan layar ini. Kamu selalu bisa mencari dengan mengetik.</string>
+    <string name="recognition_disclosure_allow">Izinkan mikrofon</string>
 </resources>

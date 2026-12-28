@@ -2058,4 +2058,7 @@
     <string name="about">เกี่ยวกับ</string>
     <string name="third_party_licences">สัญญาอนุญาตของบุคคลที่สาม</string>
     <string name="third_party_licences_subtitle">ไลบรารีที่ Tune 13 สร้างขึ้นและสัญญาอนุญาต</string>
+    <string name="recognition_disclosure_title">ค้นหาเพลงด้วยไมโครโฟน</string>
+    <string name="recognition_disclosure_body">Tune 13 จะฟังไม่กี่วินาที แปลงเป็นลายนิ้วมือเสียงแล้วถามบริการจดจำว่าเป็นเพลงอะไร ไม่มีการบันทึกหรือจัดเก็บใด ๆ และไมโครโฟนจะปิดเมื่อออกจากหน้านี้ คุณยังค้นหาโดยพิมพ์ได้เสมอ</string>
+    <string name="recognition_disclosure_allow">อนุญาตไมโครโฟน</string>
 </resources>

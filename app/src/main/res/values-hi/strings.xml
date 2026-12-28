@@ -2083,4 +2083,7 @@
     <string name="about">ऐप के बारे में</string>
     <string name="third_party_licences">तृतीय-पक्ष लाइसेंस</string>
     <string name="third_party_licences_subtitle">जिन लाइब्रेरी से Tune 13 बना है और उनके लाइसेंस</string>
+    <string name="recognition_disclosure_title">माइक्रोफ़ोन से गाना खोजें</string>
+    <string name="recognition_disclosure_body">Tune 13 कुछ सेकंड सुनता है, उसे फ़िंगरप्रिंट में बदलकर पहचान सेवा से पूछता है कि यह कौन-सा गाना है। कुछ भी रिकॉर्ड या सहेजा नहीं जाता, और यह स्क्रीन छोड़ते ही माइक्रोफ़ोन बंद हो जाता है। आप चाहें तो टाइप करके भी खोज सकते हैं।</string>
+    <string name="recognition_disclosure_allow">माइक्रोफ़ोन की अनुमति दें</string>
 </resources>

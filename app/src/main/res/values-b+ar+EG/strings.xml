@@ -1962,4 +1962,7 @@
     <string name="about">عن التطبيق</string>
     <string name="third_party_licences">تراخيص الجهات الخارجية</string>
     <string name="third_party_licences_subtitle">المكتبات التي بُني عليها Tune 13 وتراخيصها</string>
+    <string name="recognition_disclosure_title">ابحث عن الأغنية بالميكروفون</string>
+    <string name="recognition_disclosure_body">يستمع Tune 13 لبضع ثوانٍ، ويحوّلها إلى بصمة صوتية يسأل بها خدمة التعرّف على الأغنية. لا يُسجَّل شيء ولا يُحفظ، ويُغلق الميكروفون عند مغادرة الشاشة. ويمكنك البحث بالكتابة في أي وقت.</string>
+    <string name="recognition_disclosure_allow">السماح باستخدام الميكروفون</string>
 </resources>

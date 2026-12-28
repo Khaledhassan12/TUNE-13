@@ -60,6 +60,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material3.Button
@@ -309,9 +310,10 @@ fun SongRecognitionDialog(
         access = if (granted) MicrophoneAccess.Granted else MicrophoneAccess.Denied
         canAskAgain = !granted && activity?.canAskForMicrophone() == true
     }
-    LaunchedEffect(Unit) {
-        if (!context.hasMicrophone()) requestMicrophone.launch(Manifest.permission.RECORD_AUDIO)
-    }
+    // No automatic request. Play's User Data policy wants the microphone
+    // explained in the app, in the listener's own words, immediately before the
+    // system prompt, with an affirmative tap in between; the disclosure below is
+    // that step, and the prompt follows the tap rather than the sheet opening.
     // Only a granted sheet owns the microphone. This also closes the recorder
     // when the permission prompt pushes the activity down mid-request.
     LaunchedEffect(access) {
@@ -565,7 +567,16 @@ fun SongRecognitionDialog(
                         contentAlignment = Alignment.Center,
                     ) {
                         when (access) {
-                            MicrophoneAccess.Waiting, MicrophoneAccess.Granted -> when (val current = state) {
+                            MicrophoneAccess.Waiting -> RecognitionMessageContent(
+                                icon = Icons.Rounded.Mic,
+                                title = stringResource(R.string.recognition_disclosure_title),
+                                body = stringResource(R.string.recognition_disclosure_body),
+                                actionLabel = stringResource(R.string.recognition_disclosure_allow),
+                                onAction = {
+                                    requestMicrophone.launch(Manifest.permission.RECORD_AUDIO)
+                                },
+                            )
+                            MicrophoneAccess.Granted -> when (val current = state) {
                                 RecognitionSessionState.Listening ->
                                     ListeningContent(
                                         progress = captured,

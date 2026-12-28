@@ -2053,4 +2053,7 @@
     <string name="about">このアプリについて</string>
     <string name="third_party_licences">サードパーティのライセンス</string>
     <string name="third_party_licences_subtitle">Tune 13 の構成ライブラリとそのライセンス</string>
+    <string name="recognition_disclosure_title">マイクで曲を探す</string>
+    <string name="recognition_disclosure_body">Tune 13 は数秒間聞き取り、それを指紋に変換して、どの曲かを認識サービスに問い合わせます。録音や保存は一切行わず、この画面を離れるとマイクは閉じます。文字入力での検索もいつでもできます。</string>
+    <string name="recognition_disclosure_allow">マイクを許可</string>
 </resources>

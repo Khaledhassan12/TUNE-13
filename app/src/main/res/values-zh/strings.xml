@@ -2052,4 +2052,7 @@
     <string name="about">关于</string>
     <string name="third_party_licences">第三方许可</string>
     <string name="third_party_licences_subtitle">Tune 13 所使用的库及其许可</string>
+    <string name="recognition_disclosure_title">用麦克风找歌</string>
+    <string name="recognition_disclosure_body">Tune 13 会聆听几秒钟，把它变成音频指纹，再向识别服务查询这是哪首歌。不会录音，也不会保存，离开此页面后麦克风即关闭。你也可以随时改用输入搜索。</string>
+    <string name="recognition_disclosure_allow">允许使用麦克风</string>
 </resources>

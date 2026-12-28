@@ -2052,4 +2052,7 @@
     <string name="about">關於</string>
     <string name="third_party_licences">第三方授權</string>
     <string name="third_party_licences_subtitle">Tune 13 所用的程式庫及其授權</string>
+    <string name="recognition_disclosure_title">用咪高峯搵歌</string>
+    <string name="recognition_disclosure_body">Tune 13 會聆聽幾秒，轉成音頻指紋，再向辨識服務查詢係邊首歌。唔會錄音，亦唔會儲存，離開呢個畫面後咪高峯就會關閉。你亦可以隨時改為輸入搜尋。</string>
+    <string name="recognition_disclosure_allow">允許使用咪高峯</string>
 </resources>

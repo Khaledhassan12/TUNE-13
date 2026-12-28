@@ -1947,4 +1947,8 @@
     <string name="about">About</string>
     <string name="third_party_licences">Third-party licences</string>
     <string name="third_party_licences_subtitle">The libraries Tune 13 is built from, and their licences</string>
+    <!-- Shown before the system microphone prompt; see ISSUES.md POL-07. -->
+    <string name="recognition_disclosure_title">Find the song with your microphone</string>
+    <string name="recognition_disclosure_body">Tune 13 listens for a few seconds, turns that into a fingerprint and asks a recognition service which song it is. Nothing is recorded, saved or kept, and the microphone closes when you leave this screen. You can always search by typing instead.</string>
+    <string name="recognition_disclosure_allow">Allow microphone</string>
 </resources>

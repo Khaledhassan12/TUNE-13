@@ -1865,4 +1865,7 @@
     <string name="about">Om</string>
     <string name="third_party_licences">Tredjepartslicenser</string>
     <string name="third_party_licences_subtitle">Biblioteken som Tune 13 är byggt av och deras licenser</string>
+    <string name="recognition_disclosure_title">Hitta låten med mikrofonen</string>
+    <string name="recognition_disclosure_body">Tune 13 lyssnar i några sekunder, gör ett fingeravtryck av det och frågar en igenkänningstjänst vilken låt det är. Inget spelas in eller sparas, och mikrofonen stängs när du lämnar skärmen. Du kan alltid söka genom att skriva i stället.</string>
+    <string name="recognition_disclosure_allow">Tillåt mikrofon</string>
 </resources>

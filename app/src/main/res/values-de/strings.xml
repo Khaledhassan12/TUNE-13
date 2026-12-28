@@ -2083,4 +2083,7 @@
     <string name="about">Über</string>
     <string name="third_party_licences">Lizenzen von Drittanbietern</string>
     <string name="third_party_licences_subtitle">Die Bibliotheken, aus denen Tune 13 gebaut ist, und ihre Lizenzen</string>
+    <string name="recognition_disclosure_title">Song mit dem Mikrofon erkennen</string>
+    <string name="recognition_disclosure_body">Tune 13 hört ein paar Sekunden zu, bildet daraus einen Fingerabdruck und fragt einen Erkennungsdienst, welcher Song es ist. Nichts wird aufgezeichnet oder gespeichert, und das Mikrofon schließt, sobald du diesen Bildschirm verlässt. Du kannst jederzeit stattdessen tippen.</string>
+    <string name="recognition_disclosure_allow">Mikrofon erlauben</string>
 </resources>

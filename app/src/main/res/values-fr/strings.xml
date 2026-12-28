@@ -2084,4 +2084,7 @@
     <string name="about">À propos</string>
     <string name="third_party_licences">Licences de tiers</string>
     <string name="third_party_licences_subtitle">Les bibliothèques qui composent Tune 13 et leurs licences</string>
+    <string name="recognition_disclosure_title">Trouver le titre avec le micro</string>
+    <string name="recognition_disclosure_body">Tune 13 écoute quelques secondes, en fait une empreinte et demande à un service de reconnaissance de quel titre il s\'agit. Rien n\'est enregistré ni conservé, et le micro se ferme quand tu quittes cet écran. Tu peux toujours chercher en tapant.</string>
+    <string name="recognition_disclosure_allow">Autoriser le micro</string>
 </resources>

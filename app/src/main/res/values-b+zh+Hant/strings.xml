@@ -2052,4 +2052,7 @@
     <string name="about">關於</string>
     <string name="third_party_licences">第三方授權</string>
     <string name="third_party_licences_subtitle">Tune 13 所用的程式庫及其授權</string>
+    <string name="recognition_disclosure_title">用麥克風找歌</string>
+    <string name="recognition_disclosure_body">Tune 13 會聆聽幾秒鐘，轉成音訊指紋，再向辨識服務查詢這是哪首歌。不會錄音，也不會儲存，離開此畫面後麥克風即關閉。你也可以隨時改用輸入搜尋。</string>
+    <string name="recognition_disclosure_allow">允許使用麥克風</string>
 </resources>

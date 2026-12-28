@@ -2088,4 +2088,7 @@
     <string name="about">Sobre</string>
     <string name="third_party_licences">Licenças de terceiros</string>
     <string name="third_party_licences_subtitle">As bibliotecas que compõem o Tune 13 e as suas licenças</string>
+    <string name="recognition_disclosure_title">Encontre a música com o microfone</string>
+    <string name="recognition_disclosure_body">O Tune 13 ouve durante alguns segundos, transforma isso numa impressão digital e pergunta a um serviço de reconhecimento que música é. Nada é gravado nem guardado, e o microfone fecha quando sais deste ecrã. Podes sempre procurar escrevendo.</string>
+    <string name="recognition_disclosure_allow">Permitir microfone</string>
 </resources>
