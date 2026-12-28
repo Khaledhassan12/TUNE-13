@@ -85,7 +85,12 @@ jobs:
           print(f'passed: {tests - failures - errors - skipped}')
           PY
 
+      # Lint is expected to fail on this tree, and that is a baseline finding,
+      # not a reason to skip the release build behind it. The report artifact is
+      # what matters; the step's own result is recorded and does not gate the
+      # rest of the baseline.
       - name: Lint
+        continue-on-error: true
         run: ./gradlew --no-daemon :app:lintDevDebug
 
       - name: Upload lint report
