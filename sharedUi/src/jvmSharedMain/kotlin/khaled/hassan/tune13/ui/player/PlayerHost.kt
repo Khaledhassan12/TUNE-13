@@ -149,7 +149,7 @@ interface PlayerHost {
     val castState: StateFlow<CastUi> get() = NoCast
 
     /**
-     * The Tune 13 watch app as an output: the watch plays the queue the way a
+     * The BitChord watch app as an output: the watch plays the queue the way a
      * Cast receiver does. Absent, and so never drawn, where there is no watch.
      */
     val watchOutput: StateFlow<WatchOutputUi> get() = NoWatch
@@ -161,26 +161,14 @@ interface PlayerHost {
     fun selectWatchOutput() = Unit
 
     /**
-     * Tune 13 on a PC on the same network (Connect): each paired one that is
-     * connected right now, to send the music to. Empty where there is no such
-     * thing.
+     * BitChord on a PC on the same network (BitChord Connect): each paired one
+     * that is connected right now, to send the music to. Empty where there is
+     * no such thing.
      */
     val connectOutputs: StateFlow<List<ConnectOutputUi>> get() = NoConnect
 
     /** Make that PC the speaker. */
     fun selectConnectOutput(id: String) = Unit
-
-    /**
-     * DLNA / UPnP renderers on the Wi-Fi as outputs, each played to the way a
-     * Cast receiver is. Empty, and so never drawn, where the platform has none.
-     */
-    val networkSpeakers: StateFlow<List<NetworkSpeakerUi>> get() = NoNetworkSpeakers
-
-    /** The output drawer opening: look for network speakers again. */
-    fun refreshNetworkSpeakers() = Unit
-
-    /** Make the network speaker [id] the speaker. */
-    fun selectNetworkSpeaker(id: String) = Unit
 
     /** The device picker the output drawer's Cast row opens, in the pipeline dialog's card. */
     @Composable
@@ -249,23 +237,12 @@ internal fun MusicVideoSurface(
 ) = PlayerPlatform.host.MusicVideo(videoId, fit, onRenderedChanged, modifier)
 
 private val NoWatch = MutableStateFlow(WatchOutputUi())
-
-private val NoNetworkSpeakers = MutableStateFlow(emptyList<NetworkSpeakerUi>())
-
-/** A DLNA / UPnP speaker on the Wi-Fi, as a row in the output drawer. */
-data class NetworkSpeakerUi(
-    val id: String,
-    /** What the speaker calls itself. */
-    val name: String,
-    /** It is the speaker. */
-    val active: Boolean = false,
-)
 private val NoConnect = MutableStateFlow(emptyList<ConnectOutputUi>())
 
-/** A PC running Tune 13, as the output drawer draws it. */
+/** A PC running BitChord, as the output drawer draws it. */
 data class ConnectOutputUi(
     val id: String,
-    /** What the PC calls itself, as its own system names it. */
+    /** What the PC calls itself: "KUSHAGRA-LAPTOP". */
     val name: String,
     /** laptop or desktop, for the icon. */
     val form: String,
@@ -277,7 +254,7 @@ data class ConnectOutputUi(
 
 /** What the output drawer needs to draw the watch's row. */
 data class WatchOutputUi(
-    /** A watch with Tune 13 on it is in reach. False (and not [active]) hides the row. */
+    /** A watch with BitChord on it is in reach. False (and not [active]) hides the row. */
     val available: Boolean = false,
     /** What the watch calls itself; the drawer has a generic name for when it says nothing. */
     val name: String? = null,
@@ -315,6 +292,8 @@ interface PlayerSettingsSource {
     val audioQualityWifi: StateFlow<AudioQuality>
     val canvasOverCellular: StateFlow<Boolean>
     val fullBleedArtwork: StateFlow<Boolean>
+    /** Crops the full-bleed still cover to a 3:4 portrait, as a portrait animated cover is shown. */
+    val portraitCoverArt: StateFlow<Boolean>
     val showTotalDuration: StateFlow<Boolean>
     val hideSongStatus: StateFlow<Boolean>
     /** Hides the lyrics preview strip on the main and mini player screens. */
@@ -491,6 +470,8 @@ class CanvasVideoSpec(
     val onCoverChanged: (Float) -> Unit,
     val bottomFade: Float,
     val bottomFadeEndPx: Float?,
+    /** Share of the clip's width, in from its end edge, over which it dissolves; replaces [bottomFade]. */
+    val endFade: Float = 0f,
     val pausedForTransition: Boolean,
     val resumeDelayMs: Long,
     val startPositionMs: Long,
@@ -542,6 +523,12 @@ fun CanvasArtworkPlayer(
     onCoverChanged: (Float) -> Unit = {},
     bottomFade: Float = 0f,
     bottomFadeEndPx: Float? = null,
+    /**
+     * Share of the clip's width, measured in from its end edge (the right, left
+     * to right), over which it dissolves — the landscape full-bleed sleeve's
+     * feather. Takes the place of [bottomFade] when set: no caller asks for both.
+     */
+    endFade: Float = 0f,
     pausedForTransition: Boolean = false,
     /** How long the clip holds still after [pausedForTransition] lifts before it plays on. */
     resumeDelayMs: Long = 0L,
@@ -578,6 +565,7 @@ fun CanvasArtworkPlayer(
             onCoverChanged = onCoverChanged,
             bottomFade = bottomFade,
             bottomFadeEndPx = bottomFadeEndPx,
+            endFade = endFade,
             pausedForTransition = pausedForTransition,
             resumeDelayMs = resumeDelayMs,
             startPositionMs = startPositionMs,

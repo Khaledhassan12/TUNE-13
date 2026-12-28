@@ -61,7 +61,6 @@ data class AppLanguage(val tag: String, val nameRes: Int)
 
 val SUPPORTED_LANGUAGES = listOf(
     AppLanguage("en", R.string.english),
-    AppLanguage("ar-EG", R.string.arabic_egypt),
     AppLanguage("es", R.string.spanish),
     AppLanguage("fr", R.string.french),
     AppLanguage("de", R.string.german),
@@ -80,6 +79,7 @@ val SUPPORTED_LANGUAGES = listOf(
     AppLanguage("vi", R.string.vietnamese),
     AppLanguage("ko", R.string.korean),
     AppLanguage("sv", R.string.swedish),
+    AppLanguage("fa", R.string.persian),
 )
 
 fun languageDisplayNameRes(languageTag: String): Int {

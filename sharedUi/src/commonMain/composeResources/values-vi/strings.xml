@@ -269,4 +269,5 @@
     <string name="luck_kind_album">Album</string>
     <string name="luck_kind_episode">Tập</string>
     <string name="luck_kind_chapter">Sách</string>
+    <string name="santa_cap_play">Play Christmas music</string>
 </resources>

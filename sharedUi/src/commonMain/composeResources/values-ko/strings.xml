@@ -352,4 +352,5 @@
     <string name="luck_kind_album">앨범</string>
     <string name="luck_kind_episode">에피소드</string>
     <string name="luck_kind_chapter">책</string>
+    <string name="santa_cap_play">Play Christmas music</string>
 </resources>

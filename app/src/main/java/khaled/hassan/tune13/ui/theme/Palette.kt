@@ -61,9 +61,8 @@ internal val DarkColors = darkColorScheme(
     surfaceContainerHighest = Color(0xFF26262A),
     inverseSurface = Color(0xFFF2F2F7),
     inverseOnSurface = Color.Black,
-        // A border and a control boundary, so it has to be seen against the page:
-    // the old #2C2C2E measured 1.39:1 here. This is 3.20:1 on surface and still
-    // a hairline, well under surfaceBright (#2C2C2E) used as a fill.
+    // A border and a control boundary: the app's own hairline, the same
+    // #2C2C2E as surfaceBright, read as a line against the black page.
     outline = Color(0xFF2C2C2E),
     // A divider, a step softer than the outline above it.
     outlineVariant = Color(0xFF3A3A3C),
@@ -104,8 +103,8 @@ internal val LightColors = lightColorScheme(
     surfaceContainerHighest = Color(0xFFEAEAEE),
     inverseSurface = Color(0xFF1C1C1E),
     inverseOnSurface = Color.White,
-        // #E5E5EA measured 1.17:1 against this theme's surface, i.e. no border at
-    // all. This is 3.30:1 and reads as a line rather than a fill.
+    // A border and a control boundary: #E5E5EA, a shade under the light page,
+    // read as a line rather than a fill.
     outline = Color(0xFFE5E5EA),
     outlineVariant = Color(0xFFEFEFF2),
     scrim = Color.Black,

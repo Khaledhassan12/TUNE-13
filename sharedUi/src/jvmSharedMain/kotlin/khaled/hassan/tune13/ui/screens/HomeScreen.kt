@@ -12,7 +12,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import khaled.hassan.tune13.ui.components.longPressMenuClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +29,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import khaled.hassan.tune13.ui.components.ShelfRow
@@ -39,6 +39,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import khaled.hassan.tune13.ui.haptics.HapticsSettings
+import khaled.hassan.tune13.ui.components.ShelfRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -80,7 +81,11 @@ import androidx.compose.material.icons.rounded.Storage
 import khaled.hassan.tune13.ui.icons.Tune13Icons
 import coil3.compose.AsyncImage
 import khaled.hassan.tune13.data.model.CARD_ART_PX
+import khaled.hassan.tune13.data.model.HomeChip
+import khaled.hassan.tune13.data.model.HomeLayout
+import khaled.hassan.tune13.data.model.HomeSectionPref
 import khaled.hassan.tune13.data.model.HomeShelf
+import khaled.hassan.tune13.data.model.arrange
 import khaled.hassan.tune13.data.model.ROW_ART_PX
 import khaled.hassan.tune13.data.model.ShelfItem
 import khaled.hassan.tune13.data.model.ShelfLayout
@@ -88,10 +93,6 @@ import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.data.model.TopPick
 import khaled.hassan.tune13.data.model.TopPickMood
 import khaled.hassan.tune13.data.model.UiState
-import khaled.hassan.tune13.data.model.HomeChip
-import khaled.hassan.tune13.data.model.HomeLayout
-import khaled.hassan.tune13.data.model.HomeSectionPref
-import khaled.hassan.tune13.data.model.arrange
 import java.util.Locale
 import khaled.hassan.tune13.data.model.artworkAt
 import khaled.hassan.tune13.ui.components.MessageState
@@ -111,6 +112,21 @@ import khaled.hassan.tune13.ui.components.thumbnailBorder
 import khaled.hassan.tune13.ui.components.trackColumnWidth
 import khaled.hassan.tune13.ui.player.MeshGradientBackground
 import khaled.hassan.tune13.ui.player.MeshPalette
+import khaled.hassan.tune13.ui.components.CAP_BRIM_X
+import khaled.hassan.tune13.ui.components.CAP_BRIM_Y
+import khaled.hassan.tune13.ui.components.CAP_BRIM_WIDTH
+import khaled.hassan.tune13.ui.components.CAP_UNITS_H
+import khaled.hassan.tune13.ui.components.CAP_UNITS_W
+import khaled.hassan.tune13.ui.components.SantaCap
+import khaled.hassan.tune13.ui.components.Snowfall
+import khaled.hassan.tune13.ui.components.isHolidaySeason
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 
 /** How far the Listen now heading and feed sit above the shared top inset. */
 private val HOME_TITLE_LIFT = 28.dp
@@ -179,14 +195,8 @@ fun HomeScreen(
     onMoodsShowAll: () -> Unit = {},
     /** Whether the Top Picks and mood artwork may animate — see [LocalArtworkMotion]. */
     artworkMotion: Boolean = true,
-    /** The Replay year story's entry beside the mark, or null for none. See [replayRing]. */
-    replayYear: ReplayRing? = null,
-    /**
-     * The recognition entry in the header, right after the mark and its ring.
-     * Null leaves it out, which is what a screen with no microphone to offer
-     * does by having none.
-     */
-    onOpenRecognition: (() -> Unit)? = null,
+    /** The Replay year story's button beside the wordmark, or null for none. See [ReplayYearButton]. */
+    replayYear: ReplayYearBadge? = null,
     /**
      * YouTube Music's chips across the top of Home (Energize, Workout,
      * Relax…). The row is only drawn when [onChipSelect] is set. While one is
@@ -209,7 +219,23 @@ fun HomeScreen(
      * nothing.
      */
     luckActions: LuckCardActions? = null,
+    /**
+     * Over the holidays the wordmark wears a Santa cap, and tapping it calls
+     * this (the caller plays something festive) while snow falls over Home.
+     * Null for no cap, whatever the date.
+     */
+    onSantaCapTap: (() -> Unit)? = null,
 ) {
+    // Read once: the season does not turn over while Home is on screen.
+    val holiday = remember { isHolidaySeason() }
+    // Each tap of the cap starts a fresh flurry.
+    var snowBurst by remember { mutableIntStateOf(0) }
+    val capTap: (() -> Unit)? = onSantaCapTap?.takeIf { holiday }?.let { tap ->
+        {
+            snowBurst++
+            tap()
+        }
+    }
     // YouTube's Listen again drawn as Speed dial, a grid at the head of Home
     // (see [SpeedDialShelf]); off leaves the shelf as the feed's other rows are.
     val speedDialOn by SpeedDialSetting.enabled.collectAsState()
@@ -233,11 +259,12 @@ fun HomeScreen(
     // LocalArtworkScrolling for why that is asked rather than provided.
     PausedWhileScrolling(listState) {
 
+    Box(modifier) {
     PullToRefresh(
         refreshing = refreshing,
         onRefresh = onRefresh,
         state = pullState,
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize(),
     ) {
         LazyColumn(
             state = listState,
@@ -258,7 +285,7 @@ fun HomeScreen(
             },
         ) {
             if (title != null) {
-                item { HomeTitle(title, replayYear, onOpenRecognition) }
+                item { HomeTitle(title, replayYear, onSantaCapTap = capTap) }
             }
             // Signed out, the way in leads the feed: it comes before the luck
             // card and the chips, so a window short enough to show only the
@@ -368,6 +395,9 @@ fun HomeScreen(
             }
         }
     }
+    // Over the feed; draws only, so taps and scrolls pass through it.
+    Snowfall(snowBurst)
+    }
 
     }
     }
@@ -393,7 +423,7 @@ fun HomeScreen(
 }
 
 /**
- * Home's chips, as YouTube Music draws them: separate rounded rectangles in a
+ * Home's chips: separate pills, matching Library's filter chips, in a
  * faint fill that scroll sideways, the selected one solid. There is no "All":
  * tapping the selected chip again clears it, back to the whole feed.
  */
@@ -431,10 +461,11 @@ private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) 
     val label by animateColorAsState(if (selected) MaterialTheme.colorScheme.surface else ink, label = "chipLabel")
     Box(
         modifier = Modifier
-            .clip(ChipShape)
+            .height(CHIP_HEIGHT)
+            .clip(CircleShape)
             .background(fill)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -446,7 +477,8 @@ private fun HomeChipItem(title: String, selected: Boolean, onClick: () -> Unit) 
     }
 }
 
-private val ChipShape = RoundedCornerShape(8.dp)
+/** Same pill as Library's Playlists / Albums / Artists chips. */
+private val CHIP_HEIGHT = 34.dp
 private val CHIP_SPACING = 8.dp
 /** The unselected chip's fill: the page's ink, faint enough to sit on the backdrop. */
 private const val CHIP_FILL_ALPHA = 0.1f
@@ -728,42 +760,90 @@ fun CompactTrackRow(
 @Composable
 private fun HomeTitle(
     title: String,
-    replayYear: ReplayRing? = null,
-    onOpenRecognition: (() -> Unit)? = null,
+    replayYear: ReplayYearBadge? = null,
+    /** The Santa cap is worn, and this is its tap. Null for no cap. */
+    onSantaCapTap: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val style = MaterialTheme.typography.displayLarge
     val logoHeight = with(LocalDensity.current) { (style.fontSize * LOGO_TO_FONT).toDp() }
-    Column(modifier = modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp)) {
-        // The mark itself, exactly as it has always been: the same asset, the
-        // same height, the same place in the row. When there is a year to tell
-        // the ring is drawn around it and the mark becomes the entry; the mark
-        // is not redrawn, resized or moved.
+    // The cap's brim rests along the wordmark's whole top stroke; the rest of
+    // it rises above the mark, so the heading makes room for it.
+    val capWidth = logoHeight * LOGO_ASPECT * (CAP_BRIM_TO_LOGO / CAP_BRIM_WIDTH)
+    val capHeight = capWidth * (CAP_UNITS_H / CAP_UNITS_W)
+    val capX = logoHeight * LOGO_ASPECT * CAP_ANCHOR_X - capWidth * CAP_BRIM_X
+    val capY = logoHeight * CAP_ANCHOR_Y - capHeight * CAP_BRIM_Y
+    val topPadding = if (onSantaCapTap != null) maxOf(8.dp, -capY + 4.dp) else 8.dp
+    Column(modifier = modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = topPadding, bottom = 8.dp)) {
+        // The wordmark, and the year story's button right after it when there
+        // is a year to tell. Sized off the wordmark so the two keep their
+        // proportion under the system font scale.
         Row(
             modifier = Modifier.padding(bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val ring = if (replayYear != null) Modifier.replayRing(replayYear, logoHeight) else Modifier
-            Icon(
-                painter = painterResource(Res.drawable.ic_logo),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
+            val scope = rememberCoroutineScope()
+            val haptics = LocalHapticFeedback.current
+            // A springy wobble on the cap's layer when it is tapped: only the
+            // layer's rotation changes, nothing is recomposed or redrawn.
+            val wobble = remember { Animatable(0f) }
+            val capTap: (() -> Unit)? = onSantaCapTap?.let { tap ->
+                {
+                    if (HapticsSettings.enabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    tap()
+                    scope.launch {
+                        wobble.snapTo(0f)
+                        wobble.animateTo(0f, spring(dampingRatio = 0.28f, stiffness = 260f), initialVelocity = 420f)
+                    }
+                }
+            }
+            // Sized by the wordmark alone, so the cap, which is taller than
+            // the mark, overflows it without moving anything in the row.
+            Box(
                 modifier = Modifier
                     .height(logoHeight)
                     .aspectRatio(LOGO_ASPECT)
-                    .then(ring),
-            )
-            // The ear beside the mark: the story is a year of listening, and
-            // this is the one-off question — what is playing right now. It
-            // comes before the hint's words so it never moves when they are
-            // gone, and it keeps clear of the ring's own overhang.
-            if (onOpenRecognition != null) {
-                Spacer(Modifier.width(RECOGNITION_GAP))
-                RecognitionButton(onClick = onOpenRecognition)
+                    .then(
+                        if (capTap != null) {
+                            Modifier.clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = capTap,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_logo),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (capTap != null) {
+                    val label = stringResource(Res.string.santa_cap_play)
+                    SantaCap(
+                        Modifier
+                            .wrapContentSize(Alignment.TopStart, unbounded = true)
+                            .offset(capX, capY)
+                            .size(capWidth, capHeight)
+                            .graphicsLayer {
+                                rotationZ = CAP_TILT + wobble.value
+                                transformOrigin = TransformOrigin(CAP_BRIM_X, CAP_BRIM_Y)
+                            }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClickLabel = label,
+                                onClick = capTap,
+                            ),
+                    )
+                }
             }
-            replayYear?.hint?.let { text ->
-                Spacer(Modifier.width(9.dp))
-                ReplayRingHint(text)
+            if (replayYear != null) {
+                Spacer(Modifier.width(14.dp))
+                ReplayYearButton(replayYear, height = logoHeight * 0.68f)
             }
         }
         // "Listen now" is hidden for now; the wordmark above stays.
@@ -775,56 +855,24 @@ private fun HomeTitle(
     }
 }
 
-/**
- * The recognition entry in Home's header: a filled circle holding the
- * listening mark, sized to the row rather than to a tap target of its own.
- *
- * A circle rather than a bare glyph because it is the one thing in this row
- * that is not the app's mark, and the fill is what says "this one is a
- * button". Its colour is the same quiet surface the field's icons sit on, so
- * it does not compete with the ring, which is the only coloured thing here.
- */
-@Composable
-private fun RecognitionButton(onClick: () -> Unit) {
-    val haptics = LocalHapticFeedback.current
-    Box(
-        modifier = Modifier
-            .size(RECOGNITION_BUTTON_SIZE)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(role = Role.Button) {
-                if (HapticsSettings.enabled) {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                }
-                onClick()
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = Tune13Icons.Recognize,
-            contentDescription = stringResource(Res.string.mic_search),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(RECOGNITION_GLYPH_SIZE),
-        )
-    }
-}
-
-/**
- * How far the button stands off the mark's box. The ring is drawn outside that
- * box, so this is measured from where the ring's own edge lands: the two never
- * touch, and the button keeps a thumb's width of its own.
- */
-private val RECOGNITION_GAP = 10.dp
-
-/** As tall as the wordmark it sits beside, and never under a fingertip. */
-private val RECOGNITION_BUTTON_SIZE = 40.dp
-private val RECOGNITION_GLYPH_SIZE = 22.dp
-
 /** The wordmark's height against the heading's font size. */
 private const val LOGO_TO_FONT = 0.9f
 
 /** ic_logo's viewport, 730 x 484. */
 private const val LOGO_ASPECT = 730f / 484f
+
+/** The Santa cap's brim against the wordmark's width: about as long as its top stroke. */
+private const val CAP_BRIM_TO_LOGO = 0.66f
+/**
+ * Where the brim's middle sits, as fractions of the mark: tipped as it is, its
+ * low left corner overhangs the top stroke's left end, clear of the stroke
+ * below, and its raised right end comes down onto the top stroke rather than
+ * leaving a hollow under it.
+ */
+private const val CAP_ANCHOR_X = 0.52f
+private const val CAP_ANCHOR_Y = 0.21f
+/** Worn at a jaunty angle, tipped to the left. */
+private const val CAP_TILT = -18f
 
 /** Home's section headings, big and bold as on Apple Music's Home. */
 @Composable
