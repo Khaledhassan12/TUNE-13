@@ -25,6 +25,24 @@ class DownloadRecordPersistTest {
         Downloads.initForTesting(FakePrefs().apply { edit().putString(Downloads.KEY_SAVED, "{}").apply() })
     }
 
+    /**
+     * A record that is only queued behind the process is a record a kill can
+     * take with it. The journal next to it has always been written with
+     * `commit()`; this is the same rule for the record that says a file is
+     * wanted, whose loss turns a finished download into an orphan the startup
+     * sweep deletes a day later.
+     */
+    @Test
+    fun `the record reaches disk before the call returns`() {
+        val prefs = FakePrefs()
+        Downloads.initForTesting(prefs)
+        val before = prefs.commits
+
+        Downloads.record(saved = { it + ("x" to "file:///music/x.m4a") }, meta = { it })
+
+        assertEquals("apply() leaves the write in memory, where a kill loses it", before + 1, prefs.commits)
+    }
+
     @Test
     fun `every record written from several threads reaches disk`() {
         val prefs = FakePrefs()

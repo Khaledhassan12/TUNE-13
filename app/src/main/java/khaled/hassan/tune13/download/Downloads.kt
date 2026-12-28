@@ -1177,6 +1177,14 @@ object Downloads {
      * window was missing from Downloads after the next cold start, and its
      * offline package was swept a day later.
      *
+     * Written with `commit()` rather than `apply()`, like the journal beside it
+     * ([persistPendingLocked]). This record is the only thing that says a file
+     * is wanted: a write still in the queue when the process died lost the
+     * download from Downloads after the next cold start, and its offline package
+     * was swept a day later. The callers are on [Dispatchers.IO] - the one that
+     * is not is the stale-record prune on the player-state path (T13-A1-06) -
+     * and a commit there is the cost of a write that was happening anyway.
+     *
      * Visible to tests so the invariant can be driven from two threads.
      */
     internal fun record(
@@ -1190,7 +1198,7 @@ object Downloads {
             recordPrefs.edit()
                 .putString(KEY_SAVED, json.encodeToString(serializer, savedMap))
                 .putString(KEY_SAVED_METADATA, json.encodeToString(metadataSerializer, metaMap))
-                .apply()
+                .commit()
         }
     }
 
