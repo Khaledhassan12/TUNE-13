@@ -100,10 +100,36 @@ object Downloads {
      * is saved". See [reclaimAllowed].
      */
     internal const val UNREADABLE_RECORD_FILE = "download-record-unreadable.json"
+
+    /**
+     * The file the record and the journal live in, apart from the settings.
+     *
+     * Android's own backup carries `tune13_settings.xml` whole, and the rule
+     * files can only exclude a file, not keys inside one — so as long as these
+     * lived there, a restore onto another phone carried a list of files that
+     * are not on it and a queue that started fetching by itself. Both are
+     * excluded from backup and device transfer by name now; see
+     * `res/xml/backup_rules.xml`.
+     */
+    private const val RECORD_PREFS = "tune13_downloads"
+
+    /**
+     * Names this install. Kept outside [RECORD_PREFS] on purpose: a stamp that
+     * travelled with the record would agree with itself and prove nothing.
+     */
+    private const val IDENTITY_PREFS = "tune13_download_identity"
+    private const val KEY_INSTALL_ID = "install_id"
+    private const val KEY_RECORD_INSTALL = "record_install_id"
     private const val RECOVERY_WORK = "download-recovery"
     private const val RECOVERY_PERIODIC_WORK = "download-recovery-periodic"
 
     private lateinit var prefs: SharedPreferences
+
+    /** Where [KEY_SAVED] and [KEY_PENDING_JOBS] live; see [RECORD_PREFS]. */
+    private lateinit var recordPrefs: SharedPreferences
+
+    /** This install's id, or null in a test that has no Context. */
+    private var installId: String? = null
     private val json = Json { ignoreUnknownKeys = true }
     private val serializer = MapSerializer(String.serializer(), String.serializer())
     private val metadataSerializer = MapSerializer(String.serializer(), SavedSongMetadata.serializer())
@@ -194,9 +220,13 @@ object Downloads {
     fun init(context: Context) {
         appContext = context.applicationContext
         prefs = context.getSharedPreferences("tune13_settings", Context.MODE_PRIVATE)
+        recordPrefs = context.getSharedPreferences(RECORD_PREFS, Context.MODE_PRIVATE)
+        adoptLegacyRecord()
+        installId = installIdFor(context)
+        dropForeignRecord()
         loadRecords(context)
 
-        val restored = DownloadJobCodec.decode(prefs.getString(KEY_PENDING_JOBS, null))
+        val restored = DownloadJobCodec.decode(recordPrefs.getString(KEY_PENDING_JOBS, null))
         if (restored.isNotEmpty()) {
             synchronized(lock) {
                 pendingJobs.clear()
@@ -213,14 +243,70 @@ object Downloads {
         }
     }
 
+    /**
+     * Move the record and the journal out of `tune13_settings.xml`, once.
+     *
+     * Written to the new file first and removed from the old one second, so a
+     * launch interrupted between the two leaves a copy in both places rather
+     * than none. After it runs, the file Android backs up no longer carries
+     * anything that belongs to this phone's storage.
+     */
+    private fun adoptLegacyRecord() {
+        val keys = listOf(KEY_SAVED, KEY_SAVED_METADATA, KEY_SAVED_COLLECTIONS, KEY_PENDING_JOBS)
+        if (keys.none { prefs.contains(it) }) return
+        val editor = recordPrefs.edit()
+        keys.forEach { key ->
+            // Never overwrite what the new file already holds: a second run,
+            // after an interrupted one, must not resurrect an old value.
+            if (!recordPrefs.contains(key)) prefs.getString(key, null)?.let { editor.putString(key, it) }
+        }
+        editor.commit()
+        prefs.edit().apply { keys.forEach { remove(it) } }.commit()
+    }
+
+    /** This install's id, minted on first use. */
+    private fun installIdFor(context: Context): String {
+        val identity = context.getSharedPreferences(IDENTITY_PREFS, Context.MODE_PRIVATE)
+        identity.getString(KEY_INSTALL_ID, null)?.takeIf { it.isNotBlank() }?.let { return it }
+        val minted = java.util.UUID.randomUUID().toString()
+        identity.edit().putString(KEY_INSTALL_ID, minted).commit()
+        return minted
+    }
+
+    /**
+     * Drop a record and a journal that a different install wrote.
+     *
+     * The rule files are what normally keep them away; this is the second line,
+     * for the day one of them is edited and forgets a path. A record with no
+     * stamp at all is this install's own, written before the stamp existed, and
+     * is adopted rather than thrown away: the alternative is deleting every
+     * existing listener's download list on upgrade.
+     */
+    private fun dropForeignRecord() {
+        val mine = installId ?: return
+        val stamped = recordPrefs.getString(KEY_RECORD_INSTALL, null)
+        if (stamped == mine) return
+        if (stamped != null) {
+            Log.w(TAG, "the download record came from another install; discarding it")
+            recordPrefs.edit()
+                .remove(KEY_SAVED)
+                .remove(KEY_SAVED_METADATA)
+                .remove(KEY_SAVED_COLLECTIONS)
+                .remove(KEY_PENDING_JOBS)
+                .commit()
+        }
+        recordPrefs.edit().putString(KEY_RECORD_INSTALL, mine).commit()
+    }
+
     /** Opens the records against [prefs] alone, for tests that have no Context. */
     internal fun initForTesting(prefs: SharedPreferences) {
         this.prefs = prefs
+        this.recordPrefs = prefs
         loadRecords(context = null)
     }
 
     private fun loadRecords(context: Context?) {
-        val rawSaved = prefs.getString(KEY_SAVED, null)
+        val rawSaved = recordPrefs.getString(KEY_SAVED, null)
         val (saved, unreadable) = readSavedRecord(rawSaved)
         // Kept before anything can replace the value in the preference file: this
         // is the only copy of what the record said.
@@ -234,10 +320,10 @@ object Downloads {
         }
         _saved.value = saved
         _savedMetadata.value = runCatching {
-            json.decodeFromString(metadataSerializer, prefs.getString(KEY_SAVED_METADATA, null) ?: "{}")
+            json.decodeFromString(metadataSerializer, recordPrefs.getString(KEY_SAVED_METADATA, null) ?: "{}")
         }.getOrDefault(emptyMap())
         _collections.value = runCatching {
-            json.decodeFromString(collectionSerializer, prefs.getString(KEY_SAVED_COLLECTIONS, null) ?: "{}")
+            json.decodeFromString(collectionSerializer, recordPrefs.getString(KEY_SAVED_COLLECTIONS, null) ?: "{}")
         }.getOrDefault(emptyMap())
     }
 
@@ -332,8 +418,8 @@ object Downloads {
      *   commit per track is a frozen main thread — see [cancelAll].
      */
     private fun persistPendingLocked(synchronous: Boolean = true) {
-        if (!::prefs.isInitialized) return
-        val editor = prefs.edit()
+        if (!::recordPrefs.isInitialized) return
+        val editor = recordPrefs.edit()
             .putString(KEY_PENDING_JOBS, DownloadJobCodec.encode(pendingJobs.values))
         if (synchronous) editor.commit() else editor.apply()
         // Nothing left to recover: stop the 15-minute safety net, or it would
@@ -937,8 +1023,8 @@ object Downloads {
         synchronized(collectionLock) {
             val map = update(_collections.value)
             _collections.value = map
-            if (::prefs.isInitialized) {
-                prefs.edit()
+            if (::recordPrefs.isInitialized) {
+                recordPrefs.edit()
                     .putString(KEY_SAVED_COLLECTIONS, json.encodeToString(collectionSerializer, map))
                     .apply()
             }
@@ -1046,8 +1132,8 @@ object Downloads {
         synchronized(recordLock) {
             val savedMap = _saved.updateAndGet(saved)
             val metaMap = _savedMetadata.updateAndGet(meta)
-            if (!::prefs.isInitialized) return
-            prefs.edit()
+            if (!::recordPrefs.isInitialized) return
+            recordPrefs.edit()
                 .putString(KEY_SAVED, json.encodeToString(serializer, savedMap))
                 .putString(KEY_SAVED_METADATA, json.encodeToString(metadataSerializer, metaMap))
                 .apply()

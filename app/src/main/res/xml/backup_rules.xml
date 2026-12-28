@@ -32,6 +32,15 @@
     <exclude domain="sharedpref" path="tune13_listen_together.xml" />
     <!-- Drive backup: the account grant belongs to this phone (see DriveBackup). -->
     <exclude domain="sharedpref" path="tune13_drive_backup.xml" />
+    <!-- The download record and the pending-download journal: a list of files
+         on this phone, and work that was asked for here. Restored onto another
+         phone they are wrong in both directions - a folder of tracks that are
+         not there, and a queue that starts fetching by itself. They live in
+         their own file (Downloads.RECORD_PREFS) so they can be excluded without
+         losing the settings beside them; the identity file is what lets a
+         record that arrives anyway be recognised as someone else's. -->
+    <exclude domain="sharedpref" path="tune13_downloads.xml" />
+    <exclude domain="sharedpref" path="tune13_download_identity.xml" />
     <!-- Other devices' listening and what this one last uploaded: Drive sync's, and re-fetched from Drive. -->
     <exclude domain="file" path="listening-peers/" />
     <exclude domain="file" path="listening-synced/" />
