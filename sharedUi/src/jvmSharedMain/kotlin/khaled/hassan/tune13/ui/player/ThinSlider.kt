@@ -38,11 +38,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import khaled.hassan.tune13.data.settings.MixBlend
 import kotlinx.coroutines.delay
@@ -153,6 +156,10 @@ fun ThinSlider(
         label = "fillFactor",
     )
 
+    // The bar is drawn and read from the layout's own start: in Arabic the fill
+    // grows from the right and the finger maps the same way, so the bar and the
+    // time labels above it agree instead of mirroring against each other.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -161,11 +168,11 @@ fun ThinSlider(
             // One gesture loop for both taps and drags. Two separate detectors
             // — a drag one plus a tap one — meant taps never landed: the drag
             // detector took the pointer and a tap has no drag to report.
-            .pointerInput(Unit) {
+            .pointerInput(rtl) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     dragging = true
-                    onValueChange((down.position.x / size.width).coerceIn(0f, 1f))
+                    onValueChange(scrubberFraction(down.position.x / size.width, rtl))
 
                     while (true) {
                         val event = awaitPointerEvent()
@@ -175,7 +182,7 @@ fun ThinSlider(
                             break
                         }
                         if (pointer.positionChanged()) {
-                            onValueChange((pointer.position.x / size.width).coerceIn(0f, 1f))
+                            onValueChange(scrubberFraction(pointer.position.x / size.width, rtl))
                             pointer.consume()
                         }
                     }
@@ -204,8 +211,10 @@ fun ThinSlider(
             // It is painted across the bar's own capsule, so its ends dissolve
             // into the track instead of sitting on it as a second pill.
             shownWindow?.takeIf { windowAlpha > 0f }?.let { window ->
-                val from = size.width * window.start.coerceIn(0f, 1f)
-                val to = size.width * window.endInclusive.coerceIn(0f, 1f)
+                val startF = if (rtl) 1f - window.endInclusive.coerceIn(0f, 1f) else window.start.coerceIn(0f, 1f)
+                val endF = if (rtl) 1f - window.start.coerceIn(0f, 1f) else window.endInclusive.coerceIn(0f, 1f)
+                val from = size.width * startF
+                val to = size.width * endF
                 val span = to - from
                 if (span > 0f) {
                     val feather = (span * WINDOW_FEATHER_SHARE)
@@ -249,12 +258,11 @@ fun ThinSlider(
             val filled = size.width * fraction * fillFactor
             if (filled > 0f) {
                 val alpha = if (dragging) activeColor.alpha else mixPulse?.alpha(activeColor.alpha) ?: activeColor.alpha
+                val width = filled.coerceAtLeast(size.height * fillFactor).coerceAtMost(size.width)
                 drawRoundRect(
                     color = activeColor.copy(alpha = alpha),
-                    size = Size(
-                        filled.coerceAtLeast(size.height * fillFactor).coerceAtMost(size.width),
-                        size.height,
-                    ),
+                    topLeft = Offset(scrubberFillLeft(size.width, width, rtl), 0f),
+                    size = Size(width, size.height),
                     cornerRadius = radius,
                 )
             }
@@ -272,7 +280,7 @@ fun ThinSlider(
                 scaleIn(
                     animationSpec = tween(durationMillis = MORPH_MS, easing = FastOutSlowInEasing),
                     initialScale = 0f,
-                    transformOrigin = TransformOrigin(0f, 0.5f),
+                    transformOrigin = TransformOrigin(if (rtl) 1f else 0f, 0.5f),
                 ),
             exit = fadeOut(tween(durationMillis = MORPH_MS, easing = FastOutSlowInEasing)),
         ) {
@@ -496,3 +504,15 @@ private fun MixSheen(height: Dp, color: Color) {
         )
     }
 }
+
+/**
+ * Where a finger at [xFraction] across the bar lands, in the direction the bar
+ * is drawn: the same fraction left to right, its mirror right to left. A
+ * function of its own so the direction can be tested without a screen.
+ */
+internal fun scrubberFraction(xFraction: Float, rtl: Boolean): Float =
+    (if (rtl) 1f - xFraction else xFraction).coerceIn(0f, 1f)
+
+/** The left edge of a fill [filled] pixels wide, in the direction the bar is drawn. */
+internal fun scrubberFillLeft(width: Float, filled: Float, rtl: Boolean): Float =
+    if (rtl) width - filled else 0f
