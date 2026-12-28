@@ -2056,4 +2056,6 @@
     <string name="recognition_disclosure_body">Tune 13 mendengarkan beberapa detik, mengubahnya menjadi sidik jari, lalu bertanya ke layanan pengenal lagu apa itu. Tidak ada yang direkam atau disimpan, dan mikrofon tertutup saat kamu meninggalkan layar ini. Kamu selalu bisa mencari dengan mengetik.</string>
     <string name="recognition_disclosure_allow">Izinkan mikrofon</string>
     <string name="update_status_managed_by_store">Pembaruan datang dari Google Play</string>
+    <string name="playlist_sync_storage_title">Unduhan playlist dijeda</string>
+    <string name="playlist_sync_storage_text">Tune 13 perlu izin untuk menyimpan ke penyimpanan. Ketuk untuk mengizinkan, dan sinkronisasi berlanjut.</string>
 </resources>

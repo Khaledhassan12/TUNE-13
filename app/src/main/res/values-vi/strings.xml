@@ -1996,4 +1996,6 @@
     <string name="recognition_disclosure_body">Tune 13 nghe trong vài giây, chuyển thành dấu vân tay âm thanh rồi hỏi dịch vụ nhận dạng xem đó là bài gì. Không có gì được ghi âm hay lưu lại, và micrô đóng khi bạn rời màn hình này. Bạn luôn có thể tìm bằng cách gõ.</string>
     <string name="recognition_disclosure_allow">Cho phép micrô</string>
     <string name="update_status_managed_by_store">Bản cập nhật đến từ Google Play</string>
+    <string name="playlist_sync_storage_title">Tải danh sách phát đang tạm dừng</string>
+    <string name="playlist_sync_storage_text">Tune 13 cần quyền ghi vào bộ nhớ. Chạm để cho phép, quá trình đồng bộ sẽ tiếp tục.</string>
 </resources>

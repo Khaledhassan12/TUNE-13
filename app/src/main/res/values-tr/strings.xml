@@ -2043,4 +2043,6 @@
     <string name="recognition_disclosure_body">Tune 13 birkaç saniye dinler, bunu bir parmak izine çevirir ve hangi şarkı olduğunu bir tanıma hizmetine sorar. Hiçbir şey kaydedilmez veya saklanmaz; bu ekrandan ayrıldığında mikrofon kapanır. Dilediğinde yazarak da arayabilirsin.</string>
     <string name="recognition_disclosure_allow">Mikrofona izin ver</string>
     <string name="update_status_managed_by_store">Güncellemeler Google Play\'den gelir</string>
+    <string name="playlist_sync_storage_title">Çalma listesi indirmeleri duraklatıldı</string>
+    <string name="playlist_sync_storage_text">Tune 13\'ün depolamaya kaydetme iznine ihtiyacı var. İzin vermek için dokun, eşitleme devam eder.</string>
 </resources>

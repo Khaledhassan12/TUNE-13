@@ -10,6 +10,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -71,6 +73,12 @@ object PlaylistSync {
     private const val PREFS = "tune13_playlist_sync"
     private const val KEY_LAST_CHECK = "last_complete_check"
     private const val CHANNEL_ID = "playlist_updates"
+
+    /**
+     * One id for the "storage access is missing" notice, so a check that runs
+     * every few hours replaces the same line instead of stacking one per run.
+     */
+    private const val STORAGE_NOTIFICATION_ID = 0x504C5354
     internal const val KEY_APPROVED = "approved"
     internal const val KEY_LIKED_ONLY = "liked_only"
 
@@ -230,7 +238,16 @@ object PlaylistSync {
         // repeat that check.
         if (approved || likedOnly) running.lock() else if (!running.tryLock()) return
         try {
-            if (!storageWritable(context)) return
+            // Below API 29 an exported download needs WRITE_EXTERNAL_STORAGE,
+            // and only a window can ask for it. A check that ran from the
+            // worker, or from the app's own catch-up while the screen was
+            // elsewhere, has none, so the old code returned and the playlist
+            // quietly stopped syncing with nothing said anywhere. Say it once,
+            // with the way to fix it.
+            if (!storageWritable(context)) {
+                post(context, STORAGE_NOTIFICATION_ID, storageNotification(context))
+                return
+            }
             var whole = true
             if (!likedOnly && AppSettings.syncDownloadedPlaylists.value) {
                 for (id in Downloads.collections.value.keys) {
@@ -475,6 +492,28 @@ object PlaylistSync {
         }
         return builder(context)
             .setContentTitle(context.getString(R.string.playlist_sync_done_title, playlist, count))
+            .setContentIntent(open)
+            .build()
+    }
+
+    /**
+     * What is waiting, and where the switch is. The app's own page in Android's
+     * settings holds the Storage permission on the versions this can happen on,
+     * and opening it is the shortest route there from a notification.
+     */
+    private fun storageNotification(context: Context): Notification {
+        val open = PendingIntent.getActivity(
+            context,
+            STORAGE_NOTIFICATION_ID,
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", context.packageName, null),
+            ),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return builder(context)
+            .setContentTitle(context.getString(R.string.playlist_sync_storage_title))
+            .setContentText(context.getString(R.string.playlist_sync_storage_text))
             .setContentIntent(open)
             .build()
     }

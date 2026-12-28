@@ -2062,4 +2062,6 @@
     <string name="recognition_disclosure_body">Tune 13 จะฟังไม่กี่วินาที แปลงเป็นลายนิ้วมือเสียงแล้วถามบริการจดจำว่าเป็นเพลงอะไร ไม่มีการบันทึกหรือจัดเก็บใด ๆ และไมโครโฟนจะปิดเมื่อออกจากหน้านี้ คุณยังค้นหาโดยพิมพ์ได้เสมอ</string>
     <string name="recognition_disclosure_allow">อนุญาตไมโครโฟน</string>
     <string name="update_status_managed_by_store">การอัปเดตมาจาก Google Play</string>
+    <string name="playlist_sync_storage_title">การดาวน์โหลดเพลย์ลิสต์หยุดชั่วคราว</string>
+    <string name="playlist_sync_storage_text">Tune 13 ต้องได้รับอนุญาตให้บันทึกลงพื้นที่จัดเก็บ แตะเพื่ออนุญาต แล้วการซิงก์จะดำเนินต่อ</string>
 </resources>

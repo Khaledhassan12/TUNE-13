@@ -2056,4 +2056,6 @@
     <string name="recognition_disclosure_body">Tune 13 會聆聽幾秒，轉成音頻指紋，再向辨識服務查詢係邊首歌。唔會錄音，亦唔會儲存，離開呢個畫面後咪高峯就會關閉。你亦可以隨時改為輸入搜尋。</string>
     <string name="recognition_disclosure_allow">允許使用咪高峯</string>
     <string name="update_status_managed_by_store">更新來自 Google Play</string>
+    <string name="playlist_sync_storage_title">歌單下載已暫停</string>
+    <string name="playlist_sync_storage_text">Tune 13 需要儲存空間的寫入權限。點按以允許，同步會繼續。</string>
 </resources>

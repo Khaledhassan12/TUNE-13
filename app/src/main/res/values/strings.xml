@@ -1952,4 +1952,7 @@
     <string name="recognition_disclosure_body">Tune 13 listens for a few seconds, turns that into a fingerprint and asks a recognition service which song it is. Nothing is recorded, saved or kept, and the microphone closes when you leave this screen. You can always search by typing instead.</string>
     <string name="recognition_disclosure_allow">Allow microphone</string>
     <string name="update_status_managed_by_store">Updates come from Google Play</string>
+    <!-- Playlist sync could not write to storage; see ISSUES.md F10. -->
+    <string name="playlist_sync_storage_title">Playlist downloads are paused</string>
+    <string name="playlist_sync_storage_text">Tune 13 needs permission to save to storage. Tap to allow it, and syncing carries on.</string>
 </resources>

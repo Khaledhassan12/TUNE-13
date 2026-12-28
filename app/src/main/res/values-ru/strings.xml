@@ -2135,4 +2135,6 @@
     <string name="recognition_disclosure_body">Tune 13 слушает несколько секунд, превращает это в отпечаток и спрашивает службу распознавания, что это за песня. Ничего не записывается и не сохраняется, а микрофон закрывается, когда вы уходите с этого экрана. Всегда можно искать вводом текста.</string>
     <string name="recognition_disclosure_allow">Разрешить микрофон</string>
     <string name="update_status_managed_by_store">Обновления приходят из Google Play</string>
+    <string name="playlist_sync_storage_title">Загрузка плейлистов приостановлена</string>
+    <string name="playlist_sync_storage_text">Tune 13 нужно разрешение на запись в память. Нажмите, чтобы разрешить, и синхронизация продолжится.</string>
 </resources>

@@ -2087,4 +2087,6 @@
     <string name="recognition_disclosure_body">Tune 13 कुछ सेकंड सुनता है, उसे फ़िंगरप्रिंट में बदलकर पहचान सेवा से पूछता है कि यह कौन-सा गाना है। कुछ भी रिकॉर्ड या सहेजा नहीं जाता, और यह स्क्रीन छोड़ते ही माइक्रोफ़ोन बंद हो जाता है। आप चाहें तो टाइप करके भी खोज सकते हैं।</string>
     <string name="recognition_disclosure_allow">माइक्रोफ़ोन की अनुमति दें</string>
     <string name="update_status_managed_by_store">अपडेट Google Play से आते हैं</string>
+    <string name="playlist_sync_storage_title">प्लेलिस्ट डाउनलोड रुके हुए हैं</string>
+    <string name="playlist_sync_storage_text">Tune 13 को स्टोरेज में सहेजने की अनुमति चाहिए। अनुमति देने के लिए टैप करें, सिंक जारी रहेगा।</string>
 </resources>

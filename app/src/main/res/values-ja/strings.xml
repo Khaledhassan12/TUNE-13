@@ -2057,4 +2057,6 @@
     <string name="recognition_disclosure_body">Tune 13 は数秒間聞き取り、それを指紋に変換して、どの曲かを認識サービスに問い合わせます。録音や保存は一切行わず、この画面を離れるとマイクは閉じます。文字入力での検索もいつでもできます。</string>
     <string name="recognition_disclosure_allow">マイクを許可</string>
     <string name="update_status_managed_by_store">更新は Google Play から届きます</string>
+    <string name="playlist_sync_storage_title">プレイリストのダウンロードは停止中です</string>
+    <string name="playlist_sync_storage_text">Tune 13 がストレージへの保存に許可を必要としています。タップして許可すると同期が再開します。</string>
 </resources>

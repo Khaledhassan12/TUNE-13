@@ -1966,4 +1966,6 @@
     <string name="recognition_disclosure_body">يستمع Tune 13 لبضع ثوانٍ، ويحوّلها إلى بصمة صوتية يسأل بها خدمة التعرّف على الأغنية. لا يُسجَّل شيء ولا يُحفظ، ويُغلق الميكروفون عند مغادرة الشاشة. ويمكنك البحث بالكتابة في أي وقت.</string>
     <string name="recognition_disclosure_allow">السماح باستخدام الميكروفون</string>
     <string name="update_status_managed_by_store">التحديثات تأتي من Google Play</string>
+    <string name="playlist_sync_storage_title">تنزيل قوائم التشغيل متوقف</string>
+    <string name="playlist_sync_storage_text">يحتاج Tune 13 إلى إذن للحفظ في مساحة التخزين. اضغط للسماح، وتستمر المزامنة.</string>
 </resources>

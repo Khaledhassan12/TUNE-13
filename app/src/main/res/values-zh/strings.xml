@@ -2056,4 +2056,6 @@
     <string name="recognition_disclosure_body">Tune 13 会聆听几秒钟，把它变成音频指纹，再向识别服务查询这是哪首歌。不会录音，也不会保存，离开此页面后麦克风即关闭。你也可以随时改用输入搜索。</string>
     <string name="recognition_disclosure_allow">允许使用麦克风</string>
     <string name="update_status_managed_by_store">更新来自 Google Play</string>
+    <string name="playlist_sync_storage_title">歌单下载已暂停</string>
+    <string name="playlist_sync_storage_text">Tune 13 需要存储写入权限。点按以允许，同步将继续。</string>
 </resources>
