@@ -1,5 +1,6 @@
 package khaled.hassan.tune13.data.settings
 
+import khaled.hassan.tune13.download.Downloads
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -13,37 +14,61 @@ import org.junit.Test
  * and the next start deletes every package nothing points at. So a reset that
  * took them reads as "my downloads disappeared overnight", and it is a reset
  * that has to be caught in a test because no screen shows it.
+ *
+ * The literals below are deliberate. The keep list reads the keys from
+ * [Downloads] and [SearchHistory] so it cannot drift from them, and these
+ * assertions pin the strings those constants hold, so renaming a key fails
+ * here instead of quietly leaving the records unprotected.
  */
 class ResetSettingsTest {
 
-    private val downloadRecords = listOf(
-        "downloaded_tracks",
-        "downloaded_tracks_metadata",
-        "downloaded_collections",
-        "pending_download_jobs_v1",
-    )
-
-    private val searchHistories = listOf(
-        "search_history",
-        "addon_search_history",
-    )
-
     @Test
-    fun `the download records survive a reset`() {
-        val all = downloadRecords.toSet() + setOf("theme_mode", "equalizer_enabled")
-
-        val kept = keysKeptByReset(all)
-
-        downloadRecords.forEach { assertTrue("$it must survive a reset", it in kept) }
+    fun `the kept set names the keys Downloads writes`() {
+        assertTrue(Downloads.KEY_SAVED in RESET_KEEPS)
+        assertTrue(Downloads.KEY_SAVED_METADATA in RESET_KEEPS)
+        assertTrue(Downloads.KEY_SAVED_COLLECTIONS in RESET_KEEPS)
+        assertTrue(Downloads.KEY_PENDING_JOBS in RESET_KEEPS)
     }
 
     @Test
-    fun `the search histories survive a reset`() {
-        val all = searchHistories.toSet() + setOf("theme_mode")
+    fun `the kept set names the keys SearchHistory writes`() {
+        assertTrue(SearchHistory.KEY_HISTORY in RESET_KEEPS)
+        assertTrue(SearchHistory.KEY_ADDON_HISTORY in RESET_KEEPS)
+    }
+
+    @Test
+    fun `the download keys are still the strings already on every phone`() {
+        assertEquals("downloaded_tracks", Downloads.KEY_SAVED)
+        assertEquals("downloaded_tracks_metadata", Downloads.KEY_SAVED_METADATA)
+        assertEquals("downloaded_collections", Downloads.KEY_SAVED_COLLECTIONS)
+        assertEquals("pending_download_jobs_v1", Downloads.KEY_PENDING_JOBS)
+    }
+
+    @Test
+    fun `the search history keys are still the strings already on every phone`() {
+        assertEquals("search_history", SearchHistory.KEY_HISTORY)
+        assertEquals("addon_search_history", SearchHistory.KEY_ADDON_HISTORY)
+    }
+
+    @Test
+    fun `the download records survive a reset`() {
+        val all = setOf(
+            Downloads.KEY_SAVED,
+            Downloads.KEY_SAVED_METADATA,
+            Downloads.KEY_SAVED_COLLECTIONS,
+            Downloads.KEY_PENDING_JOBS,
+            "theme_mode",
+            "equalizer_enabled",
+        )
 
         val kept = keysKeptByReset(all)
 
-        searchHistories.forEach { assertTrue("$it must survive a reset", it in kept) }
+        listOf(
+            Downloads.KEY_SAVED,
+            Downloads.KEY_SAVED_METADATA,
+            Downloads.KEY_SAVED_COLLECTIONS,
+            Downloads.KEY_PENDING_JOBS,
+        ).forEach { assertTrue("$it must survive a reset", it in kept) }
     }
 
     @Test
@@ -56,7 +81,7 @@ class ResetSettingsTest {
 
     @Test
     fun `an ordinary setting is not kept`() {
-        val kept = keysKeptByReset(setOf("theme_mode", "equalizer_enabled", "downloaded_tracks"))
+        val kept = keysKeptByReset(setOf("theme_mode", "equalizer_enabled", Downloads.KEY_SAVED))
 
         assertFalse("theme_mode" in kept)
         assertFalse("equalizer_enabled" in kept)
@@ -64,7 +89,7 @@ class ResetSettingsTest {
 
     @Test
     fun `nothing outside the kept set comes back`() {
-        val all = setOf("theme_mode", "downloaded_tracks", "replay_chapters_2026")
+        val all = setOf("theme_mode", Downloads.KEY_SAVED, "replay_chapters_2026")
 
         val kept = keysKeptByReset(all)
 
