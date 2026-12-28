@@ -226,6 +226,13 @@
     <string name="spatial_audio">Spatial audio</string>
     <string name="spatial_audio_subtitle">Widens stereo tracks for a more immersive feel</string>
     <string name="spatial_audio_atmos_subtitle">Paused for this track — Dolby Atmos is already spatial</string>
+    <string name="spatial_audio_wide">Wide</string>
+    <string name="spatial_audio_8d">8D</string>
+    <string name="spatial_audio_8d_subtitle">Turns the sound slowly around your head</string>
+    <string name="eight_d_rotation_speed">Turn speed</string>
+    <string name="eight_d_seconds">%1$ds</string>
+    <string name="eight_d_intensity">Depth</string>
+    <string name="eight_d_percent">%1$d%%</string>
     <string name="animated_cover_cellular">Play animated cover over cellular</string>
     <string name="replay">Replay</string>
     <string name="replay_subtitle">Your top songs, artists, albums and genres</string>
