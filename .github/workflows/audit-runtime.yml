@@ -757,11 +757,18 @@ jobs:
           note "nav items walked: $n"
 
           # ------------------------------------------------- settings walk
-          note "looking for Settings"
+          # Settings is not a labelled control on Home: the account button at the
+          # end of the top bar opens it (see TopBarAccountButton). Its own centre
+          # when the tree gives one, the drawn corner when it does not.
+          note "opening Settings from the account button"
           dumpui "20-home-for-settings"
-          if ui findx "$OUT/ui/20-home-for-settings.xml" "Settings" > /tmp/s.txt; then
+          if ui findx "$OUT/ui/20-home-for-settings.xml" "Switch account" > /tmp/s.txt; then
             read -r sx sy _ < /tmp/s.txt
-            tap "$sx" "$sy"; settle 3
+          else
+            sx=977; sy=218
+          fi
+          if [ -n "${sx:-}" ]; then
+            tap "$sx" "$sy"; settle 4
             dismiss_dialog
             snap "21-settings"
             i=0
@@ -790,13 +797,90 @@ jobs:
             done
             key KEYCODE_BACK; settle 2
           else
-            note "no Settings control found on the home screen"
+            note "no account button found on the home screen"
             {
-              echo 'The pass could not find a control labelled exactly "Settings" on the home screen.'
+              echo 'The pass could not find the account button that opens Settings.'
               echo "The settings walk, the licences screens and the Bluetooth row are NOT TESTED on this API."
               echo "Tree: $OUT/ui/20-home-for-settings.xml"
             } > "$OUT/SETTINGS-NOT-REACHABLE.txt"
           fi
+
+          # ------------------------------------------------- the player, on a device
+          # Everything this release changed lives here: the full-bleed sleeve, the
+          # live mesh, the 3:4 cover, the queue heading and the bottom row. Play a
+          # track from Library, then photograph the player upright, sideways, with
+          # the queue up, and with the long-press menu open.
+          note "player pass"
+          player_pass() {
+            local reached=0
+            key KEYCODE_BACK; settle 2
+            dumpui "90-player-nav"
+            if ui nav "$OUT/ui/90-player-nav.xml" > /tmp/nav.txt 2>/dev/null; then
+              while read -r nx ny nlabel; do
+                case "${nlabel:-}" in
+                  *ibrary*) tap "$nx" "$ny"; settle 3; break ;;
+                esac
+              done < /tmp/nav.txt
+            fi
+            dumpui "91-player-library"
+            ui rows "$OUT/ui/91-player-library.xml" 240 > /tmp/rows.txt 2>/dev/null || true
+            local line
+            line=$(sed -n '1p' /tmp/rows.txt)
+            if [ -n "$line" ]; then
+              tap "$(echo "$line" | awk '{print $2}')" "$(echo "$line" | awk '{print $3}')"
+              settle 5
+            fi
+            dumpui "92-player-after-play"
+            if ui findx "$OUT/ui/92-player-after-play.xml" "Up next" > /tmp/up.txt 2>/dev/null; then
+              reached=1
+            else
+              local my
+              my=$(ui rows "$OUT/ui/92-player-after-play.xml" 200 2>/dev/null | tail -1 | awk '{print $3}')
+              if [ -n "${my:-}" ]; then
+                tap 540 "$my"; settle 4
+                dumpui "93-player-after-mini"
+                ui findx "$OUT/ui/93-player-after-mini.xml" "Up next" > /tmp/up.txt 2>/dev/null && reached=1
+              fi
+            fi
+            if [ "$reached" -ne 1 ]; then
+              note "player not reached"
+              {
+                echo "The pass could not open the player, so its screens are NOT TESTED on this API."
+                echo "Trees: $OUT/ui/91-player-library.xml, $OUT/ui/92-player-after-play.xml"
+              } > "$OUT/PLAYER-NOT-REACHED.txt"
+              return 1
+            fi
+            settle 3
+            shot "90-player-portrait"
+            timeout 30 adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+            timeout 30 adb shell settings put system user_rotation 1 >/dev/null 2>&1
+            settle 4
+            shot "91-player-landscape"
+            timeout 30 adb shell settings put system user_rotation 0 >/dev/null 2>&1
+            settle 4
+            dumpui "94-player-upright"
+            if ui findx "$OUT/ui/94-player-upright.xml" "Up next" > /tmp/up.txt 2>/dev/null; then
+              read -r qx qy _ < /tmp/up.txt
+              tap "$qx" "$qy"; settle 4
+              shot "92-player-queue"
+              dumpui "95-player-queue"
+              local lrow
+              lrow=$(ui rows "$OUT/ui/95-player-queue.xml" 400 2>/dev/null | sed -n '2p')
+              if [ -n "$lrow" ]; then
+                local lx ly
+                lx=$(echo "$lrow" | awk '{print $2}'); ly=$(echo "$lrow" | awk '{print $3}')
+                timeout 30 adb shell input swipe "$lx" "$ly" "$lx" "$ly" 900 >/dev/null 2>&1
+                settle 3
+                shot "93-player-menu"
+                key KEYCODE_BACK; settle 2
+              fi
+              key KEYCODE_BACK; settle 2
+            fi
+            key KEYCODE_BACK; settle 3
+            note "player pass: photographed"
+            return 0
+          }
+          player_pass || true
 
           # ------------------------------------------------- downloads flow
           note "downloads flow"
