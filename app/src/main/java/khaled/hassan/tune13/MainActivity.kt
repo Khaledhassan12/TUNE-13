@@ -3112,10 +3112,6 @@ private fun Tune13App(
                                 Modifier
                             },
                         )
-                        // Portrait keeps the page running to the screen edge,
-                        // under the glass, which is the design. A short window
-                        // holds it clear of the bar: see [SHORT_WINDOW_HEIGHT].
-                        .padding(bottom = if (shortWindow) floatingBarsInset else 0.dp)
                         // While the welcome covers the app, the page under it is
                         // not there for anyone: cleared out of the semantics tree
                         // rather than left for a screen reader to announce, and
