@@ -31,8 +31,8 @@ class ContrastGuardTest {
         /** The repo root, found by walking up until the app module is there. */
         private val root: File by lazy {
             var dir = File(".").canonicalFile
-            while (dir.parentFile != null && !File(dir, "app/src/main/java").exists()) {
-                dir = dir.parentFile
+            while (!File(dir, "app/src/main/java").exists()) {
+                dir = dir.parentFile ?: break
             }
             dir
         }
