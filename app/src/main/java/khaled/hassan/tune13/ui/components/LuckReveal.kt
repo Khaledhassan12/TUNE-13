@@ -379,7 +379,10 @@ fun LuckReveal(
                     Spacer(
                         Modifier
                             .fillMaxWidth(LUCK_SWEEP_WIDTH_SHARE)
-                            .fillMaxHeight(1.6f)
+                            // Full height of the reveal: fillMaxHeight takes a 0..1
+                            // fraction and clamps anything above it, so the 1.6 this
+                            // used to pass was already being read as 1.0.
+                            .fillMaxHeight()
                             .drawWithCache {
                                 val band = Brush.horizontalGradient(
                                     0f to Color.Transparent,
