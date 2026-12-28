@@ -2061,4 +2061,5 @@
     <string name="voice_search_disclosure_title">Cari dengan mikrofon</string>
     <string name="voice_search_disclosure_body">Tune 13 mengirim beberapa detik suara ke layanan pengenal suara di ponselmu dan mengubah jawabannya menjadi kata pencarian. Tidak ada yang direkam atau disimpan, dan mikrofon tertutup saat pencarian selesai. Kamu juga bisa mengetik.</string>
     <string name="voice_search_disclosure_allow">Izinkan mikrofon</string>
+    <string name="lossless_output_permission_requires_android_12">Memerlukan Android 12 atau lebih baru</string>
 </resources>

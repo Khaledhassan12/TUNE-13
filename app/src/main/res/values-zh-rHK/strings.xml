@@ -2061,4 +2061,5 @@
     <string name="voice_search_disclosure_title">用咪高峯搜尋</string>
     <string name="voice_search_disclosure_body">Tune 13 會將幾秒語音傳送到手機的語音辨識服務，並將結果轉成搜尋字詞。唔會錄音，亦唔會儲存，搜尋結束後咪高峯就會關閉。你亦可以直接輸入。</string>
     <string name="voice_search_disclosure_allow">允許使用咪高峯</string>
+    <string name="lossless_output_permission_requires_android_12">需要 Android 12 或以上版本</string>
 </resources>

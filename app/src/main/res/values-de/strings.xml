@@ -2092,4 +2092,5 @@
     <string name="voice_search_disclosure_title">Mit dem Mikrofon suchen</string>
     <string name="voice_search_disclosure_body">Tune 13 schickt ein paar Sekunden Sprache an die Spracherkennung deines Telefons und macht daraus Suchwörter. Nichts wird aufgezeichnet oder gespeichert, und das Mikrofon schließt am Ende der Suche. Du kannst auch tippen.</string>
     <string name="voice_search_disclosure_allow">Mikrofon erlauben</string>
+    <string name="lossless_output_permission_requires_android_12">Erfordert Android 12 oder neuer</string>
 </resources>

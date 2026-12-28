@@ -2067,4 +2067,5 @@
     <string name="voice_search_disclosure_title">ค้นหาด้วยไมโครโฟน</string>
     <string name="voice_search_disclosure_body">Tune 13 ส่งเสียงไม่กี่วินาทีไปยังบริการจดจำเสียงของโทรศัพท์ แล้วแปลงผลลัพธ์เป็นคำค้นหา ไม่มีการบันทึกหรือจัดเก็บใด ๆ และไมโครโฟนจะปิดเมื่อค้นหาเสร็จ คุณพิมพ์เองก็ได้</string>
     <string name="voice_search_disclosure_allow">อนุญาตไมโครโฟน</string>
+    <string name="lossless_output_permission_requires_android_12">ต้องใช้ Android 12 หรือใหม่กว่า</string>
 </resources>

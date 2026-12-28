@@ -2097,4 +2097,5 @@
     <string name="voice_search_disclosure_title">Procurar com o microfone</string>
     <string name="voice_search_disclosure_body">O Tune 13 envia alguns segundos de fala para o serviço de reconhecimento de voz do telemóvel e transforma a resposta em palavras de pesquisa. Nada é gravado nem guardado, e o microfone fecha no fim da pesquisa. Também podes escrever.</string>
     <string name="voice_search_disclosure_allow">Permitir microfone</string>
+    <string name="lossless_output_permission_requires_android_12">Requer Android 12 ou posterior</string>
 </resources>
