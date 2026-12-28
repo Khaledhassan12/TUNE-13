@@ -440,8 +440,11 @@ class PoTokenWebView private constructor(
 
     companion object {
         private const val TAG = "PoTokenWebView"
-        private const val GOOGLE_API_KEY = "AIzaSyDyT5W0Jh49F30Pqqtyfdf7pDLFKLJoAnw"
-        private const val REQUEST_KEY = "O43z0dpjhgX20SCx4KAo"
+        // Borrowed from YouTube's own web client, not this project's credentials.
+        // Fed from build.gradle.kts so a rotation is a property change; see the
+        // comment beside those fields.
+        private val GOOGLE_API_KEY: String get() = BuildConfig.INNERTUBE_API_KEY
+        private val REQUEST_KEY: String get() = BuildConfig.INNERTUBE_REQUEST_KEY
         private const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) " +
                 "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.3"
         private const val JS_INTERFACE = "PoTokenWebView"

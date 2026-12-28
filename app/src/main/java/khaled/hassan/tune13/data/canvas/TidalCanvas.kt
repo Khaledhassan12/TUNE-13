@@ -1,5 +1,6 @@
 package khaled.hassan.tune13.data.canvas
 
+import khaled.hassan.tune13.BuildConfig
 import khaled.hassan.tune13.data.DebugLog as Log
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -25,8 +26,12 @@ object TidalCanvas {
     private const val TAG = "TidalCanvas"
     private const val SEARCH = "https://api.tidal.com/v1/search"
 
-    /** The token Tidal's public embed player ships; read-only, no account. */
-    private const val EMBED_TOKEN = "vNVdglQOjFJJGG2U"
+    /**
+     * The token Tidal's public embed player ships; read-only, no account, and
+     * not this project's credential. Fed from build.gradle.kts so Tidal rotating
+     * it is a property change rather than a code change.
+     */
+    private val EMBED_TOKEN: String get() = BuildConfig.TIDAL_EMBED_TOKEN
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 

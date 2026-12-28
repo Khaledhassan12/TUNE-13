@@ -35,6 +35,29 @@ val lastfmSecret: String = (
     ).trim()
 
 /*
+ * The borrowed third-party client constants, read exactly as the app module
+ * reads them, including the same defaults: the TV app compiles the same phone
+ * sources, and those sources name BuildConfig.INNERTUBE_API_KEY,
+ * BuildConfig.INNERTUBE_REQUEST_KEY and BuildConfig.TIDAL_EMBED_TOKEN. See the
+ * long note in app/build.gradle.kts for why they live in the build file.
+ */
+val innertubeApiKey: String = (
+    localProps.getProperty("INNERTUBE_API_KEY")
+        ?: System.getenv("INNERTUBE_API_KEY")
+        ?: "AIzaSyDyT5W0Jh49F30Pqqtyfdf7pDLFKLJoAnw"
+    ).trim()
+val innertubeRequestKey: String = (
+    localProps.getProperty("INNERTUBE_REQUEST_KEY")
+        ?: System.getenv("INNERTUBE_REQUEST_KEY")
+        ?: "O43z0dpjhgX20SCx4KAo"
+    ).trim()
+val tidalEmbedToken: String = (
+    localProps.getProperty("TIDAL_EMBED_TOKEN")
+        ?: System.getenv("TIDAL_EMBED_TOKEN")
+        ?: "vNVdglQOjFJJGG2U"
+    ).trim()
+
+/*
  * Where Listen Together's party server lives. Not a credential — it is a public
  * URL, and every device in a party has to be pointed at the same one — but it is
  * deployment-specific rather than a property of the source, which is what puts
@@ -98,6 +121,10 @@ android {
         // Last.fm credentials are supplied locally and never committed.
         buildConfigField("String", "LASTFM_API_KEY", "\"${lastfmApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "LASTFM_SECRET", "\"${lastfmSecret.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        // Borrowed third-party client constants; see the properties above.
+        buildConfigField("String", "INNERTUBE_API_KEY", "\"${innertubeApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField("String", "INNERTUBE_REQUEST_KEY", "\"${innertubeRequestKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField("String", "TIDAL_EMBED_TOKEN", "\"${tidalEmbedToken.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField(
             "String",
             "LISTEN_TOGETHER_SERVER",
