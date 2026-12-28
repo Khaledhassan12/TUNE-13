@@ -257,7 +257,13 @@ class ContrastGuardTest {
             ).groupValues[1].trim()
 
         fun asColour(expr: String): Int {
-            val inner = expr.substringAfter("Color(", "").substringBefore(")")
+            val token = expr.trim()
+            // Both forms the file uses: Color(0xFF73737D) and Color.White.
+            val inner = when {
+                token.startsWith("Color(") -> token.substringAfter("Color(").substringBefore(")")
+                token.startsWith("Color.") -> token.substringAfter("Color.")
+                else -> token
+            }
             return when (inner) {
                 "White" -> 0xFFFFFFFF.toInt()
                 "Black" -> 0xFF000000.toInt()
