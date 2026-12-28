@@ -2091,4 +2091,8 @@
     <string name="reset_settings_warning">כל הגדרה חוזרת למצב ההתחלתי של Tune 13. החשבון, ההורדות, הפלייליסטים וה-Replay נשארים כמו שהם.</string>
     <string name="reset_settings_action">איפוס</string>
     <string name="reset_settings_done">ההגדרות אופסו</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">אודות</string>
+    <string name="third_party_licences">רישיונות צד שלישי</string>
+    <string name="third_party_licences_subtitle">הספריות ש-Tune 13 בנוי מהן והרישיונות שלהן</string>
 </resources>

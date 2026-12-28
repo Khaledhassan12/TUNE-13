@@ -2048,4 +2048,8 @@
     <string name="reset_settings_warning">每項設定都會回到 Tune 13 最初的狀態。你的帳號、下載、播放清單和 Replay 保持不變。</string>
     <string name="reset_settings_action">重設</string>
     <string name="reset_settings_done">設定已重設</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">關於</string>
+    <string name="third_party_licences">第三方授權</string>
+    <string name="third_party_licences_subtitle">Tune 13 所使用的函式庫及其授權</string>
 </resources>

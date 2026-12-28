@@ -1988,4 +1988,8 @@
     <string name="reset_settings_warning">Mọi cài đặt trở về trạng thái ban đầu của Tune 13. Tài khoản, bản tải xuống, danh sách phát và Replay của bạn vẫn giữ nguyên.</string>
     <string name="reset_settings_action">Đặt lại</string>
     <string name="reset_settings_done">Đã đặt lại cài đặt</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">Giới thiệu</string>
+    <string name="third_party_licences">Giấy phép bên thứ ba</string>
+    <string name="third_party_licences_subtitle">Các thư viện tạo nên Tune 13 và giấy phép của chúng</string>
 </resources>

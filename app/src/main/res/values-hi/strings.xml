@@ -2079,4 +2079,8 @@
     <string name="reset_settings_warning">हर सेटिंग Tune 13 की शुरुआत जैसी हो जाएगी। आपका खाता, डाउनलोड, प्लेलिस्ट और Replay जैसे हैं वैसे ही रहेंगे।</string>
     <string name="reset_settings_action">रीसेट</string>
     <string name="reset_settings_done">सेटिंग्स रीसेट हो गईं</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">ऐप के बारे में</string>
+    <string name="third_party_licences">तृतीय-पक्ष लाइसेंस</string>
+    <string name="third_party_licences_subtitle">जिन लाइब्रेरी से Tune 13 बना है और उनके लाइसेंस</string>
 </resources>

@@ -2048,4 +2048,8 @@
     <string name="reset_settings_warning">Semua pengaturan kembali ke kondisi awal Tune 13. Akun, unduhan, playlist, dan Replay-mu tetap seperti sekarang.</string>
     <string name="reset_settings_action">Atur ulang</string>
     <string name="reset_settings_done">Pengaturan diatur ulang</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">Tentang</string>
+    <string name="third_party_licences">Lisensi pihak ketiga</string>
+    <string name="third_party_licences_subtitle">Pustaka yang membentuk Tune 13 dan lisensinya</string>
 </resources>

@@ -2054,4 +2054,8 @@
     <string name="reset_settings_warning">ทุกการตั้งค่าจะกลับไปเป็นเหมือนตอนเริ่ม Tune 13 บัญชี ไฟล์ดาวน์โหลด เพลย์ลิสต์ และ Replay ของคุณยังอยู่เหมือนเดิม</string>
     <string name="reset_settings_action">รีเซ็ต</string>
     <string name="reset_settings_done">รีเซ็ตการตั้งค่าแล้ว</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">เกี่ยวกับ</string>
+    <string name="third_party_licences">สัญญาอนุญาตของบุคคลที่สาม</string>
+    <string name="third_party_licences_subtitle">ไลบรารีที่ Tune 13 สร้างขึ้นและสัญญาอนุญาต</string>
 </resources>

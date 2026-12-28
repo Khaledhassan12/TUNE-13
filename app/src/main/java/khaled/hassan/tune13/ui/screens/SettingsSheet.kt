@@ -102,6 +102,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -404,6 +406,7 @@ fun SettingsScreen(
     var importStatus by remember { mutableStateOf<String?>(null) }
     var confirmImport by remember { mutableStateOf(false) }
     var confirmResetSettings by remember { mutableStateOf(false) }
+    var showLicences by remember { mutableStateOf(false) }
     var confirmClearSongCache by remember { mutableStateOf(false) }
     var confirmDeleteAutomixModel by remember { mutableStateOf(false) }
     var showPerformanceWarning by remember { mutableStateOf(false) }
@@ -2624,6 +2627,22 @@ fun SettingsScreen(
             }
         }
 
+        // What the app is built from. The GPL and the Apache, MIT and LGPL
+        // notices under it all ask for the list to be reachable from the thing
+        // that ships, not only from the repository, which is what this row is
+        // for: the file it opens is the one in app/src/main/assets.
+        if (section == null) SearchableSettingsGroup(search, header = stringResource(R.string.about)) {
+            val licencesTitle = stringResource(R.string.third_party_licences)
+            row(licencesTitle, "licences", "licenses", "open source", "attribution", "about", "gpl") {
+                SettingsRow(
+                    icon = SfIcons.Info,
+                    title = licencesTitle,
+                    subtitle = stringResource(R.string.third_party_licences_subtitle),
+                    onClick = { showLicences = true },
+                )
+            }
+        }
+
         // Read after every group above has had its turn at the query, which is
         // what makes this an accurate "nothing here" rather than a guess.
         if (searching && !search.anyMatch) {
@@ -2667,6 +2686,43 @@ fun SettingsScreen(
                 .padding(top = 24.dp, bottom = 8.dp),
         )
         }
+    }
+
+    // The notices file is 77 KB, so it is read off the main thread and laid out
+    // once. Nothing here is a setting; it is the licence obligation the app
+    // carries for the libraries it is built from.
+    if (showLicences) {
+        var notices by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(Unit) {
+            notices = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.assets.open("THIRD_PARTY_NOTICES.txt").bufferedReader().use { it.readText() }
+                }.getOrNull()
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { showLicences = false },
+            title = { Text(stringResource(R.string.third_party_licences)) },
+            text = {
+                Box(
+                    Modifier
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Text(
+                        text = notices.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLicences = false }) {
+                    Text(stringResource(R.string.close))
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+        )
     }
 
     // Says what it keeps, because the two things it keeps are the two someone

@@ -1943,4 +1943,8 @@
     <string name="lock_screen_open_app">Open Tune 13</string>
     <string name="smart_track_buffering">Smart track buffering</string>
     <string name="smart_track_buffering_subtitle">Stores the full track temporarily to prevent playback interruptions. Uses extra storage and data</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">About</string>
+    <string name="third_party_licences">Third-party licences</string>
+    <string name="third_party_licences_subtitle">The libraries Tune 13 is built from, and their licences</string>
 </resources>

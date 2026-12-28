@@ -2127,4 +2127,8 @@
     <string name="reset_settings_warning">Все настройки вернутся к состоянию Tune 13 по умолчанию. Аккаунт, загрузки, плейлисты и Replay останутся как есть.</string>
     <string name="reset_settings_action">Сбросить</string>
     <string name="reset_settings_done">Настройки сброшены</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">О приложении</string>
+    <string name="third_party_licences">Лицензии сторонних компонентов</string>
+    <string name="third_party_licences_subtitle">Библиотеки, из которых собран Tune 13, и их лицензии</string>
 </resources>

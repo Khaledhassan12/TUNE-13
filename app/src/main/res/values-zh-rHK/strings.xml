@@ -2048,4 +2048,8 @@
     <string name="spatial_audio_8d">8D</string>
     <string name="spatial_audio_8d_subtitle">讓聲音在你頭部周圍緩慢旋轉</string>
     <string name="spatial_audio_wide">寬廣</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">關於</string>
+    <string name="third_party_licences">第三方授權</string>
+    <string name="third_party_licences_subtitle">Tune 13 所用的程式庫及其授權</string>
 </resources>

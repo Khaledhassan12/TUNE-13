@@ -2135,4 +2135,8 @@
     <string name="reset_settings_warning">Każde ustawienie wraca do stanu początkowego Tune 13. Twoje konto, pobrane pliki, playlisty i Replay zostają bez zmian.</string>
     <string name="reset_settings_action">Przywróć</string>
     <string name="reset_settings_done">Ustawienia przywrócone</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">O aplikacji</string>
+    <string name="third_party_licences">Licencje podmiotów trzecich</string>
+    <string name="third_party_licences_subtitle">Biblioteki, z których zbudowano Tune 13, i ich licencje</string>
 </resources>
