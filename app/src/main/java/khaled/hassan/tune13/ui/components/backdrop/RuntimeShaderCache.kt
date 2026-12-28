@@ -9,6 +9,7 @@
  */
 package khaled.hassan.tune13.ui.components.backdrop
 
+import android.os.Build
 import org.intellij.lang.annotations.Language
 
 sealed interface RuntimeShaderCache {
@@ -21,6 +22,13 @@ internal class RuntimeShaderCacheImpl : RuntimeShaderCache {
     private val runtimeShaders = mutableMapOf<String, RuntimeShader>()
 
     override fun obtainRuntimeShader(key: String, string: String): RuntimeShader {
+        // Every caller asks isRuntimeShaderSupported() first. This is the
+        // backstop for the one that ever forgets: RuntimeShader itself only
+        // exists from Android 13, so reaching here earlier is a programming
+        // error, not a device to degrade on.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            throw UnsupportedOperationException("RuntimeShader requires Android 13")
+        }
         return runtimeShaders.getOrPut(key) { RuntimeShader(string) }
     }
 

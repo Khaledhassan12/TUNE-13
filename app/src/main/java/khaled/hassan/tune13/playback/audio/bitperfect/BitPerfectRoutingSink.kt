@@ -10,6 +10,7 @@
 package khaled.hassan.tune13.playback.audio.bitperfect
 
 import android.media.AudioDeviceInfo
+import android.os.Build
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -208,9 +209,18 @@ internal class BitPerfectRoutingSink(
     override fun setOutputStreamOffsetUs(outputStreamOffsetUs: Long) =
         both { it.setOutputStreamOffsetUs(outputStreamOffsetUs) }
     override fun setVolume(volume: Float) = both { it.setVolume(volume) }
-    override fun setOffloadMode(offloadMode: Int) = normal.setOffloadMode(offloadMode)
-    override fun setOffloadDelayPadding(delayInFrames: Int, paddingInFrames: Int) =
-        normal.setOffloadDelayPadding(delayInFrames, paddingInFrames)
+    // Media3 only reaches these two on Android 10+, where the offload modes
+    // they name exist; guarded so a stray call on an older phone is a no-op
+    // instead of a NoSuchMethodError.
+    override fun setOffloadMode(offloadMode: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) normal.setOffloadMode(offloadMode)
+    }
+
+    override fun setOffloadDelayPadding(delayInFrames: Int, paddingInFrames: Int) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            normal.setOffloadDelayPadding(delayInFrames, paddingInFrames)
+        }
+    }
     override fun setAudioOutputProvider(audioOutputProvider: AudioOutputProvider) =
         normal.setAudioOutputProvider(audioOutputProvider)
     override fun enableTunnelingV21() = normal.enableTunnelingV21()

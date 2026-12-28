@@ -10,6 +10,7 @@
 package khaled.hassan.tune13.playback.audio.bitperfect
 
 import android.content.Context
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import android.util.Log
@@ -205,10 +206,19 @@ internal object BitPerfectOutput {
             directReleasedAtMs = 0L
             return false
         }
-        val usbOutput = context.getSystemService(AudioManager::class.java)
-            ?.let(MixerTransport::usbDevice) != null
+        val usbOutput = mixerUsbDevice(context) != null
         if (usbOutput) directReleasedAtMs = 0L
         return !usbOutput
+    }
+
+    /**
+     * The USB output [MixerTransport] could open, or null where that transport
+     * does not exist. The mixer mode is Android 14's, so on an older phone no
+     * device on the list is one of its outputs, whatever is plugged in.
+     */
+    private fun mixerUsbDevice(context: Context): AudioDeviceInfo? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
+        return context.getSystemService(AudioManager::class.java)?.let(MixerTransport::usbDevice)
     }
     private val failures = FailedOpenCache()
 
@@ -348,8 +358,7 @@ internal object BitPerfectOutput {
     fun markFailed(context: Context, sampleRate: Int, channels: Int, sourceBits: Int, reason: String) {
         val mode = AppSettings.bitPerfectMode.value
         val deviceId = when (mode) {
-            BitPerfectMode.USB_ANDROID ->
-                context.getSystemService(AudioManager::class.java)?.let(MixerTransport::usbDevice)?.id ?: NO_DEVICE
+            BitPerfectMode.USB_ANDROID -> mixerUsbDevice(context)?.id ?: NO_DEVICE
             BitPerfectMode.USB_DIRECT ->
                 UsbDirectDevices.manager(context)?.let(UsbDirectDevices::audioDevice)?.deviceId ?: NO_DEVICE
             else -> NO_DEVICE
