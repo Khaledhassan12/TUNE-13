@@ -137,14 +137,20 @@ fun EqualizerScreen(
         }
 
         // Off, the whole apparatus below reads as unavailable rather than
-        // merely idle. Each control is told so itself rather than having its
+        // merely idle, and off is the state this screen opens in - so the dim
+        // has to leave the labels legible while still saying "not now". At
+        // 0.38 the off state measured 1.63:1 on the card: the Mode pill was
+        // there and could not be read, which is why Manual looked missing. At
+        // 0.70 it measures 3.08:1 against the card behind it - still plainly
+        // dimmer than the 5.22:1 an enabled label draws, and legible. Each
+        // control is told so itself rather than having its
         // touches swallowed by a layer above: the pad and the faders all claim
         // the gesture with `awaitFirstDown(requireUnconsumed = false)` — they
         // have to, or the scrolling page would steal every vertical drag — so
         // an ancestor's consumption never reaches them. Consuming on the
         // Initial pass to force it took the page's own scrolling down too.
         val settingsAlpha by animateFloatAsState(
-            targetValue = if (enabled) 1f else 0.38f,
+            targetValue = if (enabled) 1f else OFF_DIM_ALPHA,
             animationSpec = tween(220),
             label = "equalizerEnabled",
         )
@@ -296,6 +302,10 @@ private fun TonePad(
 ) {
     val haptics = rememberHaptics()
     val dotColor = MaterialTheme.colorScheme.onSurfaceVariant
+    // The grid is the only thing saying where the tone sits, so on dark it
+    // carries its weight: at 0.3 of onSurfaceVariant it measured 1.6:1 on the
+    // card and read as an empty square. Light keeps the softer dots.
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     // Same dark-theme problem as [BandFader]: the puck was painted the
     // page's black and sat on a #1C1C1E card, so it vanished along with
     // the shadow rings drawn under it.
@@ -382,7 +392,13 @@ private fun TonePad(
                 // detent does on a balance slider.
                 val onAxis = column == steps || row == steps
                 drawCircle(
-                    color = dotColor.copy(alpha = if (onAxis) 0.55f else 0.3f),
+                    color = dotColor.copy(
+                        alpha = if (dark) {
+                            if (onAxis) 0.85f else 0.6f
+                        } else {
+                            if (onAxis) 0.55f else 0.3f
+                        },
+                    ),
                     radius = dotRadius,
                     center = Offset(
                         inset + usableWidth * column / columns,
@@ -571,17 +587,16 @@ private fun BandFader(
     onChange: (Float) -> Unit,
 ) {
     val haptics = rememberHaptics()
-    // Dark theme puts a #1C1C1E card on a black page, so a knob painted
-    // in `background` was the card's own near-black and a track painted in
-    // `outline` (#2C2C2E) sat one step off it: the seven faders were there
-    // and could not be seen. Light theme reads correctly as it is (white
-    // knob, #E5E5EA track on a #F2F2F7 card), so only the dark side moves.
+    // Dark theme puts a #1C1C1E card on a black page, so a knob painted in
+    // `background` was the card's own near-black and a track painted in
+    // `outline` (#2C2C2E) sat one step off it - 1.22:1, a hairline colour
+    // doing a fill's job - so the seven faders were there and could not be
+    // seen. The knob is onSurface (17.0:1 on the card) and the track
+    // onSurfaceVariant (5.2:1): a fader you can find without looking for it.
+    // Light keeps the white knob on its shadow ring and its pale track, which
+    // is the look he approved there.
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val trackColor = if (dark) {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = FADER_TRACK_DARK_ALPHA)
-    } else {
-        MaterialTheme.colorScheme.outline
-    }
+    val trackColor = if (dark) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline
     val fillColor = MaterialTheme.colorScheme.primary
     val knobColor = if (dark) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.background
     val range = EqLayout.MANUAL_RANGE_DB
@@ -719,11 +734,7 @@ private fun BalanceControl(
     // Same dark-theme problem as [BandFader]: the trim's knob and track were
     // painted in the card's own colour and one step off it.
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val trackColor = if (dark) {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = FADER_TRACK_DARK_ALPHA)
-    } else {
-        MaterialTheme.colorScheme.outline
-    }
+    val trackColor = if (dark) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline
     val fillColor = MaterialTheme.colorScheme.primary
     val knobColor = if (dark) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.background
     // See [TonePad]: the gesture block outlives the composition that made it.
@@ -891,12 +902,12 @@ private val PAD_HEIGHT = 230.dp
 private val PUCK_RADIUS = 19.dp
 private val DOT_RADIUS = 2.5.dp
 private val FADER_HEIGHT = 150.dp
+/** How far the equalizer's controls dim while it is off. See [EqualizerScreen]. */
+private const val OFF_DIM_ALPHA = 0.7f
+
 private val FADER_WIDTH = 34.dp
 private val TRACK_WIDTH = 5.dp
 private val KNOB_RADIUS = 10.dp
-
-/** How much of the knob's own white a dark-theme track carries. */
-private const val FADER_TRACK_DARK_ALPHA = 0.25f
 
 /** How close to flat a band has to be dragged before it snaps there. */
 private const val ZERO_DETENT_DB = 0.6f

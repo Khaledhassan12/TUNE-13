@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -436,7 +437,7 @@ private fun DiscordAccountCard(
                     modifier = Modifier
                         .size(52.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.outline),
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -582,7 +583,7 @@ private fun RichPresencePreview(
                     Modifier
                         .size(84.dp)
                         .clip(artShape)
-                        .background(MaterialTheme.colorScheme.outline),
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
             }
             Spacer(Modifier.width(12.dp))
@@ -658,11 +659,20 @@ private fun RichPresencePreview(
 /** Discord's flat, full-width secondary button. */
 @Composable
 private fun PresenceButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+    val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.outline.copy(alpha = if (enabled) 0.9f else 0.4f))
+            // outline is a hairline colour: at 0.9 on the card the button
+            // measured 1.19:1 and had no fill at all. onSurfaceVariant at 0.4
+            // is 1.93:1 with its white label still at 8.8:1; on light 0.24 is
+            // 1.35:1, the pale grey Discord's own secondary button uses.
+            .background(
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                    alpha = if (!enabled) 0.4f else if (light) 0.24f else 0.4f,
+                ),
+            )
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 9.dp),
         contentAlignment = Alignment.Center,
@@ -697,7 +707,7 @@ private fun ProgressLine(positionMs: Long, durationMs: Long) {
                 .fillMaxWidth()
                 .height(4.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(MaterialTheme.colorScheme.outline),
+                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)),
         ) {
             Box(
                 Modifier

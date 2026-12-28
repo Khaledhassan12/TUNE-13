@@ -30,9 +30,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import khaled.hassan.tune13.ui.haptics.HapticsSettings
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,8 +76,17 @@ fun PillSegmentedControl(
     val measurer = rememberTextMeasurer()
     val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val trackColor = TRACK_FILL.copy(alpha = if (light) LIGHT_TRACK_ALPHA else DARK_TRACK_ALPHA)
-    val pillColor = if (light) Color.White else DARK_PILL
-    val labelColor = if (light) Color.Black else Color.White
+    // The selected segment is the theme's secondary, not a literal: #636366 on
+    // dark was another hardcoded grey in a palette that already owns one. Dark
+    // reads secondary (#8E8E93) with onSecondary (black) at 6.44:1, and the pill
+    // sits 3.74:1 off the track. On light the same roles give #6E6E73 with a
+    // white label at 5.07:1, where a white pill on a #EFEFF0 track measured
+    // 1.06:1 - the selected segment was the one thing you could not see.
+    val pillColor = MaterialTheme.colorScheme.secondary
+    val labelColor = MaterialTheme.colorScheme.onSecondary
+    // The row's start is its right edge in RTL, so every start offset below is
+    // measured from there and the first option lands on the right.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val selected = selectedIndex.takeIf { it in options.indices }
 
@@ -103,6 +114,11 @@ fun PillSegmentedControl(
         }
         val starts = widths.runningFold(inset) { start, width -> start + width }
         val contentWidth = if (scrolls) needed + inset * 2f else viewport
+        // A segment's start offset, resolved against the row: in RTL the same
+        // distance is measured from the row's right edge, which puts option 0
+        // at rest on the right and sends the selection leftwards.
+        fun startX(start: Float, width: Float): Float =
+            if (rtl) contentWidth - start - width else start
 
         val motion: AnimationSpec<Float> = if (reduceAnimation) snap() else spring(PILL_DAMPING, Spring.StiffnessMediumLow)
         val pillStart by animateFloatAsState(selected?.let(starts::get) ?: 0f, motion, label = "segmentStart")
@@ -155,7 +171,7 @@ fun PillSegmentedControl(
                                 val width = pillWidth.roundToInt().coerceAtLeast(0)
                                 val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
                                 layout(constraints.maxWidth, constraints.maxHeight) {
-                                    placeable.place(pillStart.roundToInt(), 0)
+                                    placeable.place(startX(pillStart, width.toFloat()).roundToInt(), 0)
                                 }
                             }
                             .clip(PillShape)
@@ -165,7 +181,7 @@ fun PillSegmentedControl(
                 options.forEachIndexed { index, label ->
                     Box(
                         modifier = Modifier
-                            .atX(starts[index])
+                            .atX(startX(starts[index], widths[index]))
                             .width(with(density) { widths[index].toDp() })
                             .clickable(
                                 enabled = enabled && index !in disabled,
@@ -214,9 +230,6 @@ private val PillShape = SquirclePillShape()
 private val TRACK_FILL = Color(0xFF767680)
 private const val DARK_TRACK_ALPHA = 0.45f
 private const val LIGHT_TRACK_ALPHA = 0.12f
-
-/** The selected segment on dark, Apple's lifted grey; on light it is white. */
-private val DARK_PILL = Color(0xFF636366)
 
 private val TRACK_PADDING = 4.dp
 /** Air either side of a label: past this a segment reads as a word, not a cramped tab. */

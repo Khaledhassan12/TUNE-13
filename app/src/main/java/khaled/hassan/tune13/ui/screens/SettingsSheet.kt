@@ -3015,7 +3015,7 @@ internal fun AccountCard(
                 modifier = Modifier
                     .size(52.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.outline),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -3591,7 +3591,9 @@ internal fun SliderRow(
     val colors = SliderDefaults.colors(
         thumbColor = MaterialTheme.colorScheme.primary,
         activeTrackColor = MaterialTheme.colorScheme.primary,
-        inactiveTrackColor = MaterialTheme.colorScheme.outline,
+        // outline is #2C2C2E on dark and #E5E5EA on light: 1.22:1 and 1.13:1
+        // against the card, so only the filled half of the track ever showed.
+        inactiveTrackColor = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Column(Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 12.dp, bottom = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {

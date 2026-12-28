@@ -990,9 +990,12 @@ private fun CodeCell(
     // first, or the lit one is not "the cell you are on", it is the only cell.
     val ring by animateColorAsState(
         targetValue = when {
-            !enabled -> MaterialTheme.colorScheme.outline
+            // onSurfaceVariant, not outline: outline is a hairline colour
+            // (1.22:1 on the dark cell, 1.13:1 on the light one), so five of
+            // the six cells had no edge at all.
+            !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
             active -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.outline
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
         },
         label = "party code cell ring",
     )
