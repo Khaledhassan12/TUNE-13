@@ -1,7 +1,10 @@
 package khaled.hassan.tune13.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.data.settings.AppSettings
@@ -25,8 +28,13 @@ fun AddonBlockedAlert(hazeState: HazeState, song: Song, onDismiss: () -> Unit) {
     val addon = SourceRegistry.parseTrackKey(song.videoId)
         ?.let { (configId, _) -> SourceRegistry.config(configId)?.displayName }
         ?: stringResource(R.string.search_source_addons)
-    val metered = AppSettings.meteredConnection.value == true
-    val chosen = if (metered) AppSettings.audioQualityCellular.value else AppSettings.audioQualityWifi.value
+    val meteredState by AppSettings.meteredConnection.collectAsStateWithLifecycle()
+    val metered = meteredState == true
+    // The picker's own setting, whichever one the connection in use reads.
+    val quality = remember(metered) {
+        if (metered) AppSettings.audioQualityCellular else AppSettings.audioQualityWifi
+    }
+    val chosen by quality.collectAsStateWithLifecycle()
     val message = if (chosen == AudioQuality.LOSSLESS) {
         stringResource(R.string.addon_blocked_watch, addon)
     } else {

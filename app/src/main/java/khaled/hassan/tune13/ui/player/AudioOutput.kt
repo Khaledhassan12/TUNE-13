@@ -73,9 +73,12 @@ internal fun rememberAndroidAudioOutputs(): List<AudioOutputDevice> {
     val selectedId by AudioRouting.selectedId.collectAsStateWithLifecycle()
     var outputs by remember(manager) { mutableStateOf(AudioRouting.outputs(manager)) }
 
+    // Read once, outside composition: the initial value only matters until the
+    // flow below emits, which is the next frame.
+    val initialActiveDeviceId = remember { AudioOutputStatus.current.value.activeDeviceId }
     val pipelineActiveId by remember {
         AudioOutputStatus.current.map { it.activeDeviceId }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = AudioOutputStatus.current.value.activeDeviceId)
+    }.collectAsStateWithLifecycle(initialValue = initialActiveDeviceId)
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(manager, selectedId, lifecycle) {
