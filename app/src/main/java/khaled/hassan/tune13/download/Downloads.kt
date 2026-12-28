@@ -235,19 +235,45 @@ object Downloads {
 
         val restored = DownloadJobCodec.decode(recordPrefs.getString(KEY_PENDING_JOBS, null))
         if (restored.isNotEmpty()) {
-            synchronized(lock) {
-                pendingJobs.clear()
-                pending.clear()
-                restored.forEach { job ->
-                    pendingJobs[job.videoId] = job
-                    pending[job.videoId] = job.toSong()
-                }
+            val added = mergeRestoredJobs(restored)
+            if (added.isNotEmpty()) {
+                _active.update { active -> active + added.associate { it.videoId to DownloadState.Queued } }
+                added.forEach { DownloadSession.queued(it.toSong(), it.from) }
+                recovery.markScheduled(scheduleRecovery(context.applicationContext))
+                Log.d(TAG, "restored ${added.size} pending download job(s)")
             }
-            _active.update { active -> active + restored.associate { it.videoId to DownloadState.Queued } }
-            restored.forEach { DownloadSession.queued(it.toSong(), it.from) }
-            recovery.markScheduled(scheduleRecovery(context.applicationContext))
-            Log.d(TAG, "restored ${restored.size} pending download job(s)")
         }
+        // Written once, here, so work that landed in the maps while this thread
+        // was still opening the record is in the journal too: [enqueueNow]
+        // cannot persist before the preferences exist, and a queue that is only
+        // in memory is lost with the process.
+        synchronized(lock) { if (pendingJobs.isNotEmpty()) persistPendingLocked() }
+    }
+
+    /**
+     * Put [restored] back in the queue, leaving anything already there alone.
+     *
+     * [init] runs on its own thread from `Application.onCreate`, and a tap can
+     * land while it is decoding: [enqueueNow] has already put its job in both
+     * maps by then. Clearing them first - which is what this used to do - threw
+     * that job away, and because it had not reached the journal either, the row
+     * sat on "Queued" with nothing behind it and nothing to recover.
+     *
+     * @return the jobs that were added, in journal order.
+     */
+    internal fun mergeRestoredJobs(
+        restored: List<PendingDownload>,
+        pending: MutableMap<String, Song> = this.pending,
+        pendingJobs: MutableMap<String, PendingDownload> = this.pendingJobs,
+    ): List<PendingDownload> = synchronized(lock) {
+        val added = mutableListOf<PendingDownload>()
+        restored.forEach { job ->
+            if (job.videoId in pendingJobs || job.videoId in pending) return@forEach
+            pendingJobs[job.videoId] = job
+            pending[job.videoId] = job.toSong()
+            added += job
+        }
+        added
     }
 
     /**
