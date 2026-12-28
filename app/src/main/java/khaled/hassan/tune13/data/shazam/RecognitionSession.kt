@@ -1,10 +1,13 @@
 package khaled.hassan.tune13.data.shazam
 
 import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import androidx.annotation.RequiresPermission
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +43,7 @@ sealed interface RecognitionSessionState {
  */
 class RecognitionSession(
     private val scope: CoroutineScope,
+    private val context: Context,
     private val provider: ShazamProvider = ShazamClient,
 ) {
 
@@ -83,11 +87,20 @@ class RecognitionSession(
         var searchGeneration = 0
     }
 
-    @RequiresPermission(Manifest.permission.RECORD_AUDIO)
     fun start() {
         // A second start while a take is still running would fight the first
         // for the microphone. Retries only arrive after the state has settled.
         if (capture != null) return
+        // The sheet asks for the microphone before it gets here, but the grant
+        // can go away between that and this call — revoked in Settings, or
+        // taken back while the app sat in the background — and a recorder built
+        // without it throws. A refused take is a failed take, not a crash.
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            _state.value = RecognitionSessionState.Failed
+            return
+        }
         stop()
         val audioRecord = createRecorder() ?: run {
             _state.value = RecognitionSessionState.Failed
@@ -230,6 +243,7 @@ class RecognitionSession(
         _level.value = previous + (next - previous) * weight
     }
 
+    @RequiresPermission(Manifest.permission.RECORD_AUDIO)
     private fun createRecorder(): AudioRecord? {
         val minBuffer = AudioRecord.getMinBufferSize(
             ShazamSignatureGenerator.SAMPLE_RATE_HZ,

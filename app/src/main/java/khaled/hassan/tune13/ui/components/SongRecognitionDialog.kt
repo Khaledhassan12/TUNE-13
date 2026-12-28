@@ -239,7 +239,7 @@ fun SongRecognitionDialog(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val session = remember(scope) { RecognitionSession(scope) }
+    val session = remember(scope, context) { RecognitionSession(scope, context) }
     val density = LocalDensity.current
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
