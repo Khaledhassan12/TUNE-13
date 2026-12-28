@@ -565,6 +565,102 @@ internal fun nextAvailableName(name: String, taken: (String) -> Boolean): String
         return removed
     }
 
+    /**
+     * `.part` files old enough that no transfer can still be filling them.
+     *
+     * Takes the directories and the clock rather than looking them up, so the
+     * rule can be tested on folders a test built itself - the same shape as
+     * [orphanedPackages], and for the same reason.
+     */
+    internal fun abandonedParts(
+        dirs: List<File>,
+        nowMillis: Long,
+        minAgeMillis: Long = ORPHAN_MIN_AGE_MS,
+    ): List<File> = dirs.flatMap { dir ->
+        dir.listFiles()?.filter { file ->
+            file.isFile && file.name.endsWith(".part") &&
+                nowMillis - file.lastModified() >= minAgeMillis
+        } ?: emptyList()
+    }
+
+    /** @return how many of [parts] were removed. */
+    internal fun removeParts(parts: List<File>): Int = parts.count { it.delete() }
+
+    /**
+     * Half-written downloads a killed process left behind.
+     *
+     * A transfer that never reaches [Pending.commit] leaves one of two things: a
+     * media store row still marked pending, which no player lists and this app
+     * does not either, but which holds its bytes against the device's storage;
+     * or a `.part` file beside where the finished one would have gone. [abort]
+     * is what normally cleans up, and a process kill never reaches it.
+     *
+     * Nothing else will ever notice either of them, and deleting is safe in a
+     * way the package sweep is not: a pending row or a `.part` file is never
+     * something anybody wanted, whatever the record says, so this does not
+     * consult it. The age guard is what keeps a transfer that is running right
+     * now out of it.
+     *
+     * @return how many rows and files were removed.
+     */
+    fun reclaimAbandonedTransfers(
+        context: Context,
+        nowMillis: Long = System.currentTimeMillis(),
+        minAgeMillis: Long = ORPHAN_MIN_AGE_MS,
+    ): Int {
+        val rows = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            reclaimPendingRows(context, (nowMillis - minAgeMillis) / 1_000)
+        } else {
+            0
+        }
+        val parts = removeParts(abandonedParts(downloadDirs(context), nowMillis, minAgeMillis))
+        if (rows + parts > 0) {
+            Log.d(TAG, "reclaimed $rows pending row(s) and $parts partial file(s)")
+        }
+        return rows + parts
+    }
+
+    /** Every folder a download can be half-written in. */
+    private fun downloadDirs(context: Context): List<File> = buildList {
+        add(File(context.filesDir, "downloads"))
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            @Suppress("DEPRECATION")
+            add(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), FOLDER))
+        }
+    }
+
+    /**
+     * Rows this app created and never published.
+     *
+     * An owner can see and delete its own pending rows; everybody else's are
+     * invisible to this query, which is what makes it safe to run.
+     */
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun reclaimPendingRows(context: Context, olderThanSeconds: Long): Int {
+        var removed = 0
+        runCatching {
+            context.contentResolver.query(
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.MediaColumns._ID),
+                "${MediaStore.MediaColumns.IS_PENDING} = 1 AND " +
+                    "${MediaStore.MediaColumns.DATE_ADDED} <= ? AND " +
+                    "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
+                arrayOf(olderThanSeconds.toString(), "%$FOLDER%"),
+                null,
+            )?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI.buildUpon()
+                        .appendPath(cursor.getLong(0).toString())
+                        .build()
+                    val deleted = runCatching { context.contentResolver.delete(uri, null, null) }
+                        .getOrDefault(0)
+                    if (deleted > 0) removed++
+                }
+            }
+        }.onFailure { Log.w(TAG, "could not sweep abandoned media store rows: ${it.message}") }
+        return removed
+    }
+
     private fun freeSpacePath(context: Context): String =
         if (AppSettings.exportDownloads.value) {
             @Suppress("DEPRECATION")

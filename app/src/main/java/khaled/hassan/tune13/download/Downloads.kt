@@ -1366,6 +1366,13 @@ object Downloads {
      * startup rather than from [init], which runs on the main thread.
      */
     internal suspend fun reclaimOrphanedPackages(context: Context) = withContext(Dispatchers.IO) {
+        // Half-written transfers first, and regardless of the record: a pending
+        // media store row or a `.part` file is not something the record could
+        // vouch for, so an unreadable record is no reason to keep them. This is
+        // the startup sweep the app already runs (see Tune13Application), which
+        // is why it lives here rather than in a block of its own.
+        runCatching { DownloadStore.reclaimAbandonedTransfers(context) }
+            .onFailure { Log.w(TAG, "could not sweep abandoned transfers: ${it.message}") }
         if (!reclaimAllowed) return@withContext
         runCatching { DownloadStore.reclaimOrphanedPackages(context, referencedPackageNames()) }
             .onFailure { Log.w(TAG, "could not reclaim orphaned download packages: ${it.message}") }
