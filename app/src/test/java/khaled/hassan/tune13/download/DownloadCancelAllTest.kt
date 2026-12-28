@@ -23,7 +23,11 @@ class DownloadCancelAllTest {
         Downloads.initForTesting(FakePrefs().apply { edit().putString(Downloads.KEY_SAVED, "{}").apply() })
     }
 
-    private fun song(id: String) = Song(videoId = id, title = id, artist = "Artist")
+    // thumbnailUrl is required: Song's primary constructor has no default for
+    // it. Naming it selects the primary constructor, the one every other test
+    // in this package uses, rather than the legacy fromAutoplay one.
+    private fun song(id: String) =
+        Song(videoId = id, title = id, artist = "Artist", thumbnailUrl = null)
 
     @Test
     fun `a whole queue is written once, not once per track`() {
