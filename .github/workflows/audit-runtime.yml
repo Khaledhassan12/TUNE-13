@@ -391,6 +391,74 @@ jobs:
             note "no forward-control candidate at all on the first screen"
           fi
 
+
+          # ------------------------------------------------- account sheet and landscape
+          # The avatar in the top right is where a user would look for Settings. Follow
+          # that path and record whatever is behind it, including nothing.
+          note "account sheet probe"
+          dumpui "06-before-avatar" || true
+          if ui findx "$OUT/ui/06-before-avatar.xml" "Switch account" > /tmp/av.txt 2>/dev/null \
+             || ui findx "$OUT/ui/06-before-avatar.xml" "Account" > /tmp/av.txt 2>/dev/null; then
+            read -r ax ay alabel < /tmp/av.txt
+            note "tapping '$alabel' at $ax,$ay"
+          else
+            ax=977; ay=218
+            note "no labelled avatar node; tapping the top-right corner at $ax,$ay"
+          fi
+          tap "$ax" "$ay"
+          settle 4
+          shot "07-account-sheet"
+          if dumpui "07-account-sheet"; then
+            labels "07-account-sheet"
+            echo "--- forward-control candidates in the account sheet" >> "$LOG"
+            candidates "07-account-sheet" >> "$LOG"
+          fi
+
+          note "settings inside the sheet"
+          if ui findx "$OUT/ui/07-account-sheet.xml" "Settings" > /tmp/st.txt 2>/dev/null; then
+            read -r sx sy slabel < /tmp/st.txt
+            note "tapping '$slabel' at $sx,$sy"
+            tap "$sx" "$sy"
+            settle 4
+            shot "08-settings-from-avatar"
+            if dumpui "08-settings-from-avatar"; then
+              labels "08-settings-from-avatar"
+              echo "--- rows in Settings" >> "$LOG"
+              ui rows "$OUT/ui/08-settings-from-avatar.xml" 200 >> "$LOG" 2>/dev/null || true
+            fi
+            for target in "Bluetooth" "Audio" "Playback" "Codec" "Bluetooth audio"; do
+              if ui findx "$OUT/ui/08-settings-from-avatar.xml" "$target" > /tmp/bt.txt 2>/dev/null; then
+                read -r bx by blabel < /tmp/bt.txt
+                note "tapping '$blabel' at $bx,$by"
+                tap "$bx" "$by"
+                settle 4
+                shot "09-bluetooth-from-settings"
+                dumpui "09-bluetooth-from-settings" || true
+                labels "09-bluetooth-from-settings"
+                break
+              fi
+            done
+          else
+            note "no control labelled exactly 'Settings' inside the sheet"
+            {
+              echo "The account sheet was opened and contains no control labelled exactly \"Settings\"."
+              echo "The Bluetooth codec row remains NOT TESTED through this path."
+              echo "Tree: $OUT/ui/07-account-sheet.xml"
+            } > "$OUT/SETTINGS-NOT-IN-ACCOUNT-SHEET.txt"
+          fi
+
+          # ------------------------------------------------- landscape home
+          note "landscape home capture"
+          timeout 30 adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+          timeout 30 adb shell settings put system user_rotation 1 >/dev/null 2>&1
+          settle 4
+          shot "10-landscape-home"
+          dumpui "10-landscape-home" || true
+          labels "10-landscape-home"
+          timeout 30 adb shell settings put system user_rotation 0 >/dev/null 2>&1
+          settle 3
+          shot "11-portrait-restored"
+
           focus_info "final"
           shot "05-final"
           dumpui "05-final" || true
