@@ -208,7 +208,7 @@ object Downloads {
             }
             _active.update { active -> active + restored.associate { it.videoId to DownloadState.Queued } }
             restored.forEach { DownloadSession.queued(it.toSong(), it.from) }
-            scheduleRecovery(context.applicationContext)
+            recovery.markScheduled(scheduleRecovery(context.applicationContext))
             Log.d(TAG, "restored ${restored.size} pending download job(s)")
         }
     }
@@ -320,6 +320,9 @@ object Downloads {
 
     private var appContext: Context? = null
 
+    /** Whether the recovery work for the queue in progress has been enqueued. */
+    private val recovery = RecoveryScheduleState()
+
     /**
      * Writes the journal of pending work.
      *
@@ -336,14 +339,28 @@ object Downloads {
         // Nothing left to recover: stop the 15-minute safety net, or it would
         // wake the app for the rest of the install after the first download.
         if (pendingJobs.isEmpty()) {
+            recovery.markDrained()
             appContext?.let { context ->
                 runCatching { WorkManager.getInstance(context).cancelUniqueWork(RECOVERY_PERIODIC_WORK) }
             }
         }
     }
 
-    private fun scheduleRecovery(context: Context) {
-        runCatching {
+    /**
+     * Schedules the recovery work once per queue, not once per track.
+     *
+     * [scheduleRecovery] is a cancel-and-replace on one unique request, so
+     * calling it for every track of an album threw the request away and rebuilt
+     * it 300 times. See [RecoveryScheduleState].
+     */
+    private fun ensureRecoveryScheduled(context: Context) {
+        if (!recovery.needsSchedule()) return
+        recovery.markScheduled(scheduleRecovery(context))
+    }
+
+    /** @return true when the work was enqueued. */
+    private fun scheduleRecovery(context: Context): Boolean {
+        return runCatching {
             val work = WorkManager.getInstance(context)
             work.enqueueUniqueWork(
                 RECOVERY_WORK,
@@ -366,7 +383,7 @@ object Downloads {
                 ExistingPeriodicWorkPolicy.KEEP,
                 PeriodicWorkRequestBuilder<DownloadRecoveryWorker>(15, TimeUnit.MINUTES).build(),
             )
-        }.onFailure { Log.w(TAG, "could not schedule download recovery: ${it.message}") }
+        }.onFailure { Log.w(TAG, "could not schedule download recovery: ${it.message}") }.isSuccess
     }
 
     // ---- Asking -------------------------------------------------------------
@@ -449,7 +466,7 @@ object Downloads {
         // [serviceDrainingHere]) instead of racing onCreate with a second,
         // "Resuming downloads" foreground notification on every tap.
         serviceStartRequestedAtMs = SystemClock.elapsedRealtime()
-        scheduleRecovery(app)
+        ensureRecoveryScheduled(app)
 
         runCatching {
             ContextCompat.startForegroundService(app, Intent(app, DownloadService::class.java))
@@ -1287,7 +1304,7 @@ object Downloads {
                 _active.update { it + (job.videoId to DownloadState.Queued) }
                 DownloadSession.queued(job.toSong(), job.from)
             }
-            scheduleRecovery(context.applicationContext)
+            recovery.markScheduled(scheduleRecovery(context.applicationContext))
             Log.d(TAG, "kept ${recoverable.size} interrupted download(s) for recovery")
         }
         abandoned.forEach { fail(it, "Download stopped — tap to retry") }
