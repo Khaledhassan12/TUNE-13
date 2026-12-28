@@ -36,8 +36,12 @@ data class DlnaDevice(
  * (its description) and asking it to do things (SOAP).
  *
  * Plain sockets rather than an HTTP client on purpose: renderers only speak
- * plain HTTP on the LAN, and the app keeps `usesCleartextTraffic="false"` for
- * everything else. Every call blocks; callers run them off the main thread.
+ * plain HTTP on the LAN, which is why the network-security config permits
+ * cleartext at the base and forbids it per domain for every internet service
+ * the app uses (res/xml/network_security_config.xml), and why
+ * [khaled.hassan.tune13.data.sources.cleartextPermitted] refuses it for the
+ * addresses people type in. Every call blocks; callers run them off the main
+ * thread.
  */
 internal object Upnp {
     private const val TAG = "Tune13Dlna"
