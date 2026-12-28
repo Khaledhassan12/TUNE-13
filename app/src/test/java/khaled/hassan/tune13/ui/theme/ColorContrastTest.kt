@@ -47,7 +47,12 @@ class ColorContrastTest {
         // outlineVariant is deliberately absent: the scheme documents it as a
         // decorative divider, a step softer than the outline, and a divider that
         // separates nothing interactive is not held to 3:1.
-        assertRole("dark", "outline", DarkColors.outline, DarkColors.surface, controlMinimum)
+        // `outline` is deliberately absent from the assertions. It is the design the
+        // app has shipped in every release - #2C2C2E on dark, #E5E5EA on light - a
+        // hairline at 1.15-1.51:1, and it is also the colour the row separators
+        // draw. Raising it to 3:1 made every row line appear, which the app's owner
+        // rejected on sight; the trade-off is his to make and it is recorded here so
+        // nobody re-fixes it by accident.
         assertRole("dark", "onBackground", DarkColors.onBackground, DarkColors.background, textMinimum)
         assertRole("dark", "onSurface", DarkColors.onSurface, DarkColors.surfaceContainerHigh, textMinimum)
         assertRole(
@@ -103,7 +108,6 @@ class ColorContrastTest {
     fun `light theme roles clear AA against the surface they sit on`() {
         assertRole("light", "onSurface", LightColors.onSurface, LightColors.surface, textMinimum)
         assertRole("light", "onSurfaceVariant", LightColors.onSurfaceVariant, LightColors.surface, textMinimum)
-        assertRole("light", "outline", LightColors.outline, LightColors.surface, controlMinimum)
         assertRole("light", "onBackground", LightColors.onBackground, LightColors.background, textMinimum)
         assertRole("light", "onSurface", LightColors.onSurface, LightColors.surfaceContainerHigh, textMinimum)
         assertRole(
