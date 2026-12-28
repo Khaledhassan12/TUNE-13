@@ -51,8 +51,10 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -740,6 +742,11 @@ private fun BalanceControl(
     // See [TonePad]: the gesture block outlives the composition that made it.
     val latest by rememberUpdatedState(balance)
     val currentOnChange by rememberUpdatedState(onChange)
+    // The L and R labels sit in a Row, which mirrors; the track is drawn on a
+    // canvas, which does not. Reading the direction here is what keeps the two
+    // agreeing: in Arabic the track's start is the right channel, exactly where
+    // the mirrored label puts it.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     Column(Modifier.padding(horizontal = ROW_INSET, vertical = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -776,7 +783,7 @@ private fun BalanceControl(
                             val inset = KNOB_RADIUS.toPx()
                             val usable = (size.width - inset * 2).coerceAtLeast(1f)
                             val fraction = ((offset.x - inset) / usable).coerceIn(0f, 1f)
-                            val raw = fraction * 2f - 1f
+                            val raw = balanceFromFraction(fraction, rtl)
                             val snapped = if (abs(raw) < BALANCE_DETENT) 0f else raw
                             if (abs(snapped - last) > 0.004f) {
                                 if (snapped == 0f && last != 0f) haptics.play(Haptic.Tick)
@@ -805,7 +812,7 @@ private fun BalanceControl(
             val centreY = size.height / 2
             val centreX = inset + usable / 2
             val trackHeight = TRACK_WIDTH.toPx()
-            val knobX = inset + usable * (balance + 1f) / 2f
+            val knobX = inset + usable * balanceKnobFraction(balance, rtl)
 
             drawRoundRect(
                 color = trackColor,
@@ -914,3 +921,19 @@ private const val ZERO_DETENT_DB = 0.6f
 
 /** Same, for the balance trim's own centre. */
 private const val BALANCE_DETENT = 0.04f
+
+/**
+ * Where the balance knob sits across its track as a fraction of the travel,
+ * 0 at the layout's start. Right to left, the start is the right channel —
+ * which is where the mirrored "R" label is drawn.
+ */
+internal fun balanceKnobFraction(balance: Float, rtl: Boolean): Float {
+    val ltr = (balance.coerceIn(-1f, 1f) + 1f) / 2f
+    return if (rtl) 1f - ltr else ltr
+}
+
+/** The balance a finger at [fraction] of the travel asks for: the inverse of [balanceKnobFraction]. */
+internal fun balanceFromFraction(fraction: Float, rtl: Boolean): Float {
+    val ltr = if (rtl) 1f - fraction.coerceIn(0f, 1f) else fraction.coerceIn(0f, 1f)
+    return ltr * 2f - 1f
+}
