@@ -70,7 +70,7 @@ class AppUpdateDownloadTest {
         body(payload.copyOfRange(start, payload.size), 206)
             .setHeader("Content-Range", "bytes $rangeStart-${payload.size - 1}/${payload.size}")
 
-    private fun url() = server.url("/BitChord.apk").toString()
+    private fun url() = server.url("/TUNE-13.apk").toString()
 
     @Test
     fun freshDownloadWritesWholeFile() {

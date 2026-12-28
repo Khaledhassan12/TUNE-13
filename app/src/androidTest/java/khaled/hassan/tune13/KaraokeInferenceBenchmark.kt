@@ -28,10 +28,10 @@ import java.nio.ByteOrder
  * read a file adb puts in its external folder.
  *
  *     adb push song.mp3 /data/local/tmp/k
- *     adb shell "cat /data/local/tmp/k | run-as com.dev.bitchord sh -c 'cat > files/karaoke.m4a'"
+ *     adb shell "cat /data/local/tmp/k | run-as khaled.hassan.tune13 sh -c 'cat > files/karaoke.m4a'"
  *     adb shell am instrument -w -e class khaled.hassan.tune13.KaraokeInferenceBenchmark \
- *         com.dev.bitchord.test/androidx.test.runner.AndroidJUnitRunner
- *     adb exec-out run-as com.dev.bitchord cat files/karaoke-20.wav > karaoke-20.wav
+ *         khaled.hassan.tune13.test/androidx.test.runner.AndroidJUnitRunner
+ *     adb exec-out run-as khaled.hassan.tune13 cat files/karaoke-20.wav > karaoke-20.wav
  *
  * (`am instrument` rather than connectedAndroidTest, which uninstalls the app and its WAVs.)
  * Writes `karaoke-20.wav` (vocal at 20%) and `karaoke-0.wav` next to the song, and logs
