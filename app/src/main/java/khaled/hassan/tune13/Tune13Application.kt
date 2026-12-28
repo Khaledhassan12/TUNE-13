@@ -211,9 +211,6 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
             // suspend call chain that reaches it (a track's canvas lookup) has
             // one to hand — see SpotifyToken's doc for why.
             SpotifyToken.init(this)
-            // Before anything could run a scheduled backup: its worker reads the
-            // account and the schedule this loads.
-            khaled.hassan.tune13.data.backup.DriveBackup.init(this)
         }
         // What's already saved to Downloads, and the playlist sync that reads
         // it. Both parsed on their own thread: [Downloads.init] decodes three
@@ -258,6 +255,14 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
         // what lets it read a record that is already loaded rather than racing
         // the decode.
         PlaylistSync.init(this)
+        // And for the same reason: [DriveBackup.init] registers a
+        // ProcessLifecycleOwner observer, and a lifecycle refuses addObserver
+        // off the main thread. It was moved onto the startup thread with the
+        // rest of the stores, and that is what closed the app on opening in
+        // 1.18.12 - the throw happens before the first frame, so the screen
+        // stayed black. Only the observer needs the main thread; its prefs read
+        // and its schedule are cheap, and its worker still runs off it.
+        khaled.hassan.tune13.data.backup.DriveBackup.init(this)
         // Initialize LastFM with saved settings if available
         initLastfm()
         // The public "apps open right now" count; see Presence.

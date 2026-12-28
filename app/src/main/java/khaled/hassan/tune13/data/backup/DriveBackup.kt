@@ -151,6 +151,12 @@ object DriveBackup {
      * account, no device, or no frequency — this never touches WorkManager on
      * launch. Also pulls other devices' listening when the app comes to the
      * front and it is more than half a day old.
+     *
+     * **Must be called on the main thread.** It registers a
+     * [ProcessLifecycleOwner] observer, and a lifecycle throws
+     * "Method addObserver must be called on the main thread" for anything else.
+     * 1.18.12 moved this call onto a startup thread and closed the app on every
+     * launch before the first frame; StartupThreadAffinityTest holds that line.
      */
     fun init(app: Application) {
         prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
