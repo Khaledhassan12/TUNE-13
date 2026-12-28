@@ -95,7 +95,24 @@ object LosslessOutput {
         recompute()
     }
 
-    /** Asks Bluetooth again — after the Nearby devices permission is granted, say. */
+    /**
+     * Takes the device callback off the AudioManager again.
+     *
+     * Nothing calls this today, and that is correct: [init] runs once from the
+     * application and this object lives as long as the process, so one
+     * registration is the right lifetime for it. It exists so the lifetime is
+     * written down, and so a future second init, or a host that is rebuilt, has
+     * the unregister to call. PlaybackService's own output callback is taken
+     * off in its onDestroy for the same reason, one lifetime shorter.
+     */
+    fun release() {
+        audioManager?.let { manager -> runCatching { manager.unregisterAudioDeviceCallback(callback) } }
+        audioManager = null
+        tracker?.stop()
+        tracker = null
+    }
+
+    /** Asks Bluetooth again, after the Nearby devices permission is granted, say. */
     fun refresh() {
         tracker?.refreshCurrentDevice()
         recompute()

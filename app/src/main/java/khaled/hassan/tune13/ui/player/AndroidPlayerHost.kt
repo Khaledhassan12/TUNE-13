@@ -440,14 +440,28 @@ private class MusicStreamVolume(private val context: Context) : SystemVolume {
     private val _level = MutableStateFlow(read())
     override val level: StateFlow<Float> = _level.asStateFlow()
 
+    /**
+     * Held in a field rather than created inline at registration: an observer
+     * registered with an anonymous object can never be taken off again, and
+     * the next change to how the host is built (a second install, a test host,
+     * a per-activity host) would leave one more of them on this process's
+     * ContentResolver, holding its context and its flow alive.
+     */
+    private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) = refresh()
+    }
+
     init {
-        context.contentResolver.registerContentObserver(
-            Settings.System.CONTENT_URI,
-            true,
-            object : ContentObserver(Handler(Looper.getMainLooper())) {
-                override fun onChange(selfChange: Boolean) = refresh()
-            },
-        )
+        context.contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, observer)
+    }
+
+    /**
+     * Nothing calls this today: the host is a process-lifetime singleton, so
+     * one registration is the correct lifetime for it. It exists so that the
+     * lifetime stays explicit when the host stops being one.
+     */
+    fun close() {
+        runCatching { context.contentResolver.unregisterContentObserver(observer) }
     }
 
     private fun max(): Int = manager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC)?.coerceAtLeast(1) ?: 15
