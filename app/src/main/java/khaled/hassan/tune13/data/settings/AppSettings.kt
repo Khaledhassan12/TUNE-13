@@ -3074,11 +3074,20 @@ object AppSettings {
      * folder full of tracks that are not here; clearing it on import would leave
      * the files on disk with nothing pointing at them, which is worse — the
      * Downloads page would read as empty while the space stayed used.
+     *
+     * Its journal of queued work belongs here for the same reason and was
+     * missing: a backup taken while downloads were queued carried them, and a
+     * restore on another phone started fetching them there — data spent on
+     * tracks the listener had asked for somewhere else — while this phone's own
+     * queue was cleared with the rest of the file.
+     *
+     * Read by the tests, hence `internal`: the keys are the whole point of it.
      */
-    private val DEVICE_LOCAL = setOf(
-        "downloaded_tracks",
-        "downloaded_tracks_metadata",
-        "downloaded_collections",
+    internal val DEVICE_LOCAL = setOf(
+        Downloads.KEY_SAVED,
+        Downloads.KEY_SAVED_METADATA,
+        Downloads.KEY_SAVED_COLLECTIONS,
+        Downloads.KEY_PENDING_JOBS,
         KEY_LOCAL_MUSIC_FOLDER_URI,
         KEY_LAST_VERSION_CODE,
         KEY_ONBOARDING_COMPLETE,
