@@ -141,7 +141,7 @@ internal fun shareTimeline(lines: List<LyricsShareLine>): ShareTimeline? {
  *
  * Returns the file in the share folder, or null when nothing could be exported.
  */
-@androidx.annotation.OptIn(UnstableApi::class)
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal suspend fun exportLyricsVideo(
     context: Context,
     request: LyricsShareRequest,
@@ -222,7 +222,7 @@ internal suspend fun exportLyricsVideo(
 }
 
 /** Scaled and cropped to fill the card's frame. */
-@androidx.annotation.OptIn(UnstableApi::class)
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private fun fit(width: Int, height: Int) =
     Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
 
@@ -231,7 +231,7 @@ private fun fit(width: Int, height: Int) =
  * blurring the full frame with four times the radius, for a sixteenth of the
  * pixels. Then dimmed, under white type.
  */
-@androidx.annotation.OptIn(UnstableApi::class)
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private fun clipEffects(width: Int, height: Int) = Effects(
     emptyList(),
     listOf(
@@ -249,7 +249,7 @@ private fun clipEffects(width: Int, height: Int) = Effects(
  * changes its generation id, which is what tells the overlay to upload it.
  * Without a timeline (unsynced lyrics) the still card, drawn once.
  */
-@androidx.annotation.OptIn(UnstableApi::class)
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private class SyncedOverlay(
     private val painter: LyricsCardPainter,
     private val timeline: ShareTimeline?,
@@ -274,7 +274,7 @@ private class SyncedOverlay(
  * else — the cover clip, Apple's HLS — through a plain one, so the clip never
  * lands in the audio cache or in front of the stream resolver.
  */
-@androidx.annotation.OptIn(UnstableApi::class)
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private class RoutingSourceFactory(
     private val plain: MediaSource.Factory,
     private val song: MediaSource.Factory,
@@ -300,6 +300,7 @@ private class RoutingSourceFactory(
 private object SongAudio
 
 /** Where the share video's audio is read from, and which stretches of it. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private class ShareAudio(val factory: DataSource.Factory, val uri: Uri, val timeline: ShareTimeline)
 
 /**
@@ -344,7 +345,7 @@ private suspend fun youTubeIdOf(song: Song): String? {
 private val youTubeMatches = ConcurrentHashMap<String, String>()
 
 /** The clip's length, read off a muted player that is released straight after. */
-@androidx.annotation.OptIn(UnstableApi::class)
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private suspend fun probeLengthMs(context: Context, url: String): Long? = withContext(Dispatchers.Main) {
     val player = ExoPlayer.Builder(context).build()
     try {
@@ -371,7 +372,7 @@ private suspend fun probeLengthMs(context: Context, url: String): Long? = withCo
     }
 }
 
-@androidx.annotation.OptIn(UnstableApi::class)
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private suspend fun transform(
     context: Context,
     video: EditedMediaItemSequence,

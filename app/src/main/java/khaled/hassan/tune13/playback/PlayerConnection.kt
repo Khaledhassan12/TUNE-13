@@ -111,6 +111,7 @@ internal fun resolveQueueRepeatMode(previous: Int, controller: Int, confirmed: I
 
 /** Binds to [PlaybackService] for the lifetime of the composition. */
 @Composable
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun rememberMediaController(): MediaController? {
     val context = LocalContext.current
     var controller by remember { mutableStateOf<MediaController?>(null) }
@@ -423,6 +424,7 @@ private suspend fun MediaController.acknowledgedQueueEdit(action: String, args: 
 
 /** Mirrors the controller into Compose state, polling position while playing. */
 @Composable
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun rememberPlayerState(controller: MediaController?): PlayerState {
     val position = remember { PlaybackPosition() }
     var state by remember { mutableStateOf(PlayerState(position = position)) }

@@ -1,5 +1,6 @@
 package khaled.hassan.tune13.playback
 
+
 import android.net.Uri
 import android.util.Log
 import khaled.hassan.tune13.data.TrackLog
@@ -46,6 +47,7 @@ import java.util.concurrent.ConcurrentHashMap
  * source, and it keys the disk cache separately so the FLAC is not written
  * into the middle of the half-cached MP3 it is replacing.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 object QualityUpgrade {
 
     private const val TAG = "Tune 13"

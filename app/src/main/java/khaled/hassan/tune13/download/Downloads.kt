@@ -84,6 +84,7 @@ sealed interface DownloadState {
  * file it names — which is why every read of it goes through [savedUri], and
  * why that verifies before it answers.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 object Downloads {
 
     private const val TAG = "Tune 13"

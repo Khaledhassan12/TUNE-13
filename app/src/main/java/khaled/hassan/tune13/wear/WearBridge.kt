@@ -94,6 +94,7 @@ import khaled.hassan.tune13.wear.WearProtocol as P
  * in its place (tv/src/main/java/.../wear/WearBridge.kt), so neither Play
  * services Wearable nor [WearCommandService] reach the TV app.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 object WearBridge {
 
     private const val TAG = "Tune13Wear"
@@ -607,6 +608,7 @@ object WearBridge {
  * built per message, so a run of skips from the watch is a run of instant
  * commands, not a run of reconnects.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class WearCommandService : WearableListenerService() {
 
     private val main = Handler(Looper.getMainLooper())

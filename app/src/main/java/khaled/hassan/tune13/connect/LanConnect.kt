@@ -82,6 +82,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  *
  * Main thread for everything a listener can see; the sockets run on IO.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 object LanConnect {
     private const val TAG = "Tune13Connect"
 

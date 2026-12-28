@@ -25,6 +25,7 @@ import kotlin.math.tan
  * second-order sections cascaded to a 24 dB/octave Butterworth response.
  */
 @UnstableApi
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class TransitionFilterProcessor : BaseAudioProcessor() {
 
     @Volatile

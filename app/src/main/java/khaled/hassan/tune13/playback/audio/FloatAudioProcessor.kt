@@ -1,5 +1,6 @@
 package khaled.hassan.tune13.playback.audio
 
+
 /**
  * Common contract for high-precision, in-place Float32 audio DSP processors.
  *
@@ -32,6 +33,7 @@ interface FloatAudioProcessor {
 }
 
 /** Adapts [khaled.hassan.tune13.playback.SpatialAudioProcessor] to [FloatAudioProcessor]. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun khaled.hassan.tune13.playback.SpatialAudioProcessor.asFloatAudioProcessor(): FloatAudioProcessor =
     object : FloatAudioProcessor {
         override fun configure(sampleRate: Int, channelCount: Int) =
@@ -44,6 +46,7 @@ fun khaled.hassan.tune13.playback.SpatialAudioProcessor.asFloatAudioProcessor():
     }
 
 /** Adapts [khaled.hassan.tune13.playback.EqualizerProcessor] to [FloatAudioProcessor]. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun khaled.hassan.tune13.playback.EqualizerProcessor.asFloatAudioProcessor(): FloatAudioProcessor =
     object : FloatAudioProcessor {
         override fun configure(sampleRate: Int, channelCount: Int) =
@@ -56,6 +59,7 @@ fun khaled.hassan.tune13.playback.EqualizerProcessor.asFloatAudioProcessor(): Fl
     }
 
 /** Adapts [khaled.hassan.tune13.playback.TransitionFilterProcessor] to [FloatAudioProcessor]. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 fun khaled.hassan.tune13.playback.TransitionFilterProcessor.asFloatAudioProcessor(): FloatAudioProcessor =
     object : FloatAudioProcessor {
         override fun configure(sampleRate: Int, channelCount: Int) =

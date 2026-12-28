@@ -635,6 +635,7 @@ class MainActivity : AppCompatActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private fun Tune13App(
     darkTheme: Boolean,
     /** The width of the window this is laid out in — see the call site. */
@@ -5091,6 +5092,7 @@ private fun SongSort.localizedLabel(): String = when (this) {
  * every other release page gets. See [Downloads.PLAYLIST_PREFIX] and
  * [LocalGroups.PREFIX] for why they share a namespace at all.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal fun String?.isDeviceFolder(): Boolean =
     this != null && startsWith("local:") &&
         !startsWith(Downloads.PLAYLIST_PREFIX) && !startsWith(LocalGroups.PREFIX) &&
@@ -5930,6 +5932,7 @@ private fun PlayerSheet(
 
 /** Builds the long-press track menu once for its held and anchored surfaces. */
 @Composable
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal fun SongActionsMenuHost(
     heldSong: Song,
     menuFromPlayer: Boolean,
@@ -7077,7 +7080,6 @@ private fun SearchAccessory(
     )
     VoiceSearchAlert(hazeState = hazeState, handle = voiceSearch)
 }
-
 
 
 /**

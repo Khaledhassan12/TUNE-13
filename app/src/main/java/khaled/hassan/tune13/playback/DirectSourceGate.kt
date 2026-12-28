@@ -1,5 +1,6 @@
 package khaled.hassan.tune13.playback
 
+
 import khaled.hassan.tune13.data.NerdStats
 import khaled.hassan.tune13.data.TrackLog
 import khaled.hassan.tune13.data.YtMusicRepository
@@ -54,6 +55,7 @@ import java.util.concurrent.ConcurrentHashMap
  * to YouTube before this gate is consulted, so it keeps measuring the Opus
  * copy it always has.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 object DirectSourceGate {
 
     private const val TAG = "Tune 13"
