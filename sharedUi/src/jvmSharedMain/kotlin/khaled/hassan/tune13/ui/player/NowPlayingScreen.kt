@@ -4602,7 +4602,7 @@ fun NowPlayingScreen(
                                     icon = when {
                                         showRevertCue -> Icons.AutoMirrored.Rounded.Undo
                                         lyricsShareGlyphVisible && lyricPicker.picking -> Icons.Rounded.Close
-                                        lyricsShareGlyphVisible -> Tune13Icons.Share
+                                        lyricsShareGlyphVisible -> Icons.Rounded.IosShare
                                         else -> Icons.Rounded.MoreHoriz
                                     },
                                     contentDescription = stringResource(
