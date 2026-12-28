@@ -74,8 +74,8 @@ class DownloadService : Service() {
         // Must happen within a few seconds of the start request whatever the
         // intent turns out to be, the cancel below included — a service started
         // with startForegroundService and never promoted takes the app down
-        // with it.
-        promote()
+        // with it. A refusal is the service's own way out; see [promote].
+        if (!promote(startId)) return START_NOT_STICKY
 
         if (intent?.action == ACTION_CANCEL_ALL) {
             // Records the id without starting a drain: this request is the user
@@ -212,17 +212,37 @@ class DownloadService : Service() {
 
     // ---- Notification -------------------------------------------------------
 
-    private fun promote() {
+    /**
+     * Take the foreground slot, or give this start back.
+     *
+     * `startForeground` itself throws `ForegroundServiceStartNotAllowedException`
+     * on Android 14+ when the service type is not allowed in the app's current
+     * state — a data-sync start from the background after the temporary
+     * allowlist has expired, say. Unguarded, that escaped `onStartCommand` and
+     * took the process down with it, which is the opposite of what the queue
+     * needs: it is in the journal, and a later start can still drain it.
+     *
+     * @return false when the system refused the promotion and this start has
+     *   been stopped; the queue is untouched either way.
+     */
+    private fun promote(startId: Int): Boolean {
         val notification = buildNotification()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
-            )
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
-        }
+        return runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+                )
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        }.onFailure {
+            Log.w(TAG, "the system refused the foreground start: ${it.message}")
+            // Nothing was promoted, so this start has nothing to keep alive.
+            // The journal is left alone and recovery starts us again.
+            stopSelf(startId)
+        }.isSuccess
     }
 
     private fun postNotification() {
