@@ -104,6 +104,6 @@ object SearchHistory {
         prefs.edit().putString(KEY_HISTORY, json.encodeToString(serializer, value)).apply()
     }
 
-    private const val KEY_HISTORY = "search_history"
-    private const val KEY_ADDON_HISTORY = "addon_search_history"
+    internal const val KEY_HISTORY = "search_history"
+    internal const val KEY_ADDON_HISTORY = "addon_search_history"
 }

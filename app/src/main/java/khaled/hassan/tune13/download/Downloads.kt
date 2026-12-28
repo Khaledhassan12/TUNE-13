@@ -87,9 +87,9 @@ sealed interface DownloadState {
 object Downloads {
 
     private const val TAG = "Tune 13"
-    private const val KEY_SAVED_METADATA = "downloaded_tracks_metadata"
-    private const val KEY_SAVED_COLLECTIONS = "downloaded_collections"
-    private const val KEY_PENDING_JOBS = "pending_download_jobs_v1"
+    internal const val KEY_SAVED_METADATA = "downloaded_tracks_metadata"
+    internal const val KEY_SAVED_COLLECTIONS = "downloaded_collections"
+    internal const val KEY_PENDING_JOBS = "pending_download_jobs_v1"
     private const val RECOVERY_WORK = "download-recovery"
     private const val RECOVERY_PERIODIC_WORK = "download-recovery-periodic"
 
@@ -1876,7 +1876,7 @@ object Downloads {
         if (_active.value[videoId] is DownloadState.Failed) clear(videoId)
     }
 
-    private const val KEY_SAVED = "downloaded_tracks"
+    internal const val KEY_SAVED = "downloaded_tracks"
 }
 
 /**
