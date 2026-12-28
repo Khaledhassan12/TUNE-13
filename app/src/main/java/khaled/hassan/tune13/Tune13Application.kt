@@ -186,31 +186,42 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
         // each read a switch; before the queue restore, because
         // [OriginalVersion] is read by [Song.toMediaItem].
         val storesInit = thread(name = "startup-stores") {
+            // Each step is isolated: a store that throws is logged and the rest
+            // still open. Run as one block, a throw anywhere ended this thread
+            // quietly and left every later store uninitialised — see
+            // [StartupSteps].
+            //
             // The durable scrobble queue: it has to be open before the first listen
             // can be accepted, and delivery starts from the flush below.
-            ScrobbleRetry.install(this)
+            StartupSteps.run("scrobble queue") { ScrobbleRetry.install(this) }
             // After AppSettings: fetches Automix's models as soon as Automix is on,
             // rather than waiting for the first song it would mix. Karaoke's verdict on this
             // phone is settled here too, before anything asks which engine it runs on: without
             // this it stays on its default, the vocals alone, and the four stems are never tried.
-            khaled.hassan.tune13.playback.karaoke.KaraokeDevice.install(this)
-            khaled.hassan.tune13.playback.smart.AutomixModels.install(this)
-            SearchHistory.init(this)
-            LastPlayed.init(this)
-            BoundedContextPersistence.init(this)
-            khaled.hassan.tune13.playback.PartyPersonalQueueStash.init(this)
+            StartupSteps.run("karaoke device") {
+                khaled.hassan.tune13.playback.karaoke.KaraokeDevice.install(this)
+            }
+            StartupSteps.run("automix models") {
+                khaled.hassan.tune13.playback.smart.AutomixModels.install(this)
+            }
+            StartupSteps.run("search history") { SearchHistory.init(this) }
+            StartupSteps.run("last played") { LastPlayed.init(this) }
+            StartupSteps.run("queue snapshot") { BoundedContextPersistence.init(this) }
+            StartupSteps.run("party queue stash") {
+                khaled.hassan.tune13.playback.PartyPersonalQueueStash.init(this)
+            }
             // Which tracks the listener has reverted to YouTube's own upload. Read
             // by [Song.toMediaItem], so it has to be open before the restart
             // snapshot below is turned back into queue items.
-            OriginalVersion.init(this)
+            StartupSteps.run("original version") { OriginalVersion.init(this) }
             // One cache directory can only be opened once per process, and
             // PlaybackService shares this one — so it's opened here, not there.
-            AudioCache.init(this)
+            StartupSteps.run("song cache") { AudioCache.init(this) }
             // The offscreen WebView that mints a Spotify access token from the
             // listener's own session cookie needs a Context, and nothing in the
             // suspend call chain that reaches it (a track's canvas lookup) has
             // one to hand — see SpotifyToken's doc for why.
-            SpotifyToken.init(this)
+            StartupSteps.run("spotify token") { SpotifyToken.init(this) }
         }
         // What's already saved to Downloads, and the playlist sync that reads
         // it. Both parsed on their own thread: [Downloads.init] decodes three
