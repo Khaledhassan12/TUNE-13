@@ -94,23 +94,94 @@ private val LegacyTypography = Typography(
 ).withFamily(SFProDisplayLegacy)
 
 /** Applies [family] to every style in the scale, so nothing is left on Roboto. */
-private fun Typography.withFamily(family: FontFamily) = Typography(
-    displayLarge = displayLarge.copy(fontFamily = family),
-    displayMedium = displayMedium.copy(fontFamily = family),
-    displaySmall = displaySmall.copy(fontFamily = family),
-    headlineLarge = headlineLarge.copy(fontFamily = family),
-    headlineMedium = headlineMedium.copy(fontFamily = family),
-    headlineSmall = headlineSmall.copy(fontFamily = family),
-    titleLarge = titleLarge.copy(fontFamily = family),
-    titleMedium = titleMedium.copy(fontFamily = family),
-    titleSmall = titleSmall.copy(fontFamily = family),
-    bodyLarge = bodyLarge.copy(fontFamily = family),
-    bodyMedium = bodyMedium.copy(fontFamily = family),
-    bodySmall = bodySmall.copy(fontFamily = family),
-    labelLarge = labelLarge.copy(fontFamily = family),
-    labelMedium = labelMedium.copy(fontFamily = family),
-    labelSmall = labelSmall.copy(fontFamily = family),
+private fun Typography.withFamily(family: FontFamily) = mapStyles { it.copy(fontFamily = family) }
+
+/** Rebuilds every style in the scale through [style], so none keeps a default. */
+private fun Typography.mapStyles(style: (TextStyle) -> TextStyle) = Typography(
+    displayLarge = style(displayLarge),
+    displayMedium = style(displayMedium),
+    displaySmall = style(displaySmall),
+    headlineLarge = style(headlineLarge),
+    headlineMedium = style(headlineMedium),
+    headlineSmall = style(headlineSmall),
+    titleLarge = style(titleLarge),
+    titleMedium = style(titleMedium),
+    titleSmall = style(titleSmall),
+    bodyLarge = style(bodyLarge),
+    bodyMedium = style(bodyMedium),
+    bodySmall = style(bodySmall),
+    labelLarge = style(labelLarge),
+    labelMedium = style(labelMedium),
+    labelSmall = style(labelSmall),
 )
+
+/*
+ * The faces the Font setting offers beside SF Pro.
+ *
+ * Each carries Arabic and Latin in the same file, in four cuts, and each is
+ * under the SIL Open Font License, which is what lets it ship inside the app.
+ * The notices beside the app carry the copyright lines and the licence itself.
+ * Their weights are used as they come: the one-cut-lighter shift above was
+ * measured against Apple Music's own screens and belongs to SF Pro alone.
+ */
+val ReadexPro = FontFamily(
+    Font(R.font.readex_pro_regular, FontWeight.W400),
+    Font(R.font.readex_pro_medium, FontWeight.W500),
+    Font(R.font.readex_pro_semibold, FontWeight.W600),
+    Font(R.font.readex_pro_bold, FontWeight.W700),
+    Font(R.font.readex_pro_bold, FontWeight.W800),
+)
+
+val Cairo = FontFamily(
+    Font(R.font.cairo_regular, FontWeight.W400),
+    Font(R.font.cairo_medium, FontWeight.W500),
+    Font(R.font.cairo_semibold, FontWeight.W600),
+    Font(R.font.cairo_bold, FontWeight.W700),
+    Font(R.font.cairo_bold, FontWeight.W800),
+)
+
+val Alexandria = FontFamily(
+    Font(R.font.alexandria_regular, FontWeight.W400),
+    Font(R.font.alexandria_medium, FontWeight.W500),
+    Font(R.font.alexandria_semibold, FontWeight.W600),
+    Font(R.font.alexandria_bold, FontWeight.W700),
+    Font(R.font.alexandria_bold, FontWeight.W800),
+)
+
+/**
+ * SF Pro's own line height, measured off the bundled faces: ascent minus
+ * descent, over the em (1950 + 494 over 2048).
+ *
+ * Every other family carries it explicitly. An Arabic face has a taller ascent
+ * and descent than SF Pro, and left to itself it would make every row it is set
+ * in taller the moment somebody picked it: the same list, the same strings, a
+ * different height. Fixing the height keeps the layout where it is.
+ */
+private const val LineHeightRatio = 1.1934f
+
+/**
+ * [Tune13Typography] set in [family]: the same sizes and weights, no tracking,
+ * and [LineHeightRatio] as the line height.
+ *
+ * The tracking in [Tune13Typography] was measured off Apple Music's SF Pro
+ * screens, and it is negative where SF Pro wants closing up. On an Arabic face
+ * that same negative tracking pulls the joins between letters apart, and Arabic
+ * wants no tracking at all. So every family other than SF Pro is set at zero,
+ * Latin included, which is also what these faces were drawn for.
+ */
+private fun Typography.inFamily(family: FontFamily) = mapStyles { style ->
+    style.copy(
+        fontFamily = family,
+        letterSpacing = 0.sp,
+        lineHeight = if (style.fontSize.value > 0f) style.fontSize * LineHeightRatio else style.lineHeight,
+    )
+}
+
+/** The phone's own typeface, so a font picked in the phone's settings reaches the app. */
+private val SystemTypography = Tune13Typography.inFamily(FontFamily.Default)
+private val ReadexProTypography = Tune13Typography.inFamily(ReadexPro)
+private val CairoTypography = Tune13Typography.inFamily(Cairo)
+private val AlexandriaTypography = Tune13Typography.inFamily(Alexandria)
 
 @Composable
 fun Tune13Theme(
@@ -122,6 +193,10 @@ fun Tune13Theme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = when (font) {
             AppFont.DEFAULT -> Tune13Typography
+            AppFont.SYSTEM -> SystemTypography
+            AppFont.READEX_PRO -> ReadexProTypography
+            AppFont.CAIRO -> CairoTypography
+            AppFont.ALEXANDRIA -> AlexandriaTypography
             AppFont.LEGACY -> LegacyTypography
         },
         content = content,

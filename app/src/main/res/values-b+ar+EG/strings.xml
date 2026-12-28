@@ -575,8 +575,13 @@
     <string name="app_icon_white">أبيض</string>
     <string name="app_icon_mono">أحادي اللون</string>
     <string name="font_default_subtitle">خط SF Pro Display بأوزان Apple Music</string>
+    <string name="font_system">خط الموبايل</string>
+    <string name="font_system_subtitle">نفس الخط اللي انت مختاره في إعدادات الموبايل</string>
+    <string name="font_readex_pro_subtitle">متوازن وحديث، وبيكتب كل اللغات اللي في التطبيق</string>
+    <string name="font_cairo_subtitle">هندسي وقريب من القلب</string>
+    <string name="font_alexandria_subtitle">دائري وفيه شخصية</string>
     <string name="font_legacy_subtitle">خط SF Pro Display بالأوزان الأصلية التقيلة</string>
-    <string name="font_footer">الوضع الكلاسيكي بيرجّع الخط التقيل والمضغوط اللي كان في التطبيق قبل ما يتظبط زي Apple Music.</string>
+    <string name="font_footer">خط الموبايل بيستخدم الخط اللي انت مختاره في إعدادات الموبايل. وReadex Pro وCairo وAlexandria جوه التطبيق، فالعربي والإنجليزي بيتكتبوا مظبوط من غير متجر خطوط. والكلاسيكي بيرجّع الخط التقيل والمضغوط اللي كان قبل ما يتظبط زي Apple Music.</string>
     <string name="reduce_animation_subtitle">بيثبّت تدرّج ألوان المشغّل الرئيسي بدل ما يفضل بيتحرّك</string>
     <string name="reduce_dynamic_blur_subtitle">بيستبدل الزجاج الضبابي بألوان ثابتة في التطبيق</string>
     <string name="disable_blend_effects_subtitle">بيخلّي أيقونات المشغّل والنص والقوائم الداكنة باللون الأبيض بدل ما ياخدوا لون صورة الألبوم</string>

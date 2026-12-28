@@ -260,21 +260,11 @@ fun HomeScreen(
             if (title != null) {
                 item { HomeTitle(title, replayYear, onOpenRecognition) }
             }
-            // "Your luck today" sits at the head of the page, above the chips:
-            // it is the one row that answers with a single thing to play, so it
-            // keeps that place rather than taking one in the listener's order
-            // (see [homeRows]). A chip's feed is YouTube's own page, so it steps
-            // aside there as the other built-in rows do.
-            if (!chipFeed && luckActions != null) {
-                item(key = "luck") {
-                    LuckCard(
-                        onOpen = luckActions.onOpen,
-                        seed = luckActions.seed,
-                        empty = luckActions.empty,
-                        haze = luckActions.haze,
-                    )
-                }
-            }
+            // Signed out, the way in leads the feed: it comes before the luck
+            // card and the chips, so a window short enough to show only the
+            // first row or two still shows it. A listener with no account has
+            // nothing else on this page to act on, and the card is the whole of
+            // what Home asks of them.
             if (!signedIn && onSignIn != null) {
                 item {
                     // Read in this item, so a scroll starting or ending
@@ -283,6 +273,22 @@ fun HomeScreen(
                         onSignIn = onSignIn,
                         modifier = Modifier.padding(bottom = 8.dp),
                         motion = LocalArtworkMotion.current && !listState.isScrollInProgress,
+                    )
+                }
+            }
+            // "Your luck today" sits at the head of the page, above the chips
+            // (and below the sign-in card while signed out): it is the one row
+            // that answers with a single thing to play, so it keeps that place
+            // rather than taking one in the listener's order (see [homeRows]).
+            // A chip's feed is YouTube's own page, so it steps aside there as
+            // the other built-in rows do.
+            if (!chipFeed && luckActions != null) {
+                item(key = "luck") {
+                    LuckCard(
+                        onOpen = luckActions.onOpen,
+                        seed = luckActions.seed,
+                        empty = luckActions.empty,
+                        haze = luckActions.haze,
                     )
                 }
             }

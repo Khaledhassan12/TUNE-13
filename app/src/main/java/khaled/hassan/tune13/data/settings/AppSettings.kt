@@ -141,11 +141,31 @@ enum class ThemeMode(val label: String) {
 }
 
 /**
- * How the app's SF Pro Display is set. [DEFAULT] draws each weight one cut
- * lighter and spaces it to Apple Music's own screens; [LEGACY] is the cut the
- * app shipped with before that, every weight its own and spaced tight.
+ * What the app is set in.
+ *
+ * [DEFAULT] draws each weight of SF Pro Display one cut lighter and spaces it to
+ * Apple Music's own screens; [LEGACY] is the cut the app shipped with before
+ * that, every weight its own and spaced tight.
+ *
+ * The four below them are the addition. [SYSTEM] leaves the typeface to the
+ * phone, so a font picked in the phone's own font store reaches the app. The
+ * three after it are bundled, for phones that have no font store to pick from;
+ * each is a full Arabic and Latin family under the SIL Open Font License, and
+ * each is set with no tracking and SF Pro's own line height, as
+ * `ui.theme.Tune13Theme` explains.
+ *
+ * The order here is the order the Font row shows. Default and Legacy keep the
+ * places they have always had, and [DEFAULT] is still what a fresh install
+ * starts on.
  */
-enum class AppFont { DEFAULT, LEGACY }
+enum class AppFont {
+    DEFAULT,
+    LEGACY,
+    SYSTEM,
+    READEX_PRO,
+    CAIRO,
+    ALEXANDRIA,
+}
 
 /**
  * Which of the equaliser's two tabs is driving the sound.

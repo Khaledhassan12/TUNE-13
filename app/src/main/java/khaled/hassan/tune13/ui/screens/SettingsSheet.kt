@@ -2988,6 +2988,10 @@ private fun PlayerTheme.description(): String = stringResource(
 private fun AppFont.localizedLabel(): String = stringResource(
     when (this) {
         AppFont.DEFAULT -> R.string.font_default
+        AppFont.SYSTEM -> R.string.font_system
+        AppFont.READEX_PRO -> R.string.font_readex_pro
+        AppFont.CAIRO -> R.string.font_cairo
+        AppFont.ALEXANDRIA -> R.string.font_alexandria
         AppFont.LEGACY -> R.string.font_legacy
     },
 )
@@ -2997,6 +3001,10 @@ private fun AppFont.localizedLabel(): String = stringResource(
 private fun AppFont.description(): String = stringResource(
     when (this) {
         AppFont.DEFAULT -> R.string.font_default_subtitle
+        AppFont.SYSTEM -> R.string.font_system_subtitle
+        AppFont.READEX_PRO -> R.string.font_readex_pro_subtitle
+        AppFont.CAIRO -> R.string.font_cairo_subtitle
+        AppFont.ALEXANDRIA -> R.string.font_alexandria_subtitle
         AppFont.LEGACY -> R.string.font_legacy_subtitle
     },
 )

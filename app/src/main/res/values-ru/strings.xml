@@ -2143,4 +2143,9 @@
     <string name="lossless_output_permission_requires_android_12">Требуется Android 12 или новее</string>
     <string name="privacy_policy">Политика конфиденциальности</string>
     <string name="privacy_policy_subtitle">Что Tune 13 отправляет и что остаётся на телефоне</string>
+    <string name="font_system">Follow the phone</string>
+    <string name="font_system_subtitle">The typeface your phone already uses everywhere else</string>
+    <string name="font_readex_pro_subtitle">Even and modern, and it draws every language we ship</string>
+    <string name="font_cairo_subtitle">Geometric and friendly</string>
+    <string name="font_alexandria_subtitle">Rounded, with more character</string>
 </resources>

@@ -2065,4 +2065,9 @@
     <string name="lossless_output_permission_requires_android_12">Android 12 以降が必要です</string>
     <string name="privacy_policy">プライバシーポリシー</string>
     <string name="privacy_policy_subtitle">Tune 13 が送るもの、端末に残るもの</string>
+    <string name="font_system">Follow the phone</string>
+    <string name="font_system_subtitle">The typeface your phone already uses everywhere else</string>
+    <string name="font_readex_pro_subtitle">Even and modern, and it draws every language we ship</string>
+    <string name="font_cairo_subtitle">Geometric and friendly</string>
+    <string name="font_alexandria_subtitle">Rounded, with more character</string>
 </resources>

@@ -1,14 +1,14 @@
-# TUNE 13 1.18.17
+# TUNE 13 1.18.18
 
 ## English
 
-1. 🎨 The thin lines between rows are gone again, and the app looks the way it did in the releases you already know.
-2. 🚀 The app starts faster: the download clean-up that used to run on the first frame now waits until the app has settled.
+1. 🎨 Four new choices under Settings → Appearance → Font. Follow the phone sets the app in the typeface you already picked in your phone's own settings, and Readex Pro, Cairo and Alexandria come with the app, so a phone with no font store still has a choice.
+2. ✍️ Arabic is set the way Arabic wants: no letter spacing, and every row keeps its height whichever font you pick, so nothing in the app shifts when you change it.
 
 ## عربي
 
-1. 🎨 الخطوط الرفيعة اللي بين السطور اختفت تاني، والتطبيق رجع شكله زي الإصدارات اللي انت عارفها.
-2. 🚀 التطبيق بقى يفتح أسرع: تنضيف التحميلات اللي كان بيشتغل أول ما تفتح بقى بيستنى لحد ما التطبيق يهدى.
+1. 🎨 إعدادات الخط فيها ٤ اختيارات جداد. خط الموبايل بياخد الخط اللي انت مختاره في إعدادات الموبايل، وReadex Pro وCairo وAlexandria جوه التطبيق، فأي موبايل ملوش متجر خطوط بردو عنده اختيار.
+2. ✍️ العربي بقى متظبط زي ما بيحب: مفيش مسافات بين الحروف، وكل سطر بيفضل بنفس طوله مهما اخترت خط، فمفيش حاجة بتتحرك لما تغيّر الخط.
 
 ---
 
