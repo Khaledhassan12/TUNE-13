@@ -102,6 +102,13 @@ object Downloads {
     internal const val UNREADABLE_RECORD_FILE = "download-record-unreadable.json"
 
     /**
+     * Where the copy above goes once the listener has decided to start a new
+     * list. Kept rather than deleted: it is the only copy of what the record
+     * said, and the marker is what the sweep keys on, not the file's contents.
+     */
+    private const val KEPT_UNREADABLE_RECORD_FILE = "download-record-unreadable.json.kept"
+
+    /**
      * The file the record and the journal live in, apart from the settings.
      *
      * Android's own backup carries `tune13_settings.xml` whole, and the rule
@@ -314,7 +321,7 @@ object Downloads {
             preserveUnreadableRecord(context.filesDir, rawSaved)
         }
         val marked = context != null && File(context.filesDir, UNREADABLE_RECORD_FILE).exists()
-        savedRecordUnreadable = unreadable || marked
+        _recordUnreadable.value = unreadable || marked
         if (savedRecordUnreadable) {
             Log.w(TAG, "the download record could not be read; offline files are kept, not swept")
         }
@@ -365,6 +372,8 @@ object Downloads {
 
     internal fun hasPersistedJobs(): Boolean = synchronized(lock) { pendingJobs.isNotEmpty() }
 
+    private val _recordUnreadable = MutableStateFlow(false)
+
     /**
      * Whether the startup sweep may delete files the record does not name.
      *
@@ -373,11 +382,61 @@ object Downloads {
      * that was actually read, and the cost of being wrong is disk space rather
      * than the whole offline library.
      */
-    @Volatile
-    internal var savedRecordUnreadable: Boolean = false
-        private set
+    internal val savedRecordUnreadable: Boolean get() = _recordUnreadable.value
+
+    /**
+     * [savedRecordUnreadable] as something a page can draw.
+     *
+     * Without it the state is invisible: the Downloads page shows nothing, the
+     * sweep never runs again, and offline packages accumulate for the life of
+     * the install with no way out. See [discardUnreadableRecord].
+     */
+    val recordUnreadable: StateFlow<Boolean> = _recordUnreadable.asStateFlow()
 
     internal val reclaimAllowed: Boolean get() = !savedRecordUnreadable
+
+    /**
+     * Set an unreadable record's marker aside so the sweep can run again.
+     *
+     * Takes the directory rather than a [Context] so the move can be tested on
+     * a folder a test built itself.
+     *
+     * @return true when no marker is left in the way.
+     */
+    internal fun setAsideUnreadableRecord(dir: File): Boolean {
+        val marker = File(dir, UNREADABLE_RECORD_FILE)
+        if (!marker.exists()) return true
+        val kept = File(dir, KEPT_UNREADABLE_RECORD_FILE)
+        return runCatching {
+            kept.delete()
+            marker.renameTo(kept)
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Start a new download list, after a record that could not be read.
+     *
+     * The record is the app's only way of naming the files on disk, so once it
+     * is unreadable the Downloads page stays empty and the sweep stays off
+     * forever - the safe direction, with no way out of it. This is the way out:
+     * the listener confirms, the marker is moved aside, and the next start can
+     * clean up after files nothing names any more. Everything the old record
+     * named becomes reclaimable, which is why the page asks first.
+     *
+     * @return true when the sweep is on again.
+     */
+    fun discardUnreadableRecord(context: Context): Boolean {
+        if (!setAsideUnreadableRecord(context.filesDir)) {
+            Log.w(TAG, "could not set the unreadable record aside; the sweep stays off")
+            return false
+        }
+        // The value that would not parse goes too, or the next start reads it
+        // again and the page is back where it was.
+        if (::recordPrefs.isInitialized) recordPrefs.edit().remove(KEY_SAVED).commit()
+        _recordUnreadable.value = false
+        Log.d(TAG, "the unreadable download record was set aside; the sweep may run again")
+        return true
+    }
 
     /** Set by [DownloadService] for its lifetime. */
     @Volatile

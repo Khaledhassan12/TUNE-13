@@ -87,6 +87,24 @@ class DownloadRecordReadTest {
         assertTrue(Downloads.reclaimAllowed)
     }
 
+    /**
+     * The marker is the only way out of "the sweep is off forever", and the way
+     * out must not throw the bytes away with it: they are the only copy of what
+     * the record said, and the sweep keys on the file's presence, not on it.
+     */
+    @Test
+    fun `setting the unreadable record aside frees the sweep and keeps the copy`() {
+        val dir = temp.root
+        val raw = "{\"abc\":\"file:///music/a.m4a\""
+        assertTrue(Downloads.preserveUnreadableRecord(dir, raw))
+
+        assertTrue("the marker has to go, or the sweep never runs again", Downloads.setAsideUnreadableRecord(dir))
+
+        assertFalse(File(dir, Downloads.UNREADABLE_RECORD_FILE).exists())
+        assertEquals(raw, File(dir, "download-record-unreadable.json.kept").readText())
+        assertTrue("nothing left in the way, so this is a no-op", Downloads.setAsideUnreadableRecord(dir))
+    }
+
     @Test
     fun `the unreadable record is kept once and never overwritten`() {
         val raw = "{\"abc\":\"file:///music/a.m4a\""
