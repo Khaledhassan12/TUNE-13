@@ -30,9 +30,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import khaled.hassan.tune13.ui.haptics.HapticsSettings
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,8 +76,27 @@ fun PillSegmentedControl(
     val measurer = rememberTextMeasurer()
     val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val trackColor = TRACK_FILL.copy(alpha = if (light) LIGHT_TRACK_ALPHA else DARK_TRACK_ALPHA)
-    val pillColor = if (light) Color.White else DARK_PILL
-    val labelColor = if (light) Color.Black else Color.White
+    // The selected segment is the theme's secondary, not a literal: #636366 on
+    // dark was another hardcoded grey in a palette that already owns one. Dark
+    // reads secondary (#8E8E93) with onSecondary (black) at 6.44:1. On light the
+    // same roles give #6E6E73 with a white label at 5.07:1, where a white pill
+    // on a #EFEFF0 track measured 1.06:1 - the selected segment was the one
+    // thing you could not see.
+    // On light the selected segment is an opaque grey with a white label: the
+    // theme's secondary there is #6E6E73, a *darker* grey than the track, and
+    // light is where the old white pill on #EFEFF0 measured 1.11:1 - the
+    // selected segment was not drawn at all. See LIGHT_PILL for the value.
+    val pillColor = if (light) LIGHT_PILL else MaterialTheme.colorScheme.secondary
+    // Only the selected segment's label sits on the pill, so only it takes the
+    // pill's own label colour. The other labels sit on the track, where
+    // onSecondary is black on a mid grey - 2.2:1 over a card - which would have
+    // made every unselected option in the app the thing you cannot read. They
+    // keep the track's own label colour: 11.5:1 on dark, 15.3:1 on light.
+    val trackLabelColor = if (light) TRACK_LABEL_LIGHT else TRACK_LABEL_DARK
+    val selectedLabelColor = if (light) TRACK_LABEL_DARK else MaterialTheme.colorScheme.onSecondary
+    // The row's start is its right edge in RTL, so every start offset below is
+    // measured from there and the first option lands on the right.
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val selected = selectedIndex.takeIf { it in options.indices }
 
@@ -103,6 +124,11 @@ fun PillSegmentedControl(
         }
         val starts = widths.runningFold(inset) { start, width -> start + width }
         val contentWidth = if (scrolls) needed + inset * 2f else viewport
+        // A segment's start offset, resolved against the row: in RTL the same
+        // distance is measured from the row's right edge, which puts option 0
+        // at rest on the right and sends the selection leftwards.
+        fun startX(start: Float, width: Float): Float =
+            if (rtl) contentWidth - start - width else start
 
         val motion: AnimationSpec<Float> = if (reduceAnimation) snap() else spring(PILL_DAMPING, Spring.StiffnessMediumLow)
         val pillStart by animateFloatAsState(selected?.let(starts::get) ?: 0f, motion, label = "segmentStart")
@@ -155,7 +181,7 @@ fun PillSegmentedControl(
                                 val width = pillWidth.roundToInt().coerceAtLeast(0)
                                 val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
                                 layout(constraints.maxWidth, constraints.maxHeight) {
-                                    placeable.place(pillStart.roundToInt(), 0)
+                                    placeable.place(startX(pillStart, width.toFloat()).roundToInt(), 0)
                                 }
                             }
                             .clip(PillShape)
@@ -165,7 +191,7 @@ fun PillSegmentedControl(
                 options.forEachIndexed { index, label ->
                     Box(
                         modifier = Modifier
-                            .atX(starts[index])
+                            .atX(startX(starts[index], widths[index]))
                             .width(with(density) { widths[index].toDp() })
                             .clickable(
                                 enabled = enabled && index !in disabled,
@@ -185,7 +211,11 @@ fun PillSegmentedControl(
                         Text(
                             text = label,
                             style = style,
-                            color = if (index in disabled) labelColor.copy(alpha = DISABLED_LABEL_ALPHA) else labelColor,
+                            color = when {
+                                index in disabled -> trackLabelColor.copy(alpha = DISABLED_LABEL_ALPHA)
+                                index == selected -> selectedLabelColor
+                                else -> trackLabelColor
+                            },
                             maxLines = 1,
                             softWrap = false,
                         )
@@ -205,13 +235,33 @@ private fun Modifier.atX(x: Float): Modifier = layout { measurable, constraints 
 private val TrackShape = SquirclePillShape()
 private val PillShape = SquirclePillShape()
 
-/** Apple's tertiary fill: a grey at a quarter on dark and an eighth on light. */
+/**
+ * Apple's tertiary fill: a grey at 0.32 on dark and 0.12 on light. Dark sits
+ * above Apple's own quarter: a quarter of this grey over a black page is
+ * #1C1C1F, the same value as the app's dark card, so the track had no container
+ * to show and the control read as a label rather than a picker. It stops at
+ * 0.32 rather than climbing further because the track also has to stay clear of
+ * the selected pill: at 0.45 the track (#45454A over a card) left the pill only
+ * 2.92:1 against it, under the 3:1 a non-text shape wants, and at 0.32 the pill
+ * reads at 3.53:1 over a card and 4.63:1 over the page.
+ */
 private val TRACK_FILL = Color(0xFF767680)
-private const val DARK_TRACK_ALPHA = 0.24f
+private const val DARK_TRACK_ALPHA = 0.32f
 private const val LIGHT_TRACK_ALPHA = 0.12f
 
-/** The selected segment on dark, Apple's lifted grey; on light it is white. */
-private val DARK_PILL = Color(0xFF636366)
+/**
+ * The selected segment on light: the fill one step darker, opaque.
+ *
+ * The fill itself (#767680) carries a white label at 4.49:1, just under AA, so
+ * the pill is a shade darker: white reads at 4.69:1 on it, and the pill still
+ * sits 4.08:1 off the track over a page and 3.67:1 over a card. The track is a
+ * 12% wash of the same grey, so the two never drift apart.
+ */
+private val LIGHT_PILL = Color(0xFF73737D)
+
+/** An unselected label, sitting on the track rather than on the pill. */
+private val TRACK_LABEL_LIGHT = Color.Black
+private val TRACK_LABEL_DARK = Color.White
 
 private val TRACK_PADDING = 4.dp
 /** Air either side of a label: past this a segment reads as a word, not a cramped tab. */

@@ -59,7 +59,7 @@
                 android:fontFamily="@font/sf_pro_display_regular"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="#B3FFFFFF"
+                android:textColor="#FFFFFFFF"
                 android:textSize="12sp" />
         </LinearLayout>
 

@@ -595,6 +595,13 @@ internal object MediaWidgetArt {
      */
     private fun Canvas.scrimBottom(bandPx: Int) {
         val top = (height - bandPx * SCRIM_SCALE).coerceAtLeast(0f)
+        // The stop at the band's top edge is the one that matters: the title and
+        // the artist line sit there, not at the bottom. It used to be whatever
+        // the first ramp happened to give at that height - about 9% black - so
+        // white text on a pale sleeve measured 1.31:1 for the title and 1.13:1
+        // for the artist. At 55% the same text measures 4.7:1 and 3.2:1 on a
+        // white sleeve, and 5.5:1 and 3.6:1 on a cream one.
+        val bandTop = 1f - 1f / SCRIM_SCALE
         drawRect(
             0f,
             top,
@@ -603,8 +610,8 @@ internal object MediaWidgetArt {
             Paint().apply {
                 shader = LinearGradient(
                     0f, top, 0f, height.toFloat(),
-                    intArrayOf(Color.TRANSPARENT, 0x40000000, 0xB8000000.toInt()),
-                    floatArrayOf(0f, 0.45f, 1f),
+                    intArrayOf(Color.TRANSPARENT, SCRIM_BAND_TOP, 0xB8000000.toInt()),
+                    floatArrayOf(0f, bandTop, 1f),
                     Shader.TileMode.CLAMP,
                 )
             },
@@ -716,6 +723,9 @@ internal object MediaWidgetArt {
 
     /** How far above the band the scrim starts, in bands. */
     private const val SCRIM_SCALE = 1.2f
+
+    /** Black at 55%: what the scrim carries where the widget's two lines sit. */
+    private const val SCRIM_BAND_TOP = 0x8C000000.toInt()
 
     /**
      * Finished composites, by track and size.

@@ -96,6 +96,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -1689,19 +1690,24 @@ private fun ActionPill(
     // Resume rather than a flat tap: both start a queue, and the rising pair
     // says so.
     val haptics = rememberHaptics()
-    val content = if (filled) Color.Black else MaterialTheme.colorScheme.onSurface
+    // Play wears the theme's primary rather than a literal white: on a light
+    // page the white pill measured 1.26:1 against the pale wash, a Play button
+    // you had to be told was there. primary is white on dark, so dark is
+    // unchanged, and black on light - 17.5:1 on the same wash - with
+    // onPrimary as its label.
+    val content = if (filled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
     Row(
         modifier = modifier
             .height(size)
             .clip(CircleShape)
             .then(
                 if (filled) {
-                    Modifier.background(Color.White)
+                    Modifier.background(MaterialTheme.colorScheme.primary)
                 } else {
                     Modifier
-                        .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
+                        .background(veilFill(), CircleShape)
                         .liquidGlassRim(CircleShape)
-                        .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
+                        .border(1.dp, veilEdge(), CircleShape)
                 },
             )
             .clickable {
@@ -1805,11 +1811,11 @@ private fun CircleIconButton(
             .size(size)
             .alpha(if (enabled) 1f else DISABLED_ACTION_ALPHA)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
+            .background(veilFill(), CircleShape)
             // The glass rim the floating bars wear, with Liquid Glass on. Rim
             // only: over the page's flat tint a blurred fill would look the same.
             .liquidGlassRim(CircleShape)
-            .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
+            .border(1.dp, veilEdge(), CircleShape)
             .clickable(enabled = enabled) {
                 haptics.play(haptic)
                 onClick()
@@ -2359,12 +2365,40 @@ private val TOP_RELEASE_TITLE_LINE_HEIGHT = 22.sp
 
 /** The white veil under Apple-style containers and their buttons. */
 private const val LIGHT_FILL_ALPHA = 0.07f
+/** The same veil on a light page, in the theme's ink: white on a pale wash is 1.02:1. */
+private const val LIGHT_INK_FILL_ALPHA = 0.10f
+/** And its hairline, at 1.7:1 on that wash - enough to read as an edge. */
+private const val LIGHT_INK_EDGE_ALPHA = 0.28f
 /** A side button this user can't use — a guest's Add or Subscribe. */
 private const val DISABLED_ACTION_ALPHA = 0.38f
 
 /** Brighter than the default 0.15 hairlines, as on Apple Music's own card. */
 private const val TOP_RELEASE_EDGE_ALPHA = 0.10f
 private const val TOP_RELEASE_COVER_EDGE_ALPHA = 0.215f
+
+/**
+ * The veil a secondary button wears over the release page's artwork.
+ *
+ * White reads on the dark wash and vanishes on the light one, where the row
+ * measured 1.02:1 and Play's white pill 1.26:1 - buttons with no edge on a
+ * page whose wash is nearly white. On light the veil is the theme's own ink,
+ * so the button is drawn in the colour its label already uses.
+ */
+@Composable
+private fun veilFill(): Color =
+    if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = LIGHT_INK_FILL_ALPHA)
+    } else {
+        Color.White.copy(alpha = LIGHT_FILL_ALPHA)
+    }
+
+@Composable
+private fun veilEdge(): Color =
+    if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = LIGHT_INK_EDGE_ALPHA)
+    } else {
+        Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA)
+    }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
