@@ -659,6 +659,11 @@ private fun Tune13App(
     val navBarScroll = rememberFloatingTabBarScrollConnection()
     val selectedTabState = rememberSaveable { mutableIntStateOf(0) }
     var selectedTab by selectedTabState
+    // A search opened by a flow rather than by the tab — the recognition sheet,
+    // a spoken request. It is shown on the Search screen with a back
+    // affordance, and back returns to the tab the listener was on, so a flow
+    // can never leave them on a page the bar has no way to show again.
+    var searchEntryFrom by rememberSaveable { mutableStateOf<Int?>(null) }
     // The profile screen owns a large in-list heading; the shared top bar
     // takes over its small title only after that heading scrolls away.
     var khaLedHassanScrolled by rememberSaveable { mutableStateOf(false) }
@@ -2278,6 +2283,7 @@ private fun Tune13App(
                     // answer to a spoken request than silence is.
                     dismissPlayer()
                     navigator.clear()
+                    searchEntryFrom = selectedTab.takeIf { it != TAB_SEARCH }
                     selectedTab = TAB_SEARCH
                     viewModel.searchFor(request.query)
                 }
@@ -3677,6 +3683,7 @@ private fun Tune13App(
                                     onSearch = { heard ->
                                         showSongRecognition = false
                                         navigator.clear()
+                                        searchEntryFrom = selectedTab.takeIf { it != TAB_SEARCH }
                                         selectedTab = TAB_SEARCH
                                         viewModel.searchFor(heard)
                                     },
@@ -4119,6 +4126,15 @@ private fun Tune13App(
                     // The same step the back gesture takes — see [goBack] —
                     // offered on anything pushed over a tab.
                     onBack = when {
+                        // A search a flow opened leaves by the same door it came
+                        // in: back to the tab the listener was on, which is the
+                        // one thing the bar cannot do for a hidden Search tab.
+                        searchEntryFrom != null && route == null && detail == null -> {
+                            {
+                                selectedTab = searchEntryFrom ?: selectedTab
+                                searchEntryFrom = null
+                            }
+                        }
                         route != null || detail != null || selectedMoodGenre != null -> goBack
                         else -> null
                     },
@@ -4419,6 +4435,7 @@ private fun Tune13App(
                 val onTabSelected: (Int) -> Unit = { index ->
                     navigator.clear()
                     viewModel.closeMoodGenre()
+                    searchEntryFrom = null
                     selectedTab = index
 
                     // Every search tab tap resets the field, focuses it, and opens
