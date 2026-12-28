@@ -192,11 +192,13 @@ jobs:
                           print(n['cx'], n['cy'], n['cls']); return
                   sys.exit(1)
               elif cmd == 'findx':
-                  # exact label match on a clickable node only: body copy is never a button
+                  # Exact label match on any node. Compose exposes a button's label as a
+                  # non-clickable TextView inside an unlabelled clickable parent, so a
+                  # clickable=true requirement would miss every button in this app.
+                  # Exactness is what stops body copy being mistaken for a control, and a
+                  # tap at the label's own centre still lands inside the parent's hit area.
                   needle = sys.argv[3].strip().lower()
                   for n in nodes:
-                      if not n['clickable']:
-                          continue
                       if (label(n) or '').strip().lower() == needle:
                           print(n['cx'], n['cy'], label(n)); return
                   sys.exit(1)
