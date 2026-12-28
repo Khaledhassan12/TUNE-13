@@ -90,6 +90,16 @@ object Downloads {
     internal const val KEY_SAVED_METADATA = "downloaded_tracks_metadata"
     internal const val KEY_SAVED_COLLECTIONS = "downloaded_collections"
     internal const val KEY_PENDING_JOBS = "pending_download_jobs_v1"
+
+    /**
+     * Where the bytes of a record that would not parse are kept, beside the
+     * record that replaced it.
+     *
+     * Its presence is what stops the startup sweep: a record nobody could read
+     * says nothing about what is on disk, so it must never be taken as "nothing
+     * is saved". See [reclaimAllowed].
+     */
+    internal const val UNREADABLE_RECORD_FILE = "download-record-unreadable.json"
     private const val RECOVERY_WORK = "download-recovery"
     private const val RECOVERY_PERIODIC_WORK = "download-recovery-periodic"
 
@@ -184,15 +194,7 @@ object Downloads {
     fun init(context: Context) {
         appContext = context.applicationContext
         prefs = context.getSharedPreferences("tune13_settings", Context.MODE_PRIVATE)
-        _saved.value = runCatching {
-            json.decodeFromString(serializer, prefs.getString(KEY_SAVED, null) ?: "{}")
-        }.getOrDefault(emptyMap())
-        _savedMetadata.value = runCatching {
-            json.decodeFromString(metadataSerializer, prefs.getString(KEY_SAVED_METADATA, null) ?: "{}")
-        }.getOrDefault(emptyMap())
-        _collections.value = runCatching {
-            json.decodeFromString(collectionSerializer, prefs.getString(KEY_SAVED_COLLECTIONS, null) ?: "{}")
-        }.getOrDefault(emptyMap())
+        loadRecords(context)
 
         val restored = DownloadJobCodec.decode(prefs.getString(KEY_PENDING_JOBS, null))
         if (restored.isNotEmpty()) {
@@ -206,12 +208,90 @@ object Downloads {
             }
             _active.update { active -> active + restored.associate { it.videoId to DownloadState.Queued } }
             restored.forEach { DownloadSession.queued(it.toSong(), it.from) }
-            scheduleRecovery(context.applicationContext)
+            recovery.markScheduled(scheduleRecovery(context.applicationContext))
             Log.d(TAG, "restored ${restored.size} pending download job(s)")
         }
     }
 
+    /** Opens the records against [prefs] alone, for tests that have no Context. */
+    internal fun initForTesting(prefs: SharedPreferences) {
+        this.prefs = prefs
+        loadRecords(context = null)
+    }
+
+    private fun loadRecords(context: Context?) {
+        val rawSaved = prefs.getString(KEY_SAVED, null)
+        val (saved, unreadable) = readSavedRecord(rawSaved)
+        // Kept before anything can replace the value in the preference file: this
+        // is the only copy of what the record said.
+        if (unreadable && rawSaved != null && context != null) {
+            preserveUnreadableRecord(context.filesDir, rawSaved)
+        }
+        val marked = context != null && File(context.filesDir, UNREADABLE_RECORD_FILE).exists()
+        savedRecordUnreadable = unreadable || marked
+        if (savedRecordUnreadable) {
+            Log.w(TAG, "the download record could not be read; offline files are kept, not swept")
+        }
+        _saved.value = saved
+        _savedMetadata.value = runCatching {
+            json.decodeFromString(metadataSerializer, prefs.getString(KEY_SAVED_METADATA, null) ?: "{}")
+        }.getOrDefault(emptyMap())
+        _collections.value = runCatching {
+            json.decodeFromString(collectionSerializer, prefs.getString(KEY_SAVED_COLLECTIONS, null) ?: "{}")
+        }.getOrDefault(emptyMap())
+    }
+
+    /**
+     * The download record in [raw], and whether it failed to read.
+     *
+     * Absent is empty and readable: a fresh install has no record and nothing
+     * to protect. Present but unreadable is the case this exists for. It must
+     * never be answered with an empty map, because an empty map is exactly the
+     * instruction [reclaimOrphanedPackages] follows when it deletes every
+     * package no record names.
+     */
+    internal fun readSavedRecord(raw: String?): Pair<Map<String, String>, Boolean> {
+        if (raw == null) return emptyMap<String, String>() to false
+        val decoded = runCatching { json.decodeFromString(serializer, raw) }.getOrNull()
+            ?: return emptyMap<String, String>() to true
+        return decoded to false
+    }
+
+    /**
+     * Keeps an unreadable record's bytes next to the app, once.
+     *
+     * Written before anything replaces the preference value and never
+     * overwritten, so the file is both the copy of what was lost and the marker
+     * that keeps the sweep off until someone looks at it.
+     *
+     * @return true when this call wrote it.
+     */
+    internal fun preserveUnreadableRecord(dir: File, raw: String): Boolean {
+        val marker = File(dir, UNREADABLE_RECORD_FILE)
+        if (marker.exists()) return false
+        return runCatching {
+            marker.writeText(raw)
+            true
+        }.onFailure {
+            Log.w(TAG, "could not keep the unreadable download record: ${it.message}")
+        }.getOrDefault(false)
+    }
+
     internal fun hasPersistedJobs(): Boolean = synchronized(lock) { pendingJobs.isNotEmpty() }
+
+    /**
+     * Whether the startup sweep may delete files the record does not name.
+     *
+     * False when the record could not be read, or when an earlier launch left
+     * an unreadable one behind. A package is then only ever deleted on a record
+     * that was actually read, and the cost of being wrong is disk space rather
+     * than the whole offline library.
+     */
+    @Volatile
+    internal var savedRecordUnreadable: Boolean = false
+        private set
+
+    internal val reclaimAllowed: Boolean get() = !savedRecordUnreadable
 
     /** Set by [DownloadService] for its lifetime. */
     @Volatile
@@ -240,22 +320,47 @@ object Downloads {
 
     private var appContext: Context? = null
 
-    private fun persistPendingLocked() {
+    /** Whether the recovery work for the queue in progress has been enqueued. */
+    private val recovery = RecoveryScheduleState()
+
+    /**
+     * Writes the journal of pending work.
+     *
+     * @param synchronous true where losing the write to a process death would
+     *   lose work nobody has been told about (an enqueue); false where one
+     *   write covers a whole queue being removed at once and the cost of a
+     *   commit per track is a frozen main thread — see [cancelAll].
+     */
+    private fun persistPendingLocked(synchronous: Boolean = true) {
         if (!::prefs.isInitialized) return
-        prefs.edit()
+        val editor = prefs.edit()
             .putString(KEY_PENDING_JOBS, DownloadJobCodec.encode(pendingJobs.values))
-            .commit()
+        if (synchronous) editor.commit() else editor.apply()
         // Nothing left to recover: stop the 15-minute safety net, or it would
         // wake the app for the rest of the install after the first download.
         if (pendingJobs.isEmpty()) {
+            recovery.markDrained()
             appContext?.let { context ->
                 runCatching { WorkManager.getInstance(context).cancelUniqueWork(RECOVERY_PERIODIC_WORK) }
             }
         }
     }
 
-    private fun scheduleRecovery(context: Context) {
-        runCatching {
+    /**
+     * Schedules the recovery work once per queue, not once per track.
+     *
+     * [scheduleRecovery] is a cancel-and-replace on one unique request, so
+     * calling it for every track of an album threw the request away and rebuilt
+     * it 300 times. See [RecoveryScheduleState].
+     */
+    private fun ensureRecoveryScheduled(context: Context) {
+        if (!recovery.needsSchedule()) return
+        recovery.markScheduled(scheduleRecovery(context))
+    }
+
+    /** @return true when the work was enqueued. */
+    private fun scheduleRecovery(context: Context): Boolean {
+        return runCatching {
             val work = WorkManager.getInstance(context)
             work.enqueueUniqueWork(
                 RECOVERY_WORK,
@@ -278,7 +383,7 @@ object Downloads {
                 ExistingPeriodicWorkPolicy.KEEP,
                 PeriodicWorkRequestBuilder<DownloadRecoveryWorker>(15, TimeUnit.MINUTES).build(),
             )
-        }.onFailure { Log.w(TAG, "could not schedule download recovery: ${it.message}") }
+        }.onFailure { Log.w(TAG, "could not schedule download recovery: ${it.message}") }.isSuccess
     }
 
     // ---- Asking -------------------------------------------------------------
@@ -308,6 +413,23 @@ object Downloads {
         // still resolve to one download.
         val app = context.applicationContext
         enqueueScope.launch { enqueueNow(app, song, from) }
+    }
+
+    /**
+     * Queues [song] exactly as [enqueueNow] does once past its checks.
+     *
+     * The checks themselves need a `Context` (the file on disk, the service to
+     * start), which a unit test has not got. This is the queue they leave
+     * behind, so the rules about writing it can be tested without one.
+     */
+    internal fun enqueueForTesting(song: Song) {
+        synchronized(lock) {
+            pending[song.videoId] = song
+            pendingJobs[song.videoId] = PendingDownload.from(song, null)
+            persistPendingLocked()
+        }
+        _active.update { it + (song.videoId to DownloadState.Queued) }
+        DownloadSession.queued(song, null)
     }
 
     private fun enqueueNow(app: Context, song: Song, from: String?) {
@@ -344,7 +466,7 @@ object Downloads {
         // [serviceDrainingHere]) instead of racing onCreate with a second,
         // "Resuming downloads" foreground notification on every tap.
         serviceStartRequestedAtMs = SystemClock.elapsedRealtime()
-        scheduleRecovery(app)
+        ensureRecoveryScheduled(app)
 
         runCatching {
             ContextCompat.startForegroundService(app, Intent(app, DownloadService::class.java))
@@ -410,6 +532,33 @@ object Downloads {
         // check on, so it leaves the manager rather than sitting in it as a
         // permanent "cancelled" row.
         DownloadSession.forget(videoId)
+    }
+
+    /**
+     * Stop everything in the queue, in one pass.
+     *
+     * [cancel] is right for one track and wrong for a whole queue: each call
+     * ends in its own persist, so *n* tracks meant *n* JSON encodes of an
+     * *n*-entry journal and *n* synchronous commits. This is what the download
+     * notification's Cancel runs, and it runs on the service's main thread — a
+     * 300-track queue froze the app behind it. One removal, one write.
+     */
+    fun cancelAll() {
+        val activeIds = _active.value.keys.toList()
+        val jobs: List<Job>
+        synchronized(lock) {
+            jobs = running.values.filterNotNull()
+            pending.clear()
+            running.clear()
+            pendingJobs.clear()
+            // One write for the whole queue; nothing here is worth a commit per
+            // track, and the journal is only a recovery aid for work that has
+            // just been called off.
+            persistPendingLocked(synchronous = false)
+        }
+        jobs.forEach { it.cancel() }
+        _active.value = emptyMap()
+        activeIds.forEach { DownloadSession.forget(it) }
     }
 
     /**
@@ -878,17 +1027,26 @@ object Downloads {
      * finish at once now, and "read the map, add my track, store it back" run
      * from two threads loses one of the two tracks — silently, and permanently,
      * since this is the only record that a file was written. Both flows are
-     * updated compare-and-set, and the persist is serialised so the copy that
-     * reaches disk is never older than one already written.
+     * updated compare-and-set *and persisted under the same lock*, so the copy
+     * that reaches disk is the one that includes every update made before it.
+     *
+     * The snapshot used to be taken outside the lock and written inside it,
+     * which left the hole this closes: two writers could both update the maps
+     * and then write them in the opposite order, leaving the file a write
+     * behind memory until the next record. A download that finished in that
+     * window was missing from Downloads after the next cold start, and its
+     * offline package was swept a day later.
+     *
+     * Visible to tests so the invariant can be driven from two threads.
      */
-    private fun record(
+    internal fun record(
         saved: (Map<String, String>) -> Map<String, String>,
         meta: (Map<String, SavedSongMetadata>) -> Map<String, SavedSongMetadata>,
     ) {
-        val savedMap = _saved.updateAndGet(saved)
-        val metaMap = _savedMetadata.updateAndGet(meta)
-        if (!::prefs.isInitialized) return
         synchronized(recordLock) {
+            val savedMap = _saved.updateAndGet(saved)
+            val metaMap = _savedMetadata.updateAndGet(meta)
+            if (!::prefs.isInitialized) return
             prefs.edit()
                 .putString(KEY_SAVED, json.encodeToString(serializer, savedMap))
                 .putString(KEY_SAVED_METADATA, json.encodeToString(metadataSerializer, metaMap))
@@ -1049,6 +1207,7 @@ object Downloads {
      * startup rather than from [init], which runs on the main thread.
      */
     internal suspend fun reclaimOrphanedPackages(context: Context) = withContext(Dispatchers.IO) {
+        if (!reclaimAllowed) return@withContext
         runCatching { DownloadStore.reclaimOrphanedPackages(context, referencedPackageNames()) }
             .onFailure { Log.w(TAG, "could not reclaim orphaned download packages: ${it.message}") }
         Unit
@@ -1067,6 +1226,7 @@ object Downloads {
         .toSet()
 
     internal suspend fun reclaimOrphanedArtwork(context: Context) = withContext(Dispatchers.IO) {
+        if (!reclaimAllowed) return@withContext
         runCatching { MediaTagger.reclaimOrphanedArtwork(context, referencedArtworkNames()) }
             .onFailure { Log.w(TAG, "could not reclaim orphaned artwork: ${it.message}") }
         Unit
@@ -1144,7 +1304,7 @@ object Downloads {
                 _active.update { it + (job.videoId to DownloadState.Queued) }
                 DownloadSession.queued(job.toSong(), job.from)
             }
-            scheduleRecovery(context.applicationContext)
+            recovery.markScheduled(scheduleRecovery(context.applicationContext))
             Log.d(TAG, "kept ${recoverable.size} interrupted download(s) for recovery")
         }
         abandoned.forEach { fail(it, "Download stopped — tap to retry") }

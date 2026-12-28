@@ -95,4 +95,13 @@ class ResetSettingsTest {
 
         assertEquals(RESET_KEEPS + setOf("replay_chapters_2026"), kept)
     }
+
+    @Test
+    fun `the onboarding flag survives a reset`() {
+        val kept = keysKeptByReset(setOf(AppSettings.KEY_ONBOARDING_COMPLETE, "theme_mode"))
+
+        assertTrue("the first-run flow is not a setting", AppSettings.KEY_ONBOARDING_COMPLETE in RESET_KEEPS)
+        assertTrue("onboarding_complete" in kept)
+        assertFalse("theme_mode" in kept)
+    }
 }

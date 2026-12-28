@@ -64,8 +64,22 @@ fun KeepSelectedTabOnBar(
     selectedTab: Int,
     onSelect: (Int) -> Unit,
 ) {
-    LaunchedEffect(hidden) {
-        val shown = order.numbers
-        if (selectedTab !in shown) onSelect(shown.first())
+    LaunchedEffect(hidden, selectedTab) {
+        val target = tabOnBar(selectedTab, hidden)
+        if (target != selectedTab) onSelect(target)
     }
+}
+
+/**
+ * The tab to select for a flow that asks for [requested] while [hidden] may
+ * have taken that tab off the bar.
+ *
+ * A flow that lands on a tab the bar is not drawing leaves the user on a page
+ * with no tab lit and no way back to it — the recognition sheet and the voice
+ * "play …" fallback both ask for Search, which can be switched off. Asking
+ * through here lands them on the first tab the bar does draw instead.
+ */
+fun tabOnBar(requested: Int, hidden: Set<String>): Int {
+    val shown = BarOrder(hidden).numbers
+    return if (requested in shown) requested else shown.first()
 }

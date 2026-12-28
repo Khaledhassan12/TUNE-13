@@ -3208,6 +3208,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Asks for a failed page's songs again, in place. The page is taken off the
+     * stack first so the duplicate-tap guard in [openDetail] does not read the
+     * retry as a second tap on a page that is already loading.
+     */
+    fun retryDetail(page: DetailPage) {
+        _detailStack.value = _detailStack.value.filterNot { it.browseId == page.browseId }
+        openDetail(page.browseId, page.title, page.subtitle, page.thumbnailUrl, page.type)
+    }
+
     fun openDetail(
         browseId: String,
         title: String,

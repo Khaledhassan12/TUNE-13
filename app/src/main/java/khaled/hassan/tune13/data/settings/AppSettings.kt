@@ -3074,11 +3074,20 @@ object AppSettings {
      * folder full of tracks that are not here; clearing it on import would leave
      * the files on disk with nothing pointing at them, which is worse — the
      * Downloads page would read as empty while the space stayed used.
+     *
+     * Its journal of queued work belongs here for the same reason and was
+     * missing: a backup taken while downloads were queued carried them, and a
+     * restore on another phone started fetching them there — data spent on
+     * tracks the listener had asked for somewhere else — while this phone's own
+     * queue was cleared with the rest of the file.
+     *
+     * Read by the tests, hence `internal`: the keys are the whole point of it.
      */
-    private val DEVICE_LOCAL = setOf(
-        "downloaded_tracks",
-        "downloaded_tracks_metadata",
-        "downloaded_collections",
+    internal val DEVICE_LOCAL = setOf(
+        Downloads.KEY_SAVED,
+        Downloads.KEY_SAVED_METADATA,
+        Downloads.KEY_SAVED_COLLECTIONS,
+        Downloads.KEY_PENDING_JOBS,
         KEY_LOCAL_MUSIC_FOLDER_URI,
         KEY_LAST_VERSION_CODE,
         KEY_ONBOARDING_COMPLETE,
@@ -3195,7 +3204,6 @@ object AppSettings {
     private const val KEY_LOCK_SCREEN_KEEP_AWAKE = "lock_screen_keep_awake"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
-    private const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
     private const val KEY_HIGH_PERFORMANCE_MODE = "high_performance_mode"
     private const val KEY_PERFORMANCE_REFRESH_RATE = "performance_refresh_rate"
     private const val KEY_STOP_ON_TASK_REMOVED = "stop_on_task_removed"
@@ -3322,6 +3330,9 @@ object AppSettings {
     private const val UPDATE_SNOOZE_HOURS = 24L
     private const val KEY_LAST_VERSION_CODE = "last_version_code"
     private const val KEY_REPLAY_CHAPTERS = "replay_chapters_"
+
+    /** Read by [RESET_KEEPS]: the first-run flow is not a setting. */
+    internal const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
 }
 
 /**
@@ -3341,6 +3352,12 @@ object AppSettings {
  * The two search histories are here for a smaller reason with the same shape:
  * the reset dialog promises settings, and the history it does not mention is
  * not a setting anyone meant to clear.
+ *
+ * [AppSettings.KEY_ONBOARDING_COMPLETE] is here because it is a record of
+ * something that happened, not a preference: clearing it draws the first-run
+ * flow — name page, then Google sign-in or skip — over an app the listener is
+ * already signed into, immediately after a reset that promised to touch only
+ * settings. The update prompt is gated on the same flag, so it returns too.
  */
 internal val RESET_KEEPS: Set<String> = setOf(
     Downloads.KEY_SAVED,
@@ -3349,6 +3366,7 @@ internal val RESET_KEEPS: Set<String> = setOf(
     Downloads.KEY_PENDING_JOBS,
     SearchHistory.KEY_HISTORY,
     SearchHistory.KEY_ADDON_HISTORY,
+    AppSettings.KEY_ONBOARDING_COMPLETE,
 )
 
 /**

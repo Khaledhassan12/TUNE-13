@@ -273,6 +273,8 @@ import khaled.hassan.tune13.download.DownloadStore
 import khaled.hassan.tune13.download.MediaTagger
 import khaled.hassan.tune13.download.DownloadTarget
 import khaled.hassan.tune13.download.Downloads
+import khaled.hassan.tune13.download.batchNeedsSources
+import khaled.hassan.tune13.download.downloadBlockedByWifiRule
 import khaled.hassan.tune13.ui.components.BrowseActionsMenu
 import khaled.hassan.tune13.ui.components.BrowseTarget
 import khaled.hassan.tune13.ui.components.ConfirmationAlert
@@ -659,6 +661,11 @@ private fun Tune13App(
     val navBarScroll = rememberFloatingTabBarScrollConnection()
     val selectedTabState = rememberSaveable { mutableIntStateOf(0) }
     var selectedTab by selectedTabState
+    // A search opened by a flow rather than by the tab — the recognition sheet,
+    // a spoken request. It is shown on the Search screen with a back
+    // affordance, and back returns to the tab the listener was on, so a flow
+    // can never leave them on a page the bar has no way to show again.
+    var searchEntryFrom by rememberSaveable { mutableStateOf<Int?>(null) }
     // The profile screen owns a large in-list heading; the shared top bar
     // takes over its small title only after that heading scrolls away.
     var khaLedHassanScrolled by rememberSaveable { mutableStateOf(false) }
@@ -2278,6 +2285,7 @@ private fun Tune13App(
                     // answer to a spoken request than silence is.
                     dismissPlayer()
                     navigator.clear()
+                    searchEntryFrom = selectedTab.takeIf { it != TAB_SEARCH }
                     selectedTab = TAB_SEARCH
                     viewModel.searchFor(request.query)
                 }
@@ -2522,121 +2530,140 @@ private fun Tune13App(
     // track, which is not a release however many of them are asked for one at a
     // time.
     val startDownload: (List<Song>, DownloadTarget?) -> Unit = { requested, from ->
-        val saved = Downloads.saved.value
-        // Already on disk, and already queued or running: neither needs asking
-        // again. What's left is what a tap on "Download" actually means.
-        //
-        // The release's cover is stamped onto any row that hasn't got one, as a
-        // last check before the tap becomes a file.
-        //
-        // An album page bills its artwork once, in the header — its track rows
-        // carry no thumbnail at all, see [InnertubeParser.parseResponsiveListItem]
-        // — and a row that reaches [MediaTagger.artworkFor] with a null url is a
-        // track saved with no cover in the file and none in [SavedSongMetadata]
-        // either, so nothing downstream can draw one afterwards.
-        // `MainViewModel.withArtwork` normally fills those in as a page loads and
-        // covers the usual route here; this is the backstop for a list that
-        // reached this function some other way, and it is worth having precisely
-        // because the failure is silent and permanent — the file is written
-        // without a cover, and re-downloading adopts the untagged copy rather
-        // than replacing it.
-        val songs = requested
-            .filter { it.videoId !in saved }
-            .map { song ->
-                val cover = from?.thumbnailUrl
-                if (song.thumbnailUrl.isNullOrBlank() && !cover.isNullOrBlank()) {
-                    song.copy(thumbnailUrl = cover)
-                } else {
-                    song
+        // The cache probes below read the song cache's index and the head of a
+        // file, once per track, and this runs in a click handler: a 300-track
+        // playlist was up to 600 file opens on the main thread before the first
+        // row appeared. One pass on IO answers both questions that need it.
+        scope.launch {
+            val saved = Downloads.saved.value
+            // Already on disk, and already queued or running: neither needs asking
+            // again. What's left is what a tap on "Download" actually means.
+            //
+            // The release's cover is stamped onto any row that hasn't got one, as a
+            // last check before the tap becomes a file.
+            //
+            // An album page bills its artwork once, in the header — its track rows
+            // carry no thumbnail at all, see [InnertubeParser.parseResponsiveListItem]
+            // — and a row that reaches [MediaTagger.artworkFor] with a null url is a
+            // track saved with no cover in the file and none in [SavedSongMetadata]
+            // either, so nothing downstream can draw one afterwards.
+            // `MainViewModel.withArtwork` normally fills those in as a page loads and
+            // covers the usual route here; this is the backstop for a list that
+            // reached this function some other way, and it is worth having precisely
+            // because the failure is silent and permanent — the file is written
+            // without a cover, and re-downloading adopts the untagged copy rather
+            // than replacing it.
+            val songs = requested
+                .filter { it.videoId !in saved }
+                .map { song ->
+                    val cover = from?.thumbnailUrl
+                    if (song.thumbnailUrl.isNullOrBlank() && !cover.isNullOrBlank()) {
+                        song.copy(thumbnailUrl = cover)
+                    } else {
+                        song
+                    }
                 }
-            }
-        // Asked here as well as inside [Downloads.enqueue] — not instead of it.
-        // Enqueue is the invariant and has to refuse whoever calls it, including
-        // the storage-permission continuation below, which resumes long enough
-        // after this check for the connection to have changed under it. This is
-        // the one place that knows the tap was for forty tracks and can say so
-        // once, rather than leaving forty identical failed rows to be read.
-        // A copy out of the song cache spends no data, so Wi-Fi only does not
-        // refuse a batch that has one — [Downloads.enqueue] still refuses the
-        // tracks in it that would need the network.
-        val blocked = songs.isNotEmpty() && !AppSettings.downloadsAllowedNow &&
-            songs.none { Downloads.servableFromCache(it.videoId) }
-        if (songs.isNotEmpty() && !blocked) {
-            val needsStorage = AppSettings.exportDownloads.value && DownloadStore.needsLegacyPermission() &&
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.WRITE_EXTERNAL_STORAGE,
-                ) != PackageManager.PERMISSION_GRANTED
-
-            // Asked for here rather than at launch because here is where it means
-            // something: a download is the first thing this app does that the user
-            // is expected to walk away from.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS,
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                notifyPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-
-            if (needsStorage) {
-                downloadPending = songs
-                downloadPendingFrom = from
-                storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            // Asked here as well as inside [Downloads.enqueue] — not instead of it.
+            // Enqueue is the invariant and has to refuse whoever calls it, including
+            // the storage-permission continuation below, which resumes long enough
+            // after this check for the connection to have changed under it. This is
+            // the one place that knows the tap was for forty tracks and can say so
+            // once, rather than leaving forty identical failed rows to be read.
+            // A copy out of the song cache spends no data, so Wi-Fi only does not
+            // refuse a batch that has one — [Downloads.enqueue] still refuses the
+            // tracks in it that would need the network.
+            // Which of these the song cache can serve whole, asked once and off the
+            // main thread; both checks below read this set.
+            val servable: Set<String> = if (songs.isEmpty()) {
+                emptySet()
             } else {
-                songs.forEach { Downloads.enqueue(context, it, from?.title) }
-                if (from != null) Downloads.markRequested(from.id, songs.map { it.videoId })
-            }
-            // Said once per addon and reason per session, and only for a batch
-            // that will reach the sources at all — a copy out of the song cache
-            // never asks them. Without it the addon was passed over in silence
-            // and the file simply arrived from JioSaavn or YouTube.
-            if (!songs.all { Downloads.servableFromCache(it.videoId) }) {
-                SourceRegistry.addonsLeftOutOfDownloads()
-                    .firstOrNull { (config, why) -> explainedDownloadExclusions.add("${config.id}:$why") }
-                    ?.let { (config, why) -> addonLeftOutOfDownload = config.displayName to why }
-            }
-        }
-        // Recorded for everything that was asked for, not just what still has to
-        // be fetched: a release whose tracks are already on the device is still
-        // that release, and the point of the record is to group them. Skipped
-        // only when the whole batch was refused, since then there will be
-        // nothing on disk for it to group.
-        if (from != null && !blocked) {
-            Downloads.rememberCollection(from, requested)
-            // A collection cover is not part of any audio file. Cache the
-            // header image separately so its Downloads card still has artwork
-            // with no connection, then atomically replace the remote URL in
-            // the persisted collection record.
-            if (!from.thumbnailUrl.isNullOrBlank()) {
-                scope.launch(Dispatchers.IO) {
-                    MediaTagger.cacheArtwork(context.applicationContext, from.thumbnailUrl)
-                        ?.let { Downloads.rememberCollectionArtwork(from.id, it) }
+                withContext(Dispatchers.IO) {
+                    songs.filter { Downloads.servableFromCache(it.videoId) }
+                        .mapTo(HashSet()) { it.videoId }
                 }
             }
-        }
-        when {
-            // The row's own icon reports a queued download, so a single tap
-            // normally needs no toast — but a refused one leaves the row exactly
-            // as it was, and a button that visibly does nothing is worse than a
-            // long message. So this one is said whatever the count.
-            blocked -> Toast.makeText(
-                context,
-                context.getString(R.string.wifi_only_download_refusal),
-                Toast.LENGTH_LONG,
-            ).show()
-            requested.size > 1 -> {
-                val message = if (songs.isEmpty()) {
-                    context.getString(R.string.already_downloaded)
+            val blocked = downloadBlockedByWifiRule(
+                songCount = songs.size,
+                allowedNow = AppSettings.downloadsAllowedNow,
+                servableCount = servable.size,
+            )
+            if (songs.isNotEmpty() && !blocked) {
+                val needsStorage = AppSettings.exportDownloads.value && DownloadStore.needsLegacyPermission() &&
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                    ) != PackageManager.PERMISSION_GRANTED
+
+                // Asked for here rather than at launch because here is where it means
+                // something: a download is the first thing this app does that the user
+                // is expected to walk away from.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS,
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    notifyPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+
+                if (needsStorage) {
+                    downloadPending = songs
+                    downloadPendingFrom = from
+                    storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
                 } else {
-                    context.resources.getQuantityString(
-                        R.plurals.downloading_song_count,
-                        songs.size,
-                        songs.size,
-                    )
+                    songs.forEach { Downloads.enqueue(context, it, from?.title) }
+                    if (from != null) Downloads.markRequested(from.id, songs.map { it.videoId })
                 }
-                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                // Said once per addon and reason per session, and only for a batch
+                // that will reach the sources at all — a copy out of the song cache
+                // never asks them. Without it the addon was passed over in silence
+                // and the file simply arrived from JioSaavn or YouTube.
+                if (batchNeedsSources(songs.size, servable.size)) {
+                    SourceRegistry.addonsLeftOutOfDownloads()
+                        .firstOrNull { (config, why) -> explainedDownloadExclusions.add("${config.id}:$why") }
+                        ?.let { (config, why) -> addonLeftOutOfDownload = config.displayName to why }
+                }
+            }
+            // Recorded for everything that was asked for, not just what still has to
+            // be fetched: a release whose tracks are already on the device is still
+            // that release, and the point of the record is to group them. Skipped
+            // only when the whole batch was refused, since then there will be
+            // nothing on disk for it to group.
+            if (from != null && !blocked) {
+                Downloads.rememberCollection(from, requested)
+                // A collection cover is not part of any audio file. Cache the
+                // header image separately so its Downloads card still has artwork
+                // with no connection, then atomically replace the remote URL in
+                // the persisted collection record.
+                if (!from.thumbnailUrl.isNullOrBlank()) {
+                    scope.launch(Dispatchers.IO) {
+                        MediaTagger.cacheArtwork(context.applicationContext, from.thumbnailUrl)
+                            ?.let { Downloads.rememberCollectionArtwork(from.id, it) }
+                    }
+                }
+            }
+            when {
+                // The row's own icon reports a queued download, so a single tap
+                // normally needs no toast — but a refused one leaves the row exactly
+                // as it was, and a button that visibly does nothing is worse than a
+                // long message. So this one is said whatever the count.
+                blocked -> Toast.makeText(
+                    context,
+                    context.getString(R.string.wifi_only_download_refusal),
+                    Toast.LENGTH_LONG,
+                ).show()
+                requested.size > 1 -> {
+                    val message = if (songs.isEmpty()) {
+                        context.getString(R.string.already_downloaded)
+                    } else {
+                        context.resources.getQuantityString(
+                            R.plurals.downloading_song_count,
+                            songs.size,
+                            songs.size,
+                        )
+                    }
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
@@ -2712,6 +2739,12 @@ private fun Tune13App(
         }
     }
 
+    // Whichever bar is drawing reports its own height here — see the two
+    // onSizeChanged calls below — so the room left under a list follows the
+    // font, the navigation inset and the glass bar's accessory instead of a
+    // constant picked on one phone.
+    val floatingBarsHeight = remember { mutableIntStateOf(0) }
+
     // Content padding leaves room for the frosted bar above and the tab bar
     // (plus mini player) below, so nothing is ever trapped under the glass.
     //
@@ -2722,7 +2755,13 @@ private fun Tune13App(
     val chromeTop = topBarContentPadding()
     val listPadding = PaddingValues(
         top = chromeTop,
-        bottom = if (player.song != null) 210.dp else 140.dp,
+        // The measurement, never less than the constant it replaces: the first
+        // frame draws before the bar has reported, and the constants are what
+        // that frame used to have.
+        bottom = maxOf(
+            if (player.song != null) 210.dp else 140.dp,
+            with(LocalDensity.current) { floatingBarsHeight.intValue.toDp() } + 8.dp,
+        ),
     )
 
     // What colour the page currently under the bars is. The fades either end
@@ -3483,6 +3522,7 @@ private fun Tune13App(
                                 currentSong = player.song,
                                 isPlaying = player.isPlaying,
                                 listState = pageDetailListState,
+                                onRetry = { viewModel.retryDetail(page) },
                                 activeShelf = detailActiveShelf,
                                 onActiveShelfChange = { shelf ->
                                     if (shelf != null) navigator.push(AppRoute.ArtistShelf(page.browseId, shelf))
@@ -3677,6 +3717,7 @@ private fun Tune13App(
                                     onSearch = { heard ->
                                         showSongRecognition = false
                                         navigator.clear()
+                                        searchEntryFrom = selectedTab.takeIf { it != TAB_SEARCH }
                                         selectedTab = TAB_SEARCH
                                         viewModel.searchFor(heard)
                                     },
@@ -4119,6 +4160,15 @@ private fun Tune13App(
                     // The same step the back gesture takes — see [goBack] —
                     // offered on anything pushed over a tab.
                     onBack = when {
+                        // A search a flow opened leaves by the same door it came
+                        // in: back to the tab the listener was on, which is the
+                        // one thing the bar cannot do for a hidden Search tab.
+                        searchEntryFrom != null && route == null && detail == null -> {
+                            {
+                                selectedTab = searchEntryFrom ?: selectedTab
+                                searchEntryFrom = null
+                            }
+                        }
                         route != null || detail != null || selectedMoodGenre != null -> goBack
                         else -> null
                     },
@@ -4405,9 +4455,8 @@ private fun Tune13App(
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
 
-                // Whichever bar is drawing reports its height here, for the
-                // guard to read at layout — never in composition, see the guard.
-                val floatingBarsHeight = remember { mutableIntStateOf(0) }
+                // Whichever bar is drawing reports its height into the state
+                // declared above, for the padding and for the guard.
                 FloatingBarsTapGuard(
                     barsHeight = { floatingBarsHeight.intValue },
                     modifier = Modifier.align(Alignment.BottomCenter),
@@ -4419,6 +4468,7 @@ private fun Tune13App(
                 val onTabSelected: (Int) -> Unit = { index ->
                     navigator.clear()
                     viewModel.closeMoodGenre()
+                    searchEntryFrom = null
                     selectedTab = index
 
                     // Every search tab tap resets the field, focuses it, and opens
