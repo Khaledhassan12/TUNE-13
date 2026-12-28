@@ -22,6 +22,14 @@ internal class FakePrefs : SharedPreferences {
     var commits: Int = 0
         private set
 
+    /**
+     * The thread each synchronous write ran on, newest last.
+     *
+     * Kept so a test can prove work moved off a caller's thread rather than
+     * only that it happened.
+     */
+    val commitThreads: MutableList<String> = java.util.concurrent.CopyOnWriteArrayList()
+
     override fun getAll(): Map<String, *> = HashMap(data)
     override fun getString(key: String?, defValue: String?): String? = data[key] as? String ?: defValue
     override fun getStringSet(key: String?, defValues: Set<String>?): Set<String>? = data[key] as? Set<String> ?: defValues
@@ -47,7 +55,12 @@ internal class FakePrefs : SharedPreferences {
         override fun putBoolean(key: String?, value: Boolean): SharedPreferences.Editor { if (key != null) pending[key] = value; return this }
         override fun remove(key: String?): SharedPreferences.Editor { if (key != null) removed += key; return this }
         override fun clear(): SharedPreferences.Editor { clearAll = true; return this }
-        override fun commit(): Boolean { commits++; apply(); return true }
+        override fun commit(): Boolean {
+        commits++
+        commitThreads += Thread.currentThread().name
+        apply()
+        return true
+    }
         override fun apply() {
             writes++
             if (clearAll) data.clear()

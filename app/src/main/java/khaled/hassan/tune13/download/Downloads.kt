@@ -905,11 +905,27 @@ object Downloads {
      * has just been shown to be false is not worth keeping to be shown false
      * again on the next play.
      */
-    fun verifiedSavedUri(videoId: String): String? {
+    fun verifiedSavedUri(videoId: String): String? = verifiedSavedUri(videoId, ::isMissingLocalFile)
+
+    /**
+     * [verifiedSavedUri] with the "is it still there" answer supplied.
+     *
+     * A seam, and only that: the production path passes [isMissingLocalFile],
+     * so the behaviour is the same one described above. It exists because that
+     * function reads a `Uri`, and a plain JVM test has no working
+     * `android.net.Uri` to hand it - which made the rule untestable exactly
+     * where it is easiest to get wrong.
+     *
+     * @param missing whether the recorded uri names a file that is gone.
+     */
+    internal fun verifiedSavedUri(videoId: String, missing: (String) -> Boolean): String? {
         val recorded = _saved.value[videoId] ?: return null
-        if (!isMissingLocalFile(recorded)) return recorded
+        if (!missing(recorded)) return recorded
         Log.d(TAG, "$videoId was downloaded but the file is gone; forgetting it")
-        forget(videoId)
+        // Not [forget]: this runs while a queue is being built, once per item,
+        // and forgetting is a re-encode of the whole record and a write to disk.
+        // The answer is already "missing" - the record is tidied up after.
+        forgetLater(videoId)
         return null
     }
 
@@ -923,6 +939,45 @@ object Downloads {
 
     private fun forget(videoId: String) {
         record(saved = { it - videoId }, meta = { it - videoId })
+    }
+
+    /** Ids a caller found missing but could not wait to record. Guarded by [lock]. */
+    private val forgetting = LinkedHashSet<String>()
+
+    /** The one job draining [forgetting]; null when nothing is queued. */
+    private var forgetJob: Job? = null
+
+    /**
+     * Forget [videoId] without making the caller pay for the write.
+     *
+     * [verifiedSavedUri] is reached from the player-state path - once per item
+     * of a queue - and [record] re-encodes the entire record and commits it.
+     * Doing that on the thread that is building a queue is the same stall the
+     * batch download had before it moved to [enqueueScope], so the tidying is
+     * handed to that scope instead. What is written is unchanged: the same two
+     * maps, minus the ids, through the same [record].
+     *
+     * Batched because the misses arrive together: a library whose folder was
+     * cleared reports every row at once, and one encode for the batch beats one
+     * per row. The loop is what makes a late arrival wait for the next pass
+     * rather than be lost behind an active job.
+     */
+    private fun forgetLater(videoId: String) {
+        synchronized(lock) {
+            forgetting += videoId
+            if (forgetJob?.isActive == true) return
+            forgetJob = enqueueScope.launch { flushForgetting() }
+        }
+    }
+
+    private suspend fun flushForgetting() {
+        while (true) {
+            val ids = synchronized(lock) {
+                if (forgetting.isEmpty()) return
+                forgetting.toSet().also { forgetting.clear() }
+            }
+            record(saved = { it - ids }, meta = { it - ids })
+        }
     }
 
     /**
