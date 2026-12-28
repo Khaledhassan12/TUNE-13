@@ -2089,4 +2089,7 @@
     <string name="update_status_managed_by_store">अपडेट Google Play से आते हैं</string>
     <string name="playlist_sync_storage_title">प्लेलिस्ट डाउनलोड रुके हुए हैं</string>
     <string name="playlist_sync_storage_text">Tune 13 को स्टोरेज में सहेजने की अनुमति चाहिए। अनुमति देने के लिए टैप करें, सिंक जारी रहेगा।</string>
+    <string name="voice_search_disclosure_title">माइक्रोफ़ोन से खोजें</string>
+    <string name="voice_search_disclosure_body">Tune 13 कुछ सेकंड की आवाज़ आपके फ़ोन की वाक् पहचान सेवा को भेजता है और जवाब को खोज शब्दों में बदल देता है। कुछ भी रिकॉर्ड या सहेजा नहीं जाता, और खोज खत्म होते ही माइक्रोफ़ोन बंद हो जाता है। आप टाइप भी कर सकते हैं।</string>
+    <string name="voice_search_disclosure_allow">माइक्रोफ़ोन की अनुमति दें</string>
 </resources>

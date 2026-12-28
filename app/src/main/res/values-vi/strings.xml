@@ -1998,4 +1998,7 @@
     <string name="update_status_managed_by_store">Bản cập nhật đến từ Google Play</string>
     <string name="playlist_sync_storage_title">Tải danh sách phát đang tạm dừng</string>
     <string name="playlist_sync_storage_text">Tune 13 cần quyền ghi vào bộ nhớ. Chạm để cho phép, quá trình đồng bộ sẽ tiếp tục.</string>
+    <string name="voice_search_disclosure_title">Tìm kiếm bằng micrô</string>
+    <string name="voice_search_disclosure_body">Tune 13 gửi vài giây giọng nói đến dịch vụ nhận dạng giọng nói của điện thoại và chuyển kết quả thành từ khóa tìm kiếm. Không có gì được ghi âm hay lưu lại, và micrô đóng khi tìm xong. Bạn cũng có thể gõ.</string>
+    <string name="voice_search_disclosure_allow">Cho phép micrô</string>
 </resources>

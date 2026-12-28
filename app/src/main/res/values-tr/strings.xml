@@ -2045,4 +2045,7 @@
     <string name="update_status_managed_by_store">Güncellemeler Google Play\'den gelir</string>
     <string name="playlist_sync_storage_title">Çalma listesi indirmeleri duraklatıldı</string>
     <string name="playlist_sync_storage_text">Tune 13\'ün depolamaya kaydetme iznine ihtiyacı var. İzin vermek için dokun, eşitleme devam eder.</string>
+    <string name="voice_search_disclosure_title">Mikrofonla ara</string>
+    <string name="voice_search_disclosure_body">Tune 13 birkaç saniyelik konuşmayı telefonunun konuşma tanıma hizmetine gönderir ve yanıtı arama sözcüklerine çevirir. Hiçbir şey kaydedilmez veya saklanmaz; arama bitince mikrofon kapanır. Yazarak da arayabilirsin.</string>
+    <string name="voice_search_disclosure_allow">Mikrofona izin ver</string>
 </resources>

@@ -1920,4 +1920,7 @@
     <string name="update_status_managed_by_store">업데이트는 Google Play에서 제공됩니다</string>
     <string name="playlist_sync_storage_title">재생목록 다운로드가 일시중지됨</string>
     <string name="playlist_sync_storage_text">Tune 13에 저장 공간 쓰기 권한이 필요합니다. 눌러서 허용하면 동기화가 계속됩니다.</string>
+    <string name="voice_search_disclosure_title">마이크로 검색</string>
+    <string name="voice_search_disclosure_body">Tune 13이 몇 초의 음성을 휴대폰의 음성 인식 서비스로 보내 검색어로 바꿉니다. 녹음하거나 저장하는 것은 없으며, 검색이 끝나면 마이크가 닫힙니다. 직접 입력해도 됩니다.</string>
+    <string name="voice_search_disclosure_allow">마이크 허용</string>
 </resources>

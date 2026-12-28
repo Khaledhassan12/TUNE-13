@@ -1955,4 +1955,8 @@
     <!-- Playlist sync could not write to storage; see ISSUES.md F10. -->
     <string name="playlist_sync_storage_title">Playlist downloads are paused</string>
     <string name="playlist_sync_storage_text">Tune 13 needs permission to save to storage. Tap to allow it, and syncing carries on.</string>
+    <!-- Voice search asks for the same microphone; same disclosure order as recognition. -->
+    <string name="voice_search_disclosure_title">Search with your microphone</string>
+    <string name="voice_search_disclosure_body">Tune 13 sends a few seconds of speech to your phone\'s speech recognition service and turns the answer into search words. Nothing is recorded, saved or kept, and the microphone closes when the search ends. You can always type instead.</string>
+    <string name="voice_search_disclosure_allow">Allow microphone</string>
 </resources>

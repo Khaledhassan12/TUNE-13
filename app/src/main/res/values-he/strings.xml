@@ -2101,4 +2101,7 @@
     <string name="update_status_managed_by_store">העדכונים מגיעים מ-Google Play</string>
     <string name="playlist_sync_storage_title">הורדות הפלייליסט מושהות</string>
     <string name="playlist_sync_storage_text">Tune 13 צריך הרשאה לשמור באחסון. הקש כדי לאשר, והסנכרון ימשיך.</string>
+    <string name="voice_search_disclosure_title">חיפוש באמצעות המיקרופון</string>
+    <string name="voice_search_disclosure_body">Tune 13 שולח כמה שניות של דיבור לשירות זיהוי הדיבור של הטלפון והופך את התשובה למילות חיפוש. שום דבר לא מוקלט או נשמר, והמיקרופון נסגר בסיום החיפוש. אפשר גם להקליד.</string>
+    <string name="voice_search_disclosure_allow">אישור המיקרופון</string>
 </resources>

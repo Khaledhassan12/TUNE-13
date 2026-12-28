@@ -1871,4 +1871,7 @@
     <string name="update_status_managed_by_store">Uppdateringar kommer från Google Play</string>
     <string name="playlist_sync_storage_title">Nedladdning av spellistor är pausad</string>
     <string name="playlist_sync_storage_text">Tune 13 behöver behörighet att spara i lagringen. Tryck för att tillåta, så fortsätter synkningen.</string>
+    <string name="voice_search_disclosure_title">Sök med mikrofonen</string>
+    <string name="voice_search_disclosure_body">Tune 13 skickar några sekunder tal till telefonens taligenkänning och gör om svaret till sökord. Inget spelas in eller sparas, och mikrofonen stängs när sökningen är klar. Du kan också skriva.</string>
+    <string name="voice_search_disclosure_allow">Tillåt mikrofon</string>
 </resources>

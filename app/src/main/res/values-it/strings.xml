@@ -2028,4 +2028,7 @@
     <string name="update_status_managed_by_store">Gli aggiornamenti arrivano da Google Play</string>
     <string name="playlist_sync_storage_title">I download delle playlist sono in pausa</string>
     <string name="playlist_sync_storage_text">Tune 13 ha bisogno del permesso di scrivere nello spazio di archiviazione. Tocca per consentirlo e la sincronizzazione riprende.</string>
+    <string name="voice_search_disclosure_title">Cerca con il microfono</string>
+    <string name="voice_search_disclosure_body">Tune 13 invia qualche secondo di parlato al servizio di riconoscimento vocale del telefono e trasforma la risposta in parole di ricerca. Nulla viene registrato o salvato e il microfono si chiude al termine della ricerca. Puoi anche scrivere.</string>
+    <string name="voice_search_disclosure_allow">Consenti microfono</string>
 </resources>

@@ -18,10 +18,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.chrisbanes.haze.HazeState
+import khaled.hassan.tune13.R
 import khaled.hassan.tune13.sharedui.resources.Res as SharedRes
 import khaled.hassan.tune13.sharedui.resources.voice_search_failed
 import khaled.hassan.tune13.sharedui.resources.voice_search_no_speech
@@ -68,6 +72,10 @@ fun rememberVoiceSearch(onHeard: (String) -> Unit): VoiceSearchHandle {
     val heard = rememberUpdatedState(onHeard)
     var listening by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<VoiceSearchProblem?>(null) }
+    // The disclosure that has to come before the system prompt, the same shape
+    // the recognition sheet uses: explain the microphone, take an affirmative
+    // tap, then ask Android.
+    var askDisclosure by remember { mutableStateOf(false) }
     // Made once and kept: building a recogniser per tap costs a connection to
     // the recognition service, and the first take of a fresh one is clipped.
     // Not Compose state — nothing draws from it.
@@ -157,7 +165,7 @@ fun rememberVoiceSearch(onHeard: (String) -> Unit): VoiceSearchHandle {
             VoiceSearchAction.Unavailable -> problem = VoiceSearchProblem.Unavailable
             VoiceSearchAction.AskForMicrophone -> {
                 problem = null
-                askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)
+                askDisclosure = true
             }
             VoiceSearchAction.Start -> {
                 problem = null
@@ -175,6 +183,29 @@ fun rememberVoiceSearch(onHeard: (String) -> Unit): VoiceSearchHandle {
             slot.recognizer?.destroy()
             slot.recognizer = null
         }
+    }
+
+    if (askDisclosure) {
+        AlertDialog(
+            onDismissRequest = { askDisclosure = false },
+            title = { Text(androidx.compose.ui.res.stringResource(R.string.voice_search_disclosure_title)) },
+            text = { Text(androidx.compose.ui.res.stringResource(R.string.voice_search_disclosure_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        askDisclosure = false
+                        askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)
+                    },
+                ) {
+                    Text(androidx.compose.ui.res.stringResource(R.string.voice_search_disclosure_allow))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { askDisclosure = false }) {
+                    Text(androidx.compose.ui.res.stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 
     return VoiceSearchHandle(

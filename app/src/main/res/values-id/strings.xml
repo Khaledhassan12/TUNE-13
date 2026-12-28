@@ -2058,4 +2058,7 @@
     <string name="update_status_managed_by_store">Pembaruan datang dari Google Play</string>
     <string name="playlist_sync_storage_title">Unduhan playlist dijeda</string>
     <string name="playlist_sync_storage_text">Tune 13 perlu izin untuk menyimpan ke penyimpanan. Ketuk untuk mengizinkan, dan sinkronisasi berlanjut.</string>
+    <string name="voice_search_disclosure_title">Cari dengan mikrofon</string>
+    <string name="voice_search_disclosure_body">Tune 13 mengirim beberapa detik suara ke layanan pengenal suara di ponselmu dan mengubah jawabannya menjadi kata pencarian. Tidak ada yang direkam atau disimpan, dan mikrofon tertutup saat pencarian selesai. Kamu juga bisa mengetik.</string>
+    <string name="voice_search_disclosure_allow">Izinkan mikrofon</string>
 </resources>

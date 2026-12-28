@@ -2058,4 +2058,7 @@
     <string name="update_status_managed_by_store">更新來自 Google Play</string>
     <string name="playlist_sync_storage_title">歌單下載已暫停</string>
     <string name="playlist_sync_storage_text">Tune 13 需要儲存空間的寫入權限。點按以允許，同步將會繼續。</string>
+    <string name="voice_search_disclosure_title">用麥克風搜尋</string>
+    <string name="voice_search_disclosure_body">Tune 13 會將幾秒鐘的語音傳送到手機的語音辨識服務，並把結果轉成搜尋字詞。不會錄音，也不會儲存，搜尋結束後麥克風即關閉。你也可以直接輸入。</string>
+    <string name="voice_search_disclosure_allow">允許使用麥克風</string>
 </resources>

@@ -2137,4 +2137,7 @@
     <string name="update_status_managed_by_store">Обновления приходят из Google Play</string>
     <string name="playlist_sync_storage_title">Загрузка плейлистов приостановлена</string>
     <string name="playlist_sync_storage_text">Tune 13 нужно разрешение на запись в память. Нажмите, чтобы разрешить, и синхронизация продолжится.</string>
+    <string name="voice_search_disclosure_title">Искать с микрофоном</string>
+    <string name="voice_search_disclosure_body">Tune 13 отправляет несколько секунд речи в службу распознавания речи телефона и превращает ответ в слова для поиска. Ничего не записывается и не сохраняется, а микрофон закрывается после поиска. Можно и просто печатать.</string>
+    <string name="voice_search_disclosure_allow">Разрешить микрофон</string>
 </resources>
