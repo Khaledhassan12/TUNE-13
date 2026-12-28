@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
+import khaled.hassan.tune13.data.InstallSource
 
 /**
  * What the phone's own battery settings let Tune 13 do once the screen is off,
@@ -125,10 +126,22 @@ internal object BackgroundAccess {
         }
     }
 
-    /** Android's own question: "let it run in the background?". */
+    /**
+     * Android's own question: "let it run in the background?".
+     *
+     * A sideloaded build asks it directly, which is the one tap this switch
+     * deserves. Play restricts that direct request to a short list of app types
+     * and a music player is not on it, so a copy that came from Play opens the
+     * system's own list of apps instead and the listener finds Tune 13 there.
+     * The switch is the same switch; only the page it is on differs.
+     */
     @SuppressLint("BatteryLife") // Playing music with the screen off is the app's whole purpose.
     fun ask(context: Context) {
-        val question = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri(context))
+        val question = if (InstallSource.fromPlay(context)) {
+            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        } else {
+            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri(context))
+        }
         if (!open(context, question)) openAppSettings(context)
     }
 
