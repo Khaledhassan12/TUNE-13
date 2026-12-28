@@ -2042,4 +2042,10 @@
     <string name="eight_d_seconds">%1$d秒</string>
     <string name="eight_d_intensity">深度</string>
     <string name="eight_d_percent">%1$d%%</string>
+    <string name="reset_settings">重設設定</string>
+    <string name="reset_settings_subtitle">回到 Tune 13 最初的狀態，不動你的帳號和 Replay</string>
+    <string name="reset_settings_title">重設所有設定？</string>
+    <string name="reset_settings_warning">每項設定都會回到 Tune 13 最初的狀態。你的帳號、下載、播放清單和 Replay 保持不變。</string>
+    <string name="reset_settings_action">重設</string>
+    <string name="reset_settings_done">設定已重設</string>
 </resources>

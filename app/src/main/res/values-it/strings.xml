@@ -2012,4 +2012,10 @@
     <string name="eight_d_seconds">%1$ds</string>
     <string name="eight_d_intensity">Profondità</string>
     <string name="eight_d_percent">%1$d%%</string>
+    <string name="reset_settings">Ripristina impostazioni</string>
+    <string name="reset_settings_subtitle">Torna al punto di partenza di Tune 13, senza toccare l\'account o il Replay</string>
+    <string name="reset_settings_title">Ripristinare tutte le impostazioni?</string>
+    <string name="reset_settings_warning">Ogni impostazione torna al punto di partenza di Tune 13. Account, download, playlist e Replay restano come sono.</string>
+    <string name="reset_settings_action">Ripristina</string>
+    <string name="reset_settings_done">Impostazioni ripristinate</string>
 </resources>

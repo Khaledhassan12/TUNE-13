@@ -2073,4 +2073,10 @@
     <string name="eight_d_seconds">%1$dसे</string>
     <string name="eight_d_intensity">गहराई</string>
     <string name="eight_d_percent">%1$d%%</string>
+    <string name="reset_settings">सेटिंग्स रीसेट करें</string>
+    <string name="reset_settings_subtitle">Tune 13 की शुरुआत जैसा कर दें, आपके खाते या Replay को छुए बिना</string>
+    <string name="reset_settings_title">सारी सेटिंग्स रीसेट करें?</string>
+    <string name="reset_settings_warning">हर सेटिंग Tune 13 की शुरुआत जैसी हो जाएगी। आपका खाता, डाउनलोड, प्लेलिस्ट और Replay जैसे हैं वैसे ही रहेंगे।</string>
+    <string name="reset_settings_action">रीसेट</string>
+    <string name="reset_settings_done">सेटिंग्स रीसेट हो गईं</string>
 </resources>

@@ -240,6 +240,12 @@
     <string name="export_data">Export data</string>
     <string name="export_data_subtitle">Settings and listening history, as one JSON file</string>
     <string name="import_data">Import data</string>
+    <string name="reset_settings">Reset settings</string>
+    <string name="reset_settings_subtitle">Back to how Tune 13 started, without touching your account or your Replay</string>
+    <string name="reset_settings_title">Reset every setting?</string>
+    <string name="reset_settings_warning">Every setting goes back to how Tune 13 started. Your account, your downloads, your playlists and your Replay stay as they are.</string>
+    <string name="reset_settings_action">Reset</string>
+    <string name="reset_settings_done">Settings reset</string>
     <string name="import_data_subtitle">Replaces the settings and history on this device</string>
     <string name="import_backup_title">Import a backup?</string>
     <string name="choose_file">Choose file</string>

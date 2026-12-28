@@ -2042,4 +2042,10 @@
     <string name="eight_d_seconds">%1$dd</string>
     <string name="eight_d_intensity">Kedalaman</string>
     <string name="eight_d_percent">%1$d%%</string>
+    <string name="reset_settings">Atur ulang pengaturan</string>
+    <string name="reset_settings_subtitle">Kembali ke kondisi awal Tune 13, tanpa menyentuh akun atau Replay-mu</string>
+    <string name="reset_settings_title">Atur ulang semua pengaturan?</string>
+    <string name="reset_settings_warning">Semua pengaturan kembali ke kondisi awal Tune 13. Akun, unduhan, playlist, dan Replay-mu tetap seperti sekarang.</string>
+    <string name="reset_settings_action">Atur ulang</string>
+    <string name="reset_settings_done">Pengaturan diatur ulang</string>
 </resources>

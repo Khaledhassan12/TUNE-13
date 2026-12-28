@@ -2121,4 +2121,10 @@
     <string name="eight_d_seconds">%1$dс</string>
     <string name="eight_d_intensity">Глубина</string>
     <string name="eight_d_percent">%1$d%%</string>
+    <string name="reset_settings">Сбросить настройки</string>
+    <string name="reset_settings_subtitle">Вернуть состояние Tune 13 по умолчанию, не трогая аккаунт и Replay</string>
+    <string name="reset_settings_title">Сбросить все настройки?</string>
+    <string name="reset_settings_warning">Все настройки вернутся к состоянию Tune 13 по умолчанию. Аккаунт, загрузки, плейлисты и Replay останутся как есть.</string>
+    <string name="reset_settings_action">Сбросить</string>
+    <string name="reset_settings_done">Настройки сброшены</string>
 </resources>

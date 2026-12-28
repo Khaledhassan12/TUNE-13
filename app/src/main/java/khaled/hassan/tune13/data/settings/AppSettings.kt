@@ -1846,6 +1846,28 @@ object AppSettings {
         StreamResolver.forgetResolved()
     }
 
+    /**
+     * Puts every setting back to what a fresh install has, and nothing else.
+     *
+     * Deliberately not "clear the file": this one also holds two things that
+     * are not settings. [SECRETS] are only *looked for* here — their values
+     * live in the encrypted store — and the Replay chapters watched per year
+     * are the record of what the listener has seen rather than a preference,
+     * so a reset that took them would take the year's history with it. Both
+     * survive; every other key goes, and [readAll] puts the flows back to their
+     * defaults so nothing has to be restarted.
+     *
+     * The account is untouched too: signing out is its own row, and someone
+     * resetting their theme does not expect to be signed out of YouTube.
+     */
+    fun resetSettings() {
+        if (!this::prefs.isInitialized) return
+        val kept = SECRETS + prefs.all.keys.filter { it.startsWith(KEY_REPLAY_CHAPTERS) }
+        val stale = prefs.all.keys - kept
+        prefs.edit().apply { stale.forEach { remove(it) } }.apply()
+        readAll()
+    }
+
     fun setSpatialMode(mode: SpatialMode) {
         spatialMode.value = mode
         prefs.edit().putString(KEY_SPATIAL_MODE, mode.name).apply()

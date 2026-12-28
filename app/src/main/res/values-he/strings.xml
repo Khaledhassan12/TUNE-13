@@ -2085,4 +2085,10 @@
     <string name="eight_d_seconds">%1$dשנ׳</string>
     <string name="eight_d_intensity">עומק</string>
     <string name="eight_d_percent">%1$d%%</string>
+    <string name="reset_settings">איפוס הגדרות</string>
+    <string name="reset_settings_subtitle">חזרה למצב ההתחלתי של Tune 13, בלי לגעת בחשבון או ב-Replay</string>
+    <string name="reset_settings_title">לאפס את כל ההגדרות?</string>
+    <string name="reset_settings_warning">כל הגדרה חוזרת למצב ההתחלתי של Tune 13. החשבון, ההורדות, הפלייליסטים וה-Replay נשארים כמו שהם.</string>
+    <string name="reset_settings_action">איפוס</string>
+    <string name="reset_settings_done">ההגדרות אופסו</string>
 </resources>

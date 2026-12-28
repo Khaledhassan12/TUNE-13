@@ -1855,4 +1855,10 @@
     <string name="eight_d_seconds">%1$ds</string>
     <string name="eight_d_intensity">Djup</string>
     <string name="eight_d_percent">%1$d%%</string>
+    <string name="reset_settings">Återställ inställningar</string>
+    <string name="reset_settings_subtitle">Tillbaka till så som Tune 13 började, utan att röra ditt konto eller din Replay</string>
+    <string name="reset_settings_title">Återställ alla inställningar?</string>
+    <string name="reset_settings_warning">Varje inställning går tillbaka till så som Tune 13 började. Ditt konto, dina nedladdningar, dina spellistor och din Replay är kvar som de är.</string>
+    <string name="reset_settings_action">Återställ</string>
+    <string name="reset_settings_done">Inställningarna återställda</string>
 </resources>

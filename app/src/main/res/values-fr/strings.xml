@@ -2074,4 +2074,10 @@
     <string name="eight_d_seconds">%1$ds</string>
     <string name="eight_d_intensity">Profondeur</string>
     <string name="eight_d_percent">%1$d%%</string>
+    <string name="reset_settings">Réinitialiser les réglages</string>
+    <string name="reset_settings_subtitle">Reviens à l\'état de départ de Tune 13, sans toucher à ton compte ni à ton Replay</string>
+    <string name="reset_settings_title">Réinitialiser tous les réglages ?</string>
+    <string name="reset_settings_warning">Tous les réglages reviennent à l\'état de départ de Tune 13. Ton compte, tes téléchargements, tes playlists et ton Replay restent tels quels.</string>
+    <string name="reset_settings_action">Réinitialiser</string>
+    <string name="reset_settings_done">Réglages réinitialisés</string>
 </resources>

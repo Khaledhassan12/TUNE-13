@@ -2043,4 +2043,10 @@
     <string name="eight_d_seconds">%1$d秒</string>
     <string name="eight_d_intensity">深さ</string>
     <string name="eight_d_percent">%1$d%%</string>
+    <string name="reset_settings">設定をリセット</string>
+    <string name="reset_settings_subtitle">Tune 13 の初期状態に戻します。アカウントと Replay はそのままです</string>
+    <string name="reset_settings_title">すべての設定をリセットしますか？</string>
+    <string name="reset_settings_warning">すべての設定が Tune 13 の初期状態に戻ります。アカウント、ダウンロード、プレイリスト、Replay はそのまま残ります。</string>
+    <string name="reset_settings_action">リセット</string>
+    <string name="reset_settings_done">設定をリセットしました</string>
 </resources>

@@ -403,6 +403,7 @@ fun SettingsScreen(
     var exportStatus by remember { mutableStateOf<String?>(null) }
     var importStatus by remember { mutableStateOf<String?>(null) }
     var confirmImport by remember { mutableStateOf(false) }
+    var confirmResetSettings by remember { mutableStateOf(false) }
     var confirmClearSongCache by remember { mutableStateOf(false) }
     var confirmDeleteAutomixModel by remember { mutableStateOf(false) }
     var showPerformanceWarning by remember { mutableStateOf(false) }
@@ -2318,6 +2319,19 @@ fun SettingsScreen(
             row(driveBackupTitle, "backup", "restore", "google", "drive", "cloud") {
                 DriveBackupSettingsRow(title = driveBackupTitle, onClick = onDriveBackup)
             }
+            // Under the backup rows rather than at the foot of the sheet: the
+            // three of them are the same promise — your settings are yours to
+            // keep, carry and put back — and a reset beside them is read as
+            // the last of them instead of as something hidden away.
+            val resetSettingsTitle = stringResource(R.string.reset_settings)
+            row(resetSettingsTitle, "reset", "defaults", "clear", "restore") {
+                SettingsRow(
+                    icon = SfIcons.Revert,
+                    title = resetSettingsTitle,
+                    subtitle = stringResource(R.string.reset_settings_subtitle),
+                    onClick = { confirmResetSettings = true },
+                )
+            }
         }
 
         // No footer: it only restated the stop-on-close row's own subtitle,
@@ -2653,6 +2667,30 @@ fun SettingsScreen(
                 .padding(top = 24.dp, bottom = 8.dp),
         )
         }
+    }
+
+    // Says what it keeps, because the two things it keeps are the two someone
+    // would worry about: their account and the year's Replay.
+    if (confirmResetSettings) {
+        AlertDialog(
+            onDismissRequest = { confirmResetSettings = false },
+            title = { Text(stringResource(R.string.reset_settings_title)) },
+            text = { Text(stringResource(R.string.reset_settings_warning)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmResetSettings = false
+                    AppSettings.resetSettings()
+                    Toast.makeText(context, context.getString(R.string.reset_settings_done), Toast.LENGTH_SHORT).show()
+                }) {
+                    Text(stringResource(R.string.reset_settings_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmResetSettings = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 
     // Everything in the Cached songs folder goes with it, so say so first.

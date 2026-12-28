@@ -2129,4 +2129,10 @@
     <string name="eight_d_seconds">%1$ds</string>
     <string name="eight_d_intensity">Głębia</string>
     <string name="eight_d_percent">%1$d%%</string>
+    <string name="reset_settings">Przywróć ustawienia</string>
+    <string name="reset_settings_subtitle">Wróć do stanu początkowego Tune 13, nie ruszając konta ani Replay</string>
+    <string name="reset_settings_title">Przywrócić wszystkie ustawienia?</string>
+    <string name="reset_settings_warning">Każde ustawienie wraca do stanu początkowego Tune 13. Twoje konto, pobrane pliki, playlisty i Replay zostają bez zmian.</string>
+    <string name="reset_settings_action">Przywróć</string>
+    <string name="reset_settings_done">Ustawienia przywrócone</string>
 </resources>
