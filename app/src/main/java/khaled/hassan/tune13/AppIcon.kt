@@ -35,10 +35,33 @@ enum class AppIcon(
     White("LauncherWhite", R.mipmap.ic_white, R.string.app_icon_white, R.drawable.ic_white_preview),
     Mono("LauncherMono", R.mipmap.ic_mono, R.string.app_icon_mono, R.drawable.ic_mono_preview);
 
-    private fun component(context: Context) =
-        ComponentName(context.packageName, "khaled.hassan.tune13.$alias")
+    private fun component(context: Context) = ComponentName(context.packageName, className(alias))
 
     companion object {
+        /**
+         * The package the alias classes live in: the namespace, which is also the
+         * applicationId of the release build and is not the applicationId of a
+         * suffixed one.
+         *
+         * A component name has two halves and they are not the same string. The
+         * first, the package, has to be the applicationId so the package manager
+         * can find the app; the second, the class, is where the class was
+         * compiled, which is the namespace for every flavour and build type.
+         * Writing the class as the applicationId plus the alias is what made the
+         * dev build (applicationId khaled.hassan.tune13.dev) ask for
+         * khaled.hassan.tune13.dev.LauncherMonochrome, a class that has never
+         * existed: state() swallowed the failure and answered DEFAULT, then
+         * apply() tried to disable a legacy alias that could not resolve and took
+         * the process down in Application.onCreate.
+         */
+        private const val NAMESPACE = "khaled.hassan.tune13"
+
+        /** The one place an alias's class name is built. */
+        internal fun className(alias: String): String = "$NAMESPACE.$alias"
+
+        /** The retired aliases, exposed so a test can hold them to the manifest. */
+        internal val legacyAliases: List<String> get() = LEGACY_ALIASES
+
         /**
          * The BitChord-era aliases. Their artwork is gone and the picker never
          * offers them, but they stay declared in the manifest: a user who chose one
@@ -60,7 +83,7 @@ enum class AppIcon(
 
         private fun state(context: Context, alias: String): Int =
             context.packageManager.getComponentEnabledSetting(
-                ComponentName(context.packageName, "${context.packageName}.$alias"),
+                ComponentName(context.packageName, className(alias)),
             )
 
         fun current(context: Context): AppIcon =
@@ -85,7 +108,7 @@ enum class AppIcon(
             }
             LEGACY_ALIASES.forEach {
                 pm.setComponentEnabledSetting(
-                    ComponentName(context.packageName, "${context.packageName}.$it"),
+                    ComponentName(context.packageName, className(it)),
                     PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                     PackageManager.DONT_KILL_APP,
                 )
@@ -119,7 +142,7 @@ enum class AppIcon(
             if (legacy != null) {
                 LEGACY_ALIASES.forEach {
                     pm.setComponentEnabledSetting(
-                        ComponentName(pkg, "$pkg.$it"),
+                        ComponentName(pkg, className(it)),
                         PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                         PackageManager.DONT_KILL_APP,
                     )

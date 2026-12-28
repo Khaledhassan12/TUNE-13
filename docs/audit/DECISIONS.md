@@ -127,3 +127,29 @@ note are wrong and are not repeated.
 **Reason:** the GPL and the NOTICE require the attribution. It is not a leftover
 trace of the fork; removing it would be the wrong kind of tidy, and would breach
 the licence the app is distributed under.
+
+## The runtime workflow sits on main, because a branch copy cannot be dispatched
+
+**Decision:** `audit-runtime.yml` is a one-file commit on main (b57154bed, later
+replaced by d832c12ed when the APK staging step was corrected), and the run is
+dispatched from `audit/runtime-ci` against whichever branch it should measure.
+
+**Reason:** GitHub answers 404 for a dispatch of a workflow that exists only on a
+non-default branch - the same wall `audit-baseline.yml` hit. It is safe to sit on
+main for the same reasons: `workflow_dispatch` only, `publish_results` defaults
+to false so a stray dispatch writes nothing, `contents: write` is scoped to the
+publish job alone, and it modifies none of `check.yml`, `debug-apk.yml` or
+`audit-baseline.yml`.
+
+## The contrast guard was pointed at the code, not loosened
+
+**Decision:** `ContrastGuardTest` follows the code the session moved it away from.
+Nothing was deleted, no threshold moved, and it still throws when a name is
+missing.
+
+**Reason:** it is a pre-existing source-text guard that anchored on `DarkColors`
+in `Theme.kt` and on a file-level `TRACK_FILL`. The palette moved to `Palette.kt`
+and the constant is no longer where the guard looked, by design. A guard that
+cannot find its anchor is not a guard, and one that quietly passes when it finds
+nothing is worse than none - so the anchors were corrected to where the code now
+is, and the throw on a missing name stayed.

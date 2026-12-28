@@ -54,6 +54,34 @@ Note on labels: slice 3 (crashes, data loss and permissions) labels every findin
 
 ## Findings, severity order
 
+## P0 - the dev debug build could not start at all
+
+**Severity:** critical. **Label:** VERIFIED (found by the runtime pass, not by reading code).
+
+**Cause:** `AppIcon` builds each launcher alias's class name from the
+`applicationId` rather than the `namespace`. On the dev flavor the two differ
+(`khaled.hassan.tune13.dev` against `khaled.hassan.tune13`), so every alias name
+pointed at a class that does not exist and the process died before the first
+frame.
+
+**Evidence** (`api-30/logcat-crash-buffer.txt` on `audit/runtime-results`,
+emulator API 30, dev debug APK):
+
+```
+FATAL EXCEPTION: main
+Process: khaled.hassan.tune13.dev, PID: 3418
+java.lang.RuntimeException: Unable to create application khaled.hassan.tune13.Tune13Application: java.lang.IllegalArgumentException: Component class khaled.hassan.tune13.dev.LauncherMonochrome does not exist in khaled.hassan.tune13.dev
+Caused by: java.lang.IllegalArgumentException: Component class khaled.hassan.tune13.dev.LauncherMonochrome does not exist in khaled.hassan.tune13.dev
+```
+
+**Blast radius:** dev-only. In a prod build the `applicationId` equals the
+namespace, so the release APK is unaffected and the build Khaled runs is fine.
+The cost is that the dev debug APK `debug-apk.yml` produces has been unable to
+open for anyone who installed it.
+
+**Fixed by:** commit 31, one construction for every launcher alias, with
+`AppIconAliasTest` to keep it that way.
+
 ### POL-01 — The app downloads YouTube audio, which YouTube's terms forbid and Play names as an IP violation
 
 *Source: slice 1 — release readiness and policy · area: Release / policy*
