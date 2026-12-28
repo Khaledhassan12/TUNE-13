@@ -185,12 +185,14 @@ class DownloadStoreTest {
 
     /**
      * The Wi-Fi-only gate, including the case that is easiest to get backwards:
-     * offline. A null [AppSettings.meteredConnection] means there is no active
-     * network at all, and refusing there would blame a Wi-Fi setting for an
-     * outage — the download is let through to fail on the network and say so.
+     * an unknown connection. A null [AppSettings.meteredConnection] is offline
+     * *or* the moment before the connectivity callback has reported - the window
+     * a queue restored from the journal starts in - and letting it through is
+     * how "Wi-Fi only" downloaded over mobile data on a cold boot. Only a
+     * connection known to be unmetered counts.
      */
     @Test
-    fun `wifi-only refuses metered connections and nothing else`() {
+    fun `wifi-only refuses everything but a connection known to be unmetered`() {
         val wifiOnly = AppSettings.wifiOnlyDownloads.value
         val metered = AppSettings.meteredConnection.value
         try {
@@ -201,9 +203,9 @@ class DownloadStoreTest {
             AppSettings.meteredConnection.value = false
             assertTrue(AppSettings.downloadsAllowedNow)
 
-            // Offline: not this setting's business.
+            // Unknown is not unmetered.
             AppSettings.meteredConnection.value = null
-            assertTrue(AppSettings.downloadsAllowedNow)
+            assertFalse(AppSettings.downloadsAllowedNow)
 
             // Off, and mobile data is fair game again.
             AppSettings.wifiOnlyDownloads.value = false
