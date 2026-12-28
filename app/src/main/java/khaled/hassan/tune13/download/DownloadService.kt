@@ -177,6 +177,27 @@ class DownloadService : Service() {
         }
     }
 
+    /**
+     * The system's `dataSync` budget for this app has run out.
+     *
+     * From Android 15 an app that targets 35 or higher gets six hours of
+     * `dataSync` foreground-service time in any 24-hour window, counted across
+     * every service of that type. When it is gone the system calls this, and a
+     * service that has not stopped a few seconds later is killed with
+     * `RemoteServiceException` - a crash, not a clean stop. A long lossless
+     * queue on a slow connection is exactly the shape that reaches the cap.
+     *
+     * So the foreground is given up and the service stops, and the queue is left
+     * alone: [onDestroy] re-queues every durable job, the journal still holds
+     * them, and recovery starts the service again when the budget allows. A
+     * queue too long for one budget finishes across two rather than crashing.
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        Log.w(TAG, "the data-sync budget ran out; stopping with the queue intact")
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
     override fun onDestroy() {
         scope.cancel()
         // Cleared before onStopped schedules recovery: the worker it starts
