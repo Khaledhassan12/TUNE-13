@@ -23,6 +23,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.AnimatedContent
 
 import org.jetbrains.compose.resources.DrawableResource
 import androidx.compose.animation.animateContentSize
@@ -71,8 +74,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CastConnected
-import androidx.compose.material.icons.rounded.Computer
-import androidx.compose.material.icons.rounded.Laptop
+import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Person
@@ -104,9 +106,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Color
@@ -789,11 +789,11 @@ internal fun PlayerActionRow(
     queueOpen: Boolean,
     repeatMode: Int,
     shuffleEnabled: Boolean,
-    autoplayEnabled: Boolean,
     queueRepeatBadgePresence: State<Float>,
     queueAutoplayBadgePresence: State<Float>,
     onToggleLyrics: () -> Unit,
     onToggleQueue: () -> Unit,
+    autoplayEnabled: Boolean,
     onOpenOutput: () -> Unit,
     onListenTogether: () -> Unit,
     /** Opens [ListenTogetherMembersSheet] rather than settings directly. */
@@ -811,7 +811,13 @@ internal fun PlayerActionRow(
     val showPartyButton by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val inParty = rememberPartyBadge().inParty
     // Just the output glyph in the middle.
-    val compact = !showPartyButton && !inParty
+    val compact = !queueOpen && !showPartyButton && !inParty
+    val (badgeIcon, badgeStatus) = when {
+        repeatMode == RepeatModes.ONE -> Tune13Icons.Repeat to Res.string.repeat_one
+        shuffleEnabled -> Tune13Icons.Shuffle to Res.string.shuffle_on
+        repeatMode == RepeatModes.ALL -> Tune13Icons.Repeat to Res.string.repeat_all
+        else -> null to null
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Keep the original output/party spacing and the closer inset for a
         // lone output glyph. Only party visibility changes the spacing now.
@@ -848,22 +854,17 @@ internal fun PlayerActionRow(
                 )
                 }
             }
+            // The output pill stays put whether or not the queue is up; the
+            // queue's modes live on its own glyph and inside the queue, as
+            // upstream has them. See the badges below.
             OutputPartyPill(
                 onOutput = onOpenOutput,
                 onParty = onListenTogether,
                 onOpenMembers = onOpenListenTogetherMembers,
             )
-            val (badgeIcon, badgeStatus) = when {
-                repeatMode == RepeatModes.ONE -> Tune13Icons.QueueRepeatOne to Res.string.repeat_one
-                shuffleEnabled -> Tune13Icons.QueueShuffle to Res.string.shuffle_on
-                repeatMode == RepeatModes.ALL -> Tune13Icons.QueueRepeat to Res.string.repeat_all
-                else -> null to null
-            }
-            // AutoPlay takes the opposite corner, so it shows beside whichever
-            // of shuffle and repeat is up rather than competing for one spot.
-            val anyBadge = badgeIcon != null || autoplayEnabled
             // Keep the glyphs' shared artwork blend, but lay the press disc
             // behind that layer so its translucency isn't dodged with the ink.
+            val anyBadge = badgeIcon != null || autoplayEnabled
             val blendInParent = anyBadge && LocalPlayerChrome.current
             val status = listOfNotNull(
                 badgeStatus?.let { stringResource(it) },
@@ -910,26 +911,28 @@ internal fun PlayerActionRow(
                         bottom = true,
                     )
                 }
+                }
             }
         }
     }
 }
 
 @Composable
+internal fun rememberQueueAutoplayBadgePresence(queueOpen: Boolean, autoplayEnabled: Boolean): State<Float> {
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val target = if (!queueOpen && autoplayEnabled) 1f else 0f
+    if (reduceAnimation) return rememberUpdatedState(target)
+    return animateFloatAsState(
+        targetValue = target,
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "queueAutoplayBadge",
+    )
+}
+
+@Composable
 internal fun rememberQueueRepeatBadgePresence(queueOpen: Boolean, repeatMode: Int, shuffleEnabled: Boolean): State<Float> {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val showBadge = !queueOpen && (shuffleEnabled || repeatMode == RepeatModes.ALL || repeatMode == RepeatModes.ONE)
-    return rememberQueueBadgePresence(showBadge, "queueRepeatBadge")
-}
-
-/** The AutoPlay mark in the queue glyph's lower corner, while AutoPlay is on. */
-@Composable
-internal fun rememberQueueAutoplayBadgePresence(queueOpen: Boolean, autoplayEnabled: Boolean): State<Float> =
-    rememberQueueBadgePresence(!queueOpen && autoplayEnabled, "queueAutoplayBadge")
-
-@Composable
-private fun rememberQueueBadgePresence(showBadge: Boolean, label: String): State<Float> {
-    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     // Follow selection rather than deck visibility. Keep the animation above the
     // deck so it can be in flight when the deck reappears on Back from the queue.
     val target = if (showBadge) 1f else 0f
@@ -937,7 +940,7 @@ private fun rememberQueueBadgePresence(showBadge: Boolean, label: String): State
     return animateFloatAsState(
         targetValue = target,
         animationSpec = tween(180, easing = FastOutSlowInEasing),
-        label = label,
+        label = "queueRepeatBadge",
     )
 }
 
@@ -947,12 +950,11 @@ private fun QueueRepeatBadge(
     presence: State<Float>,
     chrome: Boolean,
     modifier: Modifier,
-    /** In the glyph's lower corner rather than its upper one. */
     bottom: Boolean = false,
 ) {
     val ink = if (chrome) brightRowInk() else chromeWhite(0.95f)
     Box(
-        // Knock the overlapping list stroke out before adding the badge ink.
+        // Knock the overlapping list stroke out before adding the repeat ink.
         modifier = modifier.queueRepeatDisc(presence, cutout = true, bottom = bottom)
             .absolutePadding(
                 top = if (bottom) 0.dp else QueueRepeatBadgeInset,
@@ -1019,7 +1021,7 @@ internal fun QueuePlaybackControls(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             QueuePlaybackPill(
-                icon = Tune13Icons.QueueShuffle,
+                icon = Tune13Icons.Shuffle,
                 label = stringResource(Res.string.queue_shuffle),
                 state = stringResource(if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off),
                 active = shuffleEnabled,
@@ -1029,7 +1031,7 @@ internal fun QueuePlaybackControls(
                 tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
             )
             QueuePlaybackPill(
-                icon = if (repeatMode == RepeatModes.ONE) Tune13Icons.QueueRepeatOne else Tune13Icons.QueueRepeat,
+                icon = if (repeatMode == RepeatModes.ONE) Tune13Icons.Repeat else Tune13Icons.Repeat,
                 label = stringResource(Res.string.queue_repeat),
                 state = when (repeatMode) {
                     RepeatModes.ONE -> stringResource(Res.string.repeat_one)
@@ -1216,7 +1218,10 @@ internal fun sliderInk(): SliderInk? =
 /**
  * Circular hit target used for the track menu and the like control.
  *
- * [showDisc] controls the optional disc and rim without changing the hit target.
+ * [active] brightens the disc rather than only the glyph: this sits on album
+ * artwork of any colour, and a white icon on a white-ish sleeve has no tint
+ * change left to make. The filled star carries the state as a shape too —
+ * see [Tune13Icons.StarFilled].
  */
 @Composable
 internal fun CircleGlyph(
@@ -1422,7 +1427,7 @@ internal fun TransportGlyph(
 }
 
 /** The skip glyphs' width, and their touch box, beside the larger play button. */
-internal val PLAYER_SKIP_ICON_SIZE = 53.dp
+private val PLAYER_SKIP_ICON_SIZE = 53.dp
 private val PLAYER_SKIP_TOUCH_SIZE = 53.dp
 
 /** Draw-only diameter shared by expanded playback controls; hit targets stay unchanged. */
@@ -1440,12 +1445,10 @@ private val BOTTOM_ACTION_SIZE = 44.dp
 private val BOTTOM_ICON_SIZE = 26.dp
 
 /**
- * The lit lyrics/queue tile, measured off Apple Music's: the glyph fills about
- * three quarters of it, its corners about a fifth, and it is the tint at a
- * little over half strength so the artwork still colours it.
+ * The lit lyrics/queue disc: the glyph fills about three quarters of it, and
+ * the tint lets the artwork still colour it.
  */
 private val BOTTOM_ACTIVE_TILE_SIZE = 35.dp
-private val BOTTOM_ACTIVE_TILE_CORNER = 7.dp
 private const val BOTTOM_ACTIVE_TILE_ALPHA = 0.62f
 
 /**
@@ -1614,16 +1617,12 @@ private fun OutputPartyPill(
 private fun rememberOutputGlyph(): OutputGlyph {
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
     val watch by PlayerPlatform.host.watchOutput.collectAsStateWithLifecycle()
-    val pcs by PlayerPlatform.host.connectOutputs.collectAsStateWithLifecycle()
-    val pc = pcs.firstOrNull { it.active }
+    val networkSpeakers by PlayerPlatform.host.networkSpeakers.collectAsStateWithLifecycle()
     val active = rememberAudioOutputs().firstOrNull { it.isActive }
     return when {
         cast.connectedName != null -> OutputGlyph(Icons.Rounded.CastConnected, PILL_OUTPUT_WIDE_SIZE)
         watch.active -> OutputGlyph(Icons.Rounded.Watch, PILL_OUTPUT_TALL_SIZE)
-        pc != null -> OutputGlyph(
-            if (pc.form == "desktop") Icons.Rounded.Computer else Icons.Rounded.Laptop,
-            PILL_OUTPUT_WIDE_SIZE,
-        )
+        networkSpeakers.any { it.active } -> OutputGlyph(Icons.Rounded.Speaker, PILL_OUTPUT_TALL_SIZE)
         else -> when (active?.kind) {
             // No active row is the phone too — the caption under the pill
             // says "This phone" in the same case. AirPlay rather than a phone:
@@ -1759,7 +1758,7 @@ private fun PillSegment(
  * whenever there is one.
  *
  * A party overrides the output rather than sitting beside it because the two
- * are not the same kind of fact. "Kushagra's Phone" answers which speaker in
+ * are not the same kind of fact. "Sam's Phone" answers which speaker in
  * this room; once there are four devices playing the same song, the room is no
  * longer what the listener is checking. The tap follows the label — whichever
  * one is on screen is the thing it opens.
@@ -1773,15 +1772,13 @@ internal fun OutputCaption(
 ) {
     val badge = rememberPartyBadge()
     val outputName = rememberAudioOutputName(accountName)
-    val pcs by PlayerPlatform.host.connectOutputs.collectAsStateWithLifecycle()
-    val pc = pcs.firstOrNull { it.active }
     val outputFormat by PlayerPlatform.host.outputFormat.collectAsStateWithLifecycle()
     // The shine means one thing: the DAC has this track to itself, bit-perfect
     // or at the most the DAC can take. Anything weaker — a hi-res stream on a
     // float-capable route — still passes through Android's mixer, which may
     // resample it, so it no longer earns the same mark.
     // The host's first name, exactly as the output line already shortens the
-    // account's — "Kushagra's Jam" alongside "Kushagra's Phone".
+    // account's — "Sam's Jam" alongside "Sam's Phone".
     val jamName = badge.hostFirstName
         ?.let { stringResource(Res.string.listen_together_jam, it) }
         ?: stringResource(Res.string.listen_together_jam_unnamed)
@@ -1789,7 +1786,7 @@ internal fun OutputCaption(
         .fillMaxWidth(0.65f)
         .additiveChrome(LocalPlayerChrome.current)
         .clickable { if (badge.inParty) onOpenMembers() else onOpenOutput() }
-    if (!badge.inParty && pc == null && (outputFormat.bitPerfect || outputFormat.dacLimited)) {
+    if (!badge.inParty && (outputFormat.bitPerfect || outputFormat.dacLimited)) {
         ShimmerText(
             text = outputName,
             style = MaterialTheme.typography.labelSmall.copy(
@@ -1901,7 +1898,7 @@ internal fun BottomGlyph(
     Box(
         modifier = Modifier
             .size(BOTTOM_ACTION_SIZE)
-            // Lit: a rounded tile with the glyph cut out of it, the
+            // Lit: a circular fill with the glyph cut out of it, the
             // artwork showing through. The glyph is drawn first and the tile over
             // it with SrcOut, which keeps the tile only where the glyph is not.
             // Offscreen only while lit, so an unlit glyph costs no extra layer.
@@ -1918,13 +1915,9 @@ internal fun BottomGlyph(
                     )
                         .drawWithContent {
                             drawContent()
-                            val side = BOTTOM_ACTIVE_TILE_SIZE.toPx()
-                            val corner = BOTTOM_ACTIVE_TILE_CORNER.toPx()
-                            drawRoundRect(
+                            drawCircle(
                                 color = tileColor,
-                                topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f),
-                                size = Size(side, side),
-                                cornerRadius = CornerRadius(corner, corner),
+                                radius = BOTTOM_ACTIVE_TILE_SIZE.toPx() / 2f,
                                 blendMode = BlendMode.SrcOut,
                             )
                         }
