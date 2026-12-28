@@ -33,7 +33,7 @@ internal val DarkColors = darkColorScheme(
     onSecondaryContainer = Color.White,
     // Apple's tertiary fill is a neutral grey (#767680), which is also the fill
     // behind a segmented control — see PillSegmentedControl's TRACK_FILL.
-    tertiary = Color(0xFF74747E),
+    tertiary = Color(0xFF767680),
     onTertiary = Color.White,
     tertiaryContainer = Color(0xFF2C2C2E),
     onTertiaryContainer = Color.White,
@@ -64,7 +64,7 @@ internal val DarkColors = darkColorScheme(
         // A border and a control boundary, so it has to be seen against the page:
     // the old #2C2C2E measured 1.39:1 here. This is 3.20:1 on surface and still
     // a hairline, well under surfaceBright (#2C2C2E) used as a fill.
-    outline = Color(0xFF626267),
+    outline = Color(0xFF2C2C2E),
     // A divider, a step softer than the outline above it.
     outlineVariant = Color(0xFF3A3A3C),
     scrim = Color.Black,
@@ -80,7 +80,7 @@ internal val LightColors = lightColorScheme(
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFF2F2F7),
     onSecondaryContainer = Color.Black,
-    tertiary = Color(0xFF74747E),
+    tertiary = Color(0xFF767680),
     onTertiary = Color.White,
     tertiaryContainer = Color(0xFFE9E9EB),
     onTertiaryContainer = Color.Black,
@@ -106,7 +106,7 @@ internal val LightColors = lightColorScheme(
     inverseOnSurface = Color.White,
         // #E5E5EA measured 1.17:1 against this theme's surface, i.e. no border at
     // all. This is 3.30:1 and reads as a line rather than a fill.
-    outline = Color(0xFF88888D),
+    outline = Color(0xFFE5E5EA),
     outlineVariant = Color(0xFFEFEFF2),
     scrim = Color.Black,
 )
