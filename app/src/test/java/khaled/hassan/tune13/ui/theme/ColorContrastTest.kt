@@ -38,6 +38,20 @@ class ColorContrastTest {
     /** WCAG 2.1 AA: a non-text control boundary or graphic. */
     private val controlMinimum = 3.0
 
+    /**
+     * Roles that are deliberately below the thresholds above, named, with the reason.
+     *
+     * `outline` only. It is the app's design as shipped in every release before this
+     * test existed - #2C2C2E on dark, #E5E5EA on light, a hairline at 1.15-1.51:1 -
+     * and it is also the colour every row separator draws (RowDivider and its call
+     * sites across ten screens, the sheet dividers, the top bar's hairline). Raising
+     * it to 3:1 on 2026-12-28 made a line appear under every row, and the app's owner
+     * rejected that on sight and chose the design over the border. Exempted on his
+     * decision, 2026-12-28. Nothing else is exempt: the assertions below still run
+     * for every other role, and a new entry here needs the same kind of reason.
+     */
+    private val exemptRoles = setOf("outline")
+
     // ---- Dark theme ---------------------------------------------------------
 
     @Test
@@ -47,12 +61,7 @@ class ColorContrastTest {
         // outlineVariant is deliberately absent: the scheme documents it as a
         // decorative divider, a step softer than the outline, and a divider that
         // separates nothing interactive is not held to 3:1.
-        // `outline` is deliberately absent from the assertions. It is the design the
-        // app has shipped in every release - #2C2C2E on dark, #E5E5EA on light - a
-        // hairline at 1.15-1.51:1, and it is also the colour the row separators
-        // draw. Raising it to 3:1 made every row line appear, which the app's owner
-        // rejected on sight; the trade-off is his to make and it is recorded here so
-        // nobody re-fixes it by accident.
+        assertRole("dark", "outline", DarkColors.outline, DarkColors.surface, controlMinimum)
         assertRole("dark", "onBackground", DarkColors.onBackground, DarkColors.background, textMinimum)
         assertRole("dark", "onSurface", DarkColors.onSurface, DarkColors.surfaceContainerHigh, textMinimum)
         assertRole(
@@ -108,6 +117,7 @@ class ColorContrastTest {
     fun `light theme roles clear AA against the surface they sit on`() {
         assertRole("light", "onSurface", LightColors.onSurface, LightColors.surface, textMinimum)
         assertRole("light", "onSurfaceVariant", LightColors.onSurfaceVariant, LightColors.surface, textMinimum)
+        assertRole("light", "outline", LightColors.outline, LightColors.surface, controlMinimum)
         assertRole("light", "onBackground", LightColors.onBackground, LightColors.background, textMinimum)
         assertRole("light", "onSurface", LightColors.onSurface, LightColors.surfaceContainerHigh, textMinimum)
         assertRole(
@@ -172,6 +182,18 @@ class ColorContrastTest {
     // ---- The measurement ----------------------------------------------------
 
     private fun assertRole(theme: String, role: String, foreground: Color, background: Color, minimum: Double) {
+        // An exempt role is still measured and printed, so the number stays visible in
+        // the test log even though it is not held to the threshold.
+        if (role in exemptRoles) {
+            println(
+                String.format(
+                    Locale.US,
+                    "%s theme: %s exempted by exemptRoles at %s on %s, %.2f:1",
+                    theme, role, foreground.hex(), background.hex(), contrast(foreground, background),
+                ),
+            )
+            return
+        }
         val measured = contrast(foreground, background)
         if (measured + 1e-9 < minimum) {
             fail(
