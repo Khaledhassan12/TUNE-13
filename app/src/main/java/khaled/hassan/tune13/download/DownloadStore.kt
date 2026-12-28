@@ -303,6 +303,41 @@ internal fun nextAvailableName(name: String, taken: (String) -> Boolean): String
         context.contentResolver.openFileDescriptor(uri, "r")?.use { true } == true
     }.getOrDefault(false)
 
+    /**
+     * What the media store says about a row, kept with the record it belongs to.
+     *
+     * @property name the row's `DISPLAY_NAME`.
+     * @property dateAddedSeconds the row's `DATE_ADDED`, in seconds.
+     */
+    internal data class ContentFingerprint(val name: String?, val dateAddedSeconds: Long?)
+
+    /**
+     * The store's own description of [uri], or null when it could not be asked.
+     *
+     * Null is "unknown", never "gone": the caller keeps its record and lets
+     * [exists] have the last word. The id in a `content://media/...` uri
+     * belongs to the device rather than to this app, so a record that survived
+     * a restore - or a row deleted and its id handed to somebody else - can
+     * name a file it never wrote. Comparing this against what the record says
+     * is how that is caught.
+     */
+    internal fun contentFingerprint(context: Context, uri: Uri): ContentFingerprint? = runCatching {
+        if (uri.scheme == "file") return@runCatching null
+        context.contentResolver.query(
+            uri,
+            arrayOf(MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATE_ADDED),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            if (!cursor.moveToFirst()) return@use null
+            ContentFingerprint(
+                name = if (cursor.isNull(0)) null else cursor.getString(0),
+                dateAddedSeconds = if (cursor.isNull(1)) null else cursor.getLong(1),
+            )
+        }
+    }.onFailure { Log.w(TAG, "could not read the media store row for $uri: ${it.message}") }.getOrNull()
+
     fun delete(context: Context, uri: Uri): Boolean = runCatching {
         if (uri.scheme == "file") {
             uri.path?.let { path ->

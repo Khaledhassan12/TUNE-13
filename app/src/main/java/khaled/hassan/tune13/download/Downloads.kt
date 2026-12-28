@@ -728,6 +728,11 @@ object Downloads {
      */
     suspend fun savedUri(context: Context, videoId: String): Uri? = withContext(Dispatchers.IO) {
         val recorded = _saved.value[videoId] ?: return@withContext null
+        if (!contentRecordIntact(context, recorded, videoId)) {
+            Log.d(TAG, "$videoId points at a file the store says is not it; forgetting it")
+            forget(videoId)
+            return@withContext null
+        }
         val uri = recorded.toUri()
         if (DownloadStore.exists(context, uri)) return@withContext uri
         Log.d(TAG, "$videoId was downloaded but the file is gone; forgetting it")
@@ -754,6 +759,46 @@ object Downloads {
         if (!uriString.startsWith("file://")) return false
         val path = runCatching { uriString.toUri().path }.getOrNull() ?: return false
         return !File(path).exists()
+    }
+
+    /**
+     * Whether a `content://` record still names the file it was written for.
+     *
+     * [row] is what the store answers for the uri now, or null when it could not
+     * be asked; unknown is not a mismatch, because forgetting a record over a
+     * busy resolver would lose a download that is sitting on the disk. Only a
+     * row that disagrees - a different name, or a different creation time -
+     * makes this false.
+     */
+    internal fun contentRecordTrusted(
+        uri: String,
+        expectedName: String?,
+        expectedAddedSeconds: Long?,
+        row: DownloadStore.ContentFingerprint?,
+    ): Boolean {
+        if (!uri.startsWith("content://")) return true
+        // Written before the fingerprint existed: nothing to compare.
+        if (expectedName == null && expectedAddedSeconds == null) return true
+        if (row == null) return true
+        if (expectedName != null && row.name != null && row.name != expectedName) return false
+        if (expectedAddedSeconds != null && row.dateAddedSeconds != null &&
+            row.dateAddedSeconds != expectedAddedSeconds
+        ) {
+            return false
+        }
+        return true
+    }
+
+    /** [contentRecordTrusted] for one recorded id, asking the store itself. */
+    private fun contentRecordIntact(context: Context, recorded: String, videoId: String): Boolean {
+        if (!recorded.startsWith("content://")) return true
+        val meta = _savedMetadata.value[videoId] ?: return true
+        return contentRecordTrusted(
+            uri = recorded,
+            expectedName = meta.contentName,
+            expectedAddedSeconds = meta.contentDateAddedSeconds,
+            row = DownloadStore.contentFingerprint(context, recorded.toUri()),
+        )
     }
 
     /**
@@ -1043,6 +1088,7 @@ object Downloads {
      * verification in [savedUri] prunes whichever one stops resolving.
      */
     private fun remember(
+        context: Context,
         asked: Song,
         fetched: Song,
         uri: Uri,
@@ -1076,6 +1122,10 @@ object Downloads {
         // is both, and an album page's rows are neither.
         val album = fetched.albumName?.takeIf { it.isNotBlank() }
             ?: asked.albumName?.takeIf { it.isNotBlank() }
+        // What the store says about the row this uri names, so a later read can
+        // tell this file from whatever else ends up behind the same id.
+        val fingerprint = uri.takeIf { it.scheme == "content" }
+            ?.let { DownloadStore.contentFingerprint(context, it) }
         val metaAsked = SavedSongMetadata(
             videoId = asked.videoId,
             title = asked.title,
@@ -1086,6 +1136,8 @@ object Downloads {
             uri = uri.toString(),
             downloadFormat = downloadFormat,
             dateAddedSeconds = dateAddedSeconds,
+            contentName = fingerprint?.name,
+            contentDateAddedSeconds = fingerprint?.dateAddedSeconds,
         )
         val metaFetched = SavedSongMetadata(
             videoId = fetched.videoId,
@@ -1097,6 +1149,8 @@ object Downloads {
             uri = uri.toString(),
             downloadFormat = downloadFormat,
             dateAddedSeconds = dateAddedSeconds,
+            contentName = fingerprint?.name,
+            contentDateAddedSeconds = fingerprint?.dateAddedSeconds,
         )
         record(
             saved = { it + ids.associateWith { id -> uri.toString() } },
@@ -1156,6 +1210,17 @@ object Downloads {
             // materialise that file once, not once per alias.
             if (!seenUris.add(meta.uri)) continue
             val uri = meta.uri.toUri()
+            if (!contentRecordTrusted(
+                    uri = meta.uri,
+                    expectedName = meta.contentName,
+                    expectedAddedSeconds = meta.contentDateAddedSeconds,
+                    row = DownloadStore.contentFingerprint(context, uri),
+                )
+            ) {
+                Log.d(TAG, "${meta.videoId} points at a file the store says is not it; forgetting it")
+                metaMap.filterValues { it.uri == meta.uri }.keys.forEach(::forget)
+                continue
+            }
             if (DownloadStore.exists(context, uri)) {
                 val fileModifiedMillis = uri.takeIf { it.scheme == "file" }
                     ?.path
@@ -1565,7 +1630,7 @@ object Downloads {
         // Already there from a previous run the record lost track of — adopt it
         // rather than writing a second copy beside it.
         plan.alreadyAt?.let { uri ->
-            remember(song, track, uri)
+            remember(context, song, track, uri)
             DownloadSession.done(id)
             clear(id)
             return
@@ -1603,7 +1668,7 @@ object Downloads {
                     // Only this song's own earlier file may be adopted. Two
                     // different recordings can sanitise to the same name.
                     Log.d(TAG, "$name is already in Music; adopting it")
-                    remember(song, track, alreadyThere)
+                    remember(context, song, track, alreadyThere)
                     DownloadSession.done(id)
                     clear(id)
                     return@coroutineScope
@@ -1637,7 +1702,7 @@ object Downloads {
                             artwork = artwork?.await(),
                         )
                     }
-                    remember(song, track, savedUri, route.downloadFormat)
+                    remember(context, song, track, savedUri, route.downloadFormat)
                     DownloadSession.done(id)
                     clear(id)
                     Log.d(TAG, "saved offline ${if (manifest.dash) "DASH" else "HLS"} package for $name")
@@ -1674,7 +1739,7 @@ object Downloads {
                 val artworkUri = MediaTagger.persistArtwork(context, track.thumbnailUrl, cover)
                 val savedUri = destination.commit()
                 pending = null
-                remember(song, track, savedUri, route.downloadFormat, artworkUri)
+                remember(context, song, track, savedUri, route.downloadFormat, artworkUri)
                 DownloadSession.done(id)
                 clear(id)
                 Log.d(TAG, "saved $name")
@@ -2169,6 +2234,18 @@ internal data class SavedSongMetadata(
     val downloadFormat: String? = null,
     /** Stable creation time for downloads that MediaStore does not index. */
     val dateAddedSeconds: Long? = null,
+    /**
+     * What the media store said about the row this `content://` uri names, when
+     * the record was written: its display name and creation time.
+     *
+     * A media id belongs to the device, not to the app, so the same id can name
+     * a different file on another phone, or here after the row was deleted and
+     * the id reused. Null on `file://` records, which need no fingerprint, and
+     * on records written before this existed - those are trusted as they were,
+     * because a record with nothing to compare is not evidence of a mismatch.
+     */
+    val contentName: String? = null,
+    val contentDateAddedSeconds: Long? = null,
 )
 
 /**
