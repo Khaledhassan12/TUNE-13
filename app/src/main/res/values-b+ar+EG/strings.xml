@@ -1953,9 +1953,9 @@
     <string name="eight_d_intensity">العمق</string>
     <string name="eight_d_percent">%1$d%%</string>
     <string name="reset_settings">رجّع الإعدادات</string>
-    <string name="reset_settings_subtitle">رجّع كل حاجة زي ما Tune 13 بدأ، من غير ما تلمس حسابك أو الـReplay</string>
+    <string name="reset_settings_subtitle">رجّع كل حاجة زي ما كانت أول ما نزّلته، من غير ما تلمس حسابك أو الـReplay</string>
     <string name="reset_settings_title">أرجّع كل الإعدادات؟</string>
-    <string name="reset_settings_warning">كل إعداد هيرجع زي ما Tune 13 بدأ. حسابك وتحميلاتك وقوائم التشغيل والـReplay هيفضلوا زي ما هما.</string>
+    <string name="reset_settings_warning">كل إعداد هيرجع زي ما كان أول ما نزّلته. حسابك وتحميلاتك وقوائم التشغيل والـReplay هيفضلوا زي ما هما.</string>
     <string name="reset_settings_action">رجّع</string>
     <string name="reset_settings_done">الإعدادات اترجعت</string>
 </resources>
