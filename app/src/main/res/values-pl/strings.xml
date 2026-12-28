@@ -2135,4 +2135,20 @@
     <string name="reset_settings_warning">Każde ustawienie wraca do stanu początkowego Tune 13. Twoje konto, pobrane pliki, playlisty i Replay zostają bez zmian.</string>
     <string name="reset_settings_action">Przywróć</string>
     <string name="reset_settings_done">Ustawienia przywrócone</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">O aplikacji</string>
+    <string name="third_party_licences">Licencje podmiotów trzecich</string>
+    <string name="third_party_licences_subtitle">Biblioteki, z których zbudowano Tune 13, i ich licencje</string>
+    <string name="recognition_disclosure_title">Znajdź utwór mikrofonem</string>
+    <string name="recognition_disclosure_body">Tune 13 nasłuchuje przez kilka sekund, tworzy z tego odcisk i pyta usługę rozpoznawania, jaki to utwór. Nic nie jest nagrywane ani zapisywane, a mikrofon zamyka się po opuszczeniu tego ekranu. Zawsze możesz wyszukać, wpisując tekst.</string>
+    <string name="recognition_disclosure_allow">Zezwól na mikrofon</string>
+    <string name="update_status_managed_by_store">Aktualizacje pochodzą z Google Play</string>
+    <string name="playlist_sync_storage_title">Pobieranie playlist jest wstrzymane</string>
+    <string name="playlist_sync_storage_text">Tune 13 potrzebuje uprawnienia do zapisu w pamięci. Dotknij, aby je przyznać, a synchronizacja będzie kontynuowana.</string>
+    <string name="voice_search_disclosure_title">Szukaj mikrofonem</string>
+    <string name="voice_search_disclosure_body">Tune 13 wysyła kilka sekund mowy do usługi rozpoznawania mowy w telefonie i zamienia odpowiedź na słowa wyszukiwania. Nic nie jest nagrywane ani zapisywane, a mikrofon zamyka się po zakończeniu wyszukiwania. Możesz też wpisać tekst.</string>
+    <string name="voice_search_disclosure_allow">Zezwól na mikrofon</string>
+    <string name="lossless_output_permission_requires_android_12">Wymaga Androida 12 lub nowszego</string>
+    <string name="privacy_policy">Polityka prywatności</string>
+    <string name="privacy_policy_subtitle">Co Tune 13 wysyła, a co zostaje na telefonie</string>
 </resources>

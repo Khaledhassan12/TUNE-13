@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Which hosts may be spoken to in plain HTTP.
+
+  The app is a media player, so it has one genuine need for cleartext that a
+  host list cannot express: the local network. UPnP/DLNA renderers only speak
+  plain HTTP on the LAN, a self-hosted WebDAV or addon server is an address
+  somebody typed (192.168.x.x, 10.x.x.x, a .local name), and a party server can
+  be self-hosted the same way. Android's network-security config names hosts,
+  never address ranges, so those cannot be listed here without also listing
+  every possible home network.
+
+  The line is therefore drawn in two places, and this file is the second half
+  of it:
+
+  - here, the base config keeps cleartext permitted, because the LAN paths
+    above need it;
+  - the domain-config below forbids it for every service this app talks to on
+    the internet, so a redirect from https to http, a stale http:// URL in a
+    feed, or a sign-in page loading a subresource over plain HTTP cannot
+    downgrade any of them;
+  - and for the addresses a person types in themselves, [cleartextPermitted]
+    (data/sources/CleartextPolicy.kt) refuses plain HTTP to anything that is
+    not this phone, a private address or a .local name.
+
+  Adding a host here is how a new internet service is made https-only. Do not
+  add a host that only serves plain HTTP.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+
+    <!-- Google: sign-in, the InnerTube API and the media CDNs behind it. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">google.com</domain>
+        <domain includeSubdomains="true">googleapis.com</domain>
+        <domain includeSubdomains="true">gstatic.com</domain>
+        <domain includeSubdomains="true">youtube.com</domain>
+        <domain includeSubdomains="true">youtu.be</domain>
+        <domain includeSubdomains="true">ytimg.com</domain>
+        <domain includeSubdomains="true">ggpht.com</domain>
+        <domain includeSubdomains="true">googlevideo.com</domain>
+    </domain-config>
+
+    <!-- Scrobbling and the metadata the app reads. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">last.fm</domain>
+        <domain includeSubdomains="true">audioscrobbler.com</domain>
+        <domain includeSubdomains="true">musicbrainz.org</domain>
+        <domain includeSubdomains="true">coverartarchive.org</domain>
+        <domain includeSubdomains="true">deezer.com</domain>
+    </domain-config>
+
+    <!-- Artwork sources. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">tidal.com</domain>
+        <domain includeSubdomains="true">spotify.com</domain>
+        <domain includeSubdomains="true">scdn.co</domain>
+        <domain includeSubdomains="true">discord.com</domain>
+        <domain includeSubdomains="true">itunes.apple.com</domain>
+    </domain-config>
+
+    <!-- The updater and the invite page. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <domain includeSubdomains="true">github.io</domain>
+    </domain-config>
+</network-security-config>

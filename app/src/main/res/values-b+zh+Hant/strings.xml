@@ -2048,4 +2048,20 @@
     <string name="spatial_audio_8d">8D</string>
     <string name="spatial_audio_8d_subtitle">讓聲音在你頭部周圍緩慢旋轉</string>
     <string name="spatial_audio_wide">寬廣</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">關於</string>
+    <string name="third_party_licences">第三方授權</string>
+    <string name="third_party_licences_subtitle">Tune 13 所用的程式庫及其授權</string>
+    <string name="recognition_disclosure_title">用麥克風找歌</string>
+    <string name="recognition_disclosure_body">Tune 13 會聆聽幾秒鐘，轉成音訊指紋，再向辨識服務查詢這是哪首歌。不會錄音，也不會儲存，離開此畫面後麥克風即關閉。你也可以隨時改用輸入搜尋。</string>
+    <string name="recognition_disclosure_allow">允許使用麥克風</string>
+    <string name="update_status_managed_by_store">更新來自 Google Play</string>
+    <string name="playlist_sync_storage_title">歌單下載已暫停</string>
+    <string name="playlist_sync_storage_text">Tune 13 需要儲存空間的寫入權限。點按以允許，同步將會繼續。</string>
+    <string name="voice_search_disclosure_title">用麥克風搜尋</string>
+    <string name="voice_search_disclosure_body">Tune 13 會將幾秒鐘的語音傳送到手機的語音辨識服務，並把結果轉成搜尋字詞。不會錄音，也不會儲存，搜尋結束後麥克風即關閉。你也可以直接輸入。</string>
+    <string name="voice_search_disclosure_allow">允許使用麥克風</string>
+    <string name="lossless_output_permission_requires_android_12">需要 Android 12 或以上版本</string>
+    <string name="privacy_policy">隱私權政策</string>
+    <string name="privacy_policy_subtitle">Tune 13 會傳送什麼，以及在你的手機上保留什麼</string>
 </resources>

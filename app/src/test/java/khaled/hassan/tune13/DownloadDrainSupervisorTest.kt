@@ -48,6 +48,11 @@ class DownloadDrainSupervisorTest {
         var gateFromPass = Int.MAX_VALUE
         var gate: CompletableDeferred<Unit>? = null
 
+        /** Runs at the end of every pass, for a drain that stops itself. */
+        var duringPass: ((DrainSupervisor) -> Unit)? = null
+
+        private lateinit var created: DrainSupervisor
+
         fun supervisor(scope: CoroutineScope) = DrainSupervisor(
             scope = scope,
             hasWork = { workAnswers.removeFirstOrNull() ?: work },
@@ -60,6 +65,7 @@ class DownloadDrainSupervisorTest {
                 } finally {
                     activePasses--
                 }
+                duringPass?.invoke(created)
             },
             reporter = {
                 reports++
@@ -70,7 +76,7 @@ class DownloadDrainSupervisorTest {
                 stopAnswers.removeFirstOrNull() ?: true
             },
             clearNotification = { clears++ },
-        )
+        ).also { created = it }
     }
 
     /**
@@ -96,6 +102,33 @@ class DownloadDrainSupervisorTest {
         assertEquals(listOf(7), harness.stops)
         assertEquals(1, harness.passes)
         assertEquals(1, harness.reports)
+        assertEquals(1, harness.clears)
+        assertFalse(supervisor.running)
+        assertFalse(supervisor.reporting)
+        scope.cancel()
+    }
+
+    /**
+     * A drain that stopped because nothing may run on this connection is not a
+     * drain that finished: the work is still in the queue, and restarting the
+     * pass would park it on the same check with the service in the foreground
+     * for nothing, once per pass, forever.
+     */
+    @Test
+    fun `a paused drain stops with work still queued and does not spin`() = runTest {
+        val harness = Harness()
+        // The queue still holds the track that was parked, so hasWork() is true
+        // at every finish from here on.
+        harness.work = true
+        harness.duringPass = { it.pause() }
+        val scope = drainScope()
+        val supervisor = harness.supervisor(scope)
+
+        supervisor.onStartCommand(9)
+        advanceUntilIdle()
+
+        assertEquals("a paused pass must not restart itself", 1, harness.passes)
+        assertEquals(listOf(9), harness.stops)
         assertEquals(1, harness.clears)
         assertFalse(supervisor.running)
         assertFalse(supervisor.reporting)

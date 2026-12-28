@@ -124,6 +124,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -461,6 +462,18 @@ private const val SCROLL_TO_TOP_DURATION_MS = 550
 
 /** Number of items above which we treat a list as "far" and do a bounded jump near the top. */
 private const val FAR_LIST_THRESHOLD = 15
+
+/**
+ * Below this window height the floating bar stops hovering over the page and
+ * starts covering it.
+ *
+ * A landscape phone is about 360 to 420 dp tall and a split-screen pane can be
+ * shorter still; a portrait phone is over 700. The threshold is not a device
+ * size, it is the point where the home header stack - title, luck card, sign-in
+ * card - reaches the bottom of the screen at rest, which is where the sign-in
+ * card was found half under the pill and half past the edge.
+ */
+private val SHORT_WINDOW_HEIGHT = 480.dp
 
 internal fun shouldSkipAfterDislike(
     previousStatus: LikeStatus,
@@ -2764,6 +2777,16 @@ private fun Tune13App(
         ),
     )
 
+    // The floating bar is drawn over the page, so a list's own bottom padding
+    // only protects the END of its content: anything short of the end still
+    // draws under the glass. In a tall window that never shows, because the
+    // header stack is nowhere near the bottom. In a short one it does, so there
+    // the page itself is held above the bar instead of drawn under it.
+    val floatingBarsInset = with(LocalDensity.current) {
+        floatingBarsHeight.intValue.toDp()
+    } + 8.dp
+    val shortWindow = windowHeight < SHORT_WINDOW_HEIGHT
+
     // What colour the page currently under the bars is. The fades either end
     // of the screen are flat colour wherever their blur has least to say, so
     // handing them the theme's background puts a black band on a page that is
@@ -3088,7 +3111,16 @@ private fun Tune13App(
                             } else {
                                 Modifier
                             },
-                        ),
+                        )
+                        // Portrait keeps the page running to the screen edge,
+                        // under the glass, which is the design. A short window
+                        // holds it clear of the bar: see [SHORT_WINDOW_HEIGHT].
+                        .padding(bottom = if (shortWindow) floatingBarsInset else 0.dp)
+                        // While the welcome covers the app, the page under it is
+                        // not there for anyone: cleared out of the semantics tree
+                        // rather than left for a screen reader to announce, and
+                        // for a tap to land on something nobody can see.
+                        .then(if (onboardingVisible) Modifier.clearAndSetSemantics {} else Modifier),
                     label = "content",
                 ) { destination ->
                     // Every branch below reads `destination` rather than the
@@ -3369,7 +3401,7 @@ private fun Tune13App(
                                 onOpenKhaLedHassan = { navigator.push(AppRoute.KhaLedHassan) },
                                 onCheckUpdates = {
                                     scope.launch {
-                                        when (AppUpdateChecker.check()) {
+                                        when (AppUpdateChecker.check(context)) {
                                             // The card is the answer, the same one
                                             // the launch check brings — shown even
                                             // if this session already dismissed it.
@@ -4506,7 +4538,8 @@ private fun Tune13App(
                         .align(Alignment.BottomCenter)
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
                         .fillMaxWidth()
-                        .onSizeChanged { floatingBarsHeight.intValue = it.height },
+                        .onSizeChanged { floatingBarsHeight.intValue = it.height }
+                        .then(if (onboardingVisible) Modifier.clearAndSetSemantics {} else Modifier),
                 ) {
                     HiddenTabReminderHost(
                         shown = route == null && detail == null && !showNowPlaying,
@@ -4555,7 +4588,8 @@ private fun Tune13App(
                         // already been bounded by the time it is applied.
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
                         .fillMaxWidth()
-                        .onSizeChanged { floatingBarsHeight.intValue = it.height },
+                        .onSizeChanged { floatingBarsHeight.intValue = it.height }
+                        .then(if (onboardingVisible) Modifier.clearAndSetSemantics {} else Modifier),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     HiddenTabReminderHost(

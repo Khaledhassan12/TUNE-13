@@ -2048,4 +2048,20 @@
     <string name="reset_settings_warning">Semua pengaturan kembali ke kondisi awal Tune 13. Akun, unduhan, playlist, dan Replay-mu tetap seperti sekarang.</string>
     <string name="reset_settings_action">Atur ulang</string>
     <string name="reset_settings_done">Pengaturan diatur ulang</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">Tentang</string>
+    <string name="third_party_licences">Lisensi pihak ketiga</string>
+    <string name="third_party_licences_subtitle">Pustaka yang membentuk Tune 13 dan lisensinya</string>
+    <string name="recognition_disclosure_title">Temukan lagu dengan mikrofon</string>
+    <string name="recognition_disclosure_body">Tune 13 mendengarkan beberapa detik, mengubahnya menjadi sidik jari, lalu bertanya ke layanan pengenal lagu apa itu. Tidak ada yang direkam atau disimpan, dan mikrofon tertutup saat kamu meninggalkan layar ini. Kamu selalu bisa mencari dengan mengetik.</string>
+    <string name="recognition_disclosure_allow">Izinkan mikrofon</string>
+    <string name="update_status_managed_by_store">Pembaruan datang dari Google Play</string>
+    <string name="playlist_sync_storage_title">Unduhan playlist dijeda</string>
+    <string name="playlist_sync_storage_text">Tune 13 perlu izin untuk menyimpan ke penyimpanan. Ketuk untuk mengizinkan, dan sinkronisasi berlanjut.</string>
+    <string name="voice_search_disclosure_title">Cari dengan mikrofon</string>
+    <string name="voice_search_disclosure_body">Tune 13 mengirim beberapa detik suara ke layanan pengenal suara di ponselmu dan mengubah jawabannya menjadi kata pencarian. Tidak ada yang direkam atau disimpan, dan mikrofon tertutup saat pencarian selesai. Kamu juga bisa mengetik.</string>
+    <string name="voice_search_disclosure_allow">Izinkan mikrofon</string>
+    <string name="lossless_output_permission_requires_android_12">Memerlukan Android 12 atau lebih baru</string>
+    <string name="privacy_policy">Kebijakan privasi</string>
+    <string name="privacy_policy_subtitle">Apa yang Tune 13 kirim dan apa yang disimpan di ponselmu</string>
 </resources>

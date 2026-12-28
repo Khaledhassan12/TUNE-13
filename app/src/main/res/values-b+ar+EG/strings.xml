@@ -1022,6 +1022,7 @@
     <string name="lossless_output_permission_denied">إذن الأجهزة القريبة مقفول</string>
     <string name="lossless_output_permission_denied_detail">اضغط عشان تفتح الإعدادات وتسمح للأجهزة القريبة. من غير الإذن ده مش هنقدر نعرف ترميز Bluetooth.</string>
     <string name="lossless_output_permission_detail">اسمح للأجهزة القريبة عشان سماعات LDAC أو LHDC أو Samsung UHQ تقدر تشغّل الإضافات اللي محتاجة صوت بدون فقدان.</string>
+    <string name="lossless_output_permission_requires_android_12">محتاج Android 12 أو أحدث</string>
     <string name="cached_songs">الأغاني المحفوظة مؤقتًا</string>
     <string name="cached_songs_subtitle">أغاني YouTube وJioSaavn المحفوظة مؤقتًا</string>
     <string name="cached_songs_empty">مفيش أغاني محفوظة مؤقتًا لسه. الأغاني اللي تشغّلها من YouTube أو JioSaavn هتظهر هنا.</string>
@@ -1958,4 +1959,19 @@
     <string name="reset_settings_warning">كل إعداد هيرجع زي ما كان أول ما نزّلته. حسابك وتحميلاتك وقوائم التشغيل والـReplay هيفضلوا زي ما هما.</string>
     <string name="reset_settings_action">رجّع</string>
     <string name="reset_settings_done">الإعدادات اترجعت</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">عن التطبيق</string>
+    <string name="third_party_licences">تراخيص الجهات الخارجية</string>
+    <string name="third_party_licences_subtitle">المكتبات التي بُني عليها Tune 13 وتراخيصها</string>
+    <string name="recognition_disclosure_title">ابحث عن الأغنية بالميكروفون</string>
+    <string name="recognition_disclosure_body">يستمع Tune 13 لبضع ثوانٍ، ويحوّلها إلى بصمة صوتية يسأل بها خدمة التعرّف على الأغنية. لا يُسجَّل شيء ولا يُحفظ، ويُغلق الميكروفون عند مغادرة الشاشة. ويمكنك البحث بالكتابة في أي وقت.</string>
+    <string name="recognition_disclosure_allow">السماح باستخدام الميكروفون</string>
+    <string name="update_status_managed_by_store">التحديثات تأتي من Google Play</string>
+    <string name="playlist_sync_storage_title">تنزيل قوائم التشغيل متوقف</string>
+    <string name="playlist_sync_storage_text">يحتاج Tune 13 إلى إذن للحفظ في مساحة التخزين. اضغط للسماح، وتستمر المزامنة.</string>
+    <string name="voice_search_disclosure_title">ابحث بالصوت عبر الميكروفون</string>
+    <string name="voice_search_disclosure_body">يرسل Tune 13 بضع ثوانٍ من الكلام إلى خدمة التعرّف على الكلام في هاتفك ويحوّل النتيجة إلى كلمات بحث. لا يُسجَّل شيء ولا يُحفظ، ويُغلق الميكروفون عند انتهاء البحث. ويمكنك الكتابة بدلًا من ذلك.</string>
+    <string name="voice_search_disclosure_allow">السماح باستخدام الميكروفون</string>
+    <string name="privacy_policy">سياسة الخصوصية</string>
+    <string name="privacy_policy_subtitle">إيه اللي لحن ١٣ بيبعته، وإيه اللي بيحتفظ بيه على تليفونك</string>
 </resources>

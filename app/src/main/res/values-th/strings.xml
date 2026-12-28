@@ -2054,4 +2054,20 @@
     <string name="reset_settings_warning">ทุกการตั้งค่าจะกลับไปเป็นเหมือนตอนเริ่ม Tune 13 บัญชี ไฟล์ดาวน์โหลด เพลย์ลิสต์ และ Replay ของคุณยังอยู่เหมือนเดิม</string>
     <string name="reset_settings_action">รีเซ็ต</string>
     <string name="reset_settings_done">รีเซ็ตการตั้งค่าแล้ว</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">เกี่ยวกับ</string>
+    <string name="third_party_licences">สัญญาอนุญาตของบุคคลที่สาม</string>
+    <string name="third_party_licences_subtitle">ไลบรารีที่ Tune 13 สร้างขึ้นและสัญญาอนุญาต</string>
+    <string name="recognition_disclosure_title">ค้นหาเพลงด้วยไมโครโฟน</string>
+    <string name="recognition_disclosure_body">Tune 13 จะฟังไม่กี่วินาที แปลงเป็นลายนิ้วมือเสียงแล้วถามบริการจดจำว่าเป็นเพลงอะไร ไม่มีการบันทึกหรือจัดเก็บใด ๆ และไมโครโฟนจะปิดเมื่อออกจากหน้านี้ คุณยังค้นหาโดยพิมพ์ได้เสมอ</string>
+    <string name="recognition_disclosure_allow">อนุญาตไมโครโฟน</string>
+    <string name="update_status_managed_by_store">การอัปเดตมาจาก Google Play</string>
+    <string name="playlist_sync_storage_title">การดาวน์โหลดเพลย์ลิสต์หยุดชั่วคราว</string>
+    <string name="playlist_sync_storage_text">Tune 13 ต้องได้รับอนุญาตให้บันทึกลงพื้นที่จัดเก็บ แตะเพื่ออนุญาต แล้วการซิงก์จะดำเนินต่อ</string>
+    <string name="voice_search_disclosure_title">ค้นหาด้วยไมโครโฟน</string>
+    <string name="voice_search_disclosure_body">Tune 13 ส่งเสียงไม่กี่วินาทีไปยังบริการจดจำเสียงของโทรศัพท์ แล้วแปลงผลลัพธ์เป็นคำค้นหา ไม่มีการบันทึกหรือจัดเก็บใด ๆ และไมโครโฟนจะปิดเมื่อค้นหาเสร็จ คุณพิมพ์เองก็ได้</string>
+    <string name="voice_search_disclosure_allow">อนุญาตไมโครโฟน</string>
+    <string name="lossless_output_permission_requires_android_12">ต้องใช้ Android 12 หรือใหม่กว่า</string>
+    <string name="privacy_policy">นโยบายความเป็นส่วนตัว</string>
+    <string name="privacy_policy_subtitle">สิ่งที่ Tune 13 ส่งไป และสิ่งที่เก็บไว้ในโทรศัพท์ของคุณ</string>
 </resources>

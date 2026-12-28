@@ -6,7 +6,7 @@ import org.junit.Test
 
 /**
  * A car list row's id must still say which song and list it was after the list it points into
- * is gone: the Google app's "For you" card keeps rows across BitChord restarts.
+ * is gone: the Google app's "For you" card keeps rows across TUNE 13 restarts.
  */
 class AutoBrowseIdTest {
 

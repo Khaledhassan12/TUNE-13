@@ -707,7 +707,18 @@ private fun AddSourceRow(onClick: () -> Unit) {
 private fun BluetoothCodecPermissionRow() {
     val context = LocalContext.current
     val permission = "android.permission.BLUETOOTH_CONNECT"
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+        // Not hidden: the permission does not exist before Android 12, so this
+        // phone cannot be asked, but a row that disappears reads as a feature
+        // the app does not have. It stays, dimmed, with the reason under it,
+        // the same shape the bit-perfect modes use when the phone is too old.
+        UnavailableRow(
+            icon = SfIcons.Bluetooth,
+            title = stringResource(R.string.lossless_output_permission),
+            reason = stringResource(R.string.lossless_output_permission_requires_android_12),
+        )
+        return
+    }
     fun isGranted() =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
     var granted by remember { mutableStateOf(isGranted()) }
@@ -769,6 +780,44 @@ private fun BluetoothCodecPermissionRow() {
                 text = stringResource(
                     if (denied) R.string.lossless_output_permission_denied_detail else R.string.lossless_output_permission_detail,
                 ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/**
+ * A row this phone cannot use, kept where it belongs and dimmed rather than
+ * removed, with one line saying what is missing. Hiding it is what makes an
+ * option look absent instead of out of reach.
+ */
+@Composable
+private fun UnavailableRow(icon: ImageVector, title: String, reason: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(0.45f)
+            .heightIn(min = 60.dp)
+            .padding(horizontal = ROW_INSET, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Spacer(Modifier.width(24.dp))
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(ICON_SIZE),
+        )
+        Spacer(Modifier.width(ICON_GAP))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = reason,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

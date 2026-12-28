@@ -1910,4 +1910,20 @@
     <string name="reset_settings_warning">모든 설정이 Tune 13 처음 상태로 돌아갑니다. 계정, 다운로드, 재생목록, Replay는 그대로 남습니다.</string>
     <string name="reset_settings_action">초기화</string>
     <string name="reset_settings_done">설정을 초기화했습니다</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">앱 정보</string>
+    <string name="third_party_licences">서드파티 라이선스</string>
+    <string name="third_party_licences_subtitle">Tune 13을 구성하는 라이브러리와 해당 라이선스</string>
+    <string name="recognition_disclosure_title">마이크로 노래 찾기</string>
+    <string name="recognition_disclosure_body">Tune 13이 몇 초 동안 듣고 이를 지문으로 바꿔 어떤 노래인지 인식 서비스에 묻습니다. 녹음하거나 저장하는 것은 없으며, 이 화면을 나가면 마이크가 닫힙니다. 언제든 직접 입력해 검색할 수 있습니다.</string>
+    <string name="recognition_disclosure_allow">마이크 허용</string>
+    <string name="update_status_managed_by_store">업데이트는 Google Play에서 제공됩니다</string>
+    <string name="playlist_sync_storage_title">재생목록 다운로드가 일시중지됨</string>
+    <string name="playlist_sync_storage_text">Tune 13에 저장 공간 쓰기 권한이 필요합니다. 눌러서 허용하면 동기화가 계속됩니다.</string>
+    <string name="voice_search_disclosure_title">마이크로 검색</string>
+    <string name="voice_search_disclosure_body">Tune 13이 몇 초의 음성을 휴대폰의 음성 인식 서비스로 보내 검색어로 바꿉니다. 녹음하거나 저장하는 것은 없으며, 검색이 끝나면 마이크가 닫힙니다. 직접 입력해도 됩니다.</string>
+    <string name="voice_search_disclosure_allow">마이크 허용</string>
+    <string name="lossless_output_permission_requires_android_12">Android 12 이상이 필요합니다</string>
+    <string name="privacy_policy">개인정보 처리방침</string>
+    <string name="privacy_policy_subtitle">Tune 13이 보내는 것과 휴대폰에 남는 것</string>
 </resources>

@@ -36,6 +36,38 @@ val lastfmSecret: String = (
     ).trim()
 
 /*
+ * Borrowed client constants: the InnerTube web key and BotGuard request key
+ * that YouTube's own web client ships, and the token Tidal's public embed
+ * player uses. None of them is this project's credential, so nothing of
+ * anyone's leaks when one is read out of the APK, and the risk runs the other
+ * way round. Whoever owns them can rotate or rate-limit them at any time, and
+ * when they do, poToken minting or Tidal canvas art stops working with no
+ * warning and no code change to blame it on.
+ *
+ * They live here, beside Last.fm's pair, so rotating one is a change to
+ * local.properties (or the matching CI secret) rather than a code change and a
+ * release, and so the fact that they are borrowed is written down where the
+ * next reader of the build file will see it. The values below are the ones
+ * that work today and are used when nothing is set, so a fresh checkout builds
+ * and behaves exactly as it did before.
+ */
+val innertubeApiKey: String = (
+    localProps.getProperty("INNERTUBE_API_KEY")
+        ?: System.getenv("INNERTUBE_API_KEY")
+        ?: "AIzaSyDyT5W0Jh49F30Pqqtyfdf7pDLFKLJoAnw"
+    ).trim()
+val innertubeRequestKey: String = (
+    localProps.getProperty("INNERTUBE_REQUEST_KEY")
+        ?: System.getenv("INNERTUBE_REQUEST_KEY")
+        ?: "O43z0dpjhgX20SCx4KAo"
+    ).trim()
+val tidalEmbedToken: String = (
+    localProps.getProperty("TIDAL_EMBED_TOKEN")
+        ?: System.getenv("TIDAL_EMBED_TOKEN")
+        ?: "vNVdglQOjFJJGG2U"
+    ).trim()
+
+/*
  * Where Listen Together's party server lives. Not a credential — it is a public
  * URL, and every device in a party has to be pointed at the same one — but it is
  * deployment-specific rather than a property of the source, which is what puts
@@ -97,8 +129,21 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Last.fm credentials are supplied locally and never committed.
+        //
+        // The secret still ends up inside the APK, and it has to: Last.fm's API
+        // has no public-client flow, so the client is the only thing that can
+        // sign a scrobble. Anyone who unpacks a release can take the pair and
+        // sign requests as Tune 13, or spend its quota. That is true of every
+        // Last.fm client, and it cannot be fixed inside this one. Accepted
+        // knowingly (ISSUES.md PB-03); the only real fix is to move scrobbling
+        // behind the backend in `backend/` so the secret stays on the server,
+        // which is a change to how accounts work rather than a build change.
         buildConfigField("String", "LASTFM_API_KEY", "\"${lastfmApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "LASTFM_SECRET", "\"${lastfmSecret.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        // Borrowed third-party client constants; see the properties above.
+        buildConfigField("String", "INNERTUBE_API_KEY", "\"${innertubeApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField("String", "INNERTUBE_REQUEST_KEY", "\"${innertubeRequestKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField("String", "TIDAL_EMBED_TOKEN", "\"${tidalEmbedToken.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField(
             "String",
             "LISTEN_TOGETHER_SERVER",

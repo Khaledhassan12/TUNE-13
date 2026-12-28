@@ -2048,4 +2048,20 @@
     <string name="reset_settings_warning">每项设置都会回到 Tune 13 最初的状态。你的账号、下载、播放列表和 Replay 保持不变。</string>
     <string name="reset_settings_action">重置</string>
     <string name="reset_settings_done">设置已重置</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">关于</string>
+    <string name="third_party_licences">第三方许可</string>
+    <string name="third_party_licences_subtitle">Tune 13 所使用的库及其许可</string>
+    <string name="recognition_disclosure_title">用麦克风找歌</string>
+    <string name="recognition_disclosure_body">Tune 13 会聆听几秒钟，把它变成音频指纹，再向识别服务查询这是哪首歌。不会录音，也不会保存，离开此页面后麦克风即关闭。你也可以随时改用输入搜索。</string>
+    <string name="recognition_disclosure_allow">允许使用麦克风</string>
+    <string name="update_status_managed_by_store">更新来自 Google Play</string>
+    <string name="playlist_sync_storage_title">歌单下载已暂停</string>
+    <string name="playlist_sync_storage_text">Tune 13 需要存储写入权限。点按以允许，同步将继续。</string>
+    <string name="voice_search_disclosure_title">用麦克风搜索</string>
+    <string name="voice_search_disclosure_body">Tune 13 会把几秒钟的语音发送到手机的语音识别服务，并把结果转成搜索词。不会录音，也不会保存，搜索结束后麦克风即关闭。你也可以直接输入。</string>
+    <string name="voice_search_disclosure_allow">允许使用麦克风</string>
+    <string name="lossless_output_permission_requires_android_12">需要 Android 12 或更高版本</string>
+    <string name="privacy_policy">隐私政策</string>
+    <string name="privacy_policy_subtitle">Tune 13 会发送什么，以及在你的手机上保留什么</string>
 </resources>

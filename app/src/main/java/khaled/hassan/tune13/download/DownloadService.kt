@@ -11,7 +11,9 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import khaled.hassan.tune13.R
+import khaled.hassan.tune13.data.DebugLog as Log
 import khaled.hassan.tune13.data.model.Song
+import khaled.hassan.tune13.data.settings.AppSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -72,8 +74,8 @@ class DownloadService : Service() {
         // Must happen within a few seconds of the start request whatever the
         // intent turns out to be, the cancel below included — a service started
         // with startForegroundService and never promoted takes the app down
-        // with it.
-        promote()
+        // with it. A refusal is the service's own way out; see [promote].
+        if (!promote(startId)) return START_NOT_STICKY
 
         if (intent?.action == ACTION_CANCEL_ALL) {
             // Records the id without starting a drain: this request is the user
@@ -132,6 +134,18 @@ class DownloadService : Service() {
     private suspend fun work() {
         var idleFor = 0L
         while (true) {
+            // Asked here as well as at the tap, because this is the path a queue
+            // restored from the journal takes: it never went through
+            // [Downloads.enqueue] and so never met the Wi-Fi-only check, and a
+            // queue resumed after a service death comes back the same way. The
+            // queue is parked rather than failed - the journal still holds every
+            // track, and recovery starts the drain again when the connection
+            // allows it.
+            if (!AppSettings.downloadsAllowedNow && Downloads.nextNeedsNetwork()) {
+                Log.d(TAG, "downloads paused: this connection is not allowed")
+                supervisor.pause()
+                return
+            }
             val song = Downloads.takeNext()
             if (song == null) {
                 // Nothing to take, but something may still be arriving — or
@@ -163,6 +177,27 @@ class DownloadService : Service() {
         }
     }
 
+    /**
+     * The system's `dataSync` budget for this app has run out.
+     *
+     * From Android 15 an app that targets 35 or higher gets six hours of
+     * `dataSync` foreground-service time in any 24-hour window, counted across
+     * every service of that type. When it is gone the system calls this, and a
+     * service that has not stopped a few seconds later is killed with
+     * `RemoteServiceException` - a crash, not a clean stop. A long lossless
+     * queue on a slow connection is exactly the shape that reaches the cap.
+     *
+     * So the foreground is given up and the service stops, and the queue is left
+     * alone: [onDestroy] re-queues every durable job, the journal still holds
+     * them, and recovery starts the service again when the budget allows. A
+     * queue too long for one budget finishes across two rather than crashing.
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        Log.w(TAG, "the data-sync budget ran out; stopping with the queue intact")
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
     override fun onDestroy() {
         scope.cancel()
         // Cleared before onStopped schedules recovery: the worker it starts
@@ -177,17 +212,37 @@ class DownloadService : Service() {
 
     // ---- Notification -------------------------------------------------------
 
-    private fun promote() {
+    /**
+     * Take the foreground slot, or give this start back.
+     *
+     * `startForeground` itself throws `ForegroundServiceStartNotAllowedException`
+     * on Android 14+ when the service type is not allowed in the app's current
+     * state — a data-sync start from the background after the temporary
+     * allowlist has expired, say. Unguarded, that escaped `onStartCommand` and
+     * took the process down with it, which is the opposite of what the queue
+     * needs: it is in the journal, and a later start can still drain it.
+     *
+     * @return false when the system refused the promotion and this start has
+     *   been stopped; the queue is untouched either way.
+     */
+    private fun promote(startId: Int): Boolean {
         val notification = buildNotification()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
-            )
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
-        }
+        return runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+                )
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        }.onFailure {
+            Log.w(TAG, "the system refused the foreground start: ${it.message}")
+            // Nothing was promoted, so this start has nothing to keep alive.
+            // The journal is left alone and recovery starts us again.
+            stopSelf(startId)
+        }.isSuccess
     }
 
     private fun postNotification() {
@@ -261,6 +316,8 @@ class DownloadService : Service() {
     }
 
     private companion object {
+        const val TAG = "Tune 13"
+
         const val CHANNEL_ID = "downloads"
 
         /** Distinct from playback's, which Media3 owns. */

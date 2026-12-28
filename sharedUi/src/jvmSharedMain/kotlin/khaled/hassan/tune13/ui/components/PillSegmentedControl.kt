@@ -75,7 +75,9 @@ fun PillSegmentedControl(
     val style = MaterialTheme.typography.labelMedium
     val measurer = rememberTextMeasurer()
     val light = MaterialTheme.colorScheme.surface.luminance() > 0.5f
-    val trackColor = TRACK_FILL.copy(alpha = if (light) LIGHT_TRACK_ALPHA else DARK_TRACK_ALPHA)
+    val trackColor = SegmentedControlPalette.trackFill.copy(
+        alpha = if (light) SegmentedControlPalette.lightTrackAlpha else SegmentedControlPalette.darkTrackAlpha,
+    )
     // The selected segment is the theme's secondary, not a literal: #636366 on
     // dark was another hardcoded grey in a palette that already owns one. Dark
     // reads secondary (#8E8E93) with onSecondary (black) at 6.44:1. On light the
@@ -85,15 +87,15 @@ fun PillSegmentedControl(
     // On light the selected segment is an opaque grey with a white label: the
     // theme's secondary there is #6E6E73, a *darker* grey than the track, and
     // light is where the old white pill on #EFEFF0 measured 1.11:1 - the
-    // selected segment was not drawn at all. See LIGHT_PILL for the value.
-    val pillColor = if (light) LIGHT_PILL else MaterialTheme.colorScheme.secondary
+    // selected segment was not drawn at all. See SegmentedControlPalette.lightPill.
+    val pillColor = if (light) SegmentedControlPalette.lightPill else MaterialTheme.colorScheme.secondary
     // Only the selected segment's label sits on the pill, so only it takes the
     // pill's own label colour. The other labels sit on the track, where
     // onSecondary is black on a mid grey - 2.2:1 over a card - which would have
     // made every unselected option in the app the thing you cannot read. They
     // keep the track's own label colour: 11.5:1 on dark, 15.3:1 on light.
-    val trackLabelColor = if (light) TRACK_LABEL_LIGHT else TRACK_LABEL_DARK
-    val selectedLabelColor = if (light) TRACK_LABEL_DARK else MaterialTheme.colorScheme.onSecondary
+    val trackLabelColor = if (light) SegmentedControlPalette.trackLabelLight else SegmentedControlPalette.trackLabelDark
+    val selectedLabelColor = if (light) SegmentedControlPalette.trackLabelDark else MaterialTheme.colorScheme.onSecondary
     // The row's start is its right edge in RTL, so every start offset below is
     // measured from there and the first option lands on the right.
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -245,9 +247,6 @@ private val PillShape = SquirclePillShape()
  * 2.92:1 against it, under the 3:1 a non-text shape wants, and at 0.32 the pill
  * reads at 3.53:1 over a card and 4.63:1 over the page.
  */
-private val TRACK_FILL = Color(0xFF767680)
-private const val DARK_TRACK_ALPHA = 0.32f
-private const val LIGHT_TRACK_ALPHA = 0.12f
 
 /**
  * The selected segment on light: the fill one step darker, opaque.
@@ -257,11 +256,8 @@ private const val LIGHT_TRACK_ALPHA = 0.12f
  * sits 4.08:1 off the track over a page and 3.67:1 over a card. The track is a
  * 12% wash of the same grey, so the two never drift apart.
  */
-private val LIGHT_PILL = Color(0xFF73737D)
 
 /** An unselected label, sitting on the track rather than on the pill. */
-private val TRACK_LABEL_LIGHT = Color.Black
-private val TRACK_LABEL_DARK = Color.White
 
 private val TRACK_PADDING = 4.dp
 /** Air either side of a label: past this a segment reads as a word, not a cramped tab. */
@@ -270,3 +266,28 @@ private val LABEL_VERTICAL_PADDING = 9.dp
 private val EDGE_FADE = 28.dp
 private const val PILL_DAMPING = 0.8f
 private const val DISABLED_LABEL_ALPHA = 0.3f
+
+/**
+ * The segmented control's fills and label colours, in the open so a JVM test can
+ * assert their contrast without a device.
+ *
+ * These were private constants, which meant the one control in the app whose
+ * selected state was once invisible (#EFEFF0 track, #EFEFF0 pill, 1.06:1) could
+ * only be checked by looking at it. The composable above draws from this object
+ * rather than from copies, so a value moved here moves on screen too.
+ */
+object SegmentedControlPalette {
+    /** iOS's tertiary fill, laid over the surface at the alphas below. */
+    val trackFill = Color(0xFF767680)
+
+    /** How much of [trackFill] the track carries, by theme. */
+    const val darkTrackAlpha = 0.32f
+    const val lightTrackAlpha = 0.12f
+
+    /** The selected pill on light, where the theme's secondary is too close to the track. */
+    val lightPill = Color(0xFF73737D)
+
+    /** The label on the track, i.e. every unselected segment. */
+    val trackLabelLight = Color.Black
+    val trackLabelDark = Color.White
+}

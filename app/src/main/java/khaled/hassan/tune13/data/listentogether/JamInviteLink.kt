@@ -137,18 +137,8 @@ object JamInviteLink {
             ?.let { runCatching { URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
     }
 
-    private fun sanitizeServerUrl(raw: String?): String? {
-        val trimmed = raw?.trim()?.trimEnd('/') ?: return null
-        if (trimmed.isBlank()) return null
-        val withScheme = if (trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)) {
-            trimmed
-        } else {
-            "https://$trimmed"
-        }
-        val uri = runCatching { URI(withScheme) }.getOrNull() ?: return null
-        if (uri.host.isNullOrBlank()) return null
-        return withScheme
-    }
+    /** See [normalizePartyServerUrl]: plain HTTP is refused for anything not on the local network. */
+    private fun sanitizeServerUrl(raw: String?): String? = normalizePartyServerUrl(raw)
 
     private val INVITE_PATH = Regex("""/invite/([A-Za-z0-9]{${ListenTogether.CODE_LENGTH}})""")
 

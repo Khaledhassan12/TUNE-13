@@ -2018,4 +2018,20 @@
     <string name="reset_settings_warning">Ogni impostazione torna al punto di partenza di Tune 13. Account, download, playlist e Replay restano come sono.</string>
     <string name="reset_settings_action">Ripristina</string>
     <string name="reset_settings_done">Impostazioni ripristinate</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">Informazioni</string>
+    <string name="third_party_licences">Licenze di terze parti</string>
+    <string name="third_party_licences_subtitle">Le librerie con cui è costruito Tune 13 e le loro licenze</string>
+    <string name="recognition_disclosure_title">Trova il brano con il microfono</string>
+    <string name="recognition_disclosure_body">Tune 13 ascolta qualche secondo, ne ricava un\'impronta e chiede a un servizio di riconoscimento quale brano sia. Nulla viene registrato o salvato e il microfono si chiude quando lasci questa schermata. Puoi sempre cercare scrivendo.</string>
+    <string name="recognition_disclosure_allow">Consenti microfono</string>
+    <string name="update_status_managed_by_store">Gli aggiornamenti arrivano da Google Play</string>
+    <string name="playlist_sync_storage_title">I download delle playlist sono in pausa</string>
+    <string name="playlist_sync_storage_text">Tune 13 ha bisogno del permesso di scrivere nello spazio di archiviazione. Tocca per consentirlo e la sincronizzazione riprende.</string>
+    <string name="voice_search_disclosure_title">Cerca con il microfono</string>
+    <string name="voice_search_disclosure_body">Tune 13 invia qualche secondo di parlato al servizio di riconoscimento vocale del telefono e trasforma la risposta in parole di ricerca. Nulla viene registrato o salvato e il microfono si chiude al termine della ricerca. Puoi anche scrivere.</string>
+    <string name="voice_search_disclosure_allow">Consenti microfono</string>
+    <string name="lossless_output_permission_requires_android_12">Richiede Android 12 o successivo</string>
+    <string name="privacy_policy">Informativa sulla privacy</string>
+    <string name="privacy_policy_subtitle">Cosa invia Tune 13 e cosa resta sul tuo telefono</string>
 </resources>

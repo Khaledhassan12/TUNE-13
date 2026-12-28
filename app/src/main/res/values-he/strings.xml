@@ -2091,4 +2091,20 @@
     <string name="reset_settings_warning">כל הגדרה חוזרת למצב ההתחלתי של Tune 13. החשבון, ההורדות, הפלייליסטים וה-Replay נשארים כמו שהם.</string>
     <string name="reset_settings_action">איפוס</string>
     <string name="reset_settings_done">ההגדרות אופסו</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">אודות</string>
+    <string name="third_party_licences">רישיונות צד שלישי</string>
+    <string name="third_party_licences_subtitle">הספריות ש-Tune 13 בנוי מהן והרישיונות שלהן</string>
+    <string name="recognition_disclosure_title">איתור השיר באמצעות המיקרופון</string>
+    <string name="recognition_disclosure_body">Tune 13 מאזין לכמה שניות, הופך זאת לטביעת אצבע ושואל שירות זיהוי איזה שיר זה. שום דבר לא מוקלט או נשמר, והמיקרופון נסגר כשעוזבים את המסך. אפשר תמיד לחפש בהקלדה.</string>
+    <string name="recognition_disclosure_allow">אישור המיקרופון</string>
+    <string name="update_status_managed_by_store">העדכונים מגיעים מ-Google Play</string>
+    <string name="playlist_sync_storage_title">הורדות הפלייליסט מושהות</string>
+    <string name="playlist_sync_storage_text">Tune 13 צריך הרשאה לשמור באחסון. הקש כדי לאשר, והסנכרון ימשיך.</string>
+    <string name="voice_search_disclosure_title">חיפוש באמצעות המיקרופון</string>
+    <string name="voice_search_disclosure_body">Tune 13 שולח כמה שניות של דיבור לשירות זיהוי הדיבור של הטלפון והופך את התשובה למילות חיפוש. שום דבר לא מוקלט או נשמר, והמיקרופון נסגר בסיום החיפוש. אפשר גם להקליד.</string>
+    <string name="voice_search_disclosure_allow">אישור המיקרופון</string>
+    <string name="lossless_output_permission_requires_android_12">דורש Android 12 ואילך</string>
+    <string name="privacy_policy">מדיניות פרטיות</string>
+    <string name="privacy_policy_subtitle">מה Tune 13 שולח ומה נשמר בטלפון שלך</string>
 </resources>

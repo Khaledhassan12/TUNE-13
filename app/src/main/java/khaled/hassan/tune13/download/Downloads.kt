@@ -100,10 +100,43 @@ object Downloads {
      * is saved". See [reclaimAllowed].
      */
     internal const val UNREADABLE_RECORD_FILE = "download-record-unreadable.json"
+
+    /**
+     * Where the copy above goes once the listener has decided to start a new
+     * list. Kept rather than deleted: it is the only copy of what the record
+     * said, and the marker is what the sweep keys on, not the file's contents.
+     */
+    private const val KEPT_UNREADABLE_RECORD_FILE = "download-record-unreadable.json.kept"
+
+    /**
+     * The file the record and the journal live in, apart from the settings.
+     *
+     * Android's own backup carries `tune13_settings.xml` whole, and the rule
+     * files can only exclude a file, not keys inside one — so as long as these
+     * lived there, a restore onto another phone carried a list of files that
+     * are not on it and a queue that started fetching by itself. Both are
+     * excluded from backup and device transfer by name now; see
+     * `res/xml/backup_rules.xml`.
+     */
+    private const val RECORD_PREFS = "tune13_downloads"
+
+    /**
+     * Names this install. Kept outside [RECORD_PREFS] on purpose: a stamp that
+     * travelled with the record would agree with itself and prove nothing.
+     */
+    private const val IDENTITY_PREFS = "tune13_download_identity"
+    private const val KEY_INSTALL_ID = "install_id"
+    private const val KEY_RECORD_INSTALL = "record_install_id"
     private const val RECOVERY_WORK = "download-recovery"
     private const val RECOVERY_PERIODIC_WORK = "download-recovery-periodic"
 
     private lateinit var prefs: SharedPreferences
+
+    /** Where [KEY_SAVED] and [KEY_PENDING_JOBS] live; see [RECORD_PREFS]. */
+    private lateinit var recordPrefs: SharedPreferences
+
+    /** This install's id, or null in a test that has no Context. */
+    private var installId: String? = null
     private val json = Json { ignoreUnknownKeys = true }
     private val serializer = MapSerializer(String.serializer(), String.serializer())
     private val metadataSerializer = MapSerializer(String.serializer(), SavedSongMetadata.serializer())
@@ -194,33 +227,119 @@ object Downloads {
     fun init(context: Context) {
         appContext = context.applicationContext
         prefs = context.getSharedPreferences("tune13_settings", Context.MODE_PRIVATE)
+        recordPrefs = context.getSharedPreferences(RECORD_PREFS, Context.MODE_PRIVATE)
+        adoptLegacyRecord()
+        installId = installIdFor(context)
+        dropForeignRecord()
         loadRecords(context)
 
-        val restored = DownloadJobCodec.decode(prefs.getString(KEY_PENDING_JOBS, null))
+        val restored = DownloadJobCodec.decode(recordPrefs.getString(KEY_PENDING_JOBS, null))
         if (restored.isNotEmpty()) {
-            synchronized(lock) {
-                pendingJobs.clear()
-                pending.clear()
-                restored.forEach { job ->
-                    pendingJobs[job.videoId] = job
-                    pending[job.videoId] = job.toSong()
-                }
+            val added = mergeRestoredJobs(restored)
+            if (added.isNotEmpty()) {
+                _active.update { active -> active + added.associate { it.videoId to DownloadState.Queued } }
+                added.forEach { DownloadSession.queued(it.toSong(), it.from) }
+                recovery.markScheduled(scheduleRecovery(context.applicationContext))
+                Log.d(TAG, "restored ${added.size} pending download job(s)")
             }
-            _active.update { active -> active + restored.associate { it.videoId to DownloadState.Queued } }
-            restored.forEach { DownloadSession.queued(it.toSong(), it.from) }
-            recovery.markScheduled(scheduleRecovery(context.applicationContext))
-            Log.d(TAG, "restored ${restored.size} pending download job(s)")
         }
+        // Written once, here, so work that landed in the maps while this thread
+        // was still opening the record is in the journal too: [enqueueNow]
+        // cannot persist before the preferences exist, and a queue that is only
+        // in memory is lost with the process.
+        synchronized(lock) { if (pendingJobs.isNotEmpty()) persistPendingLocked() }
+    }
+
+    /**
+     * Put [restored] back in the queue, leaving anything already there alone.
+     *
+     * [init] runs on its own thread from `Application.onCreate`, and a tap can
+     * land while it is decoding: [enqueueNow] has already put its job in both
+     * maps by then. Clearing them first - which is what this used to do - threw
+     * that job away, and because it had not reached the journal either, the row
+     * sat on "Queued" with nothing behind it and nothing to recover.
+     *
+     * @return the jobs that were added, in journal order.
+     */
+    internal fun mergeRestoredJobs(
+        restored: List<PendingDownload>,
+        pending: MutableMap<String, Song> = this.pending,
+        pendingJobs: MutableMap<String, PendingDownload> = this.pendingJobs,
+    ): List<PendingDownload> = synchronized(lock) {
+        val added = mutableListOf<PendingDownload>()
+        restored.forEach { job ->
+            if (job.videoId in pendingJobs || job.videoId in pending) return@forEach
+            pendingJobs[job.videoId] = job
+            pending[job.videoId] = job.toSong()
+            added += job
+        }
+        added
+    }
+
+    /**
+     * Move the record and the journal out of `tune13_settings.xml`, once.
+     *
+     * Written to the new file first and removed from the old one second, so a
+     * launch interrupted between the two leaves a copy in both places rather
+     * than none. After it runs, the file Android backs up no longer carries
+     * anything that belongs to this phone's storage.
+     */
+    private fun adoptLegacyRecord() {
+        val keys = listOf(KEY_SAVED, KEY_SAVED_METADATA, KEY_SAVED_COLLECTIONS, KEY_PENDING_JOBS)
+        if (keys.none { prefs.contains(it) }) return
+        val editor = recordPrefs.edit()
+        keys.forEach { key ->
+            // Never overwrite what the new file already holds: a second run,
+            // after an interrupted one, must not resurrect an old value.
+            if (!recordPrefs.contains(key)) prefs.getString(key, null)?.let { editor.putString(key, it) }
+        }
+        editor.commit()
+        prefs.edit().apply { keys.forEach { remove(it) } }.commit()
+    }
+
+    /** This install's id, minted on first use. */
+    private fun installIdFor(context: Context): String {
+        val identity = context.getSharedPreferences(IDENTITY_PREFS, Context.MODE_PRIVATE)
+        identity.getString(KEY_INSTALL_ID, null)?.takeIf { it.isNotBlank() }?.let { return it }
+        val minted = java.util.UUID.randomUUID().toString()
+        identity.edit().putString(KEY_INSTALL_ID, minted).commit()
+        return minted
+    }
+
+    /**
+     * Drop a record and a journal that a different install wrote.
+     *
+     * The rule files are what normally keep them away; this is the second line,
+     * for the day one of them is edited and forgets a path. A record with no
+     * stamp at all is this install's own, written before the stamp existed, and
+     * is adopted rather than thrown away: the alternative is deleting every
+     * existing listener's download list on upgrade.
+     */
+    private fun dropForeignRecord() {
+        val mine = installId ?: return
+        val stamped = recordPrefs.getString(KEY_RECORD_INSTALL, null)
+        if (stamped == mine) return
+        if (stamped != null) {
+            Log.w(TAG, "the download record came from another install; discarding it")
+            recordPrefs.edit()
+                .remove(KEY_SAVED)
+                .remove(KEY_SAVED_METADATA)
+                .remove(KEY_SAVED_COLLECTIONS)
+                .remove(KEY_PENDING_JOBS)
+                .commit()
+        }
+        recordPrefs.edit().putString(KEY_RECORD_INSTALL, mine).commit()
     }
 
     /** Opens the records against [prefs] alone, for tests that have no Context. */
     internal fun initForTesting(prefs: SharedPreferences) {
         this.prefs = prefs
+        this.recordPrefs = prefs
         loadRecords(context = null)
     }
 
     private fun loadRecords(context: Context?) {
-        val rawSaved = prefs.getString(KEY_SAVED, null)
+        val rawSaved = recordPrefs.getString(KEY_SAVED, null)
         val (saved, unreadable) = readSavedRecord(rawSaved)
         // Kept before anything can replace the value in the preference file: this
         // is the only copy of what the record said.
@@ -228,16 +347,16 @@ object Downloads {
             preserveUnreadableRecord(context.filesDir, rawSaved)
         }
         val marked = context != null && File(context.filesDir, UNREADABLE_RECORD_FILE).exists()
-        savedRecordUnreadable = unreadable || marked
+        _recordUnreadable.value = unreadable || marked
         if (savedRecordUnreadable) {
             Log.w(TAG, "the download record could not be read; offline files are kept, not swept")
         }
         _saved.value = saved
         _savedMetadata.value = runCatching {
-            json.decodeFromString(metadataSerializer, prefs.getString(KEY_SAVED_METADATA, null) ?: "{}")
+            json.decodeFromString(metadataSerializer, recordPrefs.getString(KEY_SAVED_METADATA, null) ?: "{}")
         }.getOrDefault(emptyMap())
         _collections.value = runCatching {
-            json.decodeFromString(collectionSerializer, prefs.getString(KEY_SAVED_COLLECTIONS, null) ?: "{}")
+            json.decodeFromString(collectionSerializer, recordPrefs.getString(KEY_SAVED_COLLECTIONS, null) ?: "{}")
         }.getOrDefault(emptyMap())
     }
 
@@ -279,6 +398,8 @@ object Downloads {
 
     internal fun hasPersistedJobs(): Boolean = synchronized(lock) { pendingJobs.isNotEmpty() }
 
+    private val _recordUnreadable = MutableStateFlow(false)
+
     /**
      * Whether the startup sweep may delete files the record does not name.
      *
@@ -287,11 +408,61 @@ object Downloads {
      * that was actually read, and the cost of being wrong is disk space rather
      * than the whole offline library.
      */
-    @Volatile
-    internal var savedRecordUnreadable: Boolean = false
-        private set
+    internal val savedRecordUnreadable: Boolean get() = _recordUnreadable.value
+
+    /**
+     * [savedRecordUnreadable] as something a page can draw.
+     *
+     * Without it the state is invisible: the Downloads page shows nothing, the
+     * sweep never runs again, and offline packages accumulate for the life of
+     * the install with no way out. See [discardUnreadableRecord].
+     */
+    val recordUnreadable: StateFlow<Boolean> = _recordUnreadable.asStateFlow()
 
     internal val reclaimAllowed: Boolean get() = !savedRecordUnreadable
+
+    /**
+     * Set an unreadable record's marker aside so the sweep can run again.
+     *
+     * Takes the directory rather than a [Context] so the move can be tested on
+     * a folder a test built itself.
+     *
+     * @return true when no marker is left in the way.
+     */
+    internal fun setAsideUnreadableRecord(dir: File): Boolean {
+        val marker = File(dir, UNREADABLE_RECORD_FILE)
+        if (!marker.exists()) return true
+        val kept = File(dir, KEPT_UNREADABLE_RECORD_FILE)
+        return runCatching {
+            kept.delete()
+            marker.renameTo(kept)
+        }.getOrDefault(false)
+    }
+
+    /**
+     * Start a new download list, after a record that could not be read.
+     *
+     * The record is the app's only way of naming the files on disk, so once it
+     * is unreadable the Downloads page stays empty and the sweep stays off
+     * forever - the safe direction, with no way out of it. This is the way out:
+     * the listener confirms, the marker is moved aside, and the next start can
+     * clean up after files nothing names any more. Everything the old record
+     * named becomes reclaimable, which is why the page asks first.
+     *
+     * @return true when the sweep is on again.
+     */
+    fun discardUnreadableRecord(context: Context): Boolean {
+        if (!setAsideUnreadableRecord(context.filesDir)) {
+            Log.w(TAG, "could not set the unreadable record aside; the sweep stays off")
+            return false
+        }
+        // The value that would not parse goes too, or the next start reads it
+        // again and the page is back where it was.
+        if (::recordPrefs.isInitialized) recordPrefs.edit().remove(KEY_SAVED).commit()
+        _recordUnreadable.value = false
+        Log.d(TAG, "the unreadable download record was set aside; the sweep may run again")
+        return true
+    }
 
     /** Set by [DownloadService] for its lifetime. */
     @Volatile
@@ -332,8 +503,8 @@ object Downloads {
      *   commit per track is a frozen main thread — see [cancelAll].
      */
     private fun persistPendingLocked(synchronous: Boolean = true) {
-        if (!::prefs.isInitialized) return
-        val editor = prefs.edit()
+        if (!::recordPrefs.isInitialized) return
+        val editor = recordPrefs.edit()
             .putString(KEY_PENDING_JOBS, DownloadJobCodec.encode(pendingJobs.values))
         if (synchronous) editor.commit() else editor.apply()
         // Nothing left to recover: stop the 15-minute safety net, or it would
@@ -642,6 +813,11 @@ object Downloads {
      */
     suspend fun savedUri(context: Context, videoId: String): Uri? = withContext(Dispatchers.IO) {
         val recorded = _saved.value[videoId] ?: return@withContext null
+        if (!contentRecordIntact(context, recorded, videoId)) {
+            Log.d(TAG, "$videoId points at a file the store says is not it; forgetting it")
+            forget(videoId)
+            return@withContext null
+        }
         val uri = recorded.toUri()
         if (DownloadStore.exists(context, uri)) return@withContext uri
         Log.d(TAG, "$videoId was downloaded but the file is gone; forgetting it")
@@ -671,6 +847,46 @@ object Downloads {
     }
 
     /**
+     * Whether a `content://` record still names the file it was written for.
+     *
+     * [row] is what the store answers for the uri now, or null when it could not
+     * be asked; unknown is not a mismatch, because forgetting a record over a
+     * busy resolver would lose a download that is sitting on the disk. Only a
+     * row that disagrees - a different name, or a different creation time -
+     * makes this false.
+     */
+    internal fun contentRecordTrusted(
+        uri: String,
+        expectedName: String?,
+        expectedAddedSeconds: Long?,
+        row: DownloadStore.ContentFingerprint?,
+    ): Boolean {
+        if (!uri.startsWith("content://")) return true
+        // Written before the fingerprint existed: nothing to compare.
+        if (expectedName == null && expectedAddedSeconds == null) return true
+        if (row == null) return true
+        if (expectedName != null && row.name != null && row.name != expectedName) return false
+        if (expectedAddedSeconds != null && row.dateAddedSeconds != null &&
+            row.dateAddedSeconds != expectedAddedSeconds
+        ) {
+            return false
+        }
+        return true
+    }
+
+    /** [contentRecordTrusted] for one recorded id, asking the store itself. */
+    private fun contentRecordIntact(context: Context, recorded: String, videoId: String): Boolean {
+        if (!recorded.startsWith("content://")) return true
+        val meta = _savedMetadata.value[videoId] ?: return true
+        return contentRecordTrusted(
+            uri = recorded,
+            expectedName = meta.contentName,
+            expectedAddedSeconds = meta.contentDateAddedSeconds,
+            row = DownloadStore.contentFingerprint(context, recorded.toUri()),
+        )
+    }
+
+    /**
      * As [savedUri], but synchronous and without a [Context] parameter — for
      * [Song.toMediaItem], which builds a [MediaItem] on whatever thread that
      * happens to run on and has neither a suspend context nor a [Context] in
@@ -689,11 +905,27 @@ object Downloads {
      * has just been shown to be false is not worth keeping to be shown false
      * again on the next play.
      */
-    fun verifiedSavedUri(videoId: String): String? {
+    fun verifiedSavedUri(videoId: String): String? = verifiedSavedUri(videoId, ::isMissingLocalFile)
+
+    /**
+     * [verifiedSavedUri] with the "is it still there" answer supplied.
+     *
+     * A seam, and only that: the production path passes [isMissingLocalFile],
+     * so the behaviour is the same one described above. It exists because that
+     * function reads a `Uri`, and a plain JVM test has no working
+     * `android.net.Uri` to hand it - which made the rule untestable exactly
+     * where it is easiest to get wrong.
+     *
+     * @param missing whether the recorded uri names a file that is gone.
+     */
+    internal fun verifiedSavedUri(videoId: String, missing: (String) -> Boolean): String? {
         val recorded = _saved.value[videoId] ?: return null
-        if (!isMissingLocalFile(recorded)) return recorded
+        if (!missing(recorded)) return recorded
         Log.d(TAG, "$videoId was downloaded but the file is gone; forgetting it")
-        forget(videoId)
+        // Not [forget]: this runs while a queue is being built, once per item,
+        // and forgetting is a re-encode of the whole record and a write to disk.
+        // The answer is already "missing" - the record is tidied up after.
+        forgetLater(videoId)
         return null
     }
 
@@ -707,6 +939,45 @@ object Downloads {
 
     private fun forget(videoId: String) {
         record(saved = { it - videoId }, meta = { it - videoId })
+    }
+
+    /** Ids a caller found missing but could not wait to record. Guarded by [lock]. */
+    private val forgetting = LinkedHashSet<String>()
+
+    /** The one job draining [forgetting]; null when nothing is queued. */
+    private var forgetJob: Job? = null
+
+    /**
+     * Forget [videoId] without making the caller pay for the write.
+     *
+     * [verifiedSavedUri] is reached from the player-state path - once per item
+     * of a queue - and [record] re-encodes the entire record and commits it.
+     * Doing that on the thread that is building a queue is the same stall the
+     * batch download had before it moved to [enqueueScope], so the tidying is
+     * handed to that scope instead. What is written is unchanged: the same two
+     * maps, minus the ids, through the same [record].
+     *
+     * Batched because the misses arrive together: a library whose folder was
+     * cleared reports every row at once, and one encode for the batch beats one
+     * per row. The loop is what makes a late arrival wait for the next pass
+     * rather than be lost behind an active job.
+     */
+    private fun forgetLater(videoId: String) {
+        synchronized(lock) {
+            forgetting += videoId
+            if (forgetJob?.isActive == true) return
+            forgetJob = enqueueScope.launch { flushForgetting() }
+        }
+    }
+
+    private suspend fun flushForgetting() {
+        while (true) {
+            val ids = synchronized(lock) {
+                if (forgetting.isEmpty()) return
+                forgetting.toSet().also { forgetting.clear() }
+            }
+            record(saved = { it - ids }, meta = { it - ids })
+        }
     }
 
     /**
@@ -937,8 +1208,8 @@ object Downloads {
         synchronized(collectionLock) {
             val map = update(_collections.value)
             _collections.value = map
-            if (::prefs.isInitialized) {
-                prefs.edit()
+            if (::recordPrefs.isInitialized) {
+                recordPrefs.edit()
                     .putString(KEY_SAVED_COLLECTIONS, json.encodeToString(collectionSerializer, map))
                     .apply()
             }
@@ -957,6 +1228,7 @@ object Downloads {
      * verification in [savedUri] prunes whichever one stops resolving.
      */
     private fun remember(
+        context: Context,
         asked: Song,
         fetched: Song,
         uri: Uri,
@@ -990,6 +1262,10 @@ object Downloads {
         // is both, and an album page's rows are neither.
         val album = fetched.albumName?.takeIf { it.isNotBlank() }
             ?: asked.albumName?.takeIf { it.isNotBlank() }
+        // What the store says about the row this uri names, so a later read can
+        // tell this file from whatever else ends up behind the same id.
+        val fingerprint = uri.takeIf { it.scheme == "content" }
+            ?.let { DownloadStore.contentFingerprint(context, it) }
         val metaAsked = SavedSongMetadata(
             videoId = asked.videoId,
             title = asked.title,
@@ -1000,6 +1276,8 @@ object Downloads {
             uri = uri.toString(),
             downloadFormat = downloadFormat,
             dateAddedSeconds = dateAddedSeconds,
+            contentName = fingerprint?.name,
+            contentDateAddedSeconds = fingerprint?.dateAddedSeconds,
         )
         val metaFetched = SavedSongMetadata(
             videoId = fetched.videoId,
@@ -1011,6 +1289,8 @@ object Downloads {
             uri = uri.toString(),
             downloadFormat = downloadFormat,
             dateAddedSeconds = dateAddedSeconds,
+            contentName = fingerprint?.name,
+            contentDateAddedSeconds = fingerprint?.dateAddedSeconds,
         )
         record(
             saved = { it + ids.associateWith { id -> uri.toString() } },
@@ -1037,6 +1317,13 @@ object Downloads {
      * window was missing from Downloads after the next cold start, and its
      * offline package was swept a day later.
      *
+     * Written with `commit()` rather than `apply()`, like the journal beside it
+     * ([persistPendingLocked]): the record is the only thing that says a file is
+     * wanted, so a write still in the queue when the process died was the same
+     * loss by another route. The callers are on [Dispatchers.IO] - the one that
+     * is not is the stale-record prune on the player-state path (T13-A1-06) -
+     * and a commit there is the cost of a write that was happening anyway.
+     *
      * Visible to tests so the invariant can be driven from two threads.
      */
     internal fun record(
@@ -1046,11 +1333,11 @@ object Downloads {
         synchronized(recordLock) {
             val savedMap = _saved.updateAndGet(saved)
             val metaMap = _savedMetadata.updateAndGet(meta)
-            if (!::prefs.isInitialized) return
-            prefs.edit()
+            if (!::recordPrefs.isInitialized) return
+            recordPrefs.edit()
                 .putString(KEY_SAVED, json.encodeToString(serializer, savedMap))
                 .putString(KEY_SAVED_METADATA, json.encodeToString(metadataSerializer, metaMap))
-                .apply()
+                .commit()
         }
     }
 
@@ -1070,6 +1357,17 @@ object Downloads {
             // materialise that file once, not once per alias.
             if (!seenUris.add(meta.uri)) continue
             val uri = meta.uri.toUri()
+            if (!contentRecordTrusted(
+                    uri = meta.uri,
+                    expectedName = meta.contentName,
+                    expectedAddedSeconds = meta.contentDateAddedSeconds,
+                    row = DownloadStore.contentFingerprint(context, uri),
+                )
+            ) {
+                Log.d(TAG, "${meta.videoId} points at a file the store says is not it; forgetting it")
+                metaMap.filterValues { it.uri == meta.uri }.keys.forEach(::forget)
+                continue
+            }
             if (DownloadStore.exists(context, uri)) {
                 val fileModifiedMillis = uri.takeIf { it.scheme == "file" }
                     ?.path
@@ -1207,6 +1505,13 @@ object Downloads {
      * startup rather than from [init], which runs on the main thread.
      */
     internal suspend fun reclaimOrphanedPackages(context: Context) = withContext(Dispatchers.IO) {
+        // Half-written transfers first, and regardless of the record: a pending
+        // media store row or a `.part` file is not something the record could
+        // vouch for, so an unreadable record is no reason to keep them. This is
+        // the startup sweep the app already runs (see Tune13Application), which
+        // is why it lives here rather than in a block of its own.
+        runCatching { DownloadStore.reclaimAbandonedTransfers(context) }
+            .onFailure { Log.w(TAG, "could not sweep abandoned transfers: ${it.message}") }
         if (!reclaimAllowed) return@withContext
         runCatching { DownloadStore.reclaimOrphanedPackages(context, referencedPackageNames()) }
             .onFailure { Log.w(TAG, "could not reclaim orphaned download packages: ${it.message}") }
@@ -1248,6 +1553,18 @@ object Downloads {
         pending.remove(entry.key)
         running[entry.key] = null
         entry.value
+    }
+
+    /**
+     * Whether the track at the head of the queue needs the network to arrive.
+     *
+     * False for a track asked for out of the Cached songs folder that the cache
+     * can serve whole: that download spends no data, so the Wi-Fi-only setting
+     * has nothing to say about it - the same exception [enqueueNow] makes.
+     */
+    internal fun nextNeedsNetwork(): Boolean = synchronized(lock) {
+        val next = pending.keys.firstOrNull() ?: return@synchronized false
+        !servableFromCache(next)
     }
 
     /** Attach the job fetching [videoId], unless it has been cancelled meanwhile. */
@@ -1479,7 +1796,7 @@ object Downloads {
         // Already there from a previous run the record lost track of — adopt it
         // rather than writing a second copy beside it.
         plan.alreadyAt?.let { uri ->
-            remember(song, track, uri)
+            remember(context, song, track, uri)
             DownloadSession.done(id)
             clear(id)
             return
@@ -1517,7 +1834,7 @@ object Downloads {
                     // Only this song's own earlier file may be adopted. Two
                     // different recordings can sanitise to the same name.
                     Log.d(TAG, "$name is already in Music; adopting it")
-                    remember(song, track, alreadyThere)
+                    remember(context, song, track, alreadyThere)
                     DownloadSession.done(id)
                     clear(id)
                     return@coroutineScope
@@ -1551,7 +1868,7 @@ object Downloads {
                             artwork = artwork?.await(),
                         )
                     }
-                    remember(song, track, savedUri, route.downloadFormat)
+                    remember(context, song, track, savedUri, route.downloadFormat)
                     DownloadSession.done(id)
                     clear(id)
                     Log.d(TAG, "saved offline ${if (manifest.dash) "DASH" else "HLS"} package for $name")
@@ -1588,7 +1905,7 @@ object Downloads {
                 val artworkUri = MediaTagger.persistArtwork(context, track.thumbnailUrl, cover)
                 val savedUri = destination.commit()
                 pending = null
-                remember(song, track, savedUri, route.downloadFormat, artworkUri)
+                remember(context, song, track, savedUri, route.downloadFormat, artworkUri)
                 DownloadSession.done(id)
                 clear(id)
                 Log.d(TAG, "saved $name")
@@ -2083,6 +2400,18 @@ internal data class SavedSongMetadata(
     val downloadFormat: String? = null,
     /** Stable creation time for downloads that MediaStore does not index. */
     val dateAddedSeconds: Long? = null,
+    /**
+     * What the media store said about the row this `content://` uri names, when
+     * the record was written: its display name and creation time.
+     *
+     * A media id belongs to the device, not to the app, so the same id can name
+     * a different file on another phone, or here after the row was deleted and
+     * the id reused. Null on `file://` records, which need no fingerprint, and
+     * on records written before this existed - those are trusted as they were,
+     * because a record with nothing to compare is not evidence of a mismatch.
+     */
+    val contentName: String? = null,
+    val contentDateAddedSeconds: Long? = null,
 )
 
 /**

@@ -1192,13 +1192,21 @@ object AppSettings {
     /**
      * Whether a download may start on the connection in hand.
      *
-     * A null [meteredConnection] means there is no active network, and that is
-     * deliberately allowed through: a download with nothing to download over
-     * fails on the network and says so, which is true, where refusing it here
-     * would blame a Wi-Fi setting for an outage.
+     * A null [meteredConnection] is not "unmetered": it is either no active
+     * network or the moment before the connectivity callback has reported, and
+     * the second is exactly the window a queue restored from the journal starts
+     * in. Letting null through meant a phone that booted onto mobile data
+     * downloaded over it with "Wi-Fi only" switched on, which is the one thing
+     * the setting promises not to do. So only a connection known to be unmetered
+     * counts, and a queue that cannot start yet waits - [watchConnection] fills
+     * the value in as soon as there is one to report.
+     *
+     * The cost is a refusal that says "Wi-Fi only" on a phone with no network at
+     * all. That is the smaller wrong answer: it is recoverable by connecting,
+     * where data spent over the air is not.
      */
     val downloadsAllowedNow: Boolean
-        get() = !wifiOnlyDownloads.value || meteredConnection.value != true
+        get() = !wifiOnlyDownloads.value || meteredConnection.value == false
 
     /**
      * [authStore] is the application's own, passed in rather than opened again:

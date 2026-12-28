@@ -186,7 +186,9 @@ import khaled.hassan.tune13.data.stats.Backup
 import khaled.hassan.tune13.playback.AudioCache
 import khaled.hassan.tune13.ui.player.fullBleedArtworkAvailable
 import khaled.hassan.tune13.ui.lockscreen.LockScreenAccess
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import java.util.Locale
 
@@ -404,6 +406,7 @@ fun SettingsScreen(
     var importStatus by remember { mutableStateOf<String?>(null) }
     var confirmImport by remember { mutableStateOf(false) }
     var confirmResetSettings by remember { mutableStateOf(false) }
+    var showLicences by remember { mutableStateOf(false) }
     var confirmClearSongCache by remember { mutableStateOf(false) }
     var confirmDeleteAutomixModel by remember { mutableStateOf(false) }
     var showPerformanceWarning by remember { mutableStateOf(false) }
@@ -597,6 +600,21 @@ fun SettingsScreen(
                             )
                         },
                         onClick = onOpenKhaLedHassan,
+                    )
+                }
+                // Beside who wrote the app, because the two questions a
+                // listener asks about an app they sideloaded are who made it
+                // and what it does with their data, and they are asked in the
+                // same breath. The page itself is hosted, not bundled: it has
+                // to be able to change with the app's behaviour, and a copy
+                // inside the APK would be the one from that build.
+                val privacyPolicyTitle = stringResource(R.string.privacy_policy)
+                row(privacyPolicyTitle, "privacy", "policy", "data", "tracking", "gdpr") {
+                    SettingsRow(
+                        icon = SfIcons.Key,
+                        title = privacyPolicyTitle,
+                        subtitle = stringResource(R.string.privacy_policy_subtitle),
+                        onClick = { openPrivacyPolicy(context) },
                     )
                 }
             }
@@ -2617,9 +2635,27 @@ fun SettingsScreen(
                         is AppUpdateChecker.Status.Newer ->
                             stringResource(R.string.update_status_ready, looked.version)
                         AppUpdateChecker.Status.UpToDate -> stringResource(R.string.update_status_up_to_date)
+                        AppUpdateChecker.Status.ManagedByStore ->
+                            stringResource(R.string.update_status_managed_by_store)
                         AppUpdateChecker.Status.Failed -> stringResource(R.string.update_status_failed)
                     },
                     onClick = onCheckUpdates,
+                )
+            }
+        }
+
+        // What the app is built from. The GPL and the Apache, MIT and LGPL
+        // notices under it all ask for the list to be reachable from the thing
+        // that ships, not only from the repository, which is what this row is
+        // for: the file it opens is the one in app/src/main/assets.
+        if (section == null) SearchableSettingsGroup(search, header = stringResource(R.string.about)) {
+            val licencesTitle = stringResource(R.string.third_party_licences)
+            row(licencesTitle, "licences", "licenses", "open source", "attribution", "about", "gpl") {
+                SettingsRow(
+                    icon = SfIcons.Info,
+                    title = licencesTitle,
+                    subtitle = stringResource(R.string.third_party_licences_subtitle),
+                    onClick = { showLicences = true },
                 )
             }
         }
@@ -2667,6 +2703,43 @@ fun SettingsScreen(
                 .padding(top = 24.dp, bottom = 8.dp),
         )
         }
+    }
+
+    // The notices file is 77 KB, so it is read off the main thread and laid out
+    // once. Nothing here is a setting; it is the licence obligation the app
+    // carries for the libraries it is built from.
+    if (showLicences) {
+        var notices by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(Unit) {
+            notices = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.assets.open("THIRD_PARTY_NOTICES.txt").bufferedReader().use { it.readText() }
+                }.getOrNull()
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { showLicences = false },
+            title = { Text(stringResource(R.string.third_party_licences)) },
+            text = {
+                Box(
+                    Modifier
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Text(
+                        text = notices.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLicences = false }) {
+                    Text(stringResource(R.string.close))
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface,
+        )
     }
 
     // Says what it keeps, because the two things it keeps are the two someone
@@ -2951,6 +3024,21 @@ internal fun openEqualizer(context: Context, sessionId: Int) {
     }
     runCatching { context.startActivity(intent) }.onFailure {
         Toast.makeText(context, context.getString(R.string.no_equalizer), Toast.LENGTH_SHORT).show()
+    }
+}
+
+/**
+ * The project's privacy policy, on the GitHub Pages site HOSTING.md names as
+ * the canonical origin. Opened in the browser rather than drawn in the app,
+ * so there is one copy of it and it can be corrected without a release.
+ */
+internal const val PRIVACY_POLICY_URL = "https://khaledhassan12.github.io/privacy/"
+
+/** Opens [PRIVACY_POLICY_URL], saying so on a phone with no browser to open it in. */
+private fun openPrivacyPolicy(context: Context) {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))
+    runCatching { context.startActivity(intent) }.onFailure {
+        Toast.makeText(context, context.getString(R.string.no_compatible_app_found), Toast.LENGTH_SHORT).show()
     }
 }
 

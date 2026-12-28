@@ -2079,4 +2079,20 @@
     <string name="reset_settings_warning">Jede Einstellung geht zurück auf den Anfang von Tune 13. Dein Konto, deine Downloads, deine Playlists und dein Replay bleiben, wie sie sind.</string>
     <string name="reset_settings_action">Zurücksetzen</string>
     <string name="reset_settings_done">Einstellungen zurückgesetzt</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">Über</string>
+    <string name="third_party_licences">Lizenzen von Drittanbietern</string>
+    <string name="third_party_licences_subtitle">Die Bibliotheken, aus denen Tune 13 gebaut ist, und ihre Lizenzen</string>
+    <string name="recognition_disclosure_title">Song mit dem Mikrofon erkennen</string>
+    <string name="recognition_disclosure_body">Tune 13 hört ein paar Sekunden zu, bildet daraus einen Fingerabdruck und fragt einen Erkennungsdienst, welcher Song es ist. Nichts wird aufgezeichnet oder gespeichert, und das Mikrofon schließt, sobald du diesen Bildschirm verlässt. Du kannst jederzeit stattdessen tippen.</string>
+    <string name="recognition_disclosure_allow">Mikrofon erlauben</string>
+    <string name="update_status_managed_by_store">Updates kommen von Google Play</string>
+    <string name="playlist_sync_storage_title">Playlist-Downloads sind pausiert</string>
+    <string name="playlist_sync_storage_text">Tune 13 braucht die Berechtigung, im Speicher zu speichern. Tippe, um sie zu erteilen; die Synchronisierung läuft dann weiter.</string>
+    <string name="voice_search_disclosure_title">Mit dem Mikrofon suchen</string>
+    <string name="voice_search_disclosure_body">Tune 13 schickt ein paar Sekunden Sprache an die Spracherkennung deines Telefons und macht daraus Suchwörter. Nichts wird aufgezeichnet oder gespeichert, und das Mikrofon schließt am Ende der Suche. Du kannst auch tippen.</string>
+    <string name="voice_search_disclosure_allow">Mikrofon erlauben</string>
+    <string name="lossless_output_permission_requires_android_12">Erfordert Android 12 oder neuer</string>
+    <string name="privacy_policy">Datenschutzerklärung</string>
+    <string name="privacy_policy_subtitle">Was Tune 13 sendet und was auf deinem Telefon bleibt</string>
 </resources>

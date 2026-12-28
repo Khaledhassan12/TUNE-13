@@ -2127,4 +2127,20 @@
     <string name="reset_settings_warning">Все настройки вернутся к состоянию Tune 13 по умолчанию. Аккаунт, загрузки, плейлисты и Replay останутся как есть.</string>
     <string name="reset_settings_action">Сбросить</string>
     <string name="reset_settings_done">Настройки сброшены</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">О приложении</string>
+    <string name="third_party_licences">Лицензии сторонних компонентов</string>
+    <string name="third_party_licences_subtitle">Библиотеки, из которых собран Tune 13, и их лицензии</string>
+    <string name="recognition_disclosure_title">Найти песню через микрофон</string>
+    <string name="recognition_disclosure_body">Tune 13 слушает несколько секунд, превращает это в отпечаток и спрашивает службу распознавания, что это за песня. Ничего не записывается и не сохраняется, а микрофон закрывается, когда вы уходите с этого экрана. Всегда можно искать вводом текста.</string>
+    <string name="recognition_disclosure_allow">Разрешить микрофон</string>
+    <string name="update_status_managed_by_store">Обновления приходят из Google Play</string>
+    <string name="playlist_sync_storage_title">Загрузка плейлистов приостановлена</string>
+    <string name="playlist_sync_storage_text">Tune 13 нужно разрешение на запись в память. Нажмите, чтобы разрешить, и синхронизация продолжится.</string>
+    <string name="voice_search_disclosure_title">Искать с микрофоном</string>
+    <string name="voice_search_disclosure_body">Tune 13 отправляет несколько секунд речи в службу распознавания речи телефона и превращает ответ в слова для поиска. Ничего не записывается и не сохраняется, а микрофон закрывается после поиска. Можно и просто печатать.</string>
+    <string name="voice_search_disclosure_allow">Разрешить микрофон</string>
+    <string name="lossless_output_permission_requires_android_12">Требуется Android 12 или новее</string>
+    <string name="privacy_policy">Политика конфиденциальности</string>
+    <string name="privacy_policy_subtitle">Что Tune 13 отправляет и что остаётся на телефоне</string>
 </resources>

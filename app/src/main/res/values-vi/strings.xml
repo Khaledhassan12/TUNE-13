@@ -1988,4 +1988,20 @@
     <string name="reset_settings_warning">Mọi cài đặt trở về trạng thái ban đầu của Tune 13. Tài khoản, bản tải xuống, danh sách phát và Replay của bạn vẫn giữ nguyên.</string>
     <string name="reset_settings_action">Đặt lại</string>
     <string name="reset_settings_done">Đã đặt lại cài đặt</string>
+    <!-- The list of libraries and licences the app ships with; see THIRD_PARTY_NOTICES.txt in assets. -->
+    <string name="about">Giới thiệu</string>
+    <string name="third_party_licences">Giấy phép bên thứ ba</string>
+    <string name="third_party_licences_subtitle">Các thư viện tạo nên Tune 13 và giấy phép của chúng</string>
+    <string name="recognition_disclosure_title">Tìm bài hát bằng micrô</string>
+    <string name="recognition_disclosure_body">Tune 13 nghe trong vài giây, chuyển thành dấu vân tay âm thanh rồi hỏi dịch vụ nhận dạng xem đó là bài gì. Không có gì được ghi âm hay lưu lại, và micrô đóng khi bạn rời màn hình này. Bạn luôn có thể tìm bằng cách gõ.</string>
+    <string name="recognition_disclosure_allow">Cho phép micrô</string>
+    <string name="update_status_managed_by_store">Bản cập nhật đến từ Google Play</string>
+    <string name="playlist_sync_storage_title">Tải danh sách phát đang tạm dừng</string>
+    <string name="playlist_sync_storage_text">Tune 13 cần quyền ghi vào bộ nhớ. Chạm để cho phép, quá trình đồng bộ sẽ tiếp tục.</string>
+    <string name="voice_search_disclosure_title">Tìm kiếm bằng micrô</string>
+    <string name="voice_search_disclosure_body">Tune 13 gửi vài giây giọng nói đến dịch vụ nhận dạng giọng nói của điện thoại và chuyển kết quả thành từ khóa tìm kiếm. Không có gì được ghi âm hay lưu lại, và micrô đóng khi tìm xong. Bạn cũng có thể gõ.</string>
+    <string name="voice_search_disclosure_allow">Cho phép micrô</string>
+    <string name="lossless_output_permission_requires_android_12">Cần Android 12 trở lên</string>
+    <string name="privacy_policy">Chính sách quyền riêng tư</string>
+    <string name="privacy_policy_subtitle">Tune 13 gửi gì và giữ gì trên điện thoại của bạn</string>
 </resources>

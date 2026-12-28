@@ -32,7 +32,26 @@
     <exclude domain="sharedpref" path="tune13_listen_together.xml" />
     <!-- Drive backup: the account grant belongs to this phone (see DriveBackup). -->
     <exclude domain="sharedpref" path="tune13_drive_backup.xml" />
+    <!-- The download record and the pending-download journal: a list of files
+         on this phone, and work that was asked for here. Restored onto another
+         phone they are wrong in both directions - a folder of tracks that are
+         not there, and a queue that starts fetching by itself. They live in
+         their own file (Downloads.RECORD_PREFS) so they can be excluded without
+         losing the settings beside them; the identity file is what lets a
+         record that arrives anyway be recognised as someone else's. -->
+    <exclude domain="sharedpref" path="tune13_downloads.xml" />
+    <exclude domain="sharedpref" path="tune13_download_identity.xml" />
     <!-- Other devices' listening and what this one last uploaded: Drive sync's, and re-fetched from Drive. -->
     <exclude domain="file" path="listening-peers/" />
     <exclude domain="file" path="listening-synced/" />
+    <!-- Downloaded audio, offline packages and their artwork: gigabytes, and
+         the record that names them stays device-local (see
+         tune13_downloads.xml above). Cloud backup is capped at 25 MB per app,
+         so a few lossless tracks fill the quota and the whole backup fails -
+         taking the settings and the listening record, the two things it exists
+         for, with it. Device transfer copies the same gigabytes over the cable
+         for files that are wrong on the other phone anyway. -->
+    <exclude domain="file" path="downloads/" />
+    <exclude domain="file" path="offline-hls/" />
+    <exclude domain="file" path="download-artwork/" />
 </full-backup-content>
