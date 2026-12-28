@@ -2066,4 +2066,11 @@
     <string name="keep_playing_background_maker">Android कोई सीमा नहीं लगाता, लेकिन आपके फ़ोन बनाने वाली कंपनी की सीमा हो सकती है</string>
     <string name="keep_playing_background_battery">Android का बैटरी सेवर संगीत रोक सकता है। Tune 13 को इसके बिना चलने दें</string>
     <string name="keep_playing_background_restricted">आपका फ़ोन Tune 13 को बैकग्राउंड में सीमित करता है, इसलिए स्क्रीन बंद होने पर संगीत रुक सकता है</string>
+    <string name="spatial_audio_wide">चौड़ा</string>
+    <string name="spatial_audio_8d">8D</string>
+    <string name="spatial_audio_8d_subtitle">आवाज़ को धीरे-धीरे आपके सिर के चारों ओर घुमाता है</string>
+    <string name="eight_d_rotation_speed">घूमने की गति</string>
+    <string name="eight_d_seconds">%1$dसे</string>
+    <string name="eight_d_intensity">गहराई</string>
+    <string name="eight_d_percent">%1$d%%</string>
 </resources>

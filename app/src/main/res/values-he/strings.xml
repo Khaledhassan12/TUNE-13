@@ -2078,4 +2078,11 @@
     <string name="keep_playing_background_maker">אנדרואיד לא קובע מגבלה, אבל ליצרן המכשיר עשויה להיות מגבלה משלו</string>
     <string name="keep_playing_background_battery">חוסך הסוללה של אנדרואיד עלול לעצור את המוזיקה. אפשר ל-Tune 13 לפעול בלעדיו</string>
     <string name="keep_playing_background_restricted">המכשיר שלך מגביל את Tune 13 ברקע, ולכן המוזיקה עלולה להיעצר כשהמסך נכבה</string>
+    <string name="spatial_audio_wide">רחב</string>
+    <string name="spatial_audio_8d">8D</string>
+    <string name="spatial_audio_8d_subtitle">מסובב את הצליל לאט סביב הראש</string>
+    <string name="eight_d_rotation_speed">מהירות סיבוב</string>
+    <string name="eight_d_seconds">%1$dשנ׳</string>
+    <string name="eight_d_intensity">עומק</string>
+    <string name="eight_d_percent">%1$d%%</string>
 </resources>

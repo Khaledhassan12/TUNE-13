@@ -2035,4 +2035,11 @@
     <string name="keep_playing_background_maker">Android 本身沒有限制，但手機廠商可能設了限制</string>
     <string name="keep_playing_background_battery">Android 的省電模式可能會停止音樂。請允許 Tune 13 不受限制地執行</string>
     <string name="keep_playing_background_restricted">你的手機限制了 Tune 13 的背景執行，所以螢幕關閉時音樂可能會停止</string>
+    <string name="spatial_audio_wide">寬廣</string>
+    <string name="spatial_audio_8d">8D</string>
+    <string name="spatial_audio_8d_subtitle">讓聲音在頭部周圍緩慢旋轉</string>
+    <string name="eight_d_rotation_speed">旋轉速度</string>
+    <string name="eight_d_seconds">%1$d秒</string>
+    <string name="eight_d_intensity">深度</string>
+    <string name="eight_d_percent">%1$d%%</string>
 </resources>

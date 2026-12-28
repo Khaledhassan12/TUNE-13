@@ -2035,4 +2035,11 @@
     <string name="keep_playing_background_maker">Android tidak memasang batas, tetapi pembuat ponselmu mungkin punya batas sendiri</string>
     <string name="keep_playing_background_battery">Penghemat baterai Android bisa menghentikan musik. Izinkan Tune 13 berjalan tanpanya</string>
     <string name="keep_playing_background_restricted">Ponselmu membatasi Tune 13 di latar belakang, jadi musik bisa berhenti saat layar mati</string>
+    <string name="spatial_audio_wide">Lebar</string>
+    <string name="spatial_audio_8d">8D</string>
+    <string name="spatial_audio_8d_subtitle">Memutar suara perlahan di sekitar kepalamu</string>
+    <string name="eight_d_rotation_speed">Kecepatan putar</string>
+    <string name="eight_d_seconds">%1$dd</string>
+    <string name="eight_d_intensity">Kedalaman</string>
+    <string name="eight_d_percent">%1$d%%</string>
 </resources>

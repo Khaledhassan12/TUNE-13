@@ -2041,4 +2041,11 @@
     <string name="keep_playing_background_maker">Android ไม่ได้กำหนดขีดจำกัด แต่ผู้ผลิตโทรศัพท์อาจมีขีดจำกัดของตัวเอง</string>
     <string name="keep_playing_background_battery">โหมดประหยัดแบตเตอรี่ของ Android อาจหยุดเพลงได้ อนุญาตให้ Tune 13 ทำงานโดยไม่ใช้โหมดนี้</string>
     <string name="keep_playing_background_restricted">โทรศัพท์ของคุณจำกัด Tune 13 ในเบื้องหลัง เพลงจึงอาจหยุดเมื่อปิดหน้าจอ</string>
+    <string name="spatial_audio_wide">กว้าง</string>
+    <string name="spatial_audio_8d">8D</string>
+    <string name="spatial_audio_8d_subtitle">หมุนเสียงรอบศีรษะของคุณอย่างช้า ๆ</string>
+    <string name="eight_d_rotation_speed">ความเร็วในการหมุน</string>
+    <string name="eight_d_seconds">%1$dวิ</string>
+    <string name="eight_d_intensity">ความลึก</string>
+    <string name="eight_d_percent">%1$d%%</string>
 </resources>

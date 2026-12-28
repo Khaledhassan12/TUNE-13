@@ -2114,4 +2114,11 @@
     <string name="keep_playing_background_maker">Android не ставит ограничений, но производитель телефона может</string>
     <string name="keep_playing_background_battery">Режим экономии батареи Android может остановить музыку. Разрешите Tune 13 работать без него</string>
     <string name="keep_playing_background_restricted">Ваш телефон ограничивает Tune 13 в фоне, поэтому музыка может останавливаться при выключении экрана</string>
+    <string name="spatial_audio_wide">Широко</string>
+    <string name="spatial_audio_8d">8D</string>
+    <string name="spatial_audio_8d_subtitle">Медленно вращает звук вокруг головы</string>
+    <string name="eight_d_rotation_speed">Скорость вращения</string>
+    <string name="eight_d_seconds">%1$dс</string>
+    <string name="eight_d_intensity">Глубина</string>
+    <string name="eight_d_percent">%1$d%%</string>
 </resources>

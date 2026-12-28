@@ -2122,4 +2122,11 @@
     <string name="keep_playing_background_maker">Android nie nakłada limitu, ale producent telefonu może mieć własny</string>
     <string name="keep_playing_background_battery">Oszczędzanie baterii w Androidzie może zatrzymać muzykę. Zezwól Tune 13 na działanie bez niego</string>
     <string name="keep_playing_background_restricted">Twój telefon ogranicza Tune 13 w tle, więc muzyka może się zatrzymać po wyłączeniu ekranu</string>
+    <string name="spatial_audio_wide">Szeroko</string>
+    <string name="spatial_audio_8d">8D</string>
+    <string name="spatial_audio_8d_subtitle">Powoli obraca dźwięk wokół Twojej głowy</string>
+    <string name="eight_d_rotation_speed">Prędkość obrotu</string>
+    <string name="eight_d_seconds">%1$ds</string>
+    <string name="eight_d_intensity">Głębia</string>
+    <string name="eight_d_percent">%1$d%%</string>
 </resources>
