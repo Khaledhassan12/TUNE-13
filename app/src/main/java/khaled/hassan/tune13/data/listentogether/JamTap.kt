@@ -169,19 +169,5 @@ object JamTap {
      * a refusal — anything that does not come back out as a host is dropped,
      * and the invite then points at whichever server this device already uses.
      */
-    private fun normalizeServer(raw: String): String? {
-        val trimmed = raw.trim().trimEnd('/')
-        if (trimmed.isBlank()) return null
-        val withScheme = if (
-            trimmed.startsWith("http://", ignoreCase = true) ||
-            trimmed.startsWith("https://", ignoreCase = true)
-        ) {
-            trimmed
-        } else {
-            "https://$trimmed"
-        }
-        val uri = runCatching { URI(withScheme) }.getOrNull() ?: return null
-        if (uri.host.isNullOrBlank()) return null
-        return withScheme
-    }
+    private fun normalizeServer(raw: String): String? = normalizePartyServerUrl(raw)
 }
