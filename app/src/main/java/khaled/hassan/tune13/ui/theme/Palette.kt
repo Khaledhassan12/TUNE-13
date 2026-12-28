@@ -64,6 +64,11 @@ internal val DarkColors = darkColorScheme(
         // A border and a control boundary, so it has to be seen against the page:
     // the old #2C2C2E measured 1.39:1 here. This is 3.20:1 on surface and still
     // a hairline, well under surfaceBright (#2C2C2E) used as a fill.
+    // Not the colour a row is separated from the next by. Every divider
+    // in the app used to read this role, so raising it here drew a visible
+    // rule under every row on every screen (1.18.16). Dividers read
+    // `hairline()` in the shared theme now, which is the #2C2C2E this
+    // role used to hold; this role keeps the contrast a boundary needs.
     outline = Color(0xFF626267),
     // A divider, a step softer than the outline above it.
     outlineVariant = Color(0xFF3A3A3C),
@@ -106,6 +111,8 @@ internal val LightColors = lightColorScheme(
     inverseOnSurface = Color.White,
         // #E5E5EA measured 1.17:1 against this theme's surface, i.e. no border at
     // all. This is 3.30:1 and reads as a line rather than a fill.
+    // Row dividers take `hairline()` instead - see the note in the dark
+    // scheme. This role is a boundary, which is what it is held to.
     outline = Color(0xFF88888D),
     outlineVariant = Color(0xFFEFEFF2),
     scrim = Color.Black,

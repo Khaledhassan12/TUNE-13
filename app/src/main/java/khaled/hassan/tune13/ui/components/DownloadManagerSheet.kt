@@ -64,6 +64,7 @@ import khaled.hassan.tune13.download.DownloadSession
 import khaled.hassan.tune13.download.Downloads
 import khaled.hassan.tune13.ui.haptics.Haptic
 import khaled.hassan.tune13.ui.haptics.rememberHaptics
+import khaled.hassan.tune13.ui.theme.hairline
 
 /**
  * The download indicator in the top bar, beside the account photo.
@@ -279,7 +280,7 @@ fun DownloadManagerPage(
                     Spacer(Modifier.height(8.dp))
                 }
 
-                HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+                HorizontalDivider(thickness = 0.5.dp, color = hairline())
             }
         }
 

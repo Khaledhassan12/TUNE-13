@@ -61,6 +61,7 @@ import khaled.hassan.tune13.ui.components.ReplayCardRowSkeleton
 import khaled.hassan.tune13.ui.replay.ReplayCardRow
 import khaled.hassan.tune13.ui.replay.ReplayHeroCard
 import khaled.hassan.tune13.ui.replay.ReplayStoryPage
+import khaled.hassan.tune13.ui.theme.hairline
 
 // The phone's halves of the shared Library page: its list of folders, what
 // sits on its "On device" shelf, and the way in to Replay at its head.
@@ -287,7 +288,7 @@ private fun PodcastDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(start = PAGE_GUTTER + 24.dp + 16.dp),
         thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outline,
+        color = hairline(),
     )
 }
 

@@ -95,6 +95,7 @@ import khaled.hassan.tune13.ui.components.SearchPlayingBars
 import khaled.hassan.tune13.ui.components.thumbnailBorder
 import khaled.hassan.tune13.ui.components.songListSkeleton
 import java.util.Locale
+import khaled.hassan.tune13.ui.theme.hairline
 
 @Composable
 fun SearchScreen(
@@ -425,7 +426,7 @@ fun SearchScreen(
                                         HorizontalDivider(
                                             modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
                                             thickness = 0.5.dp,
-                                            color = MaterialTheme.colorScheme.outline,
+                                            color = hairline(),
                                         )
                                     }
                                 }
@@ -608,7 +609,7 @@ private fun LazyListScope.librarySearchResults(
                     HorizontalDivider(
                         modifier = Modifier.padding(start = ROW_DIVIDER_INSET),
                         thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outline,
+                        color = hairline(),
                     )
                 }
             }
@@ -813,7 +814,7 @@ private fun LazyListScope.searchTypeaheadDropdown(
         HorizontalDivider(
             modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER),
             thickness = 0.5.dp,
-            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+            color = hairline().copy(alpha = 0.4f),
         )
     }
     items(typeaheadResults, key = { result ->

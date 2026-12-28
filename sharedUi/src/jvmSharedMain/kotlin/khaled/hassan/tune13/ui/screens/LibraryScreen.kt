@@ -62,6 +62,7 @@ import khaled.hassan.tune13.ui.components.PullToRefresh
 import khaled.hassan.tune13.ui.components.SHELF_CARD_WIDTH
 import khaled.hassan.tune13.ui.components.libraryGrid
 import khaled.hassan.tune13.ui.components.librarySkeleton
+import khaled.hassan.tune13.ui.theme.hairline
 
 /**
  * The signed-in library: the saved collections, as shelves of cards.
@@ -309,7 +310,7 @@ private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Un
                 HorizontalDivider(
                     modifier = Modifier.padding(start = PAGE_GUTTER + LINK_ICON_SIZE + LINK_ICON_GAP),
                     thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = hairline(),
                 )
             }
         }

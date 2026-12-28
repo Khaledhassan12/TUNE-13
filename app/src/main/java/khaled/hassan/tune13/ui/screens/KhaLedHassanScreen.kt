@@ -67,6 +67,7 @@ import khaled.hassan.tune13.R as AppR
 import khaled.hassan.tune13.data.settings.AppSettings
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collect
+import khaled.hassan.tune13.ui.theme.hairline
 
 private const val CONTACT_EMAIL = "Khaled.hassansadik@gmail.com"
 private const val CONTACT_PHONE = "+201119523317"
@@ -357,7 +358,7 @@ private fun ContactRow(
 private fun ContactDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(start = 74.dp),
-        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+        color = hairline().copy(alpha = 0.55f),
         thickness = 0.5.dp,
     )
 }

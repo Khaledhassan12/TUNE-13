@@ -80,6 +80,7 @@ import khaled.hassan.tune13.ui.components.thumbnailBorder
 import khaled.hassan.tune13.ui.icons.Tune13Icons
 import java.util.Locale
 import kotlinx.coroutines.launch
+import khaled.hassan.tune13.ui.theme.hairline
 
 /**
  * Where a track goes: one of the account's playlists, or a new one.
@@ -196,10 +197,10 @@ fun PlaylistPickerSheet(
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.padding(horizontal = 22.dp, vertical = 16.dp),
                     )
-                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+                    HorizontalDivider(thickness = 0.5.dp, color = hairline())
                 } else if (song != null) {
                     SheetTrackHeader(song, title = headerTitle)
-                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+                    HorizontalDivider(thickness = 0.5.dp, color = hairline())
                 }
                 SheetHeading(
                     stringResource(if (song != null || songs.isNotEmpty()) R.string.add_to_playlist else R.string.your_playlists)
@@ -463,7 +464,7 @@ private fun NewPlaylistForm(
                 }
             },
         )
-        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+        HorizontalDivider(thickness = 0.5.dp, color = hairline())
 
         Row(
             modifier = Modifier
@@ -590,7 +591,7 @@ internal fun RenamePlaylistForm(
                 modifier = Modifier.weight(1f),
             )
         }
-        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+        HorizontalDivider(thickness = 0.5.dp, color = hairline())
 
         Row(
             modifier = Modifier

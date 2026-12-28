@@ -39,6 +39,7 @@ import khaled.hassan.tune13.data.model.Account
 import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.data.scrobbling.ResonanceManager
 import kotlin.math.roundToInt
+import khaled.hassan.tune13.ui.theme.hairline
 
 @Composable
 fun AccountAndScrobblingScreen(
@@ -420,7 +421,7 @@ fun AccountAndScrobblingScreen(
 /** A hairline across the whole card, for setting a destructive row apart from the rows above it. */
 @Composable
 private fun FullWidthDivider() {
-    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline)
+    HorizontalDivider(thickness = 0.5.dp, color = hairline())
 }
 
 /**

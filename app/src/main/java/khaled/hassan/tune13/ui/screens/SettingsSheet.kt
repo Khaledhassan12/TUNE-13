@@ -191,6 +191,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import java.util.Locale
+import khaled.hassan.tune13.ui.theme.hairline
 
 /**
  * Grouped settings, in the shape phones have taught people to expect: inset
@@ -3440,7 +3441,7 @@ internal fun RowDivider() {
     HorizontalDivider(
         modifier = Modifier.padding(start = TEXT_INSET),
         thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outline,
+        color = hairline(),
     )
 }
 
@@ -3985,7 +3986,7 @@ internal fun <T> ChoiceGroup(
                 HorizontalDivider(
                     modifier = Modifier.padding(start = ROW_INSET),
                     thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = hairline(),
                 )
             }
             val available = enabled(option)

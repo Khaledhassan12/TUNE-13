@@ -83,6 +83,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 import kotlin.math.roundToInt
+import khaled.hassan.tune13.ui.theme.hairline
 
 /**
  * The bar's own height, above whatever inset it is sitting under.
@@ -196,7 +197,7 @@ fun FrostedTopBar(
     // Every bounded bar uses the same hairline, whether its pane is blurred or
     // solid. A transparent artwork page has no pane edge for a line to mark.
     val dividerColor by animateColorAsState(
-        targetValue = MaterialTheme.colorScheme.outline.copy(
+        targetValue = hairline().copy(
             alpha = when {
                 transparentBackdrop -> 0f
                 else -> 0.6f
