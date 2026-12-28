@@ -79,16 +79,44 @@ jobs:
       - name: Build the dev debug APK
         run: ./gradlew --no-daemon :app:assembleDevDebug
 
-      - name: Stage the APK
+      - name: Stage the x86_64 APK
         run: |
+          set -euo pipefail
+          # The project splits by ABI (armeabi-v7a, arm64-v8a, x86_64) and also
+          # writes a universal APK, so this directory holds four files. The
+          # emulator can only run x86_64. Pick that one explicitly from AGP's
+          # own metadata and fail loudly if it is not there; never fall back to
+          # whichever APK happens to be first.
           APK_DIR="app/build/outputs/apk/dev/debug"
-          mapfile -t APKS < <(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' -print)
-          if [ "${#APKS[@]}" -ne 1 ]; then
-            echo "::error::Expected exactly one dev debug APK in $APK_DIR, found ${#APKS[@]}."
+          META="$APK_DIR/output-metadata.json"
+          if [ ! -f "$META" ]; then
+            echo "::error::$META is missing, so the ABIs cannot be told apart."
+            ls -la "$APK_DIR" || true
             exit 1
           fi
-          cp "${APKS[0]}" dist-runtime.apk
+          echo "--- APKs the build produced ---"
+          jq -r '.elements[] | "\(.outputFile)\t\((.filters // []) | map("\(.filterType)=\(.value)") | join(","))"' "$META"
+          APK_NAME=$(jq -r '[.elements[] | select((.filters // []) | any(.value == "x86_64"))] | if length == 1 then .[0].outputFile else empty end' "$META")
+          if [ -z "$APK_NAME" ]; then
+            echo "::error::No single x86_64 APK in $META. The emulators cannot run any other ABI and this workflow will not guess."
+            exit 1
+          fi
+          APK="$APK_DIR/$APK_NAME"
+          if [ ! -f "$APK" ]; then
+            echo "::error::Metadata names $APK_NAME but the file is not there."
+            exit 1
+          fi
+          if ! unzip -l "$APK" | grep -q 'lib/x86_64/'; then
+            echo "::error::$APK_NAME carries no lib/x86_64/ native code, so the emulator could not run it."
+            unzip -l "$APK" | grep -E 'lib/' | head -20 || true
+            exit 1
+          fi
+          cp "$APK" dist-runtime.apk
           sha256sum dist-runtime.apk | tee "audit-runtime/apk-sha256-api-${{ matrix.api }}.txt"
+          {
+            echo "apk: $APK_NAME"
+            echo "abi: x86_64"
+          } | tee -a "audit-runtime/under-test-api-${{ matrix.api }}.txt"
 
       - name: Write the pass helpers
         run: |
@@ -176,8 +204,20 @@ jobs:
           mkdir -p "$OUT/shots" "$OUT/ui" "$OUT/dumps"
 
           note() { echo "[pass] $*"; }
-          shot() { sleep 1; adb exec-out screencap -p > "$OUT/shots/$1.png" 2>/dev/null || note "screencap failed: $1"; }
-          dumpui() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui/$1.xml" >/dev/null 2>&1; }
+          shot() {
+            local f="$OUT/shots/$1.png"
+            sleep 1
+            adb exec-out screencap -p > "$f" 2>/dev/null || true
+            if [ ! -s "$f" ] || [ "$(stat -c%s "$f" 2>/dev/null || echo 0)" -lt 20000 ]; then
+              sleep 1
+              adb exec-out screencap -p > "$f" 2>/dev/null || true
+            fi
+            if [ ! -s "$f" ] || [ "$(stat -c%s "$f" 2>/dev/null || echo 0)" -lt 20000 ]; then
+              note "SCREENCAP FAILED: $1"
+              echo "$1" >> "$OUT/dumps/screencap-failures.txt"
+            fi
+          }
+          dumpui() { timeout 60 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; timeout 30 adb pull /sdcard/ui.xml "$OUT/ui/$1.xml" >/dev/null 2>&1; }
           snap() { dumpui "$1"; shot "$1"; note "snapped $1"; }
           tap() { adb shell input tap "$1" "$2" >/dev/null 2>&1; }
           key() { adb shell input keyevent "$1" >/dev/null 2>&1; }
@@ -186,11 +226,11 @@ jobs:
 
           launch() {
             local act
-            act=$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$PKG" 2>/dev/null | tail -1 | tr -d '\r')
-            if [ -n "$act" ] && [ "$act" != "No activity found" ]; then
-              adb shell am start -W -n "$act" >/dev/null 2>&1
+            act=$(timeout 30 adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$PKG" 2>/dev/null | tail -1 | tr -d '\r')
+            if [ -n "$act" ] && [ "$act" != "No activity found" ] && [ "${act#* }" = "$act" ]; then
+              timeout 60 adb shell am start -W -n "$act" >/dev/null 2>&1
             else
-              adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+              timeout 60 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
             fi
           }
 
@@ -202,7 +242,7 @@ jobs:
           adb shell cmd uimode night > "$OUT/dumps/night-before.txt" 2>/dev/null
 
           adb uninstall "$PKG" >/dev/null 2>&1
-          adb install -r dist-runtime.apk > "$OUT/dumps/install.txt" 2>&1 || note "INSTALL FAILED (see dumps/install.txt)"
+          timeout 300 adb install -r dist-runtime.apk > "$OUT/dumps/install.txt" 2>&1 || note "INSTALL FAILED (see dumps/install.txt)"
           adb shell dumpsys package "$PKG" > "$OUT/dumps/package.txt" 2>/dev/null
 
           adb logcat -c >/dev/null 2>&1
@@ -287,6 +327,7 @@ jobs:
           done
           ui nav "$OUT/ui/20-before-downloads.xml" > "$OUT/dumps/nav-for-downloads.txt"
           while read -r x y label; do
+            label="${label:-}"
             case "$label" in
               *ibrary*|*Song*|*Music*) tap "$x" "$y"; settle 3; snap "22-library"; break ;;
             esac
@@ -384,7 +425,7 @@ jobs:
           adb shell dumpsys gfxinfo "$PKG" > "$OUT/dumps/gfxinfo.txt" 2>/dev/null
 
           # every exception, not only the fatal ones
-          grep -h -E ' E/| F/|FATAL EXCEPTION|AndroidRuntime' \
+          grep -h -E ' [EF] |FATAL EXCEPTION|AndroidRuntime|beginning of crash' \
             "$OUT/logcat-full.txt" "$OUT/logcat-final.txt" "$OUT/logcat-crash-buffer.txt" \
             2>/dev/null | sort -u > "$OUT/logcat-exceptions.txt" || true
           note "exception lines: $(wc -l < "$OUT/logcat-exceptions.txt" 2>/dev/null || echo 0)"
