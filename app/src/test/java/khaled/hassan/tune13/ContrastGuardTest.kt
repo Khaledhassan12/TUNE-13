@@ -1,5 +1,6 @@
 package khaled.hassan.tune13
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -19,6 +20,13 @@ import java.io.File
  * - the two source patterns that shipped the invisible controls are gone:
  *   `colorScheme.background` as a tint or label colour (black on a dark card),
  *   and `colorScheme.outline` as a fill or a slider's inactive track.
+ *
+ * The scans follow a colour held in a local one hop, and stop there: a role
+ * returned by a helper or picked inside a when-expression cannot be traced
+ * without a compiler plugin, and pretending a regex can would make the check
+ * look stronger than it is. That gap is why the segmented control's own
+ * contrast is measured directly - a colour that arrives by any route still has
+ * to clear the line where it is painted.
  *
  * Deliberately not a general linter: `outline` is still the right colour for a
  * divider or a border, and this does not try to tell those apart from a fill by
@@ -93,6 +101,9 @@ class ContrastGuardTest {
 
         private const val AA_TEXT = 4.5
 
+        /** The number of role pairs the palette test resolves. Raise it when [pairs] grows. */
+        private const val EXPECTED_PAIRS = 36
+
         private fun scheme(name: String): Map<String, Int> {
             val text = themeFile.readText()
             val start = text.indexOf("$name = ")
@@ -136,6 +147,16 @@ class ContrastGuardTest {
 
         private fun hex(argb: Int) = "#%06X".format(argb and 0xFFFFFF)
 
+        /** [fg] painted at [alpha] over [bg], as a translucent fill composites. */
+        private fun over(fg: Int, alpha: Double, bg: Int): Int {
+            fun channel(shift: Int): Int {
+                val f = (fg shr shift) and 0xFF
+                val b = (bg shr shift) and 0xFF
+                return Math.round(f * alpha + b * (1 - alpha)).toInt().coerceIn(0, 255)
+            }
+            return (0xFF shl 24) or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
+        }
+
         /** `colorScheme.background` used to paint text or an icon rather than a page. */
         private val backgroundAsInk =
             Regex("""\b(tint|color|contentColor)\s*=\s*MaterialTheme\.colorScheme\.background\b""")
@@ -145,16 +166,58 @@ class ContrastGuardTest {
             Regex("""inactiveTrackColor\s*=\s*MaterialTheme\.colorScheme\.outline\b"""),
             Regex("""\.background\(\s*MaterialTheme\.colorScheme\.outline\b"""),
         )
+
+        /**
+         * A colour held in a local and then used as ink, a fill or a track.
+         *
+         * One hop only, and that is the honest limit: `val veil =
+         * MaterialTheme.colorScheme.background` followed by `color = veil` is
+         * caught, because both lines are in the same file and the name is in
+         * the text. A colour returned by a helper - `fun pageColor() =
+         * MaterialTheme.colorScheme.background`, or a role reached through a
+         * when-expression - cannot be followed without a compiler plugin, and a
+         * regex dressed up to look like it does would be worse than saying so.
+         * That case is why [theSegmentedControlKeepsEveryLabelReadable] exists:
+         * it measures the pairs a component actually paints, so a colour that
+         * arrives by any route still has to clear the line.
+         */
+        private fun heldAs(role: String, use: String): List<String> {
+            val assigned = Regex("""\b(?:val|var)\s+(\w+)\s*=\s*MaterialTheme\.colorScheme\.$role\b""")
+            val offenders = mutableListOf<String>()
+            for (file in sources) {
+                val lines = file.readLines()
+                val names = lines.mapNotNull { assigned.find(it)?.groupValues?.get(1) }.toSet()
+                if (names.isEmpty()) continue
+                val uses = names.map { Regex(use.replace(NAME, Regex.escape(it))) }
+                lines.forEachIndexed { index, line ->
+                    if (line.trimStart().startsWith("//")) return@forEachIndexed
+                    if (uses.any { it.containsMatchIn(line) }) {
+                        offenders += "${file.relativeTo(root)}:${index + 1}: ${line.trim()}"
+                    }
+                }
+            }
+            return offenders
+        }
+
+        /** Where a held colour's name goes in a use pattern. */
+        private const val NAME = "@NAME@"
     }
 
     @Test
     fun everyOnRoleClearsAaAgainstItsSurfaces() {
         val failures = mutableListOf<String>()
+        val missing = mutableListOf<String>()
+        var checked = 0
         for (name in listOf("DarkColors", "LightColors")) {
             val scheme = scheme(name)
             for ((on, surface) in pairs) {
-                val ink = scheme[on] ?: continue
-                val fill = scheme[surface] ?: continue
+                val ink = scheme[on]
+                val fill = scheme[surface]
+                if (ink == null || fill == null) {
+                    missing += "$name: $on on $surface"
+                    continue
+                }
+                checked++
                 val ratio = contrast(ink, fill)
                 if (ratio < AA_TEXT) {
                     failures += "$name: $on ${hex(ink)} on $surface ${hex(fill)} is %.2f:1, under %.1f:1"
@@ -162,8 +225,86 @@ class ContrastGuardTest {
                 }
             }
         }
+        // A renamed or dropped role used to make this test pass by checking
+        // less: the loop skipped whatever it could not find. It now fails
+        // instead, and the count has to be raised deliberately when a pair is
+        // added to the list above.
+        assertTrue(
+            "These pairs no longer resolve, so the check was about to shrink: " + missing.joinToString(", "),
+            missing.isEmpty(),
+        )
+        assertEquals("role pairs actually checked", EXPECTED_PAIRS, checked)
         assertTrue(
             "On-roles below AA against the surface they are drawn on:\n" + failures.joinToString("\n"),
+            failures.isEmpty(),
+        )
+    }
+
+    @Test
+    fun theSegmentedControlKeepsEveryLabelReadable() {
+        val component = File(
+            root,
+            "sharedUi/src/jvmSharedMain/kotlin/khaled/hassan/tune13/ui/components/PillSegmentedControl.kt",
+        )
+        val text = component.readText()
+
+        fun expression(name: String): String = (
+            Regex("""(?:^|\n)\s*(?:private )?(?:val|const val) $name\s*=\s*(.+)""").find(text)
+                ?: throw AssertionError(
+                    "no $name in ${component.name}. If it was renamed, teach this test the new name: " +
+                        "a check that quietly finds nothing is worse than no check.",
+                )
+            ).groupValues[1].trim()
+
+        fun asColour(expr: String): Int {
+            val inner = expr.substringAfter("Color(", "").substringBefore(")")
+            return when (inner) {
+                "White" -> 0xFFFFFFFF.toInt()
+                "Black" -> 0xFF000000.toInt()
+                else -> inner.removePrefix("0x").toLong(16).toInt()
+            }
+        }
+
+        fun asAlpha(expr: String): Double = expr.removeSuffix("f").toDouble()
+
+        val trackFill = asColour(expression("TRACK_FILL"))
+        val darkAlpha = asAlpha(expression("DARK_TRACK_ALPHA"))
+        val lightAlpha = asAlpha(expression("LIGHT_TRACK_ALPHA"))
+        val darkLabel = asColour(expression("TRACK_LABEL_DARK"))
+        val lightLabel = asColour(expression("TRACK_LABEL_LIGHT"))
+        val lightPill = asColour(expression("LIGHT_PILL"))
+
+        val dark = scheme("DarkColors")
+        val light = scheme("LightColors")
+        fun role(scheme: Map<String, Int>, name: String) =
+            scheme[name] ?: throw AssertionError("no $name in the palette")
+
+        // The track is a translucent fill, so it is measured where it is drawn:
+        // over the page and over a card.
+        val darkTrackPage = over(trackFill, darkAlpha, role(dark, "background"))
+        val darkTrackCard = over(trackFill, darkAlpha, role(dark, "surfaceContainerHigh"))
+        val lightTrackPage = over(trackFill, lightAlpha, role(light, "background"))
+        val lightTrackCard = over(trackFill, lightAlpha, role(light, "surfaceContainerHigh"))
+
+        val checks = listOf(
+            Triple("dark: an unselected label on the track over the page", contrast(darkLabel, darkTrackPage), AA_TEXT),
+            Triple("dark: an unselected label on the track over a card", contrast(darkLabel, darkTrackCard), AA_TEXT),
+            Triple("dark: the selected label on the pill", contrast(role(dark, "onSecondary"), role(dark, "secondary")), AA_TEXT),
+            Triple("dark: the pill against the track over the page", contrast(role(dark, "secondary"), darkTrackPage), 3.0),
+            Triple("dark: the pill against the track over a card", contrast(role(dark, "secondary"), darkTrackCard), 3.0),
+            Triple("light: an unselected label on the track over the page", contrast(lightLabel, lightTrackPage), AA_TEXT),
+            Triple("light: an unselected label on the track over a card", contrast(lightLabel, lightTrackCard), AA_TEXT),
+            // On light the pill is its own opaque grey, and its label is the same
+            // white the dark side uses on the track.
+            Triple("light: the selected label on the pill", contrast(darkLabel, lightPill), AA_TEXT),
+            Triple("light: the pill against the track over the page", contrast(lightPill, lightTrackPage), 3.0),
+            Triple("light: the pill against the track over a card", contrast(lightPill, lightTrackCard), 3.0),
+        )
+        val failures = checks.filter { it.second < it.third }.map {
+            "%s is %.2f:1, under %.1f:1".format(it.first, it.second, it.third)
+        }
+        assertTrue(
+            "The segmented control's own labels or pill fall under the line:\n" + failures.joinToString("\n"),
             failures.isEmpty(),
         )
     }
@@ -181,9 +322,11 @@ class ContrastGuardTest {
                 }
             }
         }
+        offenders += heldAs("background", """\b(tint|color|contentColor)\s*=\s*@NAME@\b""")
         assertTrue(
-            "colorScheme.background is the page, not a colour for text or icons — it is black on " +
-                "a dark card and the label disappears:\n" + offenders.joinToString("\n"),
+            "colorScheme.background is the page, not a colour for text or icons - it is black on " +
+                "a dark card and the label disappears, whether it is written inline or held in a local:\n" +
+                offenders.joinToString("\n"),
             offenders.isEmpty(),
         )
     }
@@ -199,10 +342,12 @@ class ContrastGuardTest {
                 }
             }
         }
+        offenders += heldAs("outline", """inactiveTrackColor\s*=\s*@NAME@\b""")
+        offenders += heldAs("outline", """\.background\(\s*@NAME@\b""")
         assertTrue(
             "colorScheme.outline is a hairline (1.15-1.51:1 on dark): a fill or an inactive track " +
-                "painted in it cannot be seen. Use onSurfaceVariant, or a container role:\n" +
-                offenders.joinToString("\n"),
+                "painted in it cannot be seen, whether it is written inline or held in a local. " +
+                "Use onSurfaceVariant, or a container role:\n" + offenders.joinToString("\n"),
             offenders.isEmpty(),
         )
     }
