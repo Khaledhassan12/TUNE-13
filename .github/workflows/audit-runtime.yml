@@ -191,6 +191,22 @@ jobs:
                       if 'EditText' in n['cls']:
                           print(n['cx'], n['cy'], n['cls']); return
                   sys.exit(1)
+              elif cmd == 'findx':
+                  # exact label match on a clickable node only: body copy is never a button
+                  needle = sys.argv[3].strip().lower()
+                  for n in nodes:
+                      if not n['clickable']:
+                          continue
+                      if (label(n) or '').strip().lower() == needle:
+                          print(n['cx'], n['cy'], label(n)); return
+                  sys.exit(1)
+              elif cmd == 'nodes':
+                  for n in nodes:
+                      l = label(n)
+                      if not l:
+                          continue
+                      flags = '|clickable' if n['clickable'] else '|'
+                      print(f"{l[:60]} | {n['cls'].split('.')[-1]} | {n['l']},{n['t']},{n['r']},{n['b']} {flags}")
               elif cmd == 'labels':
                   for n in nodes:
                       if label(n):
@@ -251,14 +267,14 @@ jobs:
             [ -s "$f" ] || return 0
             if grep -qi 'isn.t responding\|keeps stopping\|has stopped' "$f"; then
               note "system dialog on screen, dismissing with Wait"
-              if ui find "$f" "wait" > /tmp/d1.txt; then
+              if ui findx "$f" "Wait" > /tmp/d1.txt; then
                 read -r dx dy _ < /tmp/d1.txt
                 tap "$dx" "$dy"; settle 3; return 0
               fi
               key KEYCODE_BACK; settle 2; return 0
             fi
             if grep -qi 'Allow\|Deny\|While using the app' "$f"; then
-              if ui find "$f" "deny" > /tmp/d2.txt; then
+              if ui findx "$f" "Deny" > /tmp/d2.txt; then
                 read -r dx dy _ < /tmp/d2.txt
                 tap "$dx" "$dy"; settle 2
               fi
@@ -278,11 +294,40 @@ jobs:
           # The home marker: the signed-out home screen's own words. Nothing else counts,
           # because onboarding, the launcher and a dialog all look "fine" otherwise.
           HOME_MARKER='Sign in to YouTube Music|Sign in with Google|Identify the song playing|Your luck today'
+          # The app composes its home screen behind the onboarding overlay, so the home
+          # semantics are in the tree while the user is still looking at onboarding. Home
+          # therefore counts only when the home markers are present and no overlay string
+          # is. Anything less is the false positive that fooled v3.
+          OVERLAY_MARKER='What should we call you|Connect your YouTube account|Skip sign in|Your name'
           at_home() {
             dumpui "_home-check"
             local f="$OUT/ui/_home-check.xml"
             [ -s "$f" ] || return 1
-            grep -qiE "$HOME_MARKER" "$f"
+            grep -qiE "$HOME_MARKER" "$f" || return 1
+            if grep -qiE "$OVERLAY_MARKER" "$f"; then return 1; fi
+            return 0
+          }
+
+          # What the accessibility tree exposes while the overlay is up is a finding in
+          # its own right: an accessibility user can reach controls that are not on screen.
+          overlay_exposure() {
+            dumpui "02-onboarding-tree"
+            local f="$OUT/ui/02-onboarding-tree.xml"
+            [ -s "$f" ] || { note "no tree for the overlay exposure check"; return 0; }
+            {
+              echo "Accessibility tree while onboarding page 1 is on screen"
+              echo "api: $API   captured: $(date -u +%FT%TZ)"
+              echo
+              echo "Home-screen nodes still exposed behind the overlay:"
+              ui nodes "$f" | grep -iE "$HOME_MARKER|Podcasts|Energize|Workout|Feel good|Relax|Top Picks|Switch account" || echo "  none"
+              echo
+              echo "Overlay nodes:"
+              ui nodes "$f" | grep -iE "What should we call you|Your name|Audit|Next|Friends see this" || echo "  none"
+              echo
+              echo "Every exposed node marked clickable while the overlay is up:"
+              ui nodes "$f" | grep -i '|clickable' || echo "  none"
+            } > "$OUT/ACCESSIBILITY-OVERLAY-EXPOSURE.txt" 2>/dev/null
+            note "overlay exposure written: $(wc -l < "$OUT/ACCESSIBILITY-OVERLAY-EXPOSURE.txt") lines"
           }
 
           # ---------------------------------------------------------------- setup
@@ -333,6 +378,7 @@ jobs:
           }
           note "capturing onboarding in both themes and both font scales"
           onboarding_set no 1.0 "light-normal"
+          overlay_exposure
           onboarding_set yes 1.0 "dark-normal"
           onboarding_set no 1.3 "light-large"
           onboarding_set yes 1.3 "dark-large"
@@ -345,14 +391,16 @@ jobs:
 
           # ------------------------------------------------- onboarding -> home
           complete_onboarding() {
-            local page=0
-            while [ $page -lt 5 ]; do
-              page=$((page+1))
-              dumpui "03-onboarding-page-$page"
-              local f="$OUT/ui/03-onboarding-page-$page.xml"
-              if [ -s "$f" ] && grep -qiE 'What should we call you|Your name' "$f"; then
-                note "page $page: typing a name"
-                if ui find "$f" "your name" > /tmp/n.txt || ui edit "$f" > /tmp/n.txt; then
+            local step=0
+            while [ $step -lt 8 ]; do
+              step=$((step+1))
+              if at_home; then note "home reached at step $step"; return 0; fi
+              dumpui "03-onboarding-step-$step"
+              local f="$OUT/ui/03-onboarding-step-$step.xml"
+              if [ ! -s "$f" ]; then note "no tree at step $step"; settle 3; continue; fi
+              if grep -qiE 'What should we call you|Your name' "$f"; then
+                note "step $step: typing a name"
+                if ui findx "$f" "Your name" > /tmp/n.txt || ui edit "$f" > /tmp/n.txt; then
                   read -r nx ny _ < /tmp/n.txt
                   tap "$nx" "$ny"; settle 2
                   timeout 30 adb shell input text "Audit" >/dev/null 2>&1
@@ -361,22 +409,18 @@ jobs:
                   settle 1
                 fi
               fi
-              snap "03-onboarding-page-$page-filled"
-              if at_home; then note "home reached after page $page"; return 0; fi
-              dumpui "04-after-page-$page"
-              local g="$OUT/ui/04-after-page-$page.xml"
-              local tapped=""
-              for label in "next" "continue" "get started" "done" "skip" "not now"; do
-                if [ -s "$g" ] && ui find "$g" "$label" > /tmp/b.txt; then
+              snap "03-onboarding-step-$step"
+              local moved=""
+              for label in "Next" "Skip sign in" "Continue" "Get started" "Done" "Not now"; do
+                if ui findx "$f" "$label" > /tmp/b.txt; then
                   read -r bx by _ < /tmp/b.txt
                   note "tapping '$label'"
                   tap "$bx" "$by"; settle 4
-                  tapped="$label"
+                  moved="$label"
                   break
                 fi
               done
-              if at_home; then note "home reached after '$tapped'"; return 0; fi
-              if [ -z "$tapped" ]; then note "no forward control on page $page"; return 1; fi
+              if [ -z "$moved" ]; then note "no exact-label forward control at step $step"; return 1; fi
             done
             return 1
           }
@@ -417,7 +461,7 @@ jobs:
           # ------------------------------------------------- settings walk
           note "looking for Settings"
           dumpui "20-home-for-settings"
-          if ui find "$OUT/ui/20-home-for-settings.xml" "settings" > /tmp/s.txt; then
+          if ui findx "$OUT/ui/20-home-for-settings.xml" "Settings" > /tmp/s.txt; then
             read -r sx sy _ < /tmp/s.txt
             tap "$sx" "$sy"; settle 3
             dismiss_dialog
@@ -437,9 +481,9 @@ jobs:
               i=$((i+1))
             done
             note "settings rows walked: $i"
-            for target in "about" "licences" "licenses" "privacy"; do
+            for target in "About" "Licences" "Licenses" "Privacy"; do
               dumpui "24-settings-find-$target"
-              if ui find "$OUT/ui/24-settings-find-$target.xml" "$target" > /tmp/f.txt; then
+              if ui findx "$OUT/ui/24-settings-find-$target.xml" "$target" > /tmp/f.txt; then
                 read -r fx fy _ < /tmp/f.txt
                 tap "$fx" "$fy"; settle 3
                 snap "25-settings-$target"
@@ -448,14 +492,19 @@ jobs:
             done
             key KEYCODE_BACK; settle 2
           else
-            note "no Settings entry found on the home screen"
+            note "no Settings control found on the home screen"
+            {
+              echo 'The pass could not find a control labelled exactly "Settings" on the home screen.'
+              echo "The settings walk, the licences screens and the Bluetooth row are NOT TESTED on this API."
+              echo "Tree: $OUT/ui/20-home-for-settings.xml"
+            } > "$OUT/SETTINGS-NOT-REACHABLE.txt"
           fi
 
           # ------------------------------------------------- downloads flow
           note "downloads flow"
           dumpui "30-before-downloads"
-          for target in "downloads" "download"; do
-            if ui find "$OUT/ui/30-before-downloads.xml" "$target" > /tmp/d.txt; then
+          for target in "Downloads" "Download"; do
+            if ui findx "$OUT/ui/30-before-downloads.xml" "$target" > /tmp/d.txt; then
               read -r dx dy _ < /tmp/d.txt
               tap "$dx" "$dy"; settle 3
               snap "31-downloads"
@@ -535,13 +584,13 @@ jobs:
           launch; settle 4
           dismiss_dialog
           dumpui "60-bt-home"
-          if ui find "$OUT/ui/60-bt-home.xml" "settings" > /tmp/b.txt; then
+          if ui findx "$OUT/ui/60-bt-home.xml" "Settings" > /tmp/b.txt; then
             read -r bx by _ < /tmp/b.txt
             tap "$bx" "$by"; settle 3
             snap "61-bt-settings"
             dumpui "61-bt-settings"
-            for target in "bluetooth" "audio" "playback" "codec"; do
-              if ui find "$OUT/ui/61-bt-settings.xml" "$target" > /tmp/b2.txt; then
+            for target in "Bluetooth" "Audio" "Playback" "Codec"; do
+              if ui findx "$OUT/ui/61-bt-settings.xml" "$target" > /tmp/b2.txt; then
                 read -r cx cy _ < /tmp/b2.txt
                 tap "$cx" "$cy"; settle 3
                 snap "62-bt-$target"
@@ -553,6 +602,11 @@ jobs:
             key KEYCODE_BACK; settle 2
           else
             note "Settings not reachable for the Bluetooth row"
+            {
+              echo "The Bluetooth codec row could not be checked: the app's Settings screen was not reachable."
+              echo "This is NOT TESTED, not a pass."
+              echo "Tree: $OUT/ui/60-bt-home.xml"
+            } > "$OUT/BLUETOOTH-NOT-TESTED.txt"
           fi
 
           fi  # HOME_OK
