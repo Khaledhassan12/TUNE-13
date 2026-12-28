@@ -294,7 +294,13 @@ object Downloads {
             if (!recordPrefs.contains(key)) prefs.getString(key, null)?.let { editor.putString(key, it) }
         }
         editor.commit()
-        prefs.edit().apply { keys.forEach { remove(it) } }.commit()
+        // The new file is durable before the old one is touched, which is the
+        // whole point of the order above. Clearing the old keys is the half
+        // that does not have to block the first frame: if this write is lost,
+        // the next launch finds a copy in both places and adopts it again -
+        // [adoptLegacyRecord] never overwrites what the new file already holds -
+        // so the cost of it not landing is a repeat, never a lost record.
+        prefs.edit().apply { keys.forEach { remove(it) } }.apply()
     }
 
     /** This install's id, minted on first use. */

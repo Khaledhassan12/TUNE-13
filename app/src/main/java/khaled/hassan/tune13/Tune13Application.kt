@@ -48,8 +48,18 @@ import khaled.hassan.tune13.download.PlaylistSync
 import androidx.work.Configuration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.concurrent.thread
+
+/**
+ * How long after launch the download sweep is allowed to run.
+ *
+ * Long enough that the first screens, their artwork and the media scan the
+ * sweep makes are not competing for the same disk; short enough that a session
+ * that starts and stays open still sweeps. See the launch in [onCreate].
+ */
+private const val STARTUP_SWEEP_DELAY_MS = 30_000L
 
 class Tune13Application : Application(), SingletonImageLoader.Factory, Configuration.Provider {
 
@@ -287,6 +297,20 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
         // thread, because deleting files is not something the first frame should
         // wait for, and the age guard means nothing in flight can match.
         CoroutineScope(Dispatchers.IO).launch {
+            // Held back rather than started on the first frame. The sweep is
+            // garbage collection, and since 1.18.16 it also asks the media
+            // provider a question it can only answer by walking the device's
+            // whole audio table (see DownloadStore.reclaimAbandonedTransfers),
+            // then lists and deletes files. Run at launch it lands in the same
+            // seconds as the first screens: the page, its artwork and this
+            // sweep all want the disk and the media provider at once, which is
+            // what "heavy for the first minute, then it settles" measures.
+            // Nothing waits on it - it deletes only what the record does not
+            // name, and only after the record has been read and the age guard
+            // has cleared anything still in flight - so it keeps its guarantee
+            // and moves out of the way. A process that dies before the delay
+            // elapses simply sweeps on its next launch.
+            delay(STARTUP_SWEEP_DELAY_MS)
             Downloads.reclaimOrphanedPackages(this@Tune13Application)
             Downloads.reclaimOrphanedArtwork(this@Tune13Application)
         }
