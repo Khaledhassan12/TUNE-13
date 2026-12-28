@@ -229,12 +229,15 @@ fun ReplayScreen(
                         },
                     )
                     if (summary.genres.isNotEmpty()) {
+                        // No handler: genres are a summary of what was played,
+                        // and there is no page behind one. The chart draws them
+                        // unclickable rather than handing every row a tap that
+                        // ripples and goes nowhere.
                         chart(
                             key = "genres",
                             title = topGenres,
                             rows = summary.genreRows(CHART_LENGTH),
                             dark = dark,
-                            onClick = {},
                         )
                     } else if (ArtistFacts.genresAvailable) {
                         item("genres-pending") {
@@ -445,7 +448,7 @@ private fun LazyListScope.chart(
     title: String,
     rows: List<ReplayRow>,
     dark: Boolean,
-    onClick: (Int) -> Unit,
+    onClick: ((Int) -> Unit)? = null,
     circular: Boolean = false,
 ) {
     if (rows.isEmpty()) return
@@ -454,7 +457,7 @@ private fun LazyListScope.chart(
     // crashes the whole list, and the data behind these rows is years of files
     // written by older builds.
     items(rows, key = { "$key-${it.rank}-${it.key}" }) { row ->
-        ReplayChartRow(row, circular, dark) { onClick(row.rank - 1) }
+        ReplayChartRow(row, circular, dark, onClick?.let { handler -> { handler(row.rank - 1) } })
     }
     item("$key-gap") { Spacer(Modifier.height(20.dp)) }
 }
@@ -477,14 +480,21 @@ private fun SectionTitle(text: String, dark: Boolean) {
 }
 
 @Composable
-private fun ReplayChartRow(row: ReplayRow, circular: Boolean, dark: Boolean, onClick: () -> Unit) {
+private fun ReplayChartRow(
+    row: ReplayRow,
+    circular: Boolean,
+    dark: Boolean,
+    onClick: (() -> Unit)?,
+) {
     val textColor = if (dark) Color.White else Color.Black
     val textVariant = if (dark) Color.White.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.55f)
     val shape = if (circular) CircleShape else RoundedCornerShape(6.dp)
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            // A row with nowhere to go is not a button: no ripple, no press
+            // state, nothing that reads as one.
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
