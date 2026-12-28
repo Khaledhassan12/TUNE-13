@@ -314,6 +314,8 @@ fun DetailScreen(
     onArtistClick: (String, String) -> Unit,
     onAddSuggested: (Song) -> Unit,
     contentPadding: PaddingValues,
+    /** Asks for this page's songs again after a failed load — see the error state. */
+    onRetry: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     activeShelf: HomeShelf? = null,
@@ -716,7 +718,13 @@ fun DetailScreen(
 
             when (val state = page.songs) {
                 is UiState.Loading -> detailSkeleton(isArtist)
-                is UiState.Error -> item { MessageState(state.message) }
+                is UiState.Error -> item {
+                    MessageState(
+                        state.message,
+                        actionLabel = if (onRetry != null) stringResource(R.string.retry) else null,
+                        onAction = onRetry,
+                    )
+                }
                 is UiState.Success -> if (folder != null && folderState != null) {
                     localFolderItems(
                         folder = folder,
