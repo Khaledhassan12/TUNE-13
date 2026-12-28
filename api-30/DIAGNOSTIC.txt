@@ -1,0 +1,170 @@
+TUNE-13 runtime diagnostic, v5
+api: 30   started: 2026-12-28T17:54:18Z
+
+[diag] install: Success
+[diag] cold launch
+--- focus/activity at after launch
+  mCurrentFocus=Window{3bfd114 u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault}
+  mFocusedApp=ActivityRecord{616aa66 u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t9}
+    mResumedActivity: ActivityRecord{616aa66 u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t9}
+  ResumedActivity: ActivityRecord{616aa66 u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t9}
+[diag] dump OK   01-launch  (11s, 22506 bytes)
+--- labels in 01-launch
+Identify the song playing | View | 224,291,285,352 |
+Your luck today | TextView | 44,465,77,530 |
+Sign in to YouTube Music | TextView | 99,899,759,972 |
+Sign in with Google | TextView | 215,1045,563,1094 |
+Podcasts | TextView | 83,1238,234,1293 |
+Energize | TextView | 334,1238,474,1293 |
+Workout | TextView | 574,1238,710,1293 |
+Feel good | TextView | 810,1238,969,1293 |
+Relax | TextView | 1069,1238,1080,1293 |
+Top Picks for You | TextView | 44,1382,448,1447 |
+Energy | TextView | 0,0,0,0 |
+High-voltage tracks to keep you moving. | TextView | 0,0,0,0 |
+Switch account | View | 952,193,1002,243 |
+Millions of songs, stream on TUNE 13 | TextView | 77,448,1003,701 |
+What should we call you? | TextView | 88,1548,592,1604 |
+Friends see this when you Listen Together. You can change it | TextView | 88,1841,992,1933 |
+Next | TextView | 491,2059,589,2072 |
+--- forward-control candidates on the first screen
+Sign in to YouTube Music | TextView | 99,899,759,972 |
+Sign in with Google | TextView | 215,1045,563,1094 |
+Next | TextView | 491,2059,589,2072 |
+[diag] dump reliability probe
+[diag] dump OK   probe-1  (6s, 22506 bytes)
+--- labels in probe-1
+Identify the song playing | View | 224,291,285,352 |
+Your luck today | TextView | 44,465,77,530 |
+Sign in to YouTube Music | TextView | 99,899,759,972 |
+Sign in with Google | TextView | 215,1045,563,1094 |
+Podcasts | TextView | 83,1238,234,1293 |
+Energize | TextView | 334,1238,474,1293 |
+Workout | TextView | 574,1238,710,1293 |
+Feel good | TextView | 810,1238,969,1293 |
+Relax | TextView | 1069,1238,1080,1293 |
+Top Picks for You | TextView | 44,1382,448,1447 |
+Energy | TextView | 0,0,0,0 |
+High-voltage tracks to keep you moving. | TextView | 0,0,0,0 |
+Switch account | View | 952,193,1002,243 |
+Millions of songs, stream on TUNE 13 | TextView | 77,448,1003,701 |
+What should we call you? | TextView | 88,1548,592,1604 |
+Friends see this when you Listen Together. You can change it | TextView | 88,1841,992,1933 |
+Next | TextView | 491,2059,589,2072 |
+[diag] name field
+[diag] EditText at 540,1726
+[diag] dump OK   02-name-typed  (10s, 22495 bytes)
+--- labels in 02-name-typed
+Identify the song playing | View | 224,291,285,352 |
+Your luck today | TextView | 44,465,77,530 |
+Sign in to YouTube Music | TextView | 99,899,759,972 |
+Sign in with Google | TextView | 215,1045,563,1094 |
+Podcasts | TextView | 83,1238,234,1293 |
+Energize | TextView | 334,1238,474,1293 |
+Workout | TextView | 574,1238,710,1293 |
+Feel good | TextView | 810,1238,969,1293 |
+Relax | TextView | 1069,1238,1080,1293 |
+Top Picks for You | TextView | 44,1382,448,1447 |
+Energy | TextView | 0,0,0,0 |
+High-voltage tracks to keep you moving. | TextView | 0,0,0,0 |
+Switch account | View | 952,193,1002,243 |
+Millions of songs, stream on TUNE 13 | TextView | 77,448,1003,701 |
+What should we call you? | TextView | 88,1548,592,1604 |
+Aud | EditText | 143,1660,937,1792 |clickable
+Friends see this when you Listen Together. You can change it | TextView | 88,1841,992,1933 |
+Next | TextView | 491,2059,589,2072 |
+--- forward-control candidates after typing
+Sign in to YouTube Music | TextView | 99,899,759,972 |
+Sign in with Google | TextView | 215,1045,563,1094 |
+Next | TextView | 491,2059,589,2072 |
+[diag] first forward-control tap
+[diag] candidate line: Sign in to YouTube Music | TextView | 99,899,759,972 |
+[diag] tapping label centre 429,935
+--- focus/activity at after first tap
+  mCurrentFocus=Window{3bfd114 u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault}
+  mFocusedApp=ActivityRecord{616aa66 u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t9}
+    mResumedActivity: ActivityRecord{616aa66 u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t9}
+  ResumedActivity: ActivityRecord{616aa66 u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t9}
+[diag] dump OK   03-after-first-tap  (8s, 22496 bytes)
+--- labels in 03-after-first-tap
+Identify the song playing | View | 224,291,285,352 |
+Your luck today | TextView | 44,465,77,530 |
+Sign in to YouTube Music | TextView | 99,899,759,972 |
+Sign in with Google | TextView | 215,1045,563,1094 |
+Podcasts | TextView | 83,1238,234,1293 |
+Energize | TextView | 334,1238,474,1293 |
+Workout | TextView | 574,1238,710,1293 |
+Feel good | TextView | 810,1238,969,1293 |
+Relax | TextView | 1069,1238,1080,1293 |
+Top Picks for You | TextView | 44,1382,448,1447 |
+Energy | TextView | 0,0,0,0 |
+High-voltage tracks to keep you moving. | TextView | 0,0,0,0 |
+Switch account | View | 952,193,1002,243 |
+Millions of songs, stream on TUNE 13 | TextView | 77,448,1003,701 |
+What should we call you? | TextView | 88,1548,592,1604 |
+Aud | EditText | 143,1660,937,1792 |clickable
+Friends see this when you Listen Together. You can change it | TextView | 88,1841,992,1933 |
+Next | TextView | 491,2059,589,2072 |
+--- forward-control candidates on the second screen
+Sign in to YouTube Music | TextView | 99,899,759,972 |
+Sign in with Google | TextView | 215,1045,563,1094 |
+Next | TextView | 491,2059,589,2072 |
+[diag] second page: tapping 'Next' at 540,2065
+[diag] dump OK   04-second-page-tap-1  (8s, 22567 bytes)
+--- labels in 04-second-page-tap-1
+Identify the song playing | View | 224,291,285,352 |
+Your luck today | TextView | 44,465,77,530 |
+Nothing to suggest so far. Put something on and I’ll catch u | TextView | 193,608,992,646 |
+Sign in to YouTube Music | TextView | 99,899,759,972 |
+Sign in with Google | TextView | 215,1045,563,1094 |
+Podcasts | TextView | 83,1238,234,1293 |
+Energize | TextView | 334,1238,474,1293 |
+Workout | TextView | 574,1238,710,1293 |
+Feel good | TextView | 810,1238,969,1293 |
+Relax | TextView | 1069,1238,1080,1293 |
+Top Picks for You | TextView | 44,1382,448,1447 |
+Energy | TextView | 0,0,0,0 |
+High-voltage tracks to keep you moving. | TextView | 0,0,0,0 |
+Switch account | View | 952,193,1002,243 |
+Back | View | 107,219,157,269 |
+Connect your YouTube account | TextView | 77,354,1003,607 |
+Bring your library, playlists and mixes with you, and start  | TextView | 77,646,1003,766 |
+Sign in with Google | TextView | 386,1872,778,1928 |
+Skip sign in | TextView | 424,2059,656,2072 |
+--- candidates after 'Next'
+Sign in to YouTube Music | TextView | 99,899,759,972 |
+Sign in with Google | TextView | 215,1045,563,1094 |
+Sign in with Google | TextView | 386,1872,778,1928 |
+Skip sign in | TextView | 424,2059,656,2072 |
+[diag] account sheet probe
+[diag] dump OK   06-before-avatar  (7s, 22567 bytes)
+[diag] tapping 'Switch account' at 977,218
+[diag] dump FAILED 07-account-sheet  (3s) output: ERROR: null root node returned by UiTestAutomationBridge. 
+[diag] settings inside the sheet
+[diag] no control labelled exactly 'Settings' inside the sheet
+[diag] landscape home capture
+[diag] dump OK   10-landscape-home  (6s, 17487 bytes)
+--- labels in 10-landscape-home
+Identify the song playing | View | 224,223,285,284 |
+Your luck today | TextView | 44,397,411,462 |
+Nothing to suggest so far. Put something on and I’ll catch u | TextView | 193,550,1193,596 |
+Sign in to YouTube Music | TextView | 99,849,759,878 |
+Switch account | View | 0,0,0,0 |
+Home | View | 700,877,783,882 |
+Explore | View | 945,880,1022,882 |
+Library | View | 1187,880,1264,882 |
+Search | View | 1429,880,1506,882 |
+Back | View | 107,151,157,201 |
+Connect your YouTube account | TextView | 77,286,1539,418 |
+Bring your library, playlists and mixes with you, and start  | TextView | 77,457,1856,513 |
+Sign in with Google | TextView | 950,744,1342,800 |
+Skip sign in | TextView | 988,931,1220,987 |
+--- focus/activity at final
+  mCurrentFocus=Window{3bfd114 u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault}
+  mFocusedApp=ActivityRecord{616aa66 u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t9}
+    mResumedActivity: ActivityRecord{616aa66 u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t9}
+  ResumedActivity: ActivityRecord{616aa66 u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t9}
+[diag] dump FAILED 05-final  (2s) output: ERROR: null root node returned by UiTestAutomationBridge. 
+[diag] no tree for 05-final
+[diag] screenshots: 8   exception lines: 2827
+finished: 2026-12-28T17:58:02Z

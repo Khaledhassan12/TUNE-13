@@ -1,0 +1,41 @@
+TUNE-13 runtime diagnostic, v5
+api: 35   started: 2026-12-28T17:52:27Z
+
+[diag] install: Success
+[diag] cold launch
+--- focus/activity at after launch
+  mCurrentFocus=Window{24a9e1f u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault}
+  mFocusedApp=ActivityRecord{5ea099d u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t8}
+    topResumedActivity=ActivityRecord{5ea099d u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t8}
+  ResumedActivity: ActivityRecord{5ea099d u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t8}
+[diag] dump FAILED 01-launch  (5s) output: ERROR: null root node returned by UiTestAutomationBridge. 
+[diag] no tree for 01-launch
+--- forward-control candidates on the first screen
+[diag] dump reliability probe
+[diag] dump FAILED probe-1  (6s) output: ERROR: null root node returned by UiTestAutomationBridge. 
+[diag] dump FAILED probe-2  (4s) output: ERROR: null root node returned by UiTestAutomationBridge. 
+[diag] dump FAILED probe-3  (4s) output: ERROR: null root node returned by UiTestAutomationBridge. 
+[diag] no tree for probe-1
+[diag] name field
+[diag] no EditText node in the tree
+[diag] first forward-control tap
+[diag] falling back to the first-screen candidate
+[diag] no forward-control candidate at all on the first screen
+[diag] account sheet probe
+[diag] dump FAILED 06-before-avatar  (3s) output: ERROR: null root node returned by UiTestAutomationBridge. 
+[diag] no labelled avatar node; tapping the top-right corner at 977,218
+[diag] dump FAILED 07-account-sheet  (3s) output: ERROR: null root node returned by UiTestAutomationBridge. 
+[diag] settings inside the sheet
+[diag] no control labelled exactly 'Settings' inside the sheet
+[diag] landscape home capture
+[diag] dump FAILED 10-landscape-home  (3s) output: ERROR: null root node returned by UiTestAutomationBridge. 
+[diag] no tree for 10-landscape-home
+--- focus/activity at final
+  mCurrentFocus=Window{24a9e1f u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault}
+  mFocusedApp=ActivityRecord{5ea099d u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t8}
+    topResumedActivity=ActivityRecord{5ea099d u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t8}
+  ResumedActivity: ActivityRecord{5ea099d u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t8}
+[diag] dump FAILED 05-final  (3s) output: ERROR: null root node returned by UiTestAutomationBridge. 
+[diag] no tree for 05-final
+[diag] screenshots: 5   exception lines: 2258
+finished: 2026-12-28T17:54:22Z

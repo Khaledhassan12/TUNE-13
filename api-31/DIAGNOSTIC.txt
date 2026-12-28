@@ -1,0 +1,57 @@
+TUNE-13 runtime diagnostic, v5
+api: 31   started: 2026-12-28T17:54:46Z
+
+[diag] install: Success
+[diag] cold launch
+--- focus/activity at after launch
+  mCurrentFocus=Window{a4f9cb u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault}
+  mFocusedApp=ActivityRecord{15fee7a u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t12}
+    mResumedActivity: ActivityRecord{15fee7a u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t12}
+  ResumedActivity: ActivityRecord{15fee7a u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t12}
+[diag] dump FAILED 01-launch  (4s) output: ERROR: null root node returned by UiTestAutomationBridge. 
+[diag] no tree for 01-launch
+--- forward-control candidates on the first screen
+[diag] dump reliability probe
+[diag] dump OK   probe-1  (20s, 22840 bytes)
+--- labels in probe-1
+Identify the song playing | View | 224,291,285,352 |
+Your luck today | TextView | 44,465,77,530 |
+Sign in to YouTube Music | TextView | 99,899,759,972 |
+Sign in with Google | TextView | 215,1045,563,1094 |
+Podcasts | TextView | 83,1238,234,1293 |
+Energize | TextView | 334,1238,474,1293 |
+Workout | TextView | 574,1238,710,1293 |
+Feel good | TextView | 810,1238,969,1293 |
+Relax | TextView | 1069,1238,1080,1293 |
+Top Picks for You | TextView | 44,1382,448,1447 |
+Mood for You | TextView | 0,0,0,0 |
+Feel Good | TextView | 0,0,0,0 |
+Bright, upbeat songs to lift the day. | TextView | 0,0,0,0 |
+Switch account | View | 952,193,1002,243 |
+Millions of songs, stream on TUNE 13 | TextView | 77,448,1003,701 |
+What should we call you? | TextView | 88,1548,592,1604 |
+Friends see this when you Listen Together. You can change it | TextView | 88,1841,992,1933 |
+Next | TextView | 491,2059,589,2072 |
+[diag] name field
+[diag] no EditText node in the tree
+[diag] first forward-control tap
+[diag] falling back to the first-screen candidate
+[diag] no forward-control candidate at all on the first screen
+[diag] account sheet probe
+[diag] dump FAILED 06-before-avatar  (2s) output: ERROR: null root node returned by UiTestAutomationBridge. 
+[diag] no labelled avatar node; tapping the top-right corner at 977,218
+[diag] dump FAILED 07-account-sheet  (2s) output: ERROR: null root node returned by UiTestAutomationBridge. 
+[diag] settings inside the sheet
+[diag] no control labelled exactly 'Settings' inside the sheet
+[diag] landscape home capture
+[diag] dump FAILED 10-landscape-home  (3s) output: ERROR: null root node returned by UiTestAutomationBridge. 
+[diag] no tree for 10-landscape-home
+--- focus/activity at final
+  mCurrentFocus=Window{a4f9cb u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault}
+  mFocusedApp=ActivityRecord{15fee7a u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t12}
+    mResumedActivity: ActivityRecord{15fee7a u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t12}
+  ResumedActivity: ActivityRecord{15fee7a u0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault t12}
+[diag] dump FAILED 05-final  (3s) output: ERROR: null root node returned by UiTestAutomationBridge. 
+[diag] no tree for 05-final
+[diag] screenshots: 5   exception lines: 2063
+finished: 2026-12-28T17:56:38Z

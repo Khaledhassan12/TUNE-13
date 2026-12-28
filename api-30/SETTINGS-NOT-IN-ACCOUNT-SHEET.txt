@@ -1,0 +1,3 @@
+The account sheet was opened and contains no control labelled exactly "Settings".
+The Bluetooth codec row remains NOT TESTED through this path.
+Tree: audit-runtime/api-30/ui/07-account-sheet.xml
