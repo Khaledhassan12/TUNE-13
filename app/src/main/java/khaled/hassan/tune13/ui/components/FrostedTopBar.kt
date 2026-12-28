@@ -22,13 +22,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material.icons.Icons
@@ -215,6 +219,16 @@ fun FrostedTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(stableStatusBarInsets())
+                // The window is edge to edge, and in landscape the system
+                // navigation bar is a strip down one side of the screen rather
+                // than a bar under the page. Nothing else insets this bar
+                // horizontally, so its trailing actions - the account photo,
+                // last in the row - were laid out past the window's own edge,
+                // behind the system buttons: no geometry for a screen reader,
+                // and a thumb's target partly under somebody else's UI. The
+                // bar's own surface still runs the full width; only its content
+                // comes inside.
+                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
                 .height(TopBarContentHeight),
         ) {
             /* Temporarily hidden: keep the scrolling center-title implementation
