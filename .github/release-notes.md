@@ -1,42 +1,32 @@
-# TUNE 13 1.18.15
+# TUNE 13 1.18.16
 
 ## English
 
-1. ↔️ The player, the balance control and the arrows on list rows now follow the reading direction, so Arabic reads the right way round.
-2. 🔁 A search or a page that fails now offers to try again instead of leaving you with an empty screen.
-3. 💾 A damaged download record can no longer look empty, and it can no longer take your downloaded files with it.
-4. ⏹️ Cancelling a whole queue is one quick step instead of one per track.
-5. 📱 Restoring a backup no longer brings another phone's download queue with it.
-6. ✅ Reset settings keeps you past the first-run screens.
-7. 🚀 Startup is steadier: if one part fails, the rest still starts.
-
-Also in 1.18.14:
-
-8. 🌙 The equalizer and every slider now show their controls in dark mode instead of hiding them against the background.
-9. 🔅 The equalizer is still dimmed when it is switched off, but you can read it now.
-10. ✅ Every segmented choice in the app shows which one is selected, in light and in dark.
-11. ↔️ In Arabic, those choices read in the right order, and the selected one is on screen.
-12. 🎨 The song widget's text stays readable over a bright cover.
-13. 📺 TV captions are easier to read.
+1. 💾 A damaged download record can no longer take your downloaded files with it, and a half-written transfer left by a crash is cleaned up instead of sitting there.
+2. 📶 Downloads wait when your connection is not allowed, and an unknown connection now counts as metered rather than free.
+3. 🔋 Downloads stop cleanly when the data budget runs out.
+4. 🔁 Restoring a backup merges its queue into yours instead of replacing it.
+5. 🔒 Android's backup and phone-to-phone transfer no longer carry your private download folders.
+6. ♿ A screen reader no longer reads the page hidden behind the first-run welcome.
+7. 🔒 Settings has a Privacy policy row, and the third-party notices now ship in the app and open from About.
+8. 🎤 The microphone is explained before it is asked for, in recognition and in voice search.
+9. 🛡️ A party server named by an invite can no longer be reached over plain HTTP.
+10. 🎨 In a short landscape window, the page now clears the floating bar.
+11. ✅ Two text roles that failed contrast are fixed.
 
 ## عربي
 
-1. ↔️ المشغّل وكنترول التوازن والأسهم في القوايم بقوا ماشيين مع اتجاه القراية، فالعربي بقى مظبوط.
-2. 🔁 البحث أو الصفحة اللي بتفشل بقى فيها زرار تجربة تاني بدل ما تسيبك على شاشة فاضية.
-3. 💾 سجل التحميل لو اتلف مبقاش يبان فاضي، ومبقاش ياخد معاه الملفات اللي نزّلتها.
-4. ⏹️ إلغاء الطابور كله بقى خطوة واحدة سريعة بدل خطوة لكل أغنية.
-5. 📱 استرجاع النسخة الاحتياطية مبقاش بيجيب طابور التحميل بتاع تليفون تاني.
-6. ✅ رجّع الإعدادات مبقاش بيرجّعك لشاشات أول تشغيل.
-7. 🚀 بداية التطبيق بقت أثبت: لو حاجة فشلت، الباقي بيفتح عادي.
-
-وكمان في 1.18.14:
-
-8. 🌙 الإيكولايزر وكل السلايدرز بقى بيبان فيهم الأدوات في الوضع الغامق، بدل ما كانوا مستخبيين في الخلفية.
-9. 🔅 الإيكولايزر لسه باهت وانت مقفّله، بس دلوقتي تقدر تقراه.
-10. ✅ كل اختيار بالشكل ده في التطبيق بقى بيبيّن إيه المختار، في الفاتح والغامق.
-11. ↔️ وفي العربي، الاختيارات دي بقت بترتيبها الصح، والمختار منها بيبان على الشاشة.
-12. 🎨 نص ودجت الأغنية بيفضل مقروء فوق غلاف فاتح.
-13. 📺 نصوص التليفزيون بقت أوضح للقراية.
+1. 💾 سجل التحميل لو اتلف مبقاش ياخد معاه الملفات اللي نزّلتها، والتحميل اللي نصّه اتكتب وبعدها التطبيق قفل بيتنضّف بدل ما يفضل مكانه.
+2. 📶 التحميل بيستنى لما الشبكة مش مسموح بيها، والشبكة اللي مش معروفة بقت بتتحسب باقة مش مجانية.
+3. 🔋 التحميل بيقف بهدوء لما باقة البيانات تخلص.
+4. 🔁 استرجاع النسخة الاحتياطية بقى بيضيف طابورها على طابورك بدل ما يستبدله.
+5. 🔒 نسخ أندرويد والنقل من تليفون لتليفون مبقوش بياخدوا فولدرات التحميل الخاصة بيك.
+6. ♿ قارئ الشاشة مبقاش يقرا الصفحة المستخبية ورا شاشة الترحيب الأولى.
+7. 🔒 في الإعدادات بقى فيه سطر لسياسة الخصوصية، وإشعارات الأطراف التالتة بقت جوه التطبيق وبتتفتح من "عن التطبيق".
+8. 🎤 المايك بقى متوضّح قبل ما يتطلب، في التعرّف على الأغنية وفي البحث بالصوت.
+9. 🛡️ سيرفر الليستن تو جازر اللي الدعوة بتقول عليه مبقاش يتوصل بيه على HTTP عادي.
+10. 🎨 في الشاشة العرضية القصيرة، الصفحة بقت بتعدّي الشريط العايم.
+11. ✅ صلّحنا لونين للنص كانوا مش واضحين.
 
 ---
 
