@@ -16,7 +16,9 @@ import java.io.File
  * let the next screen reintroduce it, so two things are asserted here:
  *
  * - every on-role clears 4.5:1 against the surfaces it is actually drawn on,
- *   in both schemes, read straight out of [Theme.kt]'s palette;
+ *   in both schemes, read straight out of the palette file the schemes are
+ *   built in (ui/theme/Palette.kt; they lived in Theme.kt when this test was
+ *   written and moved out so a JVM test could read them as values);
  * - the two source patterns that shipped the invisible controls are gone:
  *   `colorScheme.background` as a tint or label colour (black on a dark card),
  *   and `colorScheme.outline` as a fill or a slider's inactive track.
@@ -45,8 +47,14 @@ class ContrastGuardTest {
             dir
         }
 
-        private val themeFile: File by lazy {
-            File(root, "app/src/main/java/khaled/hassan/tune13/ui/theme/Theme.kt")
+        /**
+         * Where the two schemes are built. Not Theme.kt: the palette moved into
+         * its own file so a JVM test could read the values instead of the source
+         * text, and this guard follows it there rather than quietly finding
+         * nothing.
+         */
+        private val paletteFile: File by lazy {
+            File(root, "app/src/main/java/khaled/hassan/tune13/ui/theme/Palette.kt")
         }
 
         /** Every Kotlin source the app ships, across the modules that hold UI. */
@@ -85,13 +93,12 @@ class ContrastGuardTest {
             "onSurfaceVariant" to "surfaceContainerHigh",
             "onPrimary" to "primary",
             "onSecondary" to "secondary",
-            // onTertiary on tertiary is deliberately absent: #FFFFFF on #767680
-            // measures 4.49:1, and nothing in the app paints text in onTertiary
-            // over a tertiary fill - the segmented control's track is
-            // PillSegmentedControl's own TRACK_FILL at 0.45 or 0.12 alpha, and
-            // its labels are white or black on that. Changing the role would
-            // repaint screens the audit did not ask about; if one ever paints
-            // onTertiary on tertiary, that is the moment to raise it.
+            // onTertiary on tertiary is absent here because nothing in the app
+            // paints text in onTertiary over a tertiary fill: the segmented
+            // control's track is SegmentedControlPalette.trackFill at 0.32 or
+            // 0.12 alpha, and its labels are white or black on that. The pair is
+            // covered where it belongs, in ColorContrastTest, and it clears AA
+            // there since tertiary moved to #74747E (white on it, 4.62:1).
             "onError" to "error",
             "onPrimaryContainer" to "primaryContainer",
             "onSecondaryContainer" to "secondaryContainer",
@@ -105,9 +112,9 @@ class ContrastGuardTest {
         private const val EXPECTED_PAIRS = 36
 
         private fun scheme(name: String): Map<String, Int> {
-            val text = themeFile.readText()
+            val text = paletteFile.readText()
             val start = text.indexOf("$name = ")
-            require(start >= 0) { "no $name in ${themeFile.path}" }
+            require(start >= 0) { "no $name in ${paletteFile.path}" }
             val open = text.indexOf('(', start)
             var depth = 0
             var end = open
@@ -273,12 +280,15 @@ class ContrastGuardTest {
 
         fun asAlpha(expr: String): Double = expr.removeSuffix("f").toDouble()
 
-        val trackFill = asColour(expression("TRACK_FILL"))
-        val darkAlpha = asAlpha(expression("DARK_TRACK_ALPHA"))
-        val lightAlpha = asAlpha(expression("LIGHT_TRACK_ALPHA"))
-        val darkLabel = asColour(expression("TRACK_LABEL_DARK"))
-        val lightLabel = asColour(expression("TRACK_LABEL_LIGHT"))
-        val lightPill = asColour(expression("LIGHT_PILL"))
+        // The control draws from SegmentedControlPalette, so these are read from
+        // that object rather than from file-level constants: the names are the
+        // ones the composable itself uses, which is the point of the object.
+        val trackFill = asColour(expression("trackFill"))
+        val darkAlpha = asAlpha(expression("darkTrackAlpha"))
+        val lightAlpha = asAlpha(expression("lightTrackAlpha"))
+        val darkLabel = asColour(expression("trackLabelDark"))
+        val lightLabel = asColour(expression("trackLabelLight"))
+        val lightPill = asColour(expression("lightPill"))
 
         val dark = scheme("DarkColors")
         val light = scheme("LightColors")
