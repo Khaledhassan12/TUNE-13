@@ -1,5 +1,6 @@
 package khaled.hassan.tune13.playback.karaoke
 
+
 import android.content.Context
 import android.media.MediaDataSource
 import android.net.Uri
@@ -31,6 +32,7 @@ import kotlinx.coroutines.launch
  * alone another cut) is not that. Only bytes already on disk are read; a window the player
  * hasn't downloaded yet waits for it.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class KaraokeMasks(context: Context) {
     data class Item(val id: String, val uri: Uri, val durationSeconds: Double)
 

@@ -350,6 +350,7 @@ private fun Song.canStartStation(): Boolean =
  * whole life; [CrossfadeController] rides on top of it as volume automation.
  */
 @UnstableApi
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class PlaybackService : MediaLibraryService() {
 
     private var mediaSession: MediaLibrarySession? = null
@@ -12922,6 +12923,7 @@ private open class FfmpegFallbackRenderersFactory(context: Context) : DefaultRen
  * never retried on the next renderer — that reasoning never covered AC-4's
  * Dolby decoder.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private fun withoutUnreliablePlatformDecoders(selector: MediaCodecSelector) =
     MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
         if (mimeType == MimeTypes.AUDIO_ALAC && ffmpegDecodesAlac) {
