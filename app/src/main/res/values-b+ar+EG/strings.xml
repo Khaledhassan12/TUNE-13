@@ -1069,6 +1069,7 @@
     <string name="spotify_import_done">تم استيراد «%1$s»</string>
     <string name="spotify_import_unmatched">%1$d أغنية مالقينالهاش نتيجة على YouTube Music</string>
     <plurals name="spotify_import_partial">
+        <item quantity="zero">مقدرناش نقرا البلايليست كلها. مفيش أغاني اتضافت.</item>
         <item quantity="one">مقدرناش نقرا البلايليست كلها. اتضافت أغنية واحدة.</item>
         <item quantity="two">مقدرناش نقرا البلايليست كلها. اتضافت أغنيتين.</item>
         <item quantity="few">مقدرناش نقرا البلايليست كلها. اتضاف %1$d أغاني.</item>
