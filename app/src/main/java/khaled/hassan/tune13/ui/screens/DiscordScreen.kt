@@ -814,8 +814,10 @@ fun DiscordDialogHost(
         DiscordDialog.ACTIVITY_TYPE -> {
             val current by AppSettings.discordActivityType.collectAsStateWithLifecycle()
             // Read out here: `detail` is a plain lambda, so the composable
-            // lookup can't happen inside it.
-            val name = AppSettings.discordActivityName.value.ifEmpty { appName() }
+            // lookup can't happen inside it. Collected rather than read, so a
+            // name set on another screen reaches this dialog when it opens.
+            val activityName by AppSettings.discordActivityName.collectAsStateWithLifecycle()
+            val name = activityName.ifEmpty { appName() }
             val copy = localizedActivityCopy()
             ChoiceAlert(
                 hazeState = hazeState,
