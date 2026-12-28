@@ -2718,6 +2718,12 @@ private fun Tune13App(
         }
     }
 
+    // Whichever bar is drawing reports its own height here — see the two
+    // onSizeChanged calls below — so the room left under a list follows the
+    // font, the navigation inset and the glass bar's accessory instead of a
+    // constant picked on one phone.
+    val floatingBarsHeight = remember { mutableIntStateOf(0) }
+
     // Content padding leaves room for the frosted bar above and the tab bar
     // (plus mini player) below, so nothing is ever trapped under the glass.
     //
@@ -2728,7 +2734,13 @@ private fun Tune13App(
     val chromeTop = topBarContentPadding()
     val listPadding = PaddingValues(
         top = chromeTop,
-        bottom = if (player.song != null) 210.dp else 140.dp,
+        // The measurement, never less than the constant it replaces: the first
+        // frame draws before the bar has reported, and the constants are what
+        // that frame used to have.
+        bottom = maxOf(
+            if (player.song != null) 210.dp else 140.dp,
+            with(LocalDensity.current) { floatingBarsHeight.intValue.toDp() } + 8.dp,
+        ),
     )
 
     // What colour the page currently under the bars is. The fades either end
@@ -4421,9 +4433,8 @@ private fun Tune13App(
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
 
-                // Whichever bar is drawing reports its height here, for the
-                // guard to read at layout — never in composition, see the guard.
-                val floatingBarsHeight = remember { mutableIntStateOf(0) }
+                // Whichever bar is drawing reports its height into the state
+                // declared above, for the padding and for the guard.
                 FloatingBarsTapGuard(
                     barsHeight = { floatingBarsHeight.intValue },
                     modifier = Modifier.align(Alignment.BottomCenter),
