@@ -90,6 +90,16 @@ object Downloads {
     internal const val KEY_SAVED_METADATA = "downloaded_tracks_metadata"
     internal const val KEY_SAVED_COLLECTIONS = "downloaded_collections"
     internal const val KEY_PENDING_JOBS = "pending_download_jobs_v1"
+
+    /**
+     * Where the bytes of a record that would not parse are kept, beside the
+     * record that replaced it.
+     *
+     * Its presence is what stops the startup sweep: a record nobody could read
+     * says nothing about what is on disk, so it must never be taken as "nothing
+     * is saved". See [reclaimAllowed].
+     */
+    internal const val UNREADABLE_RECORD_FILE = "download-record-unreadable.json"
     private const val RECOVERY_WORK = "download-recovery"
     private const val RECOVERY_PERIODIC_WORK = "download-recovery-periodic"
 
@@ -184,15 +194,7 @@ object Downloads {
     fun init(context: Context) {
         appContext = context.applicationContext
         prefs = context.getSharedPreferences("tune13_settings", Context.MODE_PRIVATE)
-        _saved.value = runCatching {
-            json.decodeFromString(serializer, prefs.getString(KEY_SAVED, null) ?: "{}")
-        }.getOrDefault(emptyMap())
-        _savedMetadata.value = runCatching {
-            json.decodeFromString(metadataSerializer, prefs.getString(KEY_SAVED_METADATA, null) ?: "{}")
-        }.getOrDefault(emptyMap())
-        _collections.value = runCatching {
-            json.decodeFromString(collectionSerializer, prefs.getString(KEY_SAVED_COLLECTIONS, null) ?: "{}")
-        }.getOrDefault(emptyMap())
+        loadRecords(context)
 
         val restored = DownloadJobCodec.decode(prefs.getString(KEY_PENDING_JOBS, null))
         if (restored.isNotEmpty()) {
@@ -211,9 +213,87 @@ object Downloads {
         }
     }
 
+    /** Opens the records against [prefs] alone, for tests that have no Context. */
+    internal fun initForTesting(prefs: SharedPreferences) {
+        this.prefs = prefs
+        loadRecords(context = null)
+    }
+
+    private fun loadRecords(context: Context?) {
+        val rawSaved = prefs.getString(KEY_SAVED, null)
+        val (saved, unreadable) = readSavedRecord(rawSaved)
+        // Kept before anything can replace the value in the preference file: this
+        // is the only copy of what the record said.
+        if (unreadable && rawSaved != null && context != null) {
+            preserveUnreadableRecord(context.filesDir, rawSaved)
+        }
+        val marked = context != null && File(context.filesDir, UNREADABLE_RECORD_FILE).exists()
+        savedRecordUnreadable = unreadable || marked
+        if (savedRecordUnreadable) {
+            Log.w(TAG, "the download record could not be read; offline files are kept, not swept")
+        }
+        _saved.value = saved
+        _savedMetadata.value = runCatching {
+            json.decodeFromString(metadataSerializer, prefs.getString(KEY_SAVED_METADATA, null) ?: "{}")
+        }.getOrDefault(emptyMap())
+        _collections.value = runCatching {
+            json.decodeFromString(collectionSerializer, prefs.getString(KEY_SAVED_COLLECTIONS, null) ?: "{}")
+        }.getOrDefault(emptyMap())
+    }
+
+    /**
+     * The download record in [raw], and whether it failed to read.
+     *
+     * Absent is empty and readable: a fresh install has no record and nothing
+     * to protect. Present but unreadable is the case this exists for. It must
+     * never be answered with an empty map, because an empty map is exactly the
+     * instruction [reclaimOrphanedPackages] follows when it deletes every
+     * package no record names.
+     */
+    internal fun readSavedRecord(raw: String?): Pair<Map<String, String>, Boolean> {
+        if (raw == null) return emptyMap<String, String>() to false
+        val decoded = runCatching { json.decodeFromString(serializer, raw) }.getOrNull()
+            ?: return emptyMap<String, String>() to true
+        return decoded to false
+    }
+
+    /**
+     * Keeps an unreadable record's bytes next to the app, once.
+     *
+     * Written before anything replaces the preference value and never
+     * overwritten, so the file is both the copy of what was lost and the marker
+     * that keeps the sweep off until someone looks at it.
+     *
+     * @return true when this call wrote it.
+     */
+    internal fun preserveUnreadableRecord(dir: File, raw: String): Boolean {
+        val marker = File(dir, UNREADABLE_RECORD_FILE)
+        if (marker.exists()) return false
+        return runCatching {
+            marker.writeText(raw)
+            true
+        }.onFailure {
+            Log.w(TAG, "could not keep the unreadable download record: ${it.message}")
+        }.getOrDefault(false)
+    }
+
     internal fun hasPersistedJobs(): Boolean = synchronized(lock) { pendingJobs.isNotEmpty() }
 
     /** Set by [DownloadService] for its lifetime. */
+    /**
+     * Whether the startup sweep may delete files the record does not name.
+     *
+     * False when the record could not be read, or when an earlier launch left
+     * an unreadable one behind. A package is then only ever deleted on a record
+     * that was actually read, and the cost of being wrong is disk space rather
+     * than the whole offline library.
+     */
+    @Volatile
+    internal var savedRecordUnreadable: Boolean = false
+        private set
+
+    internal val reclaimAllowed: Boolean get() = !savedRecordUnreadable
+
     @Volatile
     internal var serviceAlive = false
 
@@ -1049,6 +1129,7 @@ object Downloads {
      * startup rather than from [init], which runs on the main thread.
      */
     internal suspend fun reclaimOrphanedPackages(context: Context) = withContext(Dispatchers.IO) {
+        if (!reclaimAllowed) return@withContext
         runCatching { DownloadStore.reclaimOrphanedPackages(context, referencedPackageNames()) }
             .onFailure { Log.w(TAG, "could not reclaim orphaned download packages: ${it.message}") }
         Unit
@@ -1067,6 +1148,7 @@ object Downloads {
         .toSet()
 
     internal suspend fun reclaimOrphanedArtwork(context: Context) = withContext(Dispatchers.IO) {
+        if (!reclaimAllowed) return@withContext
         runCatching { MediaTagger.reclaimOrphanedArtwork(context, referencedArtworkNames()) }
             .onFailure { Log.w(TAG, "could not reclaim orphaned artwork: ${it.message}") }
         Unit
