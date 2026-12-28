@@ -1,4 +1,4 @@
-name: Audit Runtime Diagnostic
+name: Audit Runtime
 
 # Dispatch only. Phase 5 of the TUNE-13 audit: a real runtime pass on emulators.
 #
@@ -40,7 +40,7 @@ jobs:
   runtime:
     name: Runtime pass · API ${{ matrix.api }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -118,7 +118,7 @@ jobs:
             echo "abi: x86_64"
           } | tee -a "audit-runtime/under-test-api-${{ matrix.api }}.txt"
 
-      - name: Write the diagnostic helpers
+      - name: Write the pass helpers
         run: |
           mkdir -p "$RUNNER_TEMP/pass"
           cat > "$RUNNER_TEMP/pass/ui.py" <<'PY'
@@ -186,11 +186,17 @@ jobs:
                   for i, n in enumerate(out):
                       print(i, n['cx'], n['cy'], (label(n) or n['cls'])[:60])
               elif cmd == 'edit':
+                  # the name field: match by class when the hint is not exposed as text
                   for n in nodes:
                       if 'EditText' in n['cls']:
                           print(n['cx'], n['cy'], n['cls']); return
                   sys.exit(1)
               elif cmd == 'findx':
+                  # Exact label match on any node. Compose exposes a button's label as a
+                  # non-clickable TextView inside an unlabelled clickable parent, so a
+                  # clickable=true requirement would miss every button in this app.
+                  # Exactness is what stops body copy being mistaken for a control, and a
+                  # tap at the label's own centre still lands inside the parent's hit area.
                   needle = sys.argv[3].strip().lower()
                   for n in nodes:
                       if (label(n) or '').strip().lower() == needle:
@@ -203,6 +209,31 @@ jobs:
                           continue
                       flags = '|clickable' if n['clickable'] else '|'
                       print(f"{l[:60]} | {n['cls'].split('.')[-1]} | {n['l']},{n['t']},{n['r']},{n['b']} {flags}")
+              elif cmd == 'chain':
+                  needle = sys.argv[3].strip().lower()
+                  parent = {}
+                  for p in root.iter('node'):
+                      for c in p:
+                          parent[c] = p
+                  def rect(n):
+                      b = n.get('bounds') or ''
+                      try:
+                          l, t = b.split('][')[0].strip('[').split(',')
+                          r, bo = b.split('][')[1].strip(']').split(',')
+                          return f"{int(l)},{int(t)},{int(r)},{int(bo)}"
+                      except Exception:
+                          return '?'
+                  for n in root.iter('node'):
+                      lab = ((n.get('text') or '').strip() or (n.get('content-desc') or '').strip())
+                      if lab.strip().lower() != needle:
+                          continue
+                      cur = n
+                      print(f"{lab[:50]} | {cur.get('class','').split('.')[-1]} | {rect(cur)}")
+                      while cur in parent:
+                          cur = parent[cur]
+                          plab = ((cur.get('text') or '').strip() or (cur.get('content-desc') or '').strip())
+                          print(f"{plab[:50]} | {cur.get('class','').split('.')[-1]} | {rect(cur)}")
+                      print('--')
               elif cmd == 'labels':
                   for n in nodes:
                       if label(n):
@@ -211,21 +242,20 @@ jobs:
           PY
           cat > "$RUNNER_TEMP/pass/pass.sh" <<'SH'
           #!/usr/bin/env bash
-          # Diagnostic pass for the TUNE-13 audit, v5.
-          # It does not try to complete onboarding. It records exactly what is on screen,
-          # what the accessibility tree exposes, which labels look like a forward control,
-          # and what happens to the tree after each tap. Bounded on purpose.
+          # Runtime pass for the TUNE-13 audit, v3.
+          # Every step is best-effort except the home check: if the app never reaches its
+          # own home screen the pass stops instead of photographing a screen it did not
+          # reach.
           set -u
           PKG="${PKG:-khaled.hassan.tune13.dev}"
           API="${API:-0}"
           OUT="${OUT:-audit-runtime/api-$API}"
           UI="$RUNNER_TEMP/pass/ui.py"
           mkdir -p "$OUT/shots" "$OUT/ui" "$OUT/dumps"
-          LOG="$OUT/DIAGNOSTIC.txt"
 
-          note() { echo "[diag] $*" | tee -a "$LOG"; }
-          tap() { timeout 30 adb shell input tap "$1" "$2" >/dev/null 2>&1; }
+          note() { echo "[pass] $*"; }
           key() { timeout 30 adb shell input keyevent "$1" >/dev/null 2>&1; }
+          tap() { timeout 30 adb shell input tap "$1" "$2" >/dev/null 2>&1; }
           settle() { sleep "${1:-2}"; }
           ui() { python3 "$UI" "$@" 2>/dev/null; }
 
@@ -233,53 +263,75 @@ jobs:
             local f="$OUT/shots/$1.png"
             sleep 1
             timeout 60 adb exec-out screencap -p > "$f" 2>/dev/null || true
-            [ -s "$f" ] || note "SCREENCAP FAILED $1"
+            if [ ! -s "$f" ] || [ "$(stat -c%s "$f" 2>/dev/null || echo 0)" -lt 20000 ]; then
+              sleep 1
+              timeout 60 adb exec-out screencap -p > "$f" 2>/dev/null || true
+            fi
+            if [ ! -s "$f" ] || [ "$(stat -c%s "$f" 2>/dev/null || echo 0)" -lt 20000 ]; then
+              note "SCREENCAP FAILED: $1"
+              echo "$1" >> "$OUT/dumps/screencap-failures.txt"
+            fi
           }
 
-          # returns 0 on a dump that uiautomator itself confirms, 1 otherwise
+          # The dump layer. uiautomator answers "null root node returned by
+          # UiTestAutomationBridge" while the screen is still settling, which is not a
+          # failure, it is "not ready yet". So this retries until the harness gives a tree
+          # or the wait runs out, and it records every attempt with its timing so the next
+          # read can see how close it came rather than guessing.
+          DUMP_WAIT="${DUMP_WAIT:-150}"
           dumpui() {
-            timeout 30 adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
-            local out start elapsed
+            local name="$1" budget="${2:-$DUMP_WAIT}"
+            local start attempt=1 out elapsed
             start=$(date +%s)
-            out=$(timeout 90 adb shell uiautomator dump /sdcard/ui.xml 2>&1)
-            elapsed=$(( $(date +%s) - start ))
-            case "$out" in
-              *"dumped to"*)
-                timeout 30 adb pull /sdcard/ui.xml "$OUT/ui/$1.xml" >/dev/null 2>&1
-                if [ -s "$OUT/ui/$1.xml" ]; then
-                  note "dump OK   $1  (${elapsed}s, $(stat -c%s "$OUT/ui/$1.xml") bytes)"
-                  return 0
-                fi
-                note "dump PULL FAILED $1 (${elapsed}s)"
-                return 1 ;;
-              *)
-                note "dump FAILED $1  (${elapsed}s) output: $(echo "$out" | tr '\n' ' ' | cut -c1-160)"
-                : > "$OUT/ui/$1.xml"
-                return 1 ;;
-            esac
+            while :; do
+              timeout 30 adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+              out=$(timeout 60 adb shell uiautomator dump /sdcard/ui.xml 2>&1)
+              case "$out" in
+                *"dumped to"*)
+                  timeout 30 adb pull /sdcard/ui.xml "$OUT/ui/$name.xml" >/dev/null 2>&1
+                  if [ -s "$OUT/ui/$name.xml" ]; then
+                    elapsed=$(( $(date +%s) - start ))
+                    note "dump OK   $name  attempt=$attempt  ${elapsed}s"
+                    echo "$name OK attempt=$attempt elapsed=${elapsed}s" >> "$OUT/dumps/dump-timings.txt"
+                    # once the harness has answered once, it does not need the long cold
+                    # budget again; keeps a bad run from spending an hour waiting
+                    if [ "$DUMP_WAIT" -gt 60 ]; then DUMP_WAIT=60; fi
+                    return 0
+                  fi ;;
+              esac
+              elapsed=$(( $(date +%s) - start ))
+              if [ "$elapsed" -ge "$budget" ]; then
+                note "dump GAVE UP $name  after ${elapsed}s  attempts=$attempt  last: $(echo "$out" | tr '\n' ' ' | cut -c1-120)"
+                echo "$name GAVE-UP attempt=$attempt elapsed=${elapsed}s last=$(echo "$out" | tr '\n' ' ' | cut -c1-80)" >> "$OUT/dumps/dump-timings.txt"
+                : > "$OUT/ui/$name.xml"
+                return 1
+              fi
+              attempt=$((attempt+1))
+              sleep 3
+            done
           }
 
-          # every label the tree exposes, with the attributes that decide whether a tap
-          # can reach it
-          labels() {
-            local f="$OUT/ui/$1.xml"
-            [ -s "$f" ] || { note "no tree for $1"; return 0; }
-            echo "--- labels in $1" >> "$LOG"
-            ui nodes "$f" >> "$LOG" 2>/dev/null || echo "  (helper failed)" >> "$LOG"
-          }
+          # The image is the record, the tree is the map: capture the image first.
+          snap() { shot "$1"; dumpui "$1"; note "snapped $1"; }
 
-          # anything that could move the flow forward, whatever it is called
-          FORWARD='Next|Continue|Skip|Skip sign in|Sign in|Sign in with Google|Get started|Done|Not now|Allow|Start|OK|Agree'
-          candidates() {
-            local f="$OUT/ui/$1.xml"
+          dismiss_dialog() {
+            dumpui "_dialog-check"
+            local f="$OUT/ui/_dialog-check.xml"
             [ -s "$f" ] || return 0
-            ui nodes "$f" 2>/dev/null | grep -iE "^($FORWARD)" || true
-          }
-
-          focus_info() {
-            echo "--- focus/activity at $1" >> "$LOG"
-            timeout 20 adb shell dumpsys window 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp' | head -3 >> "$LOG"
-            timeout 20 adb shell dumpsys activity activities 2>/dev/null | grep -E 'ResumedActivity|topResumedActivity' | head -3 >> "$LOG"
+            if grep -qi 'isn.t responding\|keeps stopping\|has stopped' "$f"; then
+              note "system dialog on screen, dismissing with Wait"
+              if ui findx "$f" "Wait" > /tmp/d1.txt; then
+                read -r dx dy _ < /tmp/d1.txt
+                tap "$dx" "$dy"; settle 3; return 0
+              fi
+              key KEYCODE_BACK; settle 2; return 0
+            fi
+            if grep -qi 'Allow\|Deny\|While using the app' "$f"; then
+              if ui findx "$f" "Deny" > /tmp/d2.txt; then
+                read -r dx dy _ < /tmp/d2.txt
+                tap "$dx" "$dy"; settle 2
+              fi
+            fi
           }
 
           launch() {
@@ -292,185 +344,588 @@ jobs:
             fi
           }
 
-          echo "TUNE-13 runtime diagnostic, v5" > "$LOG"
-          echo "api: $API   started: $(date -u +%FT%TZ)" >> "$LOG"
-          echo >> "$LOG"
+          # The home marker: the signed-out home screen's own words. Nothing else counts,
+          # because onboarding, the launcher and a dialog all look "fine" otherwise.
+          HOME_MARKER='Sign in to YouTube Music|Sign in with Google|Identify the song playing|Your luck today'
+          # The app composes its home screen behind the onboarding overlay, so the home
+          # semantics are in the tree while the user is still looking at onboarding. Home
+          # therefore counts only when the home markers are present and no overlay string
+          # is. Anything less is the false positive that fooled v3.
+          OVERLAY_MARKER='What should we call you|Connect your YouTube account|Skip sign in|Your name'
+          at_home() {
+            dumpui "_home-check"
+            local f="$OUT/ui/_home-check.xml"
+            [ -s "$f" ] || return 1
+            grep -qiE "$HOME_MARKER" "$f" || return 1
+            if grep -qiE "$OVERLAY_MARKER" "$f"; then return 1; fi
+            return 0
+          }
 
-          timeout 30 adb shell getprop ro.build.version.sdk > "$OUT/dumps/api-level.txt" 2>/dev/null
+          # What the accessibility tree exposes while the overlay is up is a finding in
+          # its own right: an accessibility user can reach controls that are not on screen.
+          overlay_exposure() {
+            dumpui "02-onboarding-tree"
+            local f="$OUT/ui/02-onboarding-tree.xml"
+            [ -s "$f" ] || { note "no tree for the overlay exposure check"; return 0; }
+            {
+              echo "Accessibility tree while onboarding page 1 is on screen"
+              echo "api: $API   captured: $(date -u +%FT%TZ)"
+              echo
+              echo "Home-screen nodes still exposed behind the overlay:"
+              ui nodes "$f" | grep -iE "$HOME_MARKER|Podcasts|Energize|Workout|Feel good|Relax|Top Picks|Switch account" || echo "  none"
+              echo
+              echo "Overlay nodes:"
+              ui nodes "$f" | grep -iE "What should we call you|Your name|Audit|Next|Friends see this" || echo "  none"
+              echo
+              echo "Every exposed node marked clickable while the overlay is up:"
+              ui nodes "$f" | grep -i '|clickable' || echo "  none"
+            } > "$OUT/ACCESSIBILITY-OVERLAY-EXPOSURE.txt" 2>/dev/null
+            note "overlay exposure written: $(wc -l < "$OUT/ACCESSIBILITY-OVERLAY-EXPOSURE.txt") lines"
+          }
+
+
+          # ===================== extra checks =====================
+          avatar_label_set() {
+            local f="$1"
+            [ -s "$f" ] || { echo "(no tree)"; return 0; }
+            ui nodes "$f" 2>/dev/null | awk -F'|' '{gsub(/ +$/,"",$1); print $1}' | sort -u
+          }
+
+          # tap the avatar: its real centre when the tree gives one, the drawn corner when
+          # it does not. Landscape is 2340x1080, portrait 1080x2340.
+          avatar_probe() {
+            local orient="$1"          # portrait | landscape
+            local before after
+            before="$OUT/ui/80-avatar-$orient-before.xml"
+            after="$OUT/ui/81-avatar-$orient-after.xml"
+            local ax ay how
+
+            note "avatar probe: $orient"
+            dumpui "80-avatar-$orient-before"
+            shot "80-avatar-$orient-before"
+
+            if ui findx "$before" "Switch account" > /tmp/av.txt 2>/dev/null; then
+              read -r ax ay _ < /tmp/av.txt
+              how="tree label 'Switch account'"
+            else
+              if [ "$orient" = "landscape" ]; then
+                ax=2240; ay=148
+              else
+                ax=977; ay=218
+              fi
+              how="drawn corner (no labelled node)"
+            fi
+
+            note "tapping the avatar at $ax,$ay via $how"
+            tap "$ax" "$ay"
+            settle 4
+            shot "81-avatar-$orient-after"
+            dumpui "81-avatar-$orient-after"
+
+            avatar_label_set "$before" > /tmp/av-before.txt
+            avatar_label_set "$after"  > /tmp/av-after.txt
+            local added
+            added=$(comm -13 /tmp/av-before.txt /tmp/av-after.txt | tr '\n' ';')
+
+            # Opened means the tree gained something a closed sheet does not show. A
+            # known sheet label is the stronger signal; new labels alone are the fallback.
+            local opened="no"
+            if grep -qiE 'Sign out|Manage your Google Account|Add another account|Manage account' /tmp/av-after.txt; then
+              opened="yes"
+            elif [ -n "$(comm -13 /tmp/av-before.txt /tmp/av-after.txt)" ]; then
+              opened="yes"
+            fi
+
+            {
+              echo "== avatar probe: $orient"
+              echo "tap point: $ax,$ay ($how)"
+              echo "sheet opened: $opened"
+              echo "labels added to the tree after the tap: ${added:-none}"
+              echo "before: $before"
+              echo "after:  $after"
+              echo "screenshots: 80-avatar-$orient-before.png, 81-avatar-$orient-after.png"
+              echo
+              echo "-- labels before"; sed 's/^/  /' /tmp/av-before.txt
+              echo "-- labels after";  sed 's/^/  /' /tmp/av-after.txt
+            } > "$OUT/AVATAR-$orient.txt"
+
+            AVATAR_RESULT="$opened"
+          }
+
+
+          # ------------------------------------------------- switch_account geometry
+          # uiautomator's dump carries one rect per node (bounds, which is boundsInScreen).
+          # boundsInWindow is not in that format, so this answers the fixer's three shapes
+          # from what the dump does carry: how many switch_account nodes exist, each one's
+          # rect, and the rect of every ancestor up to the root, which is where a clipping
+          # container shows itself.
+          switch_account_geometry() {
+            local orient="$1"
+            local f="$OUT/ui/80-avatar-$orient-before.xml"
+            [ -s "$f" ] || { echo "no tree for $orient"; return 0; }
+
+            local count chains
+            count=$(grep -o 'Switch account' "$f" | wc -l)
+            chains=$(ui chain "$f" "Switch account" 2>/dev/null || true)
+
+            local verdict detail
+            if [ "$count" -ge 2 ]; then
+              verdict="DUPLICATE"
+              detail="the tree contains $count nodes labelled Switch account"
+            elif [ -z "$chains" ]; then
+              verdict="INCONCLUSIVE"
+              detail="no node labelled Switch account in the $orient tree"
+            else
+              # first matching node's own rect, then its parent chain
+              local own parent
+              own=$(echo "$chains" | sed -n '1p')
+              parent=$(echo "$chains" | sed -n '2p')
+              verdict=$(echo "$chains" | awk -F'|' '
+                { b=$3; gsub(/ /,"",b); split(b,a,","); w=a[3]-a[1]; h=a[4]-a[2] }
+                NR==1 { if (w > 0 && h > 0) { print "HAS-GEOMETRY"; done=1; exit } }
+                NR>1  { if (w > 0 && h > 0) { print "ZERO-WIDTH"; done=1; exit } }
+                END   { if (!done && NR>1) print "CLIPPED" }')
+              detail="own: $own | parent: $parent"
+            fi
+
+            {
+              echo "switch_account geometry, $orient"
+              echo "verdict: $verdict"
+              echo "detail: $detail"
+              echo "nodes labelled Switch account in the tree: $count"
+              echo "note: uiautomator's dump exposes one rect per node (boundsInScreen). boundsInWindow is not in the format, so clipping is inferred from the ancestor chain below."
+              echo
+              echo "node and ancestor chain (label | class | l,t,r,b):"
+              echo "$chains" | sed 's/^/  /'
+              echo
+              echo "tree: $f"
+              echo "screenshot: 80-avatar-$orient-before.png"
+            } > "$OUT/SWITCH-ACCOUNT-$orient.txt"
+            note "switch_account $orient: $verdict"
+            SWITCH_VERDICT="$verdict"
+          }
+
+          avatar_both_orientations() {
+            timeout 30 adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+            timeout 30 adb shell settings put system user_rotation 0 >/dev/null 2>&1
+            settle 3
+            local p l
+            switch_account_geometry portrait; local vp="$SWITCH_VERDICT"
+            avatar_probe portrait; p="$AVATAR_RESULT"
+            # back out of whatever the portrait tap opened before rotating
+            timeout 30 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+            settle 2
+
+            timeout 30 adb shell settings put system user_rotation 1 >/dev/null 2>&1
+            settle 4
+            switch_account_geometry landscape; local vl="$SWITCH_VERDICT"
+            avatar_probe landscape; l="$AVATAR_RESULT"
+            timeout 30 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+            settle 2
+
+            timeout 30 adb shell settings put system user_rotation 0 >/dev/null 2>&1
+            settle 3
+
+            local verdict
+            if [ "$p" = "yes" ] && [ "$l" = "yes" ]; then
+              verdict="OPENS IN BOTH: the avatar is a working control in both orientations, so the landscape node with no bounds is an accessibility geometry defect only."
+            elif [ "$p" = "yes" ] && [ "$l" = "no" ]; then
+              verdict="PORTRAIT ONLY: the avatar opens its sheet in portrait and does not in landscape. Landscape users cannot reach it, and the geometry and the tap target are the same bug."
+            else
+              verdict="OPENS IN NEITHER: portrait=$p landscape=$l. Either the avatar is not a control or the tap never lands on it. Read AVATAR-portrait.txt and AVATAR-landscape.txt before concluding anything."
+            fi
+            {
+              echo "$verdict"
+              echo
+              echo "portrait opened: $p   landscape opened: $l"
+              echo "switch_account geometry: portrait=$vp  landscape=$vl"
+              echo "detail: AVATAR-portrait.txt, AVATAR-landscape.txt"
+            } > "$OUT/AVATAR-PROBE.txt"
+            note "avatar probe: $verdict"
+          }
+
+          zero_bounds_nodes() {
+            local f="$1"
+            [ -s "$f" ] || { echo "(no tree)"; return 0; }
+            ui nodes "$f" 2>/dev/null | awk -F'|' '{gsub(/ /,"",$3); if ($3 == "0,0,0,0") {gsub(/ +$/,"",$1); print $1}}' | sort
+          }
+
+          top_picks_scroll_test() {
+            local before="$OUT/ui/70-top-picks-before.xml"
+            local after="$OUT/ui/71-top-picks-after.xml"
+            local body="$OUT/.top-picks-body.tmp"
+
+            note "top picks scroll test: before"
+            dumpui "70-top-picks-before"
+            shot "70-top-picks-before"
+
+            # one card to the right, inside the card row and clear of the floating nav
+            note "swiping the Top Picks row one card right"
+            timeout 30 adb shell input swipe 950 1750 150 1750 400 >/dev/null 2>&1
+            settle 3
+
+            dumpui "71-top-picks-after"
+            shot "71-top-picks-after"
+
+            zero_bounds_nodes "$before" > /tmp/zb-before.txt
+            zero_bounds_nodes "$after"  > /tmp/zb-after.txt
+            comm -23 /tmp/zb-before.txt /tmp/zb-after.txt > /tmp/zb-gained.txt
+            comm -12 /tmp/zb-before.txt /tmp/zb-after.txt > /tmp/zb-still.txt
+            comm -13 /tmp/zb-before.txt /tmp/zb-after.txt > /tmp/zb-new.txt
+
+            local gained still new
+            gained=$(tr '\n' ';' < /tmp/zb-gained.txt)
+            still=$(tr '\n' ';' < /tmp/zb-still.txt)
+            new=$(tr '\n' ';' < /tmp/zb-new.txt)
+
+            {
+              echo "== Top Picks scroll test"
+              echo "before: $before"
+              echo "after:  $after"
+              echo "screenshots: 70-top-picks-before.png, 71-top-picks-after.png"
+              echo
+              echo "zero-bounds before:"; sed 's/^/  /' /tmp/zb-before.txt
+              echo "zero-bounds after:";  sed 's/^/  /' /tmp/zb-after.txt
+              echo
+              echo "gained real bounds after the scroll:"; sed 's/^/  /' /tmp/zb-gained.txt
+              echo "still zero after the scroll:";          sed 's/^/  /' /tmp/zb-still.txt
+              echo "newly zero after the scroll:";          sed 's/^/  /' /tmp/zb-new.txt
+              echo
+              echo "== every node, before"
+              ui nodes "$before" 2>/dev/null
+              echo
+              echo "== every node, after"
+              ui nodes "$after" 2>/dev/null
+            } > "$body"
+
+            local verdict
+            if [ -s /tmp/zb-gained.txt ] && [ -s /tmp/zb-new.txt ]; then
+              verdict="PREFETCH: the zero-bounds set moved with the scroll. Gained: $gained Newly zero: $new"
+            elif [ ! -s /tmp/zb-gained.txt ] && [ -s /tmp/zb-still.txt ]; then
+              verdict="DEFECT: nodes stayed at zero through the scroll and never gained geometry. Still zero: $still"
+            elif [ ! -s /tmp/zb-before.txt ] && [ ! -s /tmp/zb-after.txt ]; then
+              verdict="NOT REPRODUCED: no zero-bounds nodes on either dump"
+            else
+              verdict="INCONCLUSIVE: read the lists below. Gained: $gained Still zero: $still Newly zero: $new"
+            fi
+
+            { echo "$verdict"; echo; cat "$body"; } > "$OUT/TOP-PICKS-SCROLL.txt"
+            rm -f "$body"
+            note "top picks scroll test: $verdict"
+          }
+
+          # ---------------------------------------------------------------- setup
+          timeout 60 adb shell getprop ro.build.version.sdk > "$OUT/dumps/api-level.txt" 2>/dev/null
+          timeout 30 adb shell getprop ro.build.version.release > "$OUT/dumps/android-release.txt" 2>/dev/null
           timeout 30 adb shell wm size > "$OUT/dumps/wm-size.txt" 2>/dev/null
+          timeout 30 adb shell wm density > "$OUT/dumps/wm-density.txt" 2>/dev/null
+          timeout 30 adb shell settings get system font_scale > "$OUT/dumps/font-scale-before.txt" 2>/dev/null
+          timeout 30 adb shell cmd uimode night > "$OUT/dumps/night-before.txt" 2>/dev/null
 
           timeout 60 adb uninstall "$PKG" >/dev/null 2>&1
-          timeout 300 adb install -r dist-runtime.apk > "$OUT/dumps/install.txt" 2>&1 || note "INSTALL FAILED"
-          note "install: $(tail -1 "$OUT/dumps/install.txt")"
+          timeout 300 adb install -r dist-runtime.apk > "$OUT/dumps/install.txt" 2>&1 || note "INSTALL FAILED (see dumps/install.txt)"
+          timeout 60 adb shell dumpsys package "$PKG" > "$OUT/dumps/package.txt" 2>/dev/null
 
           timeout 30 adb logcat -c >/dev/null 2>&1
           adb logcat -v threadtime > "$OUT/logcat-full.txt" 2>&1 &
           LOGCAT_PID=$!
+          adb logcat -b crash -v threadtime > "$OUT/logcat-crash-buffer.txt" 2>&1 &
+          CRASH_PID=$!
 
-          note "cold launch"
+          # ------------------------------------------------- cold first launch
+          note "cold first launch"
+          START=$(date +%s)
           launch
-          settle 10
-          focus_info "after launch"
-          shot "01-launch"
-          dumpui "01-launch" || true
-          labels "01-launch"
-          echo "--- forward-control candidates on the first screen" >> "$LOG"
-          candidates "01-launch" >> "$LOG"
-
-          # How long does this emulator take to give a usable tree at all? Retry with
-          # backoff and record each attempt, because a silent dump failure is what made
-          # API 31 look like a flow problem.
-          note "dump reliability probe"
-          for i in 1 2 3; do
-            if dumpui "probe-$i"; then break; fi
-            settle $((i * 3))
+          # wait for the app to own the window, then for the first real tree: a slow first
+          # dump is the normal case on a cold emulator, not an error
+          for i in $(seq 1 45); do
+            if timeout 20 adb shell dumpsys window 2>/dev/null | grep -q "mCurrentFocus.*$PKG"; then break; fi
+            sleep 1
           done
-          labels "probe-1" 2>/dev/null || true
+          note "app owns the window after $(( $(date +%s) - START ))s"
+          settle 5
+          if dumpui "_ready-probe" 150; then
+            note "first usable tree after $(( $(date +%s) - START ))s total"
+          else
+            note "NO USABLE TREE after $(( $(date +%s) - START ))s; continuing anyway and recording it"
+            echo "first tree never arrived within 150s" >> "$OUT/dumps/dump-timings.txt"
+          fi
+          note "first frame after $(( $(date +%s) - START ))s"
+          settle 8
+          dismiss_dialog
+          snap "01-first-launch"
+          timeout 30 adb shell dumpsys activity activities > "$OUT/dumps/activity-first-launch.txt" 2>/dev/null
 
-          # Page 1: the name field, if the tree exposes one.
-          note "name field"
-          if ui edit "$OUT/ui/01-launch.xml" > /tmp/e.txt 2>/dev/null; then
-            read -r ex ey _ < /tmp/e.txt
-            note "EditText at $ex,$ey"
-            tap "$ex" "$ey"; settle 2
-            timeout 30 adb shell input text "Audit" >/dev/null 2>&1
-            settle 1
-            key KEYCODE_BACK
+          # ------------------------------------------------- onboarding as a screen
+          # First run is onboarding: a name field and a Next that stays disabled until
+          # something is typed. It is the first screen every user sees, so it gets the
+          # same four-way treatment as the home screen, before it is dismissed.
+          onboarding_set() {
+            local theme=$1 scale=$2 tag=$3
+            timeout 30 adb shell cmd uimode night "$theme" >/dev/null 2>&1
+            timeout 30 adb shell settings put system font_scale "$scale" >/dev/null 2>&1
+            timeout 30 adb shell am force-stop "$PKG" >/dev/null 2>&1
             settle 2
-            shot "02-name-typed"
-            dumpui "02-name-typed" || true
-            labels "02-name-typed"
-            echo "--- forward-control candidates after typing" >> "$LOG"
-            candidates "02-name-typed" >> "$LOG"
-          else
-            note "no EditText node in the tree"
-          fi
+            launch; settle 7
+            dismiss_dialog
+            snap "02-onboarding-$tag"
+          }
+          note "capturing onboarding in both themes and both font scales"
+          onboarding_set no 1.0 "light-normal"
+          overlay_exposure
+          onboarding_set yes 1.0 "dark-normal"
+          onboarding_set no 1.3 "light-large"
+          onboarding_set yes 1.3 "dark-large"
+          timeout 30 adb shell settings put system font_scale 1.0 >/dev/null 2>&1
+          timeout 30 adb shell cmd uimode night no >/dev/null 2>&1
+          timeout 30 adb shell am force-stop "$PKG" >/dev/null 2>&1
+          settle 2
+          launch; settle 7
+          dismiss_dialog
 
-          # Tap the first forward control we can find, then record what the tree became.
-          note "first forward-control tap"
-          target=$(candidates "02-name-typed" 2>/dev/null | head -1)
-          if [ -z "$target" ]; then
-            target=$(candidates "01-launch" 2>/dev/null | head -1)
-            note "falling back to the first-screen candidate"
-          fi
-          if [ -n "$target" ]; then
-            note "candidate line: $target"
-            # our node lines are: label | class | l,t,r,b |flags
-            coords=$(echo "$target" | awk -F'|' '{print $3}' | tr -d ' ')
-            l=$(echo "$coords" | cut -d, -f1); t=$(echo "$coords" | cut -d, -f2)
-            r=$(echo "$coords" | cut -d, -f3); b=$(echo "$coords" | cut -d, -f4)
-            cx=$(( (l + r) / 2 )); cy=$(( (t + b) / 2 ))
-            note "tapping label centre $cx,$cy"
-            tap "$cx" "$cy"
-            settle 4
-            focus_info "after first tap"
-            shot "03-after-first-tap"
-            dumpui "03-after-first-tap" || true
-            labels "03-after-first-tap"
-            echo "--- forward-control candidates on the second screen" >> "$LOG"
-            candidates "03-after-first-tap" >> "$LOG"
-
-            # second page: try every candidate in turn, recording each result
-            n=0
-            for label in "Skip sign in" "Skip" "Not now" "Next" "Continue" "Done"; do
-              if ui findx "$OUT/ui/03-after-first-tap.xml" "$label" > /tmp/c.txt 2>/dev/null; then
-                n=$((n+1))
-                read -r tx ty _ < /tmp/c.txt
-                note "second page: tapping '$label' at $tx,$ty"
-                tap "$tx" "$ty"; settle 4
-                shot "04-second-page-tap-$n"
-                dumpui "04-second-page-tap-$n" || true
-                labels "04-second-page-tap-$n"
-                echo "--- candidates after '$label'" >> "$LOG"
-                candidates "04-second-page-tap-$n" >> "$LOG"
-                break
+          # ------------------------------------------------- onboarding -> home
+          complete_onboarding() {
+            local step=0
+            while [ $step -lt 8 ]; do
+              step=$((step+1))
+              if at_home; then note "home reached at step $step"; return 0; fi
+              dumpui "03-onboarding-step-$step"
+              local f="$OUT/ui/03-onboarding-step-$step.xml"
+              if [ ! -s "$f" ]; then note "no tree at step $step"; settle 3; continue; fi
+              if grep -qiE 'What should we call you|Your name' "$f"; then
+                note "step $step: typing a name"
+                if ui findx "$f" "Your name" > /tmp/n.txt || ui edit "$f" > /tmp/n.txt; then
+                  read -r nx ny _ < /tmp/n.txt
+                  tap "$nx" "$ny"; settle 2
+                  timeout 30 adb shell input text "Audit" >/dev/null 2>&1
+                  settle 1
+                  key KEYCODE_BACK
+                  settle 1
+                fi
               fi
+              snap "03-onboarding-step-$step"
+              local moved=""
+              for label in "Next" "Skip sign in" "Continue" "Get started" "Done" "Not now"; do
+                if ui findx "$f" "$label" > /tmp/b.txt; then
+                  read -r bx by _ < /tmp/b.txt
+                  note "tapping '$label'"
+                  tap "$bx" "$by"; settle 4
+                  moved="$label"
+                  break
+                fi
+              done
+              if [ -z "$moved" ]; then note "no exact-label forward control at step $step"; return 1; fi
             done
-            [ "$n" -eq 0 ] && note "second page: none of Skip sign in / Skip / Not now / Next / Continue / Done was in the tree"
-          else
-            note "no forward-control candidate at all on the first screen"
-          fi
+            return 1
+          }
 
-
-          # ------------------------------------------------- account sheet and landscape
-          # The avatar in the top right is where a user would look for Settings. Follow
-          # that path and record whatever is behind it, including nothing.
-          note "account sheet probe"
-          dumpui "06-before-avatar" || true
-          if ui findx "$OUT/ui/06-before-avatar.xml" "Switch account" > /tmp/av.txt 2>/dev/null \
-             || ui findx "$OUT/ui/06-before-avatar.xml" "Account" > /tmp/av.txt 2>/dev/null; then
-            read -r ax ay alabel < /tmp/av.txt
-            note "tapping '$alabel' at $ax,$ay"
+          note "completing onboarding"
+          HOME_OK=0
+          if complete_onboarding; then
+            HOME_OK=1
+            dismiss_dialog
+            snap "05-home"
           else
-            ax=977; ay=218
-            note "no labelled avatar node; tapping the top-right corner at $ax,$ay"
-          fi
-          tap "$ax" "$ay"
-          settle 4
-          shot "07-account-sheet"
-          if dumpui "07-account-sheet"; then
-            labels "07-account-sheet"
-            echo "--- forward-control candidates in the account sheet" >> "$LOG"
-            candidates "07-account-sheet" >> "$LOG"
-          fi
-
-          note "settings inside the sheet"
-          if ui findx "$OUT/ui/07-account-sheet.xml" "Settings" > /tmp/st.txt 2>/dev/null; then
-            read -r sx sy slabel < /tmp/st.txt
-            note "tapping '$slabel' at $sx,$sy"
-            tap "$sx" "$sy"
-            settle 4
-            shot "08-settings-from-avatar"
-            if dumpui "08-settings-from-avatar"; then
-              labels "08-settings-from-avatar"
-              echo "--- rows in Settings" >> "$LOG"
-              ui rows "$OUT/ui/08-settings-from-avatar.xml" 200 >> "$LOG" 2>/dev/null || true
-            fi
-            for target in "Bluetooth" "Audio" "Playback" "Codec" "Bluetooth audio"; do
-              if ui findx "$OUT/ui/08-settings-from-avatar.xml" "$target" > /tmp/bt.txt 2>/dev/null; then
-                read -r bx by blabel < /tmp/bt.txt
-                note "tapping '$blabel' at $bx,$by"
-                tap "$bx" "$by"
-                settle 4
-                shot "09-bluetooth-from-settings"
-                dumpui "09-bluetooth-from-settings" || true
-                labels "09-bluetooth-from-settings"
-                break
-              fi
-            done
-          else
-            note "no control labelled exactly 'Settings' inside the sheet"
+            note "HOME NOT REACHED"
             {
-              echo "The account sheet was opened and contains no control labelled exactly \"Settings\"."
-              echo "The Bluetooth codec row remains NOT TESTED through this path."
-              echo "Tree: $OUT/ui/07-account-sheet.xml"
-            } > "$OUT/SETTINGS-NOT-IN-ACCOUNT-SHEET.txt"
+              echo "The app never reached its own home screen."
+              echo "Marker looked for: $HOME_MARKER"
+              echo "Last screen dumped: $OUT/ui/_home-check.xml"
+              echo "Every phase that needs the home screen was skipped."
+            } > "$OUT/HOME-NOT-REACHED.txt"
+            shot "05-home-NOT-REACHED"
           fi
 
-          # ------------------------------------------------- landscape home
-          note "landscape home capture"
+          if [ "$HOME_OK" -eq 1 ]; then
+
+          # ------------------------------------------------- bottom navigation
+          note "walking the bottom navigation"
+          n=0
+          dumpui "10-home"
+          ui nav "$OUT/ui/10-home.xml" > "$OUT/dumps/nav.txt" 2>/dev/null || true
+          while read -r x y label; do
+            n=$((n+1)); [ $n -gt 8 ] && break
+            label="${label:-}"
+            tap "$x" "$y"; settle 3
+            dismiss_dialog
+            snap "11-nav-$(printf %02d "$n")"
+          done < "$OUT/dumps/nav.txt"
+          note "nav items walked: $n"
+
+          # ------------------------------------------------- settings walk
+          note "looking for Settings"
+          dumpui "20-home-for-settings"
+          if ui findx "$OUT/ui/20-home-for-settings.xml" "Settings" > /tmp/s.txt; then
+            read -r sx sy _ < /tmp/s.txt
+            tap "$sx" "$sy"; settle 3
+            dismiss_dialog
+            snap "21-settings"
+            i=0
+            while [ $i -lt 30 ]; do
+              dumpui "22-settings-rows-$i"
+              rows=$(ui rows "$OUT/ui/22-settings-rows-$i.xml" 240)
+              line=$(echo "$rows" | sed -n "$((i+1))p")
+              [ -z "$line" ] && break
+              rx=$(echo "$line" | awk '{print $2}')
+              ry=$(echo "$line" | awk '{print $3}')
+              rname=$(echo "$line" | cut -d' ' -f4- | tr -cd 'A-Za-z0-9_-' | cut -c1-30)
+              tap "$rx" "$ry"; settle 3
+              snap "23-settings-row-$(printf %02d "$i")-${rname:-row}"
+              key KEYCODE_BACK; settle 2
+              i=$((i+1))
+            done
+            note "settings rows walked: $i"
+            for target in "About" "Licences" "Licenses" "Privacy"; do
+              dumpui "24-settings-find-$target"
+              if ui findx "$OUT/ui/24-settings-find-$target.xml" "$target" > /tmp/f.txt; then
+                read -r fx fy _ < /tmp/f.txt
+                tap "$fx" "$fy"; settle 3
+                snap "25-settings-$target"
+                key KEYCODE_BACK; settle 2
+              fi
+            done
+            key KEYCODE_BACK; settle 2
+          else
+            note "no Settings control found on the home screen"
+            {
+              echo 'The pass could not find a control labelled exactly "Settings" on the home screen.'
+              echo "The settings walk, the licences screens and the Bluetooth row are NOT TESTED on this API."
+              echo "Tree: $OUT/ui/20-home-for-settings.xml"
+            } > "$OUT/SETTINGS-NOT-REACHABLE.txt"
+          fi
+
+          # ------------------------------------------------- downloads flow
+          note "downloads flow"
+          dumpui "30-before-downloads"
+          for target in "Downloads" "Download"; do
+            if ui findx "$OUT/ui/30-before-downloads.xml" "$target" > /tmp/d.txt; then
+              read -r dx dy _ < /tmp/d.txt
+              tap "$dx" "$dy"; settle 3
+              snap "31-downloads"
+              break
+            fi
+          done
+          ui nav "$OUT/ui/30-before-downloads.xml" > "$OUT/dumps/nav-for-downloads.txt" 2>/dev/null || true
+          while read -r x y label; do
+            label="${label:-}"
+            case "$label" in
+              *ibrary*|*Song*|*Music*) tap "$x" "$y"; settle 3; snap "32-library"; break ;;
+            esac
+          done < "$OUT/dumps/nav-for-downloads.txt"
+
+          # ------------------------------------------------- rotation
+          note "rotation"
           timeout 30 adb shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
           timeout 30 adb shell settings put system user_rotation 1 >/dev/null 2>&1
-          settle 4
-          shot "10-landscape-home"
-          dumpui "10-landscape-home" || true
-          labels "10-landscape-home"
+          settle 4; snap "40-rotated-landscape"
           timeout 30 adb shell settings put system user_rotation 0 >/dev/null 2>&1
-          settle 3
-          shot "11-portrait-restored"
+          settle 3; snap "41-rotated-back"
 
-          focus_info "final"
-          shot "05-final"
-          dumpui "05-final" || true
-          labels "05-final"
+          # ------------------------------------------------- lifecycle
+          note "background and foreground"
+          key KEYCODE_HOME; settle 3; snap "42-backgrounded"
+          launch; settle 4; snap "43-foregrounded"
 
-          settle 1
+          note "force-stop and reopen"
+          timeout 30 adb shell am force-stop "$PKG" >/dev/null 2>&1
+          settle 2
+          launch; settle 6; snap "44-after-force-stop"
+
+          # ------------------------------------------------- offline
+          note "airplane mode"
+          timeout 30 adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1 \
+            || { timeout 20 adb shell svc wifi disable; timeout 20 adb shell svc data disable; }
+          settle 5; snap "45-airplane-on"
+          dumpui "45-airplane-on-ui"
+          key KEYCODE_BACK; settle 2; snap "46-airplane-back"
+          timeout 30 adb shell cmd connectivity airplane-mode disable >/dev/null 2>&1 \
+            || { timeout 20 adb shell svc wifi enable; timeout 20 adb shell svc data enable; }
+          settle 6; snap "47-airplane-off"
+
+          # ------------------------------------------------- theme + font sweep
+          sweep() {
+            timeout 30 adb shell cmd uimode night "$1" >/dev/null 2>&1
+            timeout 30 adb shell settings put system font_scale "$2" >/dev/null 2>&1
+            timeout 30 adb shell am force-stop "$PKG" >/dev/null 2>&1
+            settle 2
+            launch; settle 7
+            dismiss_dialog
+            snap "50-$3-00-first"
+            dumpui "50-$3-00-first"
+            ui nav "$OUT/ui/50-$3-00-first.xml" > "$OUT/dumps/nav-$3.txt" 2>/dev/null || true
+            m=0
+            while read -r x y label; do
+              m=$((m+1)); [ $m -gt 6 ] && break
+              tap "$x" "$y"; settle 3
+              snap "50-$3-nav-$(printf %02d "$m")"
+            done < "$OUT/dumps/nav-$3.txt"
+          }
+
+          note "light / normal font"
+          sweep no 1.0 "light-normal"
+          note "dark / normal font"
+          sweep yes 1.0 "dark-normal"
+          note "light / 1.3 font"
+          sweep no 1.3 "light-large"
+          note "dark / 1.3 font"
+          sweep yes 1.3 "dark-large"
+
+          timeout 30 adb shell settings put system font_scale 1.0 >/dev/null 2>&1
+          timeout 30 adb shell cmd uimode night no >/dev/null 2>&1
+
+          # ------------------------------------------------- bluetooth row
+          note "bluetooth codec row"
+          launch; settle 4
+          dismiss_dialog
+          dumpui "60-bt-home"
+          if ui findx "$OUT/ui/60-bt-home.xml" "Settings" > /tmp/b.txt; then
+            read -r bx by _ < /tmp/b.txt
+            tap "$bx" "$by"; settle 3
+            snap "61-bt-settings"
+            dumpui "61-bt-settings"
+            for target in "Bluetooth" "Audio" "Playback" "Codec"; do
+              if ui findx "$OUT/ui/61-bt-settings.xml" "$target" > /tmp/b2.txt; then
+                read -r cx cy _ < /tmp/b2.txt
+                tap "$cx" "$cy"; settle 3
+                snap "62-bt-$target"
+                dumpui "62-bt-$target-ui"
+                key KEYCODE_BACK; settle 2
+                break
+              fi
+            done
+            key KEYCODE_BACK; settle 2
+          else
+            note "Settings not reachable for the Bluetooth row"
+            {
+              echo "The Bluetooth codec row could not be checked: the app's Settings screen was not reachable."
+              echo "This is NOT TESTED, not a pass."
+              echo "Tree: $OUT/ui/60-bt-home.xml"
+            } > "$OUT/BLUETOOTH-NOT-TESTED.txt"
+          fi
+
+          fi  # HOME_OK
+
+          # ------------------------------------------------- avatar, geometry, scroll
+          avatar_both_orientations
+          top_picks_scroll_test
+
+          # ------------------------------------------------- teardown
+          settle 2
           kill "$LOGCAT_PID" >/dev/null 2>&1
+          kill "$CRASH_PID" >/dev/null 2>&1
           sleep 1
           timeout 60 adb logcat -d -v threadtime > "$OUT/logcat-final.txt" 2>&1
-          grep -h -E ' [EF] |FATAL EXCEPTION|AndroidRuntime' "$OUT/logcat-full.txt" "$OUT/logcat-final.txt" 2>/dev/null | sort -u > "$OUT/logcat-exceptions.txt" || true
-          note "screenshots: $(ls "$OUT/shots" | wc -l)   exception lines: $(wc -l < "$OUT/logcat-exceptions.txt")"
-          echo "finished: $(date -u +%FT%TZ)" >> "$LOG"
+          timeout 60 adb logcat -b crash -d -v threadtime > "$OUT/logcat-crash-final.txt" 2>&1
+          timeout 30 adb shell dumpsys activity activities > "$OUT/dumps/activity-final.txt" 2>/dev/null
+          timeout 30 adb shell dumpsys meminfo "$PKG" > "$OUT/dumps/meminfo.txt" 2>/dev/null
+          timeout 30 adb shell dumpsys gfxinfo "$PKG" > "$OUT/dumps/gfxinfo.txt" 2>/dev/null
+
+          grep -h -E ' [EF] |FATAL EXCEPTION|AndroidRuntime|beginning of crash' \
+            "$OUT/logcat-full.txt" "$OUT/logcat-final.txt" "$OUT/logcat-crash-buffer.txt" \
+            2>/dev/null | sort -u > "$OUT/logcat-exceptions.txt" || true
+          note "exception lines: $(wc -l < "$OUT/logcat-exceptions.txt" 2>/dev/null || echo 0)"
+          note "screenshots: $(ls "$OUT/shots" | wc -l)"
+          note "home reached: $HOME_OK"
           SH
           chmod +x "$RUNNER_TEMP/pass/pass.sh"
 
@@ -503,7 +958,7 @@ jobs:
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full
           script: |
             adb wait-for-device
-            API=${{ matrix.api }} OUT=audit-runtime/api-${{ matrix.api }} timeout 900 bash "$RUNNER_TEMP/pass/pass.sh"
+            API=${{ matrix.api }} OUT=audit-runtime/api-${{ matrix.api }} timeout 2700 bash "$RUNNER_TEMP/pass/pass.sh"
 
       - name: Upload screenshots, logcat and dumps
         if: always()
