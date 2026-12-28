@@ -958,17 +958,26 @@ object Downloads {
      * finish at once now, and "read the map, add my track, store it back" run
      * from two threads loses one of the two tracks — silently, and permanently,
      * since this is the only record that a file was written. Both flows are
-     * updated compare-and-set, and the persist is serialised so the copy that
-     * reaches disk is never older than one already written.
+     * updated compare-and-set *and persisted under the same lock*, so the copy
+     * that reaches disk is the one that includes every update made before it.
+     *
+     * The snapshot used to be taken outside the lock and written inside it,
+     * which left the hole this closes: two writers could both update the maps
+     * and then write them in the opposite order, leaving the file a write
+     * behind memory until the next record. A download that finished in that
+     * window was missing from Downloads after the next cold start, and its
+     * offline package was swept a day later.
+     *
+     * Visible to tests so the invariant can be driven from two threads.
      */
-    private fun record(
+    internal fun record(
         saved: (Map<String, String>) -> Map<String, String>,
         meta: (Map<String, SavedSongMetadata>) -> Map<String, SavedSongMetadata>,
     ) {
-        val savedMap = _saved.updateAndGet(saved)
-        val metaMap = _savedMetadata.updateAndGet(meta)
-        if (!::prefs.isInitialized) return
         synchronized(recordLock) {
+            val savedMap = _saved.updateAndGet(saved)
+            val metaMap = _savedMetadata.updateAndGet(meta)
+            if (!::prefs.isInitialized) return
             prefs.edit()
                 .putString(KEY_SAVED, json.encodeToString(serializer, savedMap))
                 .putString(KEY_SAVED_METADATA, json.encodeToString(metadataSerializer, metaMap))
