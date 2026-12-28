@@ -279,7 +279,6 @@ object Downloads {
 
     internal fun hasPersistedJobs(): Boolean = synchronized(lock) { pendingJobs.isNotEmpty() }
 
-    /** Set by [DownloadService] for its lifetime. */
     /**
      * Whether the startup sweep may delete files the record does not name.
      *
@@ -294,6 +293,7 @@ object Downloads {
 
     internal val reclaimAllowed: Boolean get() = !savedRecordUnreadable
 
+    /** Set by [DownloadService] for its lifetime. */
     @Volatile
     internal var serviceAlive = false
 
