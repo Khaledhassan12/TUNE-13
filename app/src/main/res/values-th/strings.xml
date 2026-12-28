@@ -2075,5 +2075,4 @@
     <string name="font_readex_pro_subtitle">Even and modern, and it draws every language we ship</string>
     <string name="font_cairo_subtitle">Geometric and friendly</string>
     <string name="font_alexandria_subtitle">Rounded, with more character</string>
-    <string name="font_footer">Follow the phone sets the app in the typeface you picked in your phone\'s settings. Readex Pro, Cairo and Alexandria come with the app, so Arabic and English are drawn properly even on a phone with no font store. Legacy brings back the heavier, tighter type the app used before it was matched to Apple Music.</string>
 </resources>
