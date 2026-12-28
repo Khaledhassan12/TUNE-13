@@ -2071,4 +2071,17 @@
     <string name="keep_playing_background_maker">O Android não define limite, mas o fabricante do seu celular pode ter um</string>
     <string name="keep_playing_background_battery">A economia de bateria do Android pode parar a música. Permita que o Tune 13 funcione sem ela</string>
     <string name="keep_playing_background_restricted">Seu celular restringe o Tune 13 em segundo plano, então a música pode parar quando a tela desliga</string>
+    <string name="spatial_audio_wide">Amplo</string>
+    <string name="spatial_audio_8d">8D</string>
+    <string name="spatial_audio_8d_subtitle">Gira o som devagar ao redor da sua cabeça</string>
+    <string name="eight_d_rotation_speed">Velocidade do giro</string>
+    <string name="eight_d_seconds">%1$ds</string>
+    <string name="eight_d_intensity">Profundidade</string>
+    <string name="eight_d_percent">%1$d%%</string>
+    <string name="reset_settings">Redefinir configurações</string>
+    <string name="reset_settings_subtitle">Volta ao começo do Tune 13, sem tocar na sua conta nem no seu Replay</string>
+    <string name="reset_settings_title">Redefinir todas as configurações?</string>
+    <string name="reset_settings_warning">Todas as configurações voltam ao começo do Tune 13. Sua conta, seus downloads, suas playlists e seu Replay continuam como estão.</string>
+    <string name="reset_settings_action">Redefinir</string>
+    <string name="reset_settings_done">Configurações redefinidas</string>
 </resources>

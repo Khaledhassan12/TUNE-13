@@ -2035,4 +2035,17 @@
     <string name="keep_playing_background_maker">Android 本身没有限制，但手机厂商可能设了限制</string>
     <string name="keep_playing_background_battery">Android 的省电模式可能会停止音乐。请允许 Tune 13 不受限制地运行</string>
     <string name="keep_playing_background_restricted">你的手机限制了 Tune 13 的后台运行，所以息屏时音乐可能会停止</string>
+    <string name="spatial_audio_wide">宽广</string>
+    <string name="spatial_audio_8d">8D</string>
+    <string name="spatial_audio_8d_subtitle">让声音在头部周围缓慢旋转</string>
+    <string name="eight_d_rotation_speed">旋转速度</string>
+    <string name="eight_d_seconds">%1$d秒</string>
+    <string name="eight_d_intensity">深度</string>
+    <string name="eight_d_percent">%1$d%%</string>
+    <string name="reset_settings">重置设置</string>
+    <string name="reset_settings_subtitle">回到 Tune 13 最初的状态，不动你的账号和 Replay</string>
+    <string name="reset_settings_title">重置所有设置？</string>
+    <string name="reset_settings_warning">每项设置都会回到 Tune 13 最初的状态。你的账号、下载、播放列表和 Replay 保持不变。</string>
+    <string name="reset_settings_action">重置</string>
+    <string name="reset_settings_done">设置已重置</string>
 </resources>

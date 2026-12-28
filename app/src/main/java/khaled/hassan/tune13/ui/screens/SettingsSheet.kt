@@ -2,6 +2,7 @@ package khaled.hassan.tune13.ui.screens
 
 import khaled.hassan.tune13.ui.icons.SfIcons
 import khaled.hassan.tune13.playback.background.BackgroundAccess
+import khaled.hassan.tune13.data.settings.SpatialMode
 import khaled.hassan.tune13.wear.WatchInstaller
 import khaled.hassan.tune13.ui.icons.Tune13Icons
 import android.content.Context
@@ -270,7 +271,9 @@ fun SettingsScreen(
     // against a key that can never change — see [DeviceCodecs.playsDolbyAtmos],
     // which caches the codec-list walk for the life of the process.
     val dolbyAtmosSupported = DeviceCodecs.playsDolbyAtmos
-    val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
+    val spatialMode by AppSettings.spatialMode.collectAsStateWithLifecycle()
+    val eightDRotationSeconds by AppSettings.eightDRotationSeconds.collectAsStateWithLifecycle()
+    val eightDIntensity by AppSettings.eightDIntensity.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
     val bestPart by AppSettings.showBestPart.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
@@ -400,6 +403,7 @@ fun SettingsScreen(
     var exportStatus by remember { mutableStateOf<String?>(null) }
     var importStatus by remember { mutableStateOf<String?>(null) }
     var confirmImport by remember { mutableStateOf(false) }
+    var confirmResetSettings by remember { mutableStateOf(false) }
     var confirmClearSongCache by remember { mutableStateOf(false) }
     var confirmDeleteAutomixModel by remember { mutableStateOf(false) }
     var showPerformanceWarning by remember { mutableStateOf(false) }
@@ -1206,32 +1210,65 @@ fun SettingsScreen(
                 )
             }
             val spatialAudioTitle = stringResource(R.string.spatial_audio)
-            row(spatialAudioTitle, "surround", "3d") {
+            row(spatialAudioTitle, "surround", "3d", "8d", "wide", "around") {
                 BypassedByBitPerfect(bitPerfectReady) {
                     SettingsRow(
                         icon = SfIcons.SurroundSound,
                         title = spatialAudioTitle,
                         // Widening a JOC stream would fight the object-based mix
-                        // Dolby has already spatialized, so the service holds this
-                        // off for the duration of an Atmos track — see
+                        // Dolby has already spatialized, so the service holds the
+                        // effect off for the duration of an Atmos track — see
                         // `PlaybackService.applySpatialAudioEnabled`. Said on the
-                        // row because the switch stays where the listener left it,
-                        // and a switch reading "on" over an effect that is not
+                        // row because the choice stays where the listener left it,
+                        // and a row reading "8D" over an effect that is not
                         // running is the same silent lie the equaliser screen used
                         // to tell.
-                        subtitle = if (playingDolbyAtmos) {
-                            stringResource(R.string.spatial_audio_atmos_subtitle)
-                        } else {
-                            stringResource(R.string.spatial_audio_subtitle)
+                        subtitle = when {
+                            playingDolbyAtmos -> stringResource(R.string.spatial_audio_atmos_subtitle)
+                            spatialMode == SpatialMode.EIGHT_D ->
+                                stringResource(R.string.spatial_audio_8d_subtitle)
+                            else -> stringResource(R.string.spatial_audio_subtitle)
                         },
-                        trailing = {
-                            IosSwitch(
-                                checked = spatialAudio,
-                                onCheckedChange = AppSettings::setSpatialAudio,
-                            )
-                        },
-                        onClick = { AppSettings.setSpatialAudio(!spatialAudio) },
                     )
+                    // One control instead of a switch: both effects write the
+                    // same samples, so two switches could both read "on" over
+                    // one effect that is actually running.
+                    SegmentedControl(
+                        options = listOf(
+                            stringResource(R.string.off),
+                            stringResource(R.string.spatial_audio_wide),
+                            stringResource(R.string.spatial_audio_8d),
+                        ),
+                        selectedIndex = SpatialMode.entries.indexOf(spatialMode),
+                        onSelect = { AppSettings.setSpatialMode(SpatialMode.entries[it]) },
+                        modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
+                    )
+                    // Only while 8D is the choice: two sliders over an effect
+                    // that is off are two controls that do nothing.
+                    if (spatialMode == SpatialMode.EIGHT_D) {
+                        SliderRow(
+                            icon = SfIcons.Clock,
+                            title = stringResource(R.string.eight_d_rotation_speed),
+                            value = stringResource(
+                                R.string.eight_d_seconds,
+                                eightDRotationSeconds.roundToInt(),
+                            ),
+                            sliderValue = eightDRotationSeconds,
+                            onSliderValue = AppSettings::setEightDRotationSeconds,
+                            valueRange = AppSettings.MIN_EIGHT_D_ROTATION_SECONDS..
+                                AppSettings.MAX_EIGHT_D_ROTATION_SECONDS,
+                            steps = 15,
+                        )
+                        SliderRow(
+                            icon = SfIcons.Waves,
+                            title = stringResource(R.string.eight_d_intensity),
+                            value = stringResource(R.string.eight_d_percent, eightDIntensity),
+                            sliderValue = eightDIntensity.toFloat(),
+                            onSliderValue = { AppSettings.setEightDIntensity(it.roundToInt()) },
+                            valueRange = 0f..100f,
+                            steps = 99,
+                        )
+                    }
                 }
             }
             // The system panel is not listed here as well. A device with a
@@ -2282,6 +2319,19 @@ fun SettingsScreen(
             row(driveBackupTitle, "backup", "restore", "google", "drive", "cloud") {
                 DriveBackupSettingsRow(title = driveBackupTitle, onClick = onDriveBackup)
             }
+            // Under the backup rows rather than at the foot of the sheet: the
+            // three of them are the same promise — your settings are yours to
+            // keep, carry and put back — and a reset beside them is read as
+            // the last of them instead of as something hidden away.
+            val resetSettingsTitle = stringResource(R.string.reset_settings)
+            row(resetSettingsTitle, "reset", "defaults", "clear", "restore") {
+                SettingsRow(
+                    icon = SfIcons.Revert,
+                    title = resetSettingsTitle,
+                    subtitle = stringResource(R.string.reset_settings_subtitle),
+                    onClick = { confirmResetSettings = true },
+                )
+            }
         }
 
         // No footer: it only restated the stop-on-close row's own subtitle,
@@ -2617,6 +2667,30 @@ fun SettingsScreen(
                 .padding(top = 24.dp, bottom = 8.dp),
         )
         }
+    }
+
+    // Says what it keeps, because the two things it keeps are the two someone
+    // would worry about: their account and the year's Replay.
+    if (confirmResetSettings) {
+        AlertDialog(
+            onDismissRequest = { confirmResetSettings = false },
+            title = { Text(stringResource(R.string.reset_settings_title)) },
+            text = { Text(stringResource(R.string.reset_settings_warning)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmResetSettings = false
+                    AppSettings.resetSettings()
+                    Toast.makeText(context, context.getString(R.string.reset_settings_done), Toast.LENGTH_SHORT).show()
+                }) {
+                    Text(stringResource(R.string.reset_settings_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmResetSettings = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 
     // Everything in the Cached songs folder goes with it, so say so first.

@@ -64,6 +64,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.NerdStats
 import khaled.hassan.tune13.data.settings.AppSettings
+import khaled.hassan.tune13.data.settings.SpatialMode
 import khaled.hassan.tune13.playback.AudioOutputStatus
 import khaled.hassan.tune13.playback.AudioRouting
 import khaled.hassan.tune13.playback.audio.LosslessOutput
@@ -188,7 +189,7 @@ fun AudioPipelineDialog(
 
     val eqEnabled by AppSettings.equalizerEnabled.collectAsStateWithLifecycle()
     val eqPreset by AppSettings.equalizerPreset.collectAsStateWithLifecycle()
-    val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
+    val spatialMode by AppSettings.spatialMode.collectAsStateWithLifecycle()
     val loudnessNormalization by AppSettings.loudnessNormalization.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
@@ -409,7 +410,8 @@ fun AudioPipelineDialog(
             } else {
                 "Flat"
             }
-            val stereoExpandText = if (spatialAudio) "250%" else "100%"
+            // 8D keeps the width it started with; only Wide is the 250% expander.
+            val stereoExpandText = if (spatialMode == SpatialMode.WIDE) "250%" else "100%"
             val buffersText = outputStatus.bufferSize?.let { size ->
                 val rate = outputStatus.actualSampleRateHz
                 val bytesPerSample = when (outputStatus.actualEncoding) {
@@ -474,7 +476,7 @@ fun AudioPipelineDialog(
                         outputExactDetail = outputStatus.outputExactDetail,
                         loudnessActive = loudnessNormalization && outputStatus.loudnessGainDb != null,
                         eqActive = eqEnabled,
-                        spatialActive = spatialAudio,
+                        spatialActive = spatialMode != SpatialMode.OFF,
                         bluetooth = outputStatus.routeKind == AudioRouting.Kind.BLUETOOTH,
                         bluetoothCodec = outputStatus.bluetoothTelemetry?.codecName,
                     ),

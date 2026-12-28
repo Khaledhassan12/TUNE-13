@@ -155,6 +155,7 @@ import khaled.hassan.tune13.data.settings.AudioQuality
 import khaled.hassan.tune13.data.settings.BitPerfectMode
 import khaled.hassan.tune13.data.settings.permits
 import khaled.hassan.tune13.data.settings.EqualizerMode
+import khaled.hassan.tune13.data.settings.SpatialMode
 import khaled.hassan.tune13.data.settings.OutputPcmMode
 import khaled.hassan.tune13.data.sources.SourceKind
 import khaled.hassan.tune13.data.sources.SourceResolver
@@ -9144,7 +9145,14 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         scope.launch {
-            AppSettings.spatialAudio.collect { applySpatialAudioEnabled() }
+            // All three write the same samples, so the processor is told the
+            // whole picture at once: a slider moving is a reason to reapply,
+            // not a reason to rebuild anything.
+            combine(
+                AppSettings.spatialMode,
+                AppSettings.eightDRotationSeconds,
+                AppSettings.eightDIntensity,
+            ) { _, _, _ -> }.collect { applySpatialAudioEnabled() }
         }
         scope.launch {
             // Turning the setting on starts a copy of what is playing now;
@@ -9225,9 +9233,15 @@ class PlaybackService : MediaLibraryService() {
      * processors are kept in lockstep rather than tracking a role swap.
      */
     private fun applySpatialAudioEnabled() {
-        val enabled = AppSettings.spatialAudio.value && !activeTrackIsDolbyAtmos
-        spatialAudioProcessorA.enabled = enabled
-        spatialAudioProcessorB.enabled = enabled
+        val mode = if (activeTrackIsDolbyAtmos) SpatialMode.OFF else AppSettings.spatialMode.value
+        val rotationSeconds = AppSettings.eightDRotationSeconds.value.toDouble()
+        val intensity = AppSettings.eightDIntensity.value / 100f
+        spatialAudioProcessorA.mode = mode
+        spatialAudioProcessorB.mode = mode
+        spatialAudioProcessorA.eightDRotationSeconds = rotationSeconds
+        spatialAudioProcessorB.eightDRotationSeconds = rotationSeconds
+        spatialAudioProcessorA.eightDIntensity = intensity
+        spatialAudioProcessorB.eightDIntensity = intensity
     }
 
     /**

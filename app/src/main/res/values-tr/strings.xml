@@ -2022,4 +2022,17 @@
     <string name="keep_playing_background_maker">Android bir sınır koymuyor, ama telefon üreticinin kendi sınırı olabilir</string>
     <string name="keep_playing_background_battery">Android\'in pil tasarrufu müziği durdurabilir. Tune 13\'ün onu kullanmadan çalışmasına izin ver</string>
     <string name="keep_playing_background_restricted">Telefonun Tune 13\'ü arka planda kısıtlıyor, bu yüzden ekran kapanınca müzik durabilir</string>
+    <string name="spatial_audio_wide">Geniş</string>
+    <string name="spatial_audio_8d">8D</string>
+    <string name="spatial_audio_8d_subtitle">Sesi başının etrafında yavaşça döndürür</string>
+    <string name="eight_d_rotation_speed">Dönüş hızı</string>
+    <string name="eight_d_seconds">%1$dsn</string>
+    <string name="eight_d_intensity">Derinlik</string>
+    <string name="eight_d_percent">%1$d%%</string>
+    <string name="reset_settings">Ayarları sıfırla</string>
+    <string name="reset_settings_subtitle">Tune 13\'ün başlangıç haline dön, hesabına ve Replay\'ine dokunmadan</string>
+    <string name="reset_settings_title">Tüm ayarlar sıfırlansın mı?</string>
+    <string name="reset_settings_warning">Her ayar Tune 13\'ün başlangıç haline döner. Hesabın, indirmelerin, çalma listelerin ve Replay\'in olduğu gibi kalır.</string>
+    <string name="reset_settings_action">Sıfırla</string>
+    <string name="reset_settings_done">Ayarlar sıfırlandı</string>
 </resources>

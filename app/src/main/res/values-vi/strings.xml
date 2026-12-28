@@ -1975,4 +1975,17 @@
     <string name="keep_playing_background_maker">Android không đặt giới hạn, nhưng nhà sản xuất điện thoại có thể có giới hạn riêng</string>
     <string name="keep_playing_background_battery">Chế độ tiết kiệm pin của Android có thể dừng nhạc. Hãy cho phép Tune 13 chạy mà không cần chế độ đó</string>
     <string name="keep_playing_background_restricted">Điện thoại của bạn hạn chế Tune 13 trong nền, nên nhạc có thể dừng khi tắt màn hình</string>
+    <string name="spatial_audio_wide">Rộng</string>
+    <string name="spatial_audio_8d">8D</string>
+    <string name="spatial_audio_8d_subtitle">Xoay âm thanh chậm quanh đầu bạn</string>
+    <string name="eight_d_rotation_speed">Tốc độ xoay</string>
+    <string name="eight_d_seconds">%1$d giây</string>
+    <string name="eight_d_intensity">Độ sâu</string>
+    <string name="eight_d_percent">%1$d%%</string>
+    <string name="reset_settings">Đặt lại cài đặt</string>
+    <string name="reset_settings_subtitle">Trở về trạng thái ban đầu của Tune 13, không đụng đến tài khoản hay Replay của bạn</string>
+    <string name="reset_settings_title">Đặt lại mọi cài đặt?</string>
+    <string name="reset_settings_warning">Mọi cài đặt trở về trạng thái ban đầu của Tune 13. Tài khoản, bản tải xuống, danh sách phát và Replay của bạn vẫn giữ nguyên.</string>
+    <string name="reset_settings_action">Đặt lại</string>
+    <string name="reset_settings_done">Đã đặt lại cài đặt</string>
 </resources>
