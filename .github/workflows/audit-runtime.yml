@@ -462,7 +462,11 @@ jobs:
           switch_account_geometry() {
             local orient="$1"
             local f="$OUT/ui/80-avatar-$orient-before.xml"
-            [ -s "$f" ] || { echo "no tree for $orient"; return 0; }
+            # v7: make the tree this function needs. It used to test for a file that
+            # avatar_probe only writes afterwards, so the guard always fired and the
+            # unset SWITCH_VERDICT below killed the pass under set -u.
+            [ -s "$f" ] || { dumpui "80-avatar-$orient-before" || true; shot "80-avatar-$orient-before"; }
+            [ -s "$f" ] || { echo "no tree for $orient"; SWITCH_VERDICT="NO-TREE"; return 0; }
 
             local count chains
             count=$(grep -o 'Switch account' "$f" | wc -l)
@@ -510,7 +514,7 @@ jobs:
             timeout 30 adb shell settings put system user_rotation 0 >/dev/null 2>&1
             settle 3
             local p l
-            switch_account_geometry portrait; local vp="$SWITCH_VERDICT"
+            switch_account_geometry portrait; local vp="${SWITCH_VERDICT:-NO-TREE}"
             avatar_probe portrait; p="$AVATAR_RESULT"
             # back out of whatever the portrait tap opened before rotating
             timeout 30 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
@@ -518,7 +522,7 @@ jobs:
 
             timeout 30 adb shell settings put system user_rotation 1 >/dev/null 2>&1
             settle 4
-            switch_account_geometry landscape; local vl="$SWITCH_VERDICT"
+            switch_account_geometry landscape; local vl="${SWITCH_VERDICT:-NO-TREE}"
             avatar_probe landscape; l="$AVATAR_RESULT"
             timeout 30 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
             settle 2
