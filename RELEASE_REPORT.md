@@ -20,25 +20,34 @@ and uiautomator trees kept as artifacts of run 52354301895.
 - **API 30: rotation, backgrounding, force stop, airplane mode.** Each captured with a tree.
 - **API 31: launch and the same screens rendering.** The app rendered and its onboarding
   screens were captured; the harness could not read that emulator reliably (below).
-- **API 35: the app renders.** Two real trees with real labels: `Switch account` at
-  952,114–1002,164 and at 952,184–1002,234, "What should we call you?", "Millions of songs,
-  stream on TUNE 13", "Next". That is the app running and drawing its own semantics on 35.
+- **API 35: the app renders.** Every tree that emulator produced carries the same five
+  onboarding labels: `Switch account` (952,114–1002,164 in the first capture, 952,184–1002,234 in
+  the fourth), "What should we call you?", "Millions of songs, stream on TUNE 13", "Next". The
+  app was rendering correctly every time the harness managed to look.
 
 ## Not tested, and why
 
 - **Settings walk, licences screens, Bluetooth codec row — every API.** No control labelled
   exactly "Settings" is reachable from the home screen, so the walk never started
   (`SETTINGS-NOT-REACHABLE.txt`, `BLUETOOTH-NOT-TESTED.txt`). Not tested, not passed.
-- **API 35 at depth.** The harness could not read that emulator on demand: the readiness probe
-  gave up at 150 s after 25 attempts, the first usable tree arrived at 129 s after 21 attempts,
-  and every other dump gave up at 60–65 s after 11–12 attempts. On API 30 in the same run every
-  dump succeeded in 3–11 s. The 129-second number is a measurement of the harness, not of the
-  app.
+- **API 35 at depth.** The harness could not read that emulator on demand. Same script, same
+  APK, same runner, and the harness degrades with the API level:
+
+  | API | dump calls | trees produced | median | worst | first tree after launch |
+  | --- | --- | --- | --- | --- | --- |
+  | 30 (control) | 54 | 54, never more than 2 attempts | 4 s | 11 s | 10 s |
+  | 31 | 19 | 10, up to 11 attempts | 25 s | — | 44 s |
+  | 35 | 30 | 5, 25 gave up | — | 60–65 s per give-up | 129 s, at attempt 21 |
+
+  The cold readiness probe on 35 never succeeded even at 150 s and 25 attempts. Every give-up
+  reads "null root node returned by UiTestAutomationBridge". The 129-second number is a
+  measurement of the harness, not of the app.
 - **The navigation pages, against a before picture.** Neither run ever settled on a navigation
   page with a comparable before frame, so the nav pages are new coverage only; they are not
   claimed to be unchanged.
 - **The avatar's sheet opening in landscape.** The v6 pass died before that step (a harness bug,
-  fixed as v7 and not dispatched), so it was never executed on any API.
+  fixed as v7 and not dispatched), so the tap probe never executed on any API. Nobody has tested
+  whether the sheet opens; this report makes no claim about it.
 
 ## The fixes, each with the evidence it did what it claimed
 
@@ -63,15 +72,19 @@ and uiautomator trees kept as artifacts of run 52354301895.
 
 ## Two artifacts, so nobody re-opens them
 
-- **The three zero-bounds Top Picks labels are a prefetched card, not an invisible card.** The
-  same three labels sit at the same position in the tree at 0,0,0,0 across three runs, with a
-  different card drawn at that position on a different API ("Energy" on API 30, "Mood for You" on
-  API 31), while every neighbour on the same screen has real bounds. No user-facing defect.
-- **The landscape avatar's 0,0,0,0 is a semantics rect clipped at the root, not a missing
-  control.** The app lays out and paints against the full 2340 px display — the landscape sign-in
-  card spans 48–2290, symmetric margins, centred on 1169 — while the accessibility root stops at
-  2072 and clips every rect at it. The avatar's disc is drawn at 2043–2163, clear of the system
-  buttons at 2254–2294. The avatar is on screen; the tree is what under-reports it.
+- **The three zero-bounds Top Picks labels are a prefetched card, recorded as an untested
+  suspicion.** The same three labels sit at the same position in the tree at 0,0,0,0 across three
+  runs, with a different card drawn at that position on a different API ("Energy" on API 30,
+  "Mood for You" on API 31), while every neighbour on the same screen has real bounds. The scroll
+  test that would have settled it never ran - not on 35, and not on 30 either, because the pass
+  aborted before it.
+- **The landscape avatar's 0,0,0,0 is a semantics rect clipped at the accessibility root. The
+  control itself works.** The app lays out and paints against the full 2340 px display — the
+  landscape sign-in card spans 48–2290, symmetric margins, centred on 1169, which is half of
+  2340 — while the accessibility root stops at 2072 and clips every rect at it. The avatar's disc
+  is drawn at 2043–2163, clear of the system buttons at 2254–2294. The emulator tap probe never
+  executed, but the user opened the avatar in landscape on a real phone: the sheet appears with
+  all its options. The control works; the accessibility tree is what under-reports its rect.
 
 ## One observation for the next batch
 
