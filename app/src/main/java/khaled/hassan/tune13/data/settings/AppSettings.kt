@@ -1849,20 +1849,22 @@ object AppSettings {
     /**
      * Puts every setting back to what a fresh install has, and nothing else.
      *
-     * Deliberately not "clear the file": this one also holds two things that
-     * are not settings. [SECRETS] are only *looked for* here — their values
-     * live in the encrypted store — and the Replay chapters watched per year
-     * are the record of what the listener has seen rather than a preference,
-     * so a reset that took them would take the year's history with it. Both
-     * survive; every other key goes, and [readAll] puts the flows back to their
-     * defaults so nothing has to be restarted.
+     * Deliberately not "clear the file": this one also holds things that are
+     * not settings. [SECRETS] are only *looked for* here — their values live in
+     * the encrypted store — the Replay chapters watched per year are the record
+     * of what the listener has seen rather than a preference, and the download
+     * records are a list of files on this phone: wiping those would leave the
+     * packages on disk with nothing pointing at them, and the next start
+     * deletes exactly that kind of package. [keysKeptByReset] names the rest.
+     * All of them survive; every other key goes, and [readAll] puts the flows
+     * back to their defaults so nothing has to be restarted.
      *
      * The account is untouched too: signing out is its own row, and someone
      * resetting their theme does not expect to be signed out of YouTube.
      */
     fun resetSettings() {
         if (!this::prefs.isInitialized) return
-        val kept = SECRETS + prefs.all.keys.filter { it.startsWith(KEY_REPLAY_CHAPTERS) }
+        val kept = SECRETS + keysKeptByReset(prefs.all.keys, KEY_REPLAY_CHAPTERS)
         val stale = prefs.all.keys - kept
         prefs.edit().apply { stale.forEach { remove(it) } }.apply()
         readAll()
@@ -3320,6 +3322,41 @@ object AppSettings {
     private const val KEY_LAST_VERSION_CODE = "last_version_code"
     private const val KEY_REPLAY_CHAPTERS = "replay_chapters_"
 }
+
+/**
+ * Keys in the settings file that a reset must leave alone, because they are not
+ * settings at all.
+ *
+ * [Downloads][khaled.hassan.tune13.download.Downloads] keeps its record of what
+ * is saved in this same file, and that record is what points at the packages on
+ * disk. Clearing it does not free the space: the files stay, the Downloads page
+ * reads as empty, and the next start treats every one of them as an orphan and
+ * deletes it. A theme reset would take his downloaded albums with it.
+ *
+ * The two search histories are here for a smaller reason with the same shape:
+ * the reset dialog promises settings, and the history it does not mention is
+ * not a setting anyone meant to clear.
+ */
+internal val RESET_KEEPS: Set<String> = setOf(
+    "downloaded_tracks",
+    "downloaded_tracks_metadata",
+    "downloaded_collections",
+    "pending_download_jobs_v1",
+    "search_history",
+    "addon_search_history",
+)
+
+/**
+ * Every key of [allKeys] that a reset keeps, credentials aside.
+ *
+ * Separate from [AppSettings.resetSettings] so the rule can be tested without a
+ * device: a reset that quietly took the download records is not a bug a screen
+ * shows you, it is one you find out about when the music is gone.
+ */
+internal fun keysKeptByReset(
+    allKeys: Set<String>,
+    replayPrefix: String = "replay_chapters_",
+): Set<String> = RESET_KEEPS + allKeys.filter { it.startsWith(replayPrefix) }
 
 
 
