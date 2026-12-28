@@ -170,7 +170,7 @@
             android:resource="@xml/automotive_app_desc" />
         <meta-data
             android:name="com.google.android.gms.car.application.theme"
-            android:resource="@style/Theme.BitChord.Car" />
+            android:resource="@style/Theme.Tune13.Car" />
         <!--
           The BitChord mark Android Auto tints onto its own surfaces, such as the
           dashboard's media card; without it the card shows an empty square.

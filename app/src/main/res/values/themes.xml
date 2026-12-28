@@ -6,11 +6,11 @@
     </style>
 
     <!--
-      Android Auto's colours for BitChord (manifest: com.google.android.gms.car.application.theme):
-      the car's highlights take BitChord's red. Only accents: Now Playing keeps the colours
-      Android Auto takes from each song's album artwork.
+      Android Auto's colours (manifest: com.google.android.gms.car.application.theme):
+      the car's highlights take Tune 13's accent. Only accents: Now Playing keeps the
+      colours Android Auto takes from each song's album artwork.
     -->
-    <style name="Theme.BitChord.Car" parent="">
+    <style name="Theme.Tune13.Car" parent="">
         <item name="colorPrimary">@color/tune13_accent</item>
         <item name="colorPrimaryDark">@color/tune13_accent</item>
         <item name="colorAccent">@color/tune13_accent_light</item>
