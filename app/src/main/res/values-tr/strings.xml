@@ -2049,4 +2049,6 @@
     <string name="voice_search_disclosure_body">Tune 13 birkaç saniyelik konuşmayı telefonunun konuşma tanıma hizmetine gönderir ve yanıtı arama sözcüklerine çevirir. Hiçbir şey kaydedilmez veya saklanmaz; arama bitince mikrofon kapanır. Yazarak da arayabilirsin.</string>
     <string name="voice_search_disclosure_allow">Mikrofona izin ver</string>
     <string name="lossless_output_permission_requires_android_12">Android 12 veya üzeri gerekir</string>
+    <string name="privacy_policy">Gizlilik politikası</string>
+    <string name="privacy_policy_subtitle">Tune 13\'ün ne gönderdiği ve telefonda ne sakladığı</string>
 </resources>

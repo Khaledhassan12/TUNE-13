@@ -602,6 +602,21 @@ fun SettingsScreen(
                         onClick = onOpenKhaLedHassan,
                     )
                 }
+                // Beside who wrote the app, because the two questions a
+                // listener asks about an app they sideloaded are who made it
+                // and what it does with their data, and they are asked in the
+                // same breath. The page itself is hosted, not bundled: it has
+                // to be able to change with the app's behaviour, and a copy
+                // inside the APK would be the one from that build.
+                val privacyPolicyTitle = stringResource(R.string.privacy_policy)
+                row(privacyPolicyTitle, "privacy", "policy", "data", "tracking", "gdpr") {
+                    SettingsRow(
+                        icon = SfIcons.Key,
+                        title = privacyPolicyTitle,
+                        subtitle = stringResource(R.string.privacy_policy_subtitle),
+                        onClick = { openPrivacyPolicy(context) },
+                    )
+                }
             }
 
             // The row that used to sit at the top of this group was called
@@ -3009,6 +3024,21 @@ internal fun openEqualizer(context: Context, sessionId: Int) {
     }
     runCatching { context.startActivity(intent) }.onFailure {
         Toast.makeText(context, context.getString(R.string.no_equalizer), Toast.LENGTH_SHORT).show()
+    }
+}
+
+/**
+ * The project's privacy policy, on the GitHub Pages site HOSTING.md names as
+ * the canonical origin. Opened in the browser rather than drawn in the app,
+ * so there is one copy of it and it can be corrected without a release.
+ */
+internal const val PRIVACY_POLICY_URL = "https://khaledhassan12.github.io/privacy/"
+
+/** Opens [PRIVACY_POLICY_URL], saying so on a phone with no browser to open it in. */
+private fun openPrivacyPolicy(context: Context) {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))
+    runCatching { context.startActivity(intent) }.onFailure {
+        Toast.makeText(context, context.getString(R.string.no_compatible_app_found), Toast.LENGTH_SHORT).show()
     }
 }
 

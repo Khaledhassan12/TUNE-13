@@ -2062,4 +2062,6 @@
     <string name="voice_search_disclosure_body">Tune 13 会把几秒钟的语音发送到手机的语音识别服务，并把结果转成搜索词。不会录音，也不会保存，搜索结束后麦克风即关闭。你也可以直接输入。</string>
     <string name="voice_search_disclosure_allow">允许使用麦克风</string>
     <string name="lossless_output_permission_requires_android_12">需要 Android 12 或更高版本</string>
+    <string name="privacy_policy">隐私政策</string>
+    <string name="privacy_policy_subtitle">Tune 13 会发送什么，以及在你的手机上保留什么</string>
 </resources>

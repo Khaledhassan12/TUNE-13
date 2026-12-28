@@ -2094,4 +2094,6 @@
     <string name="voice_search_disclosure_body">Tune 13 envoie quelques secondes de voix au service de reconnaissance vocale de ton téléphone et transforme la réponse en mots de recherche. Rien n\'est enregistré ni conservé, et le micro se ferme à la fin de la recherche. Tu peux aussi taper.</string>
     <string name="voice_search_disclosure_allow">Autoriser le micro</string>
     <string name="lossless_output_permission_requires_android_12">Nécessite Android 12 ou version ultérieure</string>
+    <string name="privacy_policy">Politique de confidentialité</string>
+    <string name="privacy_policy_subtitle">Ce que Tune 13 envoie et ce qui reste sur ton téléphone</string>
 </resources>

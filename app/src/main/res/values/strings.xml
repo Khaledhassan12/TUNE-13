@@ -1960,4 +1960,6 @@
     <string name="voice_search_disclosure_title">Search with your microphone</string>
     <string name="voice_search_disclosure_body">Tune 13 sends a few seconds of speech to your phone\'s speech recognition service and turns the answer into search words. Nothing is recorded, saved or kept, and the microphone closes when the search ends. You can always type instead.</string>
     <string name="voice_search_disclosure_allow">Allow microphone</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_policy_subtitle">What Tune 13 sends, and what it keeps on your phone</string>
 </resources>

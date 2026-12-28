@@ -2141,4 +2141,6 @@
     <string name="voice_search_disclosure_body">Tune 13 отправляет несколько секунд речи в службу распознавания речи телефона и превращает ответ в слова для поиска. Ничего не записывается и не сохраняется, а микрофон закрывается после поиска. Можно и просто печатать.</string>
     <string name="voice_search_disclosure_allow">Разрешить микрофон</string>
     <string name="lossless_output_permission_requires_android_12">Требуется Android 12 или новее</string>
+    <string name="privacy_policy">Политика конфиденциальности</string>
+    <string name="privacy_policy_subtitle">Что Tune 13 отправляет и что остаётся на телефоне</string>
 </resources>

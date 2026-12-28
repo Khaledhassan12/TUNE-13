@@ -2093,4 +2093,6 @@
     <string name="voice_search_disclosure_body">Tune 13 कुछ सेकंड की आवाज़ आपके फ़ोन की वाक् पहचान सेवा को भेजता है और जवाब को खोज शब्दों में बदल देता है। कुछ भी रिकॉर्ड या सहेजा नहीं जाता, और खोज खत्म होते ही माइक्रोफ़ोन बंद हो जाता है। आप टाइप भी कर सकते हैं।</string>
     <string name="voice_search_disclosure_allow">माइक्रोफ़ोन की अनुमति दें</string>
     <string name="lossless_output_permission_requires_android_12">Android 12 या बाद का संस्करण आवश्यक है</string>
+    <string name="privacy_policy">गोपनीयता नीति</string>
+    <string name="privacy_policy_subtitle">Tune 13 क्या भेजता है और आपके फ़ोन पर क्या रखता है</string>
 </resources>

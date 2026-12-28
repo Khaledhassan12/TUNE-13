@@ -2032,4 +2032,6 @@
     <string name="voice_search_disclosure_body">Tune 13 invia qualche secondo di parlato al servizio di riconoscimento vocale del telefono e trasforma la risposta in parole di ricerca. Nulla viene registrato o salvato e il microfono si chiude al termine della ricerca. Puoi anche scrivere.</string>
     <string name="voice_search_disclosure_allow">Consenti microfono</string>
     <string name="lossless_output_permission_requires_android_12">Richiede Android 12 o successivo</string>
+    <string name="privacy_policy">Informativa sulla privacy</string>
+    <string name="privacy_policy_subtitle">Cosa invia Tune 13 e cosa resta sul tuo telefono</string>
 </resources>

@@ -1875,4 +1875,6 @@
     <string name="voice_search_disclosure_body">Tune 13 skickar några sekunder tal till telefonens taligenkänning och gör om svaret till sökord. Inget spelas in eller sparas, och mikrofonen stängs när sökningen är klar. Du kan också skriva.</string>
     <string name="voice_search_disclosure_allow">Tillåt mikrofon</string>
     <string name="lossless_output_permission_requires_android_12">Kräver Android 12 eller senare</string>
+    <string name="privacy_policy">Integritetspolicy</string>
+    <string name="privacy_policy_subtitle">Vad Tune 13 skickar och vad som stannar på telefonen</string>
 </resources>

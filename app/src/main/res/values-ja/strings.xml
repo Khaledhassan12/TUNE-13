@@ -2063,4 +2063,6 @@
     <string name="voice_search_disclosure_body">Tune 13 は数秒間の音声を端末の音声認識サービスに送り、その結果を検索語に変換します。録音や保存は一切行わず、検索が終わるとマイクは閉じます。文字入力でも検索できます。</string>
     <string name="voice_search_disclosure_allow">マイクを許可</string>
     <string name="lossless_output_permission_requires_android_12">Android 12 以降が必要です</string>
+    <string name="privacy_policy">プライバシーポリシー</string>
+    <string name="privacy_policy_subtitle">Tune 13 が送るもの、端末に残るもの</string>
 </resources>

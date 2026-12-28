@@ -2149,4 +2149,6 @@
     <string name="voice_search_disclosure_body">Tune 13 wysyła kilka sekund mowy do usługi rozpoznawania mowy w telefonie i zamienia odpowiedź na słowa wyszukiwania. Nic nie jest nagrywane ani zapisywane, a mikrofon zamyka się po zakończeniu wyszukiwania. Możesz też wpisać tekst.</string>
     <string name="voice_search_disclosure_allow">Zezwól na mikrofon</string>
     <string name="lossless_output_permission_requires_android_12">Wymaga Androida 12 lub nowszego</string>
+    <string name="privacy_policy">Polityka prywatności</string>
+    <string name="privacy_policy_subtitle">Co Tune 13 wysyła, a co zostaje na telefonie</string>
 </resources>

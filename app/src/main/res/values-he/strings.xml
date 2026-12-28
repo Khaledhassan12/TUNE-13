@@ -2105,4 +2105,6 @@
     <string name="voice_search_disclosure_body">Tune 13 שולח כמה שניות של דיבור לשירות זיהוי הדיבור של הטלפון והופך את התשובה למילות חיפוש. שום דבר לא מוקלט או נשמר, והמיקרופון נסגר בסיום החיפוש. אפשר גם להקליד.</string>
     <string name="voice_search_disclosure_allow">אישור המיקרופון</string>
     <string name="lossless_output_permission_requires_android_12">דורש Android 12 ואילך</string>
+    <string name="privacy_policy">מדיניות פרטיות</string>
+    <string name="privacy_policy_subtitle">מה Tune 13 שולח ומה נשמר בטלפון שלך</string>
 </resources>
