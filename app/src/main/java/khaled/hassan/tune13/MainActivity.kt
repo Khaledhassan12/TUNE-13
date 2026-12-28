@@ -124,6 +124,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -3114,7 +3115,12 @@ private fun Tune13App(
                         // Portrait keeps the page running to the screen edge,
                         // under the glass, which is the design. A short window
                         // holds it clear of the bar: see [SHORT_WINDOW_HEIGHT].
-                        .padding(bottom = if (shortWindow) floatingBarsInset else 0.dp),
+                        .padding(bottom = if (shortWindow) floatingBarsInset else 0.dp)
+                        // While the welcome covers the app, the page under it is
+                        // not there for anyone: cleared out of the semantics tree
+                        // rather than left for a screen reader to announce, and
+                        // for a tap to land on something nobody can see.
+                        .then(if (onboardingVisible) Modifier.clearAndSetSemantics {} else Modifier),
                     label = "content",
                 ) { destination ->
                     // Every branch below reads `destination` rather than the
@@ -4532,7 +4538,8 @@ private fun Tune13App(
                         .align(Alignment.BottomCenter)
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
                         .fillMaxWidth()
-                        .onSizeChanged { floatingBarsHeight.intValue = it.height },
+                        .onSizeChanged { floatingBarsHeight.intValue = it.height }
+                        .then(if (onboardingVisible) Modifier.clearAndSetSemantics {} else Modifier),
                 ) {
                     HiddenTabReminderHost(
                         shown = route == null && detail == null && !showNowPlaying,
@@ -4581,7 +4588,8 @@ private fun Tune13App(
                         // already been bounded by the time it is applied.
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
                         .fillMaxWidth()
-                        .onSizeChanged { floatingBarsHeight.intValue = it.height },
+                        .onSizeChanged { floatingBarsHeight.intValue = it.height }
+                        .then(if (onboardingVisible) Modifier.clearAndSetSemantics {} else Modifier),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     HiddenTabReminderHost(
