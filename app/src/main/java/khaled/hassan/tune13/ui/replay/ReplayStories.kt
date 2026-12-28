@@ -592,9 +592,9 @@ private fun ColumnScope.Minutes(summary: ReplaySummary, headline: List<HeadlineR
         // only figure worth restating.
         text = buildString {
             if (summary.hours >= 1) {
-                append(context.getString(R.string.replay_hours_across, grouped(summary.hours)))
+                append(stringResource(R.string.replay_hours_across, grouped(summary.hours)))
             } else {
-                append(context.getString(R.string.replay_across))
+                append(stringResource(R.string.replay_across))
                 append(" ")
             }
             // Add a comma+space separator between the hours and the track count
