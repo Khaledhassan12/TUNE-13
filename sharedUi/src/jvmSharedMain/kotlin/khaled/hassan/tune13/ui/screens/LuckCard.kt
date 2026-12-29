@@ -61,6 +61,7 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import khaled.hassan.tune13.ui.components.BreathingGlow
 import khaled.hassan.tune13.data.luck.LuckCopy
 import khaled.hassan.tune13.data.luck.LuckKind
 import khaled.hassan.tune13.data.luck.LuckPicker
@@ -324,14 +325,23 @@ private fun LuckMark(clock: State<Float>) {
         // The mark's own light, in the same two colours and on the same breath,
         // so the mark looks lit rather than pasted on. A circle rather than a
         // disc with an edge: nothing on this card may draw a line.
-        Canvas(Modifier.fillMaxSize()) {
-            val pulse = 0.5f + 0.5f * pulseAt(clock.value, LUCK_BREATH_SECONDS)
-            drawCircle(
-                brush = LuckMarkHaloBrush,
-                radius = size.minDimension * 0.5f,
-                alpha = LUCK_MARK_HALO_ALPHA + LUCK_MARK_HALO_SPAN * pulse,
-            )
-        }
+        // The same light that breathes behind the listener's face on the
+        // Listen Together page, not a second one written to look like it.
+        //
+        // Smaller, and cut to this box: the mark sits in a card's corner, and
+        // light spreading the way it does on that page would run past the icon
+        // and read as a shadow jumping about. The spread and the fade are
+        // narrowed for the same reason, and the blur is half of it.
+        BreathingGlow(
+            glow = LUCK_MARK_TOP,
+            modifier = Modifier.fillMaxSize(),
+            spreadFrom = 0.96f,
+            spreadTo = 1.06f,
+            alphaFrom = 0.28f,
+            alphaTo = 0.44f,
+            blur = 14.dp,
+            clipToBounds = true,
+        )
         Box(
             modifier = Modifier
                 .width(LUCK_MARK_HOME_WIDTH)
