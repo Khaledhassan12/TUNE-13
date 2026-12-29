@@ -54,6 +54,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -476,6 +477,12 @@ private fun YearGrid(year: ReplayYear, busiest: String, accent: Color, reveal: L
                     val cell = minOf(size.width / 31f, rowH)
                     val gap = cell * 0.18f
                     val box = cell - gap
+                    // A month's days run away from its name, toward the edge the
+                    // language reads from: the first on the left in English, on the
+                    // right in Arabic. The canvas itself always starts at the left,
+                    // so the column is mirrored rather than left to the layout.
+                    val rtl = layoutDirection == LayoutDirection.Rtl
+                    fun dayX(day: Int) = if (rtl) size.width - (day + 1) * cell else day * cell
                     for (m in 0 until 12) {
                         val rowIn = easeOutCubic(window(t, 200L + m * 70L, 420))
                         if (rowIn <= 0f) continue
@@ -483,7 +490,7 @@ private fun YearGrid(year: ReplayYear, busiest: String, accent: Color, reveal: L
                         for (d in 0 until 31) {
                             val v = cells[m][d]
                             if (v < 0f) continue
-                            val x = d * cell
+                            val x = dayX(d)
                             val lit = if (v > 0f) 0.25f + 0.75f * v else 0.08f
                             drawRoundRect(
                                 color = (if (v > 0f) accent else Color.White).copy(alpha = lit * rowIn),
@@ -496,7 +503,7 @@ private fun YearGrid(year: ReplayYear, busiest: String, accent: Color, reveal: L
                     target?.let { (m, d) ->
                         val p = window(t, reveal, 900)
                         if (p <= 0f) return@let
-                        val cx = d * cell + box / 2f
+                        val cx = dayX(d) + box / 2f
                         val cy = m * rowH + rowH / 2f
                         drawRoundRect(
                             color = Color.White,
