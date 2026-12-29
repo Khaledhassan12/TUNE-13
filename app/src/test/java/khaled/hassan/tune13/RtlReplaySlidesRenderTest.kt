@@ -109,7 +109,7 @@ class RtlReplaySlidesRenderTest {
 
     private val palette = MeshPalette(listOf(Color(0xFF7A3FA8), Color(0xFF2E1B47), Color(0xFF1B1023)))
 
-    private fun render(slide: YearSlide, name: String) {
+    private fun render(slide: YearSlide, name: String, year: ReplayYear = this.year) {
         Locale.setDefault(Locale.forLanguageTag("ar-EG"))
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -134,5 +134,20 @@ class RtlReplaySlidesRenderTest {
     @Test
     fun `the year opener card in Arabic`() {
         render(YearSlide.OPENER, "rtl-year-opener.png")
+    }
+
+    /**
+     * The same card with the value his phone actually holds: a day key written
+     * with the phone's own digits, which is what the slide was showing as
+     * "١٩-2026-12".
+     */
+    @Test
+    fun `the biggest day card with the day key his phone stored`() {
+        val his = ReplayYear(
+            year.data.copy(
+                summary = year.data.summary.copy(busiestDay = "2026-12-\u0661\u0669"),
+            ),
+        )
+        render(YearSlide.BUSIEST_DAY, "rtl-year-busiest-day-his-key.png", his)
     }
 }

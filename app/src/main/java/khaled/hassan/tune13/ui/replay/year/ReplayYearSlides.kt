@@ -45,7 +45,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -187,8 +189,13 @@ private fun ColumnScope.Opener(year: ReplayYear, accent: Color, confetti: List<C
                 ),
         )
         Burst(at = reveal, colors = confetti, modifier = Modifier.matchParentSize())
-        Row(Modifier.shake(clock, reveal)) {
-            year.year.toString().forEachIndexed { index, digit ->
+        // The digits are four separate texts, so the row would order them by
+        // the page's direction and the year would read 6202 on an Arabic
+        // screen. A number runs the same way in every language, so the row is
+        // held left to right and only the cards around it turn.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(Modifier.shake(clock, reveal)) {
+                year.year.toString().forEachIndexed { index, digit ->
                 Text(
                     text = digit.toString(),
                     style = huge(112.sp).copy(
@@ -197,7 +204,8 @@ private fun ColumnScope.Opener(year: ReplayYear, accent: Color, confetti: List<C
                     ),
                     color = Color.White,
                     modifier = Modifier.slam(clock, start = 380L + index * 190L, from = 3.2f),
-                )
+                    )
+                }
             }
         }
     }
