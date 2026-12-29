@@ -139,7 +139,10 @@ object ListeningStats {
         if (song.videoId.isBlank()) return
         val now = System.currentTimeMillis()
         val at = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
-        val dayKey = "${at.year}-${"%02d".format(at.monthValue)}-${"%02d".format(at.dayOfMonth)}"
+        // Root locale, not the phone's: `%02d` under an Arabic default writes
+        // the day as ١٩, and a key nobody can parse is a day the Replay cannot
+        // name. See [asciiDigits] for the keys already written that way.
+        val dayKey = "${at.year}-${"%02d".format(Locale.ROOT, at.monthValue)}-${"%02d".format(Locale.ROOT, at.dayOfMonth)}"
         synchronized(lock) {
             val bucket = bucketFor(YearMonth.from(at))
             val track = bucket.tracks.getOrPut(song.videoId) {
@@ -612,9 +615,12 @@ object ListeningStats {
                 albums = stored.albums.mergedBy(LinkedHashMap()) { albumKey(it.id, it.name, it.sub.orEmpty()) },
                 hours = LongArray(24) { stored.hours.getOrElse(it) { 0L } },
                 days = stored.days.toMutableMap(),
-                trackDays = stored.trackDays?.toMutableMap() ?: mutableMapOf(),
-                artistDays = stored.artistDays?.toMutableMap() ?: mutableMapOf(),
-                albumDays = stored.albumDays?.toMutableMap() ?: mutableMapOf(),
+                trackDays = stored.trackDays?.mapKeys { asciiDigits(it.key) }?.toMutableMap()
+                    ?: mutableMapOf(),
+                artistDays = stored.artistDays?.mapKeys { asciiDigits(it.key) }?.toMutableMap()
+                    ?: mutableMapOf(),
+                albumDays = stored.albumDays?.mapKeys { asciiDigits(it.key) }?.toMutableMap()
+                    ?: mutableMapOf(),
             )
         }
     }
@@ -648,7 +654,7 @@ object ListeningStats {
             }
             repeat(24) { hours[it] += bucket.hours.getOrElse(it) { 0L } }
             bucket.days.forEach { (day, ms) ->
-                val date = "${bucket.month}-%02d".format(day)
+                val date = "${bucket.month}-%02d".format(Locale.ROOT, day)
                 days[date] = (days[date] ?: 0L) + ms
             }
             if (earliest == null || bucket.month < earliest!!) earliest = bucket.month
@@ -684,7 +690,7 @@ object ListeningStats {
             // Merge day-level sub-buckets for the flat days map and cross-month totals.
             addDaySubs(bucket)
             bucket.days.forEach { (day, ms) ->
-                val candidate = "${bucket.month}-%02d".format(day)
+                val candidate = "${bucket.month}-%02d".format(Locale.ROOT, day)
                 val date = runCatching { LocalDate.parse(candidate) }.getOrNull()
                     ?: return@forEach
                 if (date >= range.first && date <= range.second) {
@@ -1122,6 +1128,30 @@ data class NameEntry(
 
 /** One calendar month on disk. */
 @Serializable
+/**
+ * [text] with any Arabic-Indic or Persian digits written as plain ones.
+ *
+ * Day keys are `2026-12-19`, but a build that formatted them with the phone's
+ * own locale wrote `2026-12-١٩`: `%02d` shapes digits in the format's locale,
+ * and an Arabic phone is one. Those keys are on people's phones now, and a key
+ * that cannot be parsed is a day the Replay shows as a raw string. Reading
+ * every key through here means the stored ones still name their day.
+ */
+internal fun asciiDigits(text: String): String {
+    if (text.none { it in '\u0660'..'\u0669' || it in '\u06F0'..'\u06F9' }) return text
+    return buildString(text.length) {
+        for (ch in text) {
+            append(
+                when (ch) {
+                    in '\u0660'..'\u0669' -> '0' + (ch - '\u0660')
+                    in '\u06F0'..'\u06F9' -> '0' + (ch - '\u06F0')
+                    else -> ch
+                },
+            )
+        }
+    }
+}
+
 data class StoredBucket(
     val version: Int = 1,
     val month: String,

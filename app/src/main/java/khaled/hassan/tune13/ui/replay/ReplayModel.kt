@@ -12,6 +12,7 @@ import khaled.hassan.tune13.data.stats.ArtistFacts
 import khaled.hassan.tune13.data.stats.ListeningStats
 import khaled.hassan.tune13.data.stats.ReplayPeriod
 import khaled.hassan.tune13.data.stats.ReplaySummary
+import khaled.hassan.tune13.data.stats.asciiDigits
 import khaled.hassan.tune13.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -348,7 +349,10 @@ internal fun formatDay(iso: String, locale: Locale): String {
  * used; nothing is guessed from position.
  */
 internal fun dayOf(text: String): LocalDate? {
-    val cleaned = text.trim()
+    // A key written with the phone's own digits: `2026-12-١٩` is the shape a
+    // bucket written under an Arabic default carries, and it is the day this
+    // card was showing as a raw string.
+    val cleaned = asciiDigits(text.trim())
     if (cleaned.isEmpty()) return null
     // A date with a time or a zone after it: the date is the part that reads.
     val head = if (cleaned.length > 10) cleaned.substring(0, 10) else cleaned

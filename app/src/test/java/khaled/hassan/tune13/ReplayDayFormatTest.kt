@@ -69,4 +69,13 @@ class ReplayDayFormatTest {
         assertTrue("not isolated: $shown", shown.endsWith("\u2069"))
         assertTrue("the value was lost: $shown", shown.contains("2026"))
     }
+
+    @Test
+    fun `the shape an Arabic phone actually stored reads as its day`() {
+        // What the phone had: the bucket key was formatted with the phone's own
+        // locale, so the day came out in Arabic-Indic digits. Shown raw on an
+        // Arabic line, "2026-12-١٩" is the "١٩-2026-12" in his picture.
+        assertEquals("19 December", formatDay("2026-12-١٩", english))
+        assertEquals("١٩ ديسمبر", formatDay("2026-12-١٩", arabic))
+    }
 }
