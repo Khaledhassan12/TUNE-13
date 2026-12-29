@@ -39,6 +39,14 @@ jobs:
       - name: Shared tests
         run: ./gradlew :shared:jvmTest
 
+      - name: Upload the right-to-left render
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtl-render
+          path: app/build/outputs/rtl-render/**
+          if-no-files-found: warn
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
