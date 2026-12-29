@@ -1058,9 +1058,13 @@ internal fun JamTapAlert(
             Column(
                 modifier = Modifier
                     .width(ALERT_WIDTH)
-                    // The app's own glass: a translucent tint and a lit rim over
-                    // whatever is behind it, and the plain surface when Liquid
-                    // Glass is switched off.
+                    // An alert has to be readable over anything, so the card is
+                    // the plain surface first and the glass is only its tint and
+                    // lit rim on top. Left as the glass alone, the tint is
+                    // translucent by design and the page behind showed through
+                    // it as legible text: "Create a party" and "Tap to join"
+                    // read straight through the NFC alert.
+                    .background(MaterialTheme.colorScheme.surface, shape)
                     .lightweightLiquidGlass(shape, MaterialTheme.colorScheme.surface)
                     // Swallows the tap before it reaches the scrim, so touching
                     // the card itself never dismisses it.
