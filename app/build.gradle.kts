@@ -558,6 +558,11 @@ dependencies {
     // because a layout bug in Arabic shipped unseen once.
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    // Robolectric installs Conscrypt as the JCE provider on the JVM, and the
+    // Android build of it has no desktop natives: without this the render test
+    // dies on "no conscrypt_jni in java.library.path" before it composes
+    // anything.
+    testImplementation("org.conscrypt:conscrypt-openjdk-uber:2.5.3")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
