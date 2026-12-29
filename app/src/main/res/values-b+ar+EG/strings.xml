@@ -1988,7 +1988,7 @@
     <string name="download_wifi_only_subtitle">التحميلات بتستنى لما توصل واي فاي</string>
     <string name="export_compatible_downloads_subtitle">بيحتفظ بنسخة في فولدر الموسيقى عشان التطبيقات التانية تشغّلها</string>
     <string name="prefer_usb_dac_subtitle">بيبعت الصوت لكارت صوت أو أمب سماعات USB لما توصل واحد</string>
-    <string name="loudness_off_on_speaker_subtitle">بيسيب سماعة الموبايل بصوتها زي ما هي</string>
+    <string name="loudness_off_on_speaker_subtitle">بيخلّي توحيد مستوى الصوت مقفول على سماعة الموبايل</string>
     <string name="eight_d_rotation_speed_subtitle">سرعة لفّة الصوت حواليك</string>
     <string name="eight_d_intensity_subtitle">قد إيه الصوت بيتحرك يمين وشمال وقدام وورا</string>
     <string name="hide_recents_subtitle">قسم الأخيرة مش هيظهر في الرئيسية</string>

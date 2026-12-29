@@ -1979,7 +1979,7 @@
     <string name="download_wifi_only_subtitle">Downloads wait until you\'re on Wi-Fi</string>
     <string name="export_compatible_downloads_subtitle">Keeps a copy in your phone\'s music folder so other apps can play it</string>
     <string name="prefer_usb_dac_subtitle">Sends the sound to a USB sound card or headphone amp when one is plugged in</string>
-    <string name="loudness_off_on_speaker_subtitle">Leaves the phone\'s own speaker at its own volume</string>
+    <string name="loudness_off_on_speaker_subtitle">Keeps loudness normalisation off on the phone\'s own speaker</string>
     <string name="eight_d_rotation_speed_subtitle">How fast the sound circles around you</string>
     <string name="eight_d_intensity_subtitle">How far the sound moves left, right, front and back</string>
     <string name="hide_recents_subtitle">The Recents row no longer shows on Home</string>
