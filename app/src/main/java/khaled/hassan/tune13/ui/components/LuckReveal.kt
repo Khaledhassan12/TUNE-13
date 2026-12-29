@@ -124,6 +124,11 @@ fun LuckReveal(
     /** The seed the pick was drawn with, which the card's wording is chosen from. */
     seed: Int = 0,
     /**
+     * Which of the three treatments of the landing moment to play: 0 Eclipse,
+     * 1 Fracture, 2 Veil. Drawn for him to choose between; one of them stays.
+     */
+    revealTreatment: Int = AUTO_TREATMENT,
+    /**
      * The page's own haze, so the card is frosted glass over it. Null where the
      * app has dynamic blur off — the card is a translucent surface then, and
      * never the solid slab it used to be.
@@ -159,6 +164,19 @@ fun LuckReveal(
     val resultInk = palette.accent
     // What the celebration throws: the artwork's own colour, the app's accent
     // and white, so it belongs to the song that just landed.
+    // -1 means "work it out": the day's ring position, shifted by the genre of
+    // what came up, so the show changes daily and changes with the song.
+    val treatment = remember(revealTreatment, pick) {
+        val index = if (revealTreatment >= 0) {
+            revealTreatment
+        } else {
+            LuckCelebration.variantFor(
+                dayNumber = System.currentTimeMillis() / 86_400_000L,
+                genre = pick.candidate.subtitle,
+            )
+        }
+        LandingTreatment.of(index)
+    }
     val celebrateColors = remember(palette) {
         // Gold first, because that is what he filmed and what a celebration
         // looks like; then the artwork's own colour and white, so a few pieces
@@ -341,17 +359,17 @@ fun LuckReveal(
             )
             CelebrationBurst(
                 elapsedMs = { celebrate.value * LUCK_CELEBRATE_MILLIS.toFloat() },
-                at = 0L,
-                colors = celebrateColors,
+                at = treatment.holdMs,
+                colors = treatment.colours(palette, MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxSize(),
-                count = LUCK_CELEBRATE_COUNT,
+                count = treatment.count,
                 seed = seed,
-                sizeFrom = LUCK_CELEBRATE_SIZE_FROM,
-                sizeTo = LUCK_CELEBRATE_SIZE_TO,
+                sizeFrom = treatment.sizeFrom,
+                sizeTo = treatment.sizeTo,
                 tidy = true,
-                fountain = true,
-                emitMs = LUCK_CELEBRATE_EMIT_MILLIS,
-                durationMs = LUCK_CELEBRATE_MILLIS,
+                fountain = treatment.fountain,
+                emitMs = treatment.emitMs,
+                durationMs = treatment.durationMs,
             )
             Spacer(
                 Modifier
@@ -863,6 +881,9 @@ fun LuckHost(
 }
 
 /** How long the landing celebration runs, in milliseconds. */
+/** The default: let the day and the genre choose. */
+internal const val AUTO_TREATMENT = -1
+
 private const val LUCK_CELEBRATE_MILLIS = 6_000L
 
 /** Pieces thrown at the landing: more than the year story's 56. */
@@ -877,3 +898,129 @@ private const val LUCK_CELEBRATE_EMIT_MILLIS = 600L
 
 /** The ring of the artwork's colour that opens out as the card lands. */
 private const val LUCK_RING_MILLIS = 900L
+
+/**
+ * One of the three readings of the landing moment, as numbers rather than code.
+ *
+ * Eclipse holds the card in the dark first and then opens one slow, heavy
+ * bloom; Fracture hits hard and breaks; Veil lets a long curtain of fine gold
+ * come down. They differ only in palette, count, size, whether the pieces come
+ * from the floor or the middle, how long the fountain takes to empty, how long
+ * the whole thing lives, and how long it waits before starting - which is what
+ * makes them three moods from one engine.
+ */
+private data class LandingTreatment(
+    val count: Int,
+    val sizeFrom: Float,
+    val sizeTo: Float,
+    val fountain: Boolean,
+    val emitMs: Long,
+    val durationMs: Long,
+    val holdMs: Long,
+    val palette: (androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color) -> List<androidx.compose.ui.graphics.Color>,
+) {
+    fun colours(accent: androidx.compose.ui.graphics.Color, primary: androidx.compose.ui.graphics.Color) =
+        palette(accent, primary)
+
+    companion object {
+        /** The dark one: a held breath, then one slow bloom of embers. */
+        private val ECLIPSE = LandingTreatment(
+            count = 64,
+            sizeFrom = 7f,
+            sizeTo = 26f,
+            fountain = false,
+            emitMs = 0L,
+            durationMs = 7_000L,
+            holdMs = 650L,
+        ) { accent, _ ->
+            listOf(
+                androidx.compose.ui.graphics.Color(0xFFFFC96B),
+                androidx.compose.ui.graphics.Color(0xFFB07A2A),
+                accent,
+                androidx.compose.ui.graphics.Color(0xFF2A1B3D),
+            )
+        }
+
+        /** The hard one: a flash and a shockwave, pieces thrown fast and short. */
+        private val FRACTURE = LandingTreatment(
+            count = 220,
+            sizeFrom = 3f,
+            sizeTo = 13f,
+            fountain = true,
+            emitMs = 220L,
+            durationMs = 4_200L,
+            holdMs = 0L,
+        ) { accent, primary ->
+            listOf(
+                androidx.compose.ui.graphics.Color.White,
+                androidx.compose.ui.graphics.Color(0xFFFFE3A8),
+                androidx.compose.ui.graphics.Color(0xFFB3242B),
+                accent,
+                primary,
+            )
+        }
+
+        /** The quiet one: a long curtain of fine gold, and nothing thrown. */
+        private val VEIL = LandingTreatment(
+            count = 150,
+            sizeFrom = 2f,
+            sizeTo = 7f,
+            fountain = true,
+            emitMs = 1_500L,
+            durationMs = 8_000L,
+            holdMs = 200L,
+        ) { accent, _ ->
+            listOf(
+                androidx.compose.ui.graphics.Color(0xFFFFD479),
+                androidx.compose.ui.graphics.Color(0xFFFFE9B8),
+                accent,
+            )
+        }
+
+        /** The fourth: embers climbing, warm and heavy. */
+        private val EMBER = LandingTreatment(
+            count = 110,
+            sizeFrom = 4f,
+            sizeTo = 18f,
+            fountain = true,
+            emitMs = 900L,
+            durationMs = 6_500L,
+            holdMs = 320L,
+        ) { accent, _ ->
+            listOf(
+                androidx.compose.ui.graphics.Color(0xFFFF9E3D),
+                androidx.compose.ui.graphics.Color(0xFFC7521B),
+                androidx.compose.ui.graphics.Color(0xFFFFD9A0),
+                accent,
+            )
+        }
+
+        /** The fifth: cold shards, quick and sharp. */
+        private val SHARDS = LandingTreatment(
+            count = 170,
+            sizeFrom = 2f,
+            sizeTo = 11f,
+            fountain = true,
+            emitMs = 160L,
+            durationMs = 3_600L,
+            holdMs = 120L,
+        ) { accent, primary ->
+            listOf(
+                androidx.compose.ui.graphics.Color(0xFFDCE9FF),
+                androidx.compose.ui.graphics.Color.White,
+                accent,
+                primary,
+            )
+        }
+
+        fun of(index: Int): LandingTreatment = when (index) {
+            1 -> FRACTURE
+            2 -> VEIL
+            3 -> EMBER
+            4 -> SHARDS
+            else -> ECLIPSE
+        }
+
+        const val COUNT = 5
+    }
+}

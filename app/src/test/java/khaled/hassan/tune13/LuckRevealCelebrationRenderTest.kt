@@ -52,7 +52,7 @@ class LuckRevealCelebrationRenderTest {
         reason = LuckReason.OFTEN,
     )
 
-    private fun render(name: String, extraMs: Long) {
+    private fun render(name: String, extraMs: Long, treatment: Int = 0) {
         Locale.setDefault(Locale.forLanguageTag("ar-EG"))
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -65,6 +65,7 @@ class LuckRevealCelebrationRenderTest {
                             onPlay = {},
                             onAnother = {},
                             seed = 7,
+                            revealTreatment = treatment,
                             haze = null,
                         )
                     }
@@ -78,12 +79,30 @@ class LuckRevealCelebrationRenderTest {
     }
 
     @Test
-    fun `the landed card with the celebration in the air`() {
-        render("luck-reveal-celebration.png", extraMs = 700)
+    fun `eclipse - the held dark, then one slow bloom`() {
+        render("luck-reveal-eclipse.png", extraMs = 900, treatment = 0)
     }
 
     @Test
-    fun `the celebration a moment later, on its way down`() {
-        render("luck-reveal-celebration-later.png", extraMs = 1_500)
+    fun `fracture - the hard hit`() {
+        render("luck-reveal-fracture.png", extraMs = 500, treatment = 1)
     }
+
+    @Test
+    fun `veil - the long curtain of gold`() {
+        render("luck-reveal-veil.png", extraMs = 1_100, treatment = 2)
+    }
+
+    @Test
+    fun `ember - the climb`() {
+        render("luck-reveal-ember.png", extraMs = 1_200, treatment = 3)
+    }
+
+    @Test
+    fun `shards - the cold one`() {
+        render("luck-reveal-shards.png", extraMs = 400, treatment = 4)
+    }
+
+    @Test
+
 }
