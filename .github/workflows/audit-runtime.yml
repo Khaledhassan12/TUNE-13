@@ -824,6 +824,22 @@ jobs:
           note "player pass"
           player_pass() {
             local reached=0
+            # A signed-out emulator has no catalogue: Library offers Downloads,
+            # Local music and Audiobooks and nothing to play. Give the phone one
+            # file of its own, in the folder the app's local library reads.
+            if [ ! -s /tmp/audit-tone.mp3 ]; then
+              ffmpeg -hide_banner -loglevel error -y -f lavfi -i "sine=frequency=440:duration=45" \
+                -metadata title="Audit Tone" -metadata artist="Audit Artist" \
+                -metadata album="Audit Album" /tmp/audit-tone.mp3 >/dev/null 2>&1 || true
+            fi
+            timeout 60 adb push /tmp/audit-tone.mp3 /sdcard/Music/audit-tone.mp3 > "$OUT/dumps/push-tone.txt" 2>&1 || true
+            timeout 30 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE \
+              -d file:///sdcard/Music/audit-tone.mp3 >/dev/null 2>&1 || true
+            timeout 30 adb shell am broadcast -a android.intent.action.MEDIA_MOUNTED \
+              -d file:///sdcard >/dev/null 2>&1 || true
+            timeout 30 adb shell pm grant "$PKG" android.permission.READ_MEDIA_AUDIO >/dev/null 2>&1 || true
+            timeout 30 adb shell pm grant "$PKG" android.permission.READ_EXTERNAL_STORAGE >/dev/null 2>&1 || true
+            timeout 30 adb shell pm grant "$PKG" android.permission.READ_MUSIC >/dev/null 2>&1 || true
             # The settings walk leaves the app where it left it; come back to the
             # front door before looking for the tabs.
             launch; settle 6; dismiss_dialog
@@ -840,8 +856,16 @@ jobs:
             fi
             shot "91-player-library"
             dumpui "91-player-library"
+            # Local music, not Downloads: the pushed tone lives there.
+            if ui findx "$OUT/ui/91-player-library.xml" "Local music" > /tmp/lm.txt 2>/dev/null; then
+              read -r lmx lmy _ < /tmp/lm.txt
+              tap "$lmx" "$lmy"; settle 4
+              shot "91b-player-local"
+              dumpui "91b-player-local"
+            fi
             local line
-            line=$(ui rows "$OUT/ui/91-player-library.xml" 240 2>/dev/null | sed -n '1p')
+            line=$(ui rows "$OUT/ui/91b-player-local.xml" 240 2>/dev/null | sed -n '1p')
+            [ -n "${line:-}" ] || line=$(ui rows "$OUT/ui/91-player-library.xml" 240 2>/dev/null | sed -n '1p')
             if [ -n "${line:-}" ]; then
               tap "$(echo "$line" | awk '{print $2}')" "$(echo "$line" | awk '{print $3}')"
               settle 5
