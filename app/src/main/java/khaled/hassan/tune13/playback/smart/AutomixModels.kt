@@ -23,7 +23,7 @@ import java.security.MessageDigest
  * Automix's two ONNX models and Karaoke's stem separator, fetched once from a
  * GitHub release instead of riding in every APK.
  *
- * Automix's are 31 MB between them and Karaoke's 27 MB, and most installs never
+ * Automix's are 31 MB between them and Karaoke's 52 MB, and most installs never
  * turn either on, so shipping them would make every download and every update
  * far larger for features few use. Automix's are fetched the first time Automix
  * is switched on (or at launch, if it already is) into the same `filesDir` paths
@@ -71,19 +71,14 @@ object AutomixModels {
         "a2be987b55a29bc149d3a6ae99b08175d81f85ee292a8ea21f96c3a473bc94cb",
     )
     /**
-     * SCNet, as exported by demixr/scnet-executorch v0.1.2 (`scnet_cpu.onnx`), in float16.
-     *
-     * Float16 and not int8: this graph's time is in its convolutions, and dynamic quantisation
-     * only reaches MatMul, Gemm and LSTM, which left the file at 47 MB against 52 — most of it
-     * is convolution weights and stays float32. Float16 halves it to 27 MB and agrees with the
-     * float export to a cosine of 0.999994 (largest difference 0.007) at the same speed. The
-     * asset is named for what it is; `native/onnxruntime/scnet_model.py` makes it and prints
-     * the two figures below, so this line and the file cannot drift apart.
+     * SCNet, as exported by demixr/scnet-executorch v0.1.2 (`scnet_cpu.onnx`), constant-folded
+     * and with its LSTM weights in int8: half its time was the LSTMs, and in int8 a segment
+     * runs ~30% faster on a phone with stems within ~25 dB of the float model's.
      */
     val STEMS = Model(
-        "stems_scnet_fp16.onnx",
-        27_127_671,
-        "d2d89c5d1fb501e54d2b7609e3306bf1587c56bf6275b201ae9e1cef0b46ae78",
+        "stems_scnet_q8.onnx",
+        26_844_182,
+        "2b7ea1b451dc18a4c51d25ffbd4e4b3d4570bd9a1798425ba421f05b29abede5",
     )
     private val AUTOMIX = listOf(BEAT, VOCALS)
     private val EVERY = AUTOMIX + STEMS

@@ -51,42 +51,6 @@ ONNX Runtime 1.28.0
     Automix to run its local models. The models themselves are downloaded on
     first use and are not part of the APK.
 
-Beat This! (Automix's beat and downbeat model)
-    MIT licence. Code and pretrained weights by Francesco Foscarin, Jan
-    Schlueter and Gerhard Widmer (CPJKU, ISMIR 2024),
-    https://github.com/CPJKU/beat_this. The file
-    model_beat_this_final0_q8.onnx is a quantised ONNX export of the authors'
-    final0 checkpoint, made for Tune 13, and is downloaded on first use.
-
-Open-Unmix UMX-HQ, vocals network (Automix's vocal model, and Karaoke's engine
-on a phone too slow for the four stems)
-    MIT licence. Code and pretrained weights by Fabian-Robert Stoeter, Stefan
-    Uhlich, Antoine Liutkus and Yuki Mitsufuji (Inria / Sony); weights from
-    Zenodo record 3370489, https://github.com/sigsep/open-unmix-pytorch. The
-    file vocals_umxhq_int8.onnx is a quantised ONNX export of the
-    vocals-b62c91ce checkpoint, made for Tune 13, and is downloaded on first
-    use.
-
-SCNet (Karaoke's stem separator)
-    MIT licence. "SCNet: Sparse Compression Network for Music Source
-    Separation", Weinan Tong and others, ICASSP 2024,
-    https://github.com/starrytong/SCNet. The authors confirmed in writing that
-    the released SCNet checkpoints, and format-converted versions of them
-    including ONNX exports, may be redistributed with attribution
-    (starrytong/SCNet issue 35, 2026-07-17). The checkpoint itself is
-    distributed by ZFTurbo/Music-Source-Separation-Training (MIT); the ONNX
-    export is demixr/scnet-executorch v0.1.2 (MIT), converted for Tune 13 and
-    downloaded on first use.
-
-Training data, for the two separators above: Open-Unmix and SCNet were both
-trained on MUSDB18-HQ, whose tracks are CC BY-NC-SA and were released for
-academic use. No project involved has settled whether that reaches the trained
-weights. The weights themselves are MIT, as stated above; this note is here so
-the question is on the record rather than buried. Beat This! was trained on the
-datasets named in its paper (Simac, SMC, Hainsworth, Ballroom, HJDB, Beatles,
-Harmonix, RWC, TapCorrect, JAAH, Filosax, ASAP, Groove MIDI, GuitarSet and
-Candombe).
-
 librempeg / FFmpeg, as libffmpegJNI.so
     GNU General Public License v3.0. Built from librempeg at the commit pinned
     in native/ffmpeg/build.sh, configured with --enable-gpl --enable-version3
@@ -116,8 +80,7 @@ the Apache License 2.0 whose notice is published with that component.
 LICENCE TEXTS
 -------------
 
-MIT LICENCE (BouncyCastle, QuickJS, ONNX Runtime, sfsymbols-android code,
-            Beat This!, Open-Unmix and SCNet weights)
+MIT LICENCE (BouncyCastle, QuickJS, ONNX Runtime, sfsymbols-android code)
 ------------------------------------------------------------------------------
 
 MIT License
