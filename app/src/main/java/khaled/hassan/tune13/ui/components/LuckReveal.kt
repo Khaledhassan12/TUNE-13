@@ -336,42 +336,6 @@ fun LuckReveal(
             // and size, and the draw behind reads the two clocks — so a frame
             // of the spin allocates nothing at all, by construction rather than
             // by care.
-            // The year story's celebration, over the smoke and under the card:
-            // more pieces than the story throws, bigger, and spread evenly
-            // round the ring so it reads as arranged rather than shaken out.
-            // One ring of the artwork's own light, opened out from behind the
-            // card as it lands and gone in a beat: the card catching its own
-            // colour, which is the quietest thing that can still read as a
-            // moment.
-            Spacer(
-                Modifier
-                    .fillMaxSize()
-                    .drawBehind {
-                        val p = celebrate.value.coerceIn(0f, 1f)
-                        val open = easeOutCubic(window(p * LUCK_CELEBRATE_MILLIS.toFloat(), 0L, LUCK_RING_MILLIS))
-                        if (open <= 0f) return@drawBehind
-                        val radius = size.minDimension * (0.18f + 0.42f * open)
-                        drawCircle(
-                            color = resultInk.copy(alpha = 0.30f * (1f - open)),
-                            radius = radius,
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
-                        )
-                    },
-            )
-            CelebrationBurst(
-                elapsedMs = { celebrate.value * LUCK_CELEBRATE_MILLIS.toFloat() },
-                at = treatment.holdMs,
-                colors = treatment.colours(palette.accent, MaterialTheme.colorScheme.primary),
-                modifier = Modifier.fillMaxSize(),
-                count = treatment.count,
-                seed = seed,
-                sizeFrom = treatment.sizeFrom,
-                sizeTo = treatment.sizeTo,
-                tidy = true,
-                fountain = treatment.fountain,
-                emitMs = treatment.emitMs,
-                durationMs = treatment.durationMs,
-            )
             Spacer(
                 Modifier
                     .fillMaxSize()
@@ -418,6 +382,46 @@ fun LuckReveal(
                         tintMix = tintMixFraction,
                     ),
             ) {
+                // The celebration lives inside the card: the fountain starts at
+                // the card's own bottom edge and the ring opens round the card, so
+                // nothing of either can land on the page around it.
+            // The year story's celebration, over the smoke and under the card:
+            // more pieces than the story throws, bigger, and spread evenly
+            // round the ring so it reads as arranged rather than shaken out.
+            // One ring of the artwork's own light, opened out from behind the
+            // card as it lands and gone in a beat: the card catching its own
+            // colour, which is the quietest thing that can still read as a
+            // moment.
+            Spacer(
+                Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        val p = celebrate.value.coerceIn(0f, 1f)
+                        val open = easeOutCubic(window(p * LUCK_CELEBRATE_MILLIS.toFloat(), 0L, LUCK_RING_MILLIS))
+                        if (open <= 0f) return@drawBehind
+                        val radius = size.minDimension * (0.18f + 0.42f * open)
+                        drawCircle(
+                            color = resultInk.copy(alpha = 0.30f * (1f - open)),
+                            radius = radius,
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
+                        )
+                    },
+            )
+            CelebrationBurst(
+                elapsedMs = { celebrate.value * LUCK_CELEBRATE_MILLIS.toFloat() },
+                at = treatment.holdMs,
+                colors = treatment.colours(palette.accent, MaterialTheme.colorScheme.primary),
+                modifier = Modifier.matchParentSize(),
+                count = treatment.count,
+                seed = seed,
+                sizeFrom = treatment.sizeFrom,
+                sizeTo = treatment.sizeTo,
+                tidy = true,
+                fountain = treatment.fountain,
+                emitMs = treatment.emitMs,
+                durationMs = treatment.durationMs,
+            )
+
                 // Both faces of the spinning card, so a turn shows a card
                 // rather than the back of one. Whichever is turned away is
                 // drawn at no alpha; neither is added or removed per frame.
