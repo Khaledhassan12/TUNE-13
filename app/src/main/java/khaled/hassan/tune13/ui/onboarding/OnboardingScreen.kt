@@ -81,6 +81,7 @@ import khaled.hassan.tune13.ui.player.MESH_CYCLE_MILLIS
 import khaled.hassan.tune13.ui.player.MeshPalette
 import khaled.hassan.tune13.ui.player.WelcomeMeshPalettes
 import khaled.hassan.tune13.ui.player.cyclingMeshPalette
+import khaled.hassan.tune13.ui.theme.faceLineBox
 
 /**
  * The two welcome pages: a name for Listen Together, then the YouTube sign-in.
@@ -295,7 +296,7 @@ private fun ColumnScope.ConnectPage(
         text = stringResource(R.string.onboarding_connect_body),
         style = MaterialTheme.typography.bodyLarge,
         fontSize = 17.sp,
-        lineHeight = 23.sp,
+        lineHeight = faceLineBox(17.sp, 23.sp),
         color = Color.White.copy(alpha = 0.72f),
     )
 
@@ -329,7 +330,7 @@ private fun Title(text: String) {
         text = text,
         style = MaterialTheme.typography.displayLarge.copy(
             fontSize = 40.sp,
-            lineHeight = 44.sp,
+            lineHeight = faceLineBox(40.sp, 44.sp),
             letterSpacing = (-1.2).sp,
         ),
         color = Color.White,
@@ -344,7 +345,7 @@ private fun Title(text: String) {
 private fun NameField(value: String, onValueChange: (String) -> Unit, onDone: () -> Unit) {
     val style = MaterialTheme.typography.displayLarge.copy(
         fontSize = 26.sp,
-        lineHeight = 30.sp,
+        lineHeight = faceLineBox(26.sp, 30.sp),
         letterSpacing = (-0.6).sp,
         color = Color.White,
     )

@@ -5,13 +5,17 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -107,6 +111,8 @@ val Vazirmatn = FontFamily(
     Font(R.font.vazirmatn_extrabold, FontWeight.W800),
 )
 
+private const val VazirmatnLineHeightRatio = 1.562f
+
 private val VazirmatnTypography = Typography(
     displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp),
     headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp),
@@ -117,7 +123,7 @@ private val VazirmatnTypography = Typography(
     bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp),
     labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp),
     labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp),
-).withFamily(Vazirmatn)
+).inFamily(Vazirmatn, VazirmatnLineHeightRatio)
 
 /** Applies [family] to every style in the scale, so nothing is left on Roboto. */
 private fun Typography.withFamily(family: FontFamily) = mapStyles { it.copy(fontFamily = family) }
@@ -228,6 +234,34 @@ private fun Typography.inFamily(
 
 /** The phone's own typeface, so a font picked in the phone's settings reaches the app. */
 private val SystemTypography = Tune13Typography.inFamily(FontFamily.Default, lineHeightRatio = null)
+
+/**
+ * The ratio of the face currently drawing, or null where the platform lays the
+ * face out itself and its metrics are unknown here.
+ */
+private val LocalLineHeightRatio = staticCompositionLocalOf<Float?> { LineHeightRatio }
+
+/**
+ * The line box the face that is drawing needs for [fontSize], and never less
+ * than [atLeast].
+ *
+ * The type scale gets this from [inFamily], but a screen that pins a line height
+ * for its own design overrides it, and a pin is a figure measured against SF Pro
+ * on an SF Pro screen. Cairo's own line box is 1.874 of the size, so the same pin
+ * on the same text cut the bottom off every descender it had, which in Arabic is
+ * most of the word. Pinning through this instead keeps the design on the faces
+ * that fit inside it and opens the line up only for the faces that do not, so the
+ * row is the height the designer asked for on SF Pro and the height the letters
+ * need on anything taller.
+ */
+@Composable
+@ReadOnlyComposable
+fun faceLineBox(fontSize: TextUnit, atLeast: TextUnit): TextUnit {
+    val ratio = LocalLineHeightRatio.current ?: return atLeast
+    if (fontSize.type != TextUnitType.Sp || atLeast.type != TextUnitType.Sp) return atLeast
+    val faceBox = fontSize * ratio
+    return if (faceBox.value > atLeast.value) faceBox else atLeast
+}
 private val ReadexProTypography = Tune13Typography.inFamily(ReadexPro, ReadexProLineHeightRatio)
 private val CairoTypography = Tune13Typography.inFamily(Cairo, CairoLineHeightRatio)
 private val AlexandriaTypography = Tune13Typography.inFamily(Alexandria, AlexandriaLineHeightRatio)
@@ -239,21 +273,33 @@ fun Tune13Theme(
     content: @Composable () -> Unit,
 ) {
     val isPersian = LocalConfiguration.current.locales.get(0)?.language == "fa"
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = when {
-            // Persian gets its own face wherever it is selected; every other locale
-            // keeps the six choices the font pack added.
-            isPersian -> VazirmatnTypography
-            font == AppFont.DEFAULT -> Tune13Typography
-            font == AppFont.SYSTEM -> SystemTypography
-            font == AppFont.READEX_PRO -> ReadexProTypography
-            font == AppFont.CAIRO -> CairoTypography
-            font == AppFont.ALEXANDRIA -> AlexandriaTypography
-            else -> LegacyTypography
-        },
-        content = content,
-    )
+    // The face's own ratio travels with the scale it belongs to, so a screen that
+    // pins a line height can ask the face that will draw rather than guess.
+    val ratio = when {
+        isPersian -> VazirmatnLineHeightRatio
+        font == AppFont.SYSTEM -> null
+        font == AppFont.READEX_PRO -> ReadexProLineHeightRatio
+        font == AppFont.CAIRO -> CairoLineHeightRatio
+        font == AppFont.ALEXANDRIA -> AlexandriaLineHeightRatio
+        else -> LineHeightRatio
+    }
+    CompositionLocalProvider(LocalLineHeightRatio provides ratio) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColors else LightColors,
+            typography = when {
+                // Persian gets its own face wherever it is selected; every other
+                // locale keeps the six choices the font pack added.
+                isPersian -> VazirmatnTypography
+                font == AppFont.DEFAULT -> Tune13Typography
+                font == AppFont.SYSTEM -> SystemTypography
+                font == AppFont.READEX_PRO -> ReadexProTypography
+                font == AppFont.CAIRO -> CairoTypography
+                font == AppFont.ALEXANDRIA -> AlexandriaTypography
+                else -> LegacyTypography
+            },
+            content = content,
+        )
+    }
 }
 
 /**

@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -80,6 +81,7 @@ import java.time.format.TextStyle as DateTextStyle
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import khaled.hassan.tune13.ui.theme.faceLineBox
 
 /**
  * One card of the year story, drawn over the backdrop the shell has already
@@ -142,9 +144,20 @@ fun YearSlideContent(
 
 // ── Type ────────────────────────────────────────────────────────────────────
 
-private val Setup = TextStyle(fontSize = 30.sp, lineHeight = 34.sp, letterSpacing = (-0.5).sp)
+private val Setup: TextStyle
+    @Composable
+    @ReadOnlyComposable
+    get() = TextStyle(fontSize = 30.sp, lineHeight = faceLineBox(30.sp, 34.sp), letterSpacing = (-0.5).sp)
 private val Huge = TextStyle(fontWeight = FontWeight.W900, letterSpacing = (-3).sp, color = Color.White)
-private val Detail = TextStyle(fontSize = 19.sp, lineHeight = 24.sp, fontWeight = FontWeight.W600, color = Color.White)
+private val Detail: TextStyle
+    @Composable
+    @ReadOnlyComposable
+    get() = TextStyle(
+        fontSize = 19.sp,
+        lineHeight = faceLineBox(19.sp, 24.sp),
+        fontWeight = FontWeight.W600,
+        color = Color.White,
+    )
 
 private fun huge(size: TextUnit) = Huge.copy(fontSize = size, lineHeight = size * 0.95f)
 
@@ -389,7 +402,7 @@ private fun ColumnScope.Minutes(year: ReplayYear, accent: Color, confetti: List<
             HeadlineRun(" " + stringResource(R.string.replay_year_minutes_days_end), bold = false),
         ),
         start = landed + 450,
-        style = Setup.copy(fontSize = 26.sp, lineHeight = 30.sp),
+        style = Setup.copy(fontSize = 26.sp, lineHeight = faceLineBox(26.sp, 30.sp)),
     )
 }
 
@@ -757,7 +770,7 @@ private fun ColumnScope.SongReveal(year: ReplayYear, accent: Color, confetti: Li
     )
     Text(
         song.artist,
-        style = Detail.copy(fontSize = 21.sp),
+        style = Detail.copy(fontSize = 21.sp, lineHeight = faceLineBox(21.sp, 24.sp)),
         color = accent,
         modifier = Modifier.enter(clock, reveal + 600),
     )

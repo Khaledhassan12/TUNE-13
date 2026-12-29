@@ -30,6 +30,7 @@ import khaled.hassan.tune13.data.compactCount
 import khaled.hassan.tune13.data.model.Song
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import khaled.hassan.tune13.ui.theme.faceLineBox
 
 // Body height adapts to the 5 standard rows (measured), so it fits any phone/font like before.
 
@@ -76,7 +77,7 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
                 Text(
                     text = song.title,
                     modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                     color = onSurface,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
@@ -85,7 +86,7 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
                 if (song.artist.isNotBlank()) {
                     Text(
                         text = song.artist,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                         color = onSurface.copy(alpha = 0.6f),
                         textAlign = TextAlign.Center,
                         maxLines = 1,
@@ -128,7 +129,7 @@ internal fun SongInfoDialog(song: Song, onDismiss: () -> Unit) {
                                 Text(
                                     text = stringResource(R.string.song_info_error),
                                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
-                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp),
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = faceLineBox(12.sp, 15.sp)),
                                     color = MaterialTheme.colorScheme.error,
                                 )
                             }
@@ -223,7 +224,7 @@ private fun SongInfoCreditRow(role: String, names: String) {
     ) {
         Text(
             text = role,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
             color = onSurface.copy(alpha = 0.6f),
         )
         Text(

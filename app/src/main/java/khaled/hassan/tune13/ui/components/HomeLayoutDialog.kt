@@ -60,6 +60,7 @@ import khaled.hassan.tune13.ui.player.edgeScrollSpeed
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
+import khaled.hassan.tune13.ui.theme.faceLineBox
 
 /**
  * The listener's Home order and visibility, in one card: tick a row to keep it
@@ -142,7 +143,7 @@ fun HomeLayoutDialog(
                     modifier = Modifier.padding(top = 4.dp),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 13.sp,
-                        lineHeight = 17.sp,
+                        lineHeight = faceLineBox(13.sp, 17.sp),
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,

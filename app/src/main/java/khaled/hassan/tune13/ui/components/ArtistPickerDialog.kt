@@ -49,6 +49,7 @@ import khaled.hassan.tune13.data.model.ROW_ART_PX
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.data.model.artworkAt
 import khaled.hassan.tune13.ui.icons.SfIcons
+import khaled.hassan.tune13.ui.theme.faceLineBox
 
 /**
  * Which of a collaboration's credited artists to open.
@@ -107,7 +108,7 @@ fun ArtistPickerDialog(
                 Text(
                     text = song.title,
                     modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                     color = onSurface,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
@@ -116,7 +117,7 @@ fun ArtistPickerDialog(
                 if (song.artist.isNotBlank()) {
                     Text(
                         text = song.artist,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                         color = onSurface.copy(alpha = 0.6f),
                         textAlign = TextAlign.Center,
                         maxLines = 1,

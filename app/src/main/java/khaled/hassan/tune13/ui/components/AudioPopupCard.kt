@@ -32,6 +32,7 @@ import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.ui.utils.containSheetGestures
 import khaled.hassan.tune13.ui.player.LocalPlayerFrost
 import dev.chrisbanes.haze.HazeState
+import khaled.hassan.tune13.ui.theme.faceLineBox
 
 private val POPUP_CARD_SHAPE = RoundedCornerShape(ALERT_CORNER)
 private val POPUP_SCRIM_COLOR = Color.Black.copy(alpha = 0.4f)
@@ -120,7 +121,7 @@ internal fun AudioPopupCard(
                     modifier = Modifier.padding(top = 4.dp),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 13.sp,
-                        lineHeight = 17.sp,
+                        lineHeight = faceLineBox(13.sp, 17.sp),
                     ),
                     color = Color.White.copy(alpha = 0.7f),
                     textAlign = TextAlign.Center,

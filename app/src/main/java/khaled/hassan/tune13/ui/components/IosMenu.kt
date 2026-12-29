@@ -81,6 +81,7 @@ import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
+import khaled.hassan.tune13.ui.theme.faceLineBox
 
 /**
  * The colours of an iOS-style menu panel: a charcoal or frost slab with its
@@ -302,7 +303,7 @@ fun RowScope.IosMenuQuickAction(
             text = label,
             color = color,
             fontSize = 12.sp,
-            lineHeight = 15.sp,
+            lineHeight = faceLineBox(12.sp, 15.sp),
             fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -376,7 +377,7 @@ fun IosMenuRow(
                 color = foreground.copy(alpha = foreground.alpha * alpha),
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontSize = 17.sp,
-                    lineHeight = 21.sp,
+                    lineHeight = faceLineBox(17.sp, 21.sp),
                     letterSpacing = (-0.3).sp,
                 ),
                 maxLines = 2,
@@ -387,7 +388,7 @@ fun IosMenuRow(
                     text = description,
                     color = colors.secondaryLabel.copy(alpha = colors.secondaryLabel.alpha * alpha),
                     fontSize = 14.sp,
-                    lineHeight = 17.sp,
+                    lineHeight = faceLineBox(14.sp, 17.sp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

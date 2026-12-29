@@ -71,6 +71,7 @@ import khaled.hassan.tune13.playback.SleepTimer
 import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.ui.components.thumbnailBorder
 import khaled.hassan.tune13.ui.theme.ArtworkPalette
+import khaled.hassan.tune13.ui.theme.faceLineBox
 import khaled.hassan.tune13.data.model.ArtistRef
 import khaled.hassan.tune13.data.model.openableArtists
 import kotlinx.coroutines.delay
@@ -735,7 +736,7 @@ private fun SleepTimerHeader(title: String, subtitle: String, onBack: () -> Unit
                 text = title,
                 style = MaterialTheme.typography.bodyLarge.copy(
                     fontSize = 17.sp,
-                    lineHeight = 21.sp,
+                    lineHeight = faceLineBox(17.sp, 21.sp),
                     letterSpacing = (-0.3).sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
@@ -744,7 +745,7 @@ private fun SleepTimerHeader(title: String, subtitle: String, onBack: () -> Unit
             Text(
                 text = subtitle,
                 fontSize = 14.sp,
-                lineHeight = 17.sp,
+                lineHeight = faceLineBox(14.sp, 17.sp),
                 color = colors.secondaryLabel,
             )
         }

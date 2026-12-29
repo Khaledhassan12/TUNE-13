@@ -78,6 +78,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import khaled.hassan.tune13.ui.theme.faceLineBox
 
 private val PIPELINE_ICON_TINT = Color.White.copy(alpha = 0.6f)
 
@@ -918,7 +919,7 @@ private fun PipelineRow(label: String, value: String) {
             text = text,
             style = MaterialTheme.typography.bodySmall.copy(
                 fontSize = 12.5.sp,
-                lineHeight = 17.sp,
+                lineHeight = faceLineBox(12.5.sp, 17.sp),
             ),
         )
     }
@@ -984,7 +985,7 @@ private fun CodecUpgradeNote(current: String, better: String) {
             text = stringResource(R.string.bt_codec_upgrade_title, better),
             style = MaterialTheme.typography.bodySmall.copy(
                 fontSize = 12.5.sp,
-                lineHeight = 17.sp,
+                lineHeight = faceLineBox(12.5.sp, 17.sp),
                 fontWeight = FontWeight.SemiBold,
                 color = Color(0xFF64B5F6),
             ),
@@ -997,7 +998,7 @@ private fun CodecUpgradeNote(current: String, better: String) {
             ),
             style = MaterialTheme.typography.bodySmall.copy(
                 fontSize = 11.sp,
-                lineHeight = 14.sp,
+                lineHeight = faceLineBox(11.sp, 14.sp),
                 color = Color.White.copy(alpha = 0.72f),
             ),
         )
@@ -1010,7 +1011,7 @@ private fun PipelineNote(text: String) {
         text = text,
         style = MaterialTheme.typography.bodySmall.copy(
             fontSize = 11.sp,
-            lineHeight = 14.sp,
+            lineHeight = faceLineBox(11.sp, 14.sp),
             color = Color.White.copy(alpha = 0.60f),
         ),
         modifier = Modifier

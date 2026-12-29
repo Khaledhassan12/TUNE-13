@@ -138,6 +138,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import khaled.hassan.tune13.ui.theme.faceLineBox
 
 // The sheet is always dark, so the orb uses the same faint white lift as the
 // dark-theme nav bar. A black tint would read as a hole rather than glass.
@@ -991,7 +992,7 @@ private fun RecognitionMessageContent(
                 text = body,
                 color = Color.White.copy(alpha = 0.62f),
                 fontSize = 15.sp,
-                lineHeight = 21.sp,
+                lineHeight = faceLineBox(15.sp, 21.sp),
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(gapUnderBody))
@@ -1051,7 +1052,7 @@ private fun MicrophoneDeniedContent(canAskAgain: Boolean, onEnable: () -> Unit) 
             text = stringResource(R.string.recognition_permission_body),
             color = Color.White.copy(alpha = 0.62f),
             fontSize = 15.sp,
-            lineHeight = 21.sp,
+            lineHeight = faceLineBox(15.sp, 21.sp),
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(28.dp))

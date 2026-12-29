@@ -42,6 +42,7 @@ import khaled.hassan.tune13.playback.cast.CastController
 import khaled.hassan.tune13.ui.haptics.Haptic
 import khaled.hassan.tune13.ui.haptics.rememberHaptics
 import dev.chrisbanes.haze.HazeState
+import khaled.hassan.tune13.ui.theme.faceLineBox
 
 /**
  * Where to send the music: the receivers on this network, opened from the
@@ -202,7 +203,7 @@ private fun SearchingRow() {
         Text(
             text = stringResource(R.string.cast_searching_hint),
             modifier = Modifier.padding(top = 4.dp),
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = faceLineBox(12.5.sp, 17.sp)),
             color = Color.White.copy(alpha = 0.6f),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
