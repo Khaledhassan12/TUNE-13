@@ -373,6 +373,15 @@ fun CelebrationBurst(
     sizeFrom: Float = 4f,
     sizeTo: Float = 11f,
     tidy: Boolean = false,
+    /**
+     * Thrown up from the bottom edge as a fountain rather than out from the
+     * middle: the shape his recording has. [emitMs] staggers the pieces so the
+     * fountain builds instead of appearing all at once, and [durationMs] is how
+     * long the whole thing runs before the last piece is gone.
+     */
+    fountain: Boolean = false,
+    emitMs: Long = 0,
+    durationMs: Long = (BURST_SECONDS * 1000).toLong(),
 ) {
     val parts = remember(count, seed, tidy) {
         val random = Random(seed)
@@ -395,8 +404,9 @@ fun CelebrationBurst(
     Spacer(
         modifier.drawBehind {
             val t = (elapsedMs() - at) / 1000f
-            if (t < 0f || t > BURST_SECONDS || colors.isEmpty()) return@drawBehind
-            val fade = 1f - (t / BURST_SECONDS).let { it * it }
+            val life = durationMs / 1000f
+            if (t < 0f || t > life || colors.isEmpty()) return@drawBehind
+            val fade = 1f - (t / life).let { it * it }
             val reach = size.minDimension / 2f
             val gravity = reach * 0.9f
             for (i in 0 until count) {
@@ -404,8 +414,21 @@ fun CelebrationBurst(
                 val angle = parts[b]
                 val speed = parts[b + 1] * reach * 1.7f
                 val drag = 1f - exp(-t * 3.2f)
-                val x = center.x + cos(angle) * speed * drag / 3.2f
-                val y = center.y + sin(angle) * speed * drag / 3.2f + gravity * t * t * 0.5f
+                val x: Float
+                val y: Float
+                if (fountain) {
+                    // Up from the bottom edge, spread across the width: each
+                    // piece leaves a moment after the one before it, so the
+                    // column builds and then opens out as it loses speed.
+                    val delay = (i % 9) / 9f * (emitMs / 1000f)
+                    val tau = (t - delay).coerceAtLeast(0f)
+                    val open = 1f - exp(-tau * 2.4f)
+                    x = center.x + cos(angle) * speed * open / 2.4f * 1.9f
+                    y = size.height + sin(angle) * speed * open / 2.4f + gravity * tau * tau * 0.5f
+                } else {
+                    x = center.x + cos(angle) * speed * drag / 3.2f
+                    y = center.y + sin(angle) * speed * drag / 3.2f + gravity * t * t * 0.5f
+                }
                 val side = parts[b + 3].dp.toPx()
                 val color = colors[(parts[b + 4] * colors.size).toInt().coerceIn(0, colors.lastIndex)]
                     .copy(alpha = fade)

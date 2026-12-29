@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.chrisbanes.haze.HazeState
 import khaled.hassan.tune13.ui.replay.year.CelebrationBurst
+import khaled.hassan.tune13.ui.replay.year.easeOutCubic
+import khaled.hassan.tune13.ui.replay.year.window
 import khaled.hassan.tune13.data.luck.LuckPick
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.playback.QueueSource
@@ -158,7 +160,16 @@ fun LuckReveal(
     // What the celebration throws: the artwork's own colour, the app's accent
     // and white, so it belongs to the song that just landed.
     val celebrateColors = remember(palette) {
-        listOf(palette.accent, palette.accent.copy(alpha = 0.85f), MaterialTheme.colorScheme.primary, Color.White)
+        // Gold first, because that is what he filmed and what a celebration
+        // looks like; then the artwork's own colour and white, so a few pieces
+        // belong to the song that just landed rather than to the party.
+        listOf(
+            Color(0xFFFFD479),
+            Color(0xFFFFB347),
+            Color(0xFFE8A33D),
+            palette.accent,
+            Color.White,
+        )
     }
 
 
@@ -239,7 +250,7 @@ fun LuckReveal(
         // thrown for the card that has just landed.
         launch {
             celebrate.snapTo(0f)
-            celebrate.animateTo(1f, tween(durationMillis = LUCK_CELEBRATE_MILLIS, easing = LinearEasing))
+            celebrate.animateTo(1f, tween(durationMillis = LUCK_CELEBRATE_MILLIS.toInt(), easing = LinearEasing))
         }
         // The hand-over and the deal run beside the smoke's own wind-down: the
         // card is a card within a fifth of a second, and its contents arrive
@@ -309,8 +320,27 @@ fun LuckReveal(
             // The year story's celebration, over the smoke and under the card:
             // more pieces than the story throws, bigger, and spread evenly
             // round the ring so it reads as arranged rather than shaken out.
+            // One ring of the artwork's own light, opened out from behind the
+            // card as it lands and gone in a beat: the card catching its own
+            // colour, which is the quietest thing that can still read as a
+            // moment.
+            Spacer(
+                Modifier
+                    .fillMaxSize()
+                    .drawBehind {
+                        val p = celebrate.value.coerceIn(0f, 1f)
+                        val open = easeOutCubic(window(p * LUCK_CELEBRATE_MILLIS.toFloat(), 0f, LUCK_RING_MILLIS.toLong()))
+                        if (open <= 0f) return@drawBehind
+                        val radius = size.minDimension * (0.18f + 0.42f * open)
+                        drawCircle(
+                            color = resultInk.copy(alpha = 0.30f * (1f - open)),
+                            radius = radius,
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
+                        )
+                    },
+            )
             CelebrationBurst(
-                elapsedMs = { celebrate.value * LUCK_CELEBRATE_MILLIS },
+                elapsedMs = { celebrate.value * LUCK_CELEBRATE_MILLIS.toFloat() },
                 at = 0L,
                 colors = celebrateColors,
                 modifier = Modifier.fillMaxSize(),
@@ -319,6 +349,9 @@ fun LuckReveal(
                 sizeFrom = LUCK_CELEBRATE_SIZE_FROM,
                 sizeTo = LUCK_CELEBRATE_SIZE_TO,
                 tidy = true,
+                fountain = true,
+                emitMs = LUCK_CELEBRATE_EMIT_MILLIS,
+                durationMs = LUCK_CELEBRATE_MILLIS,
             )
             Spacer(
                 Modifier
@@ -830,11 +863,17 @@ fun LuckHost(
 }
 
 /** How long the landing celebration runs, in milliseconds. */
-private const val LUCK_CELEBRATE_MILLIS = 2_400
+private const val LUCK_CELEBRATE_MILLIS = 6_000L
 
 /** Pieces thrown at the landing: more than the year story's 56. */
-private const val LUCK_CELEBRATE_COUNT = 96
+private const val LUCK_CELEBRATE_COUNT = 180
 
 /** Piece sizes in dp: bigger than the story's 4 to 11. */
-private const val LUCK_CELEBRATE_SIZE_FROM = 6f
-private const val LUCK_CELEBRATE_SIZE_TO = 16f
+private const val LUCK_CELEBRATE_SIZE_FROM = 4f
+private const val LUCK_CELEBRATE_SIZE_TO = 18f
+
+/** How long the fountain takes to empty itself: the rest is the settle. */
+private const val LUCK_CELEBRATE_EMIT_MILLIS = 600L
+
+/** The ring of the artwork's colour that opens out as the card lands. */
+private const val LUCK_RING_MILLIS = 900L
