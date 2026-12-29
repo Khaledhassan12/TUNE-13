@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -185,6 +186,17 @@ val Alexandria = FontFamily(
 private const val LineHeightRatio = 1.1934f
 
 /**
+ * The same figure for a face that is not SF Pro, measured off the file rather
+ * than assumed: ascent minus descent over the em, from the font's own hhea
+ * table. Cairo is the reason this exists — 1303 + 571 over 1000 em is 1.874,
+ * and a line set at SF Pro's 1.1934 clipped every descender it had, which in
+ * Arabic is most of the word.
+ */
+private const val AlexandriaLineHeightRatio = 1.219f
+private const val ReadexProLineHeightRatio = 1.250f
+private const val CairoLineHeightRatio = 1.874f
+
+/**
  * [Tune13Typography] set in [family]: the same sizes and weights, no tracking,
  * and [LineHeightRatio] as the line height.
  *
@@ -194,19 +206,31 @@ private const val LineHeightRatio = 1.1934f
  * wants no tracking at all. So every family other than SF Pro is set at zero,
  * Latin included, which is also what these faces were drawn for.
  */
-private fun Typography.inFamily(family: FontFamily) = mapStyles { style ->
+private fun Typography.inFamily(
+    family: FontFamily,
+    lineHeightRatio: Float? = LineHeightRatio,
+) = mapStyles { style ->
     style.copy(
         fontFamily = family,
         letterSpacing = 0.sp,
-        lineHeight = if (style.fontSize.value > 0f) style.fontSize * LineHeightRatio else style.lineHeight,
+        // A face whose own line box is taller than the ratio given would clip
+        // its descenders in any row sized to the line height, so a bundled face
+        // is set to its own figure. The phone's own typeface is left to the
+        // platform: its metrics are unknown here, and the platform already
+        // knows how to lay it out.
+        lineHeight = when {
+            lineHeightRatio == null -> TextUnit.Unspecified
+            style.fontSize.value > 0f -> style.fontSize * lineHeightRatio
+            else -> style.lineHeight
+        },
     )
 }
 
 /** The phone's own typeface, so a font picked in the phone's settings reaches the app. */
-private val SystemTypography = Tune13Typography.inFamily(FontFamily.Default)
-private val ReadexProTypography = Tune13Typography.inFamily(ReadexPro)
-private val CairoTypography = Tune13Typography.inFamily(Cairo)
-private val AlexandriaTypography = Tune13Typography.inFamily(Alexandria)
+private val SystemTypography = Tune13Typography.inFamily(FontFamily.Default, lineHeightRatio = null)
+private val ReadexProTypography = Tune13Typography.inFamily(ReadexPro, ReadexProLineHeightRatio)
+private val CairoTypography = Tune13Typography.inFamily(Cairo, CairoLineHeightRatio)
+private val AlexandriaTypography = Tune13Typography.inFamily(Alexandria, AlexandriaLineHeightRatio)
 
 @Composable
 fun Tune13Theme(

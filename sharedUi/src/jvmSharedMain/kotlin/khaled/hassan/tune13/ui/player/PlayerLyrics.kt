@@ -2918,8 +2918,15 @@ private fun CurrentLyricLine(
     // One line box whatever the script: left to the font, a Devanagari or
     // Gurmukhi line is taller than a Latin one and the credits and artwork
     // above this strip shift up and down as lines change language.
+    // The taller of the strip's own 20sp and whatever the theme's line box is:
+    // a face whose ascenders and descenders need more than 20sp — Cairo needs
+    // 1.874 em, which at 16sp is 30sp — had its descenders cut off here, and in
+    // Arabic the descenders are half the word. The slot above the scrubber is
+    // measured from the same figure, so the two stay in step.
+    val themeLine = MaterialTheme.typography.titleMedium.lineHeight
+    val stripLineHeight = if (themeLine.isSpecified) maxOf(themeLine, STRIP_LINE_HEIGHT) else STRIP_LINE_HEIGHT
     val stripStyle = MaterialTheme.typography.titleMedium.copy(
-        lineHeight = STRIP_LINE_HEIGHT,
+        lineHeight = stripLineHeight,
         lineHeightStyle = LineHeightStyle(
             alignment = LineHeightStyle.Alignment.Center,
             trim = LineHeightStyle.Trim.None,
