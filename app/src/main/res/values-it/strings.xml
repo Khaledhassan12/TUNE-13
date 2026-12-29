@@ -278,6 +278,7 @@
     <string name="glass_percent_value">%1$d%%</string>
     <string name="glass_blur_value">%1$d dp</string>
     <string name="liquid_glass_unavailable">Richiede Android 12 o versioni successive</string>
+    <string name="glass_controls_off_hint">Turn Liquid Glass on above to adjust how the glass looks.</string>
     <string name="full_screen_cover_art">Copertina a tutto schermo</string>
     <string name="animated_cover_art">Copertina animata</string>
     <string name="synced_lyrics">Testi sincronizzati</string>

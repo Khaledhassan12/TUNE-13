@@ -436,6 +436,7 @@
     <string name="progressive_blur">Progressive Blur</string>
     <string name="glass_performance">Better Performance for Glass</string>
     <string name="liquid_glass_unavailable">Requires Android 12 or newer</string>
+    <string name="glass_controls_off_hint">Turn Liquid Glass on above to adjust how the glass looks.</string>
     <string name="full_screen_cover_art">Full-screen cover art</string>
     <string name="player_theme">Player theme</string>
     <string name="player_theme_default">Default</string>

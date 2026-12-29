@@ -372,6 +372,7 @@
     <string name="glass_percent_value">%1$d%%</string>
     <string name="glass_blur_value">%1$d dp</string>
     <string name="liquid_glass_unavailable">Android 12 이상 필요</string>
+    <string name="glass_controls_off_hint">Turn Liquid Glass on above to adjust how the glass looks.</string>
     <string name="full_screen_cover_art">전체화면 앨범 아트</string>
     <string name="player_theme">플레이어 테마</string>
     <string name="player_theme_default">기본</string>

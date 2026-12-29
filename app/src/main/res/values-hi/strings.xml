@@ -983,6 +983,7 @@
     <string name="glass_blur_value">%1$d dp</string>
 
     <string name="liquid_glass_unavailable">Android 12 या नए की आवश्यकता है</string>
+    <string name="glass_controls_off_hint">Turn Liquid Glass on above to adjust how the glass looks.</string>
 
     <string name="listen_as">इस रूप में सुनें</string>
 

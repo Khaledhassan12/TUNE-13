@@ -988,6 +988,7 @@
     <string name="glass_blur_value">%1$d dp</string>
 
     <string name="liquid_glass_unavailable">Requer Android 12 ou superior</string>
+    <string name="glass_controls_off_hint">Turn Liquid Glass on above to adjust how the glass looks.</string>
 
     <string name="listen_as">Ouvir como</string>
 

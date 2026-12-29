@@ -1604,11 +1604,25 @@ fun SettingsScreen(
                     onClick = { AppSettings.setLiquidGlass(!liquidGlass) },
                 )
             }
-            // One line each, like Direct Source Stream under Sources, and only
-            // while Liquid Glass is on: they qualify the glass rather than standing
-            // on their own. Progressive Blur has its own switch because it costs
-            // frames of its own. Reduce dynamic blur turns it off.
-            if (liquidGlass && liquidGlassSupported) {
+            // One line each, like Direct Source Stream under Sources. They
+            // qualify the glass rather than standing on their own, and they are
+            // always drawn: a phone that cannot do Liquid Glass, or one where it
+            // is simply switched off, sees them dimmed with one line saying
+            // which of the two it is, instead of a settings page that quietly
+            // has fewer rows than another phone's.
+            run {
+                val glassControlsEnabled = liquidGlass && liquidGlassSupported
+                if (!glassControlsEnabled) {
+                    SettingsNoteRow(
+                        stringResource(
+                            if (liquidGlassSupported) {
+                                R.string.glass_controls_off_hint
+                            } else {
+                                R.string.liquid_glass_unavailable
+                            },
+                        ),
+                    )
+                }
                 // The three glass sliders, ported from Melo's glass options: what the
                 // glass looks like, listed before the two switches that decide what it
                 // costs. Each keeps its own value while the finger is down and saves
@@ -1630,6 +1644,7 @@ fun SettingsScreen(
                         onSliderValueFinished = { AppSettings.setGlassTransparency(transparency) },
                         valueRange = 0f..1f,
                         steps = 0,
+                        enabled = glassControlsEnabled,
                     )
                 }
                 val glassBlurTitle = stringResource(R.string.glass_blur)
@@ -1645,6 +1660,7 @@ fun SettingsScreen(
                         onSliderValueFinished = { AppSettings.setGlassBlur(blur) },
                         valueRange = 0f..AppSettings.MAX_GLASS_BLUR_DP,
                         steps = 0,
+                        enabled = glassControlsEnabled,
                     )
                 }
                 val glassSaturationTitle = stringResource(R.string.glass_saturation)
@@ -1664,6 +1680,7 @@ fun SettingsScreen(
                         onSliderValueFinished = { AppSettings.setGlassSaturation(saturation) },
                         valueRange = 0f..AppSettings.MAX_GLASS_SATURATION,
                         steps = 0,
+                        enabled = glassControlsEnabled,
                     )
                 }
                 val glassPerformanceTitle = stringResource(R.string.glass_performance)
@@ -1673,6 +1690,7 @@ fun SettingsScreen(
                         subtitle = stringResource(R.string.glass_performance_subtitle),
                         checked = glassPerformance,
                         onCheckedChange = AppSettings::setGlassPerformance,
+                        enabled = glassControlsEnabled,
                     )
                 }
                 val progressiveBlurTitle = stringResource(R.string.progressive_blur)
@@ -1682,6 +1700,7 @@ fun SettingsScreen(
                         subtitle = stringResource(R.string.progressive_blur_subtitle),
                         checked = progressiveBlur,
                         onCheckedChange = AppSettings::setProgressiveBlur,
+                        enabled = glassControlsEnabled,
                     )
                 }
             }
@@ -3714,6 +3733,23 @@ private val LocalSubRowStandalone = staticCompositionLocalOf { false }
  * the same gap above its title as below it, or the title sits on the line.
  */
 @Composable
+/**
+ * One plain line inside a settings group, for a rule or a reason that belongs
+ * to the rows around it rather than to a row of its own.
+ *
+ * Same theme and same inset as the rows: it is a sentence in the list, not a
+ * card, and it never carries a control.
+ */
+@Composable
+internal fun SettingsNoteRow(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 2.dp, bottom = 10.dp),
+    )
+}
+
 internal fun SettingsSubRow(
     title: String,
     checked: Boolean,
@@ -3808,6 +3844,11 @@ internal fun SliderRow(
     subtitle: String? = null,
     /** Called once when the finger lifts, for a caller that saves the drag as one write. */
     onSliderValueFinished: (() -> Unit)? = null,
+    /**
+     * False draws the slider dimmed and takes its finger: the row still says
+     * what it is and why it cannot be used, rather than disappearing.
+     */
+    enabled: Boolean = true,
 ) {
     val colors = SliderDefaults.colors(
         thumbColor = MaterialTheme.colorScheme.primary,
@@ -3816,7 +3857,11 @@ internal fun SliderRow(
         // against the card, so only the filled half of the track ever showed.
         inactiveTrackColor = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Column(Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 12.dp, bottom = 4.dp)) {
+    Column(
+        Modifier
+            .padding(start = ROW_INSET, end = ROW_INSET, top = 12.dp, bottom = 4.dp)
+            .alpha(if (enabled) 1f else 0.45f),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = icon,
@@ -3852,6 +3897,7 @@ internal fun SliderRow(
             onValueChangeFinished = onSliderValueFinished,
             valueRange = valueRange,
             steps = steps,
+            enabled = enabled,
             colors = colors,
             // Bare track: the step ticks and the end-stop dot are noise when the
             // value is already spelled out on the line above.
