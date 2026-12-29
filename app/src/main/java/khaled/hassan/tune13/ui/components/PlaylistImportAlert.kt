@@ -51,6 +51,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import khaled.hassan.tune13.ui.theme.faceLineBox
 
 private val IMPORT_LANGUAGES = listOf(
     "Tamil",
@@ -285,7 +286,7 @@ fun PlaylistImportAlert(
                     Text(
                         text = partial,
                         modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                     )
@@ -294,7 +295,7 @@ fun PlaylistImportAlert(
                     Text(
                         text = stringResource(R.string.spotify_import_unmatched, missed.size),
                         modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                     )
@@ -327,7 +328,7 @@ fun PlaylistImportAlert(
                         },
                     ),
                     modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                     color = when {
                         status == null -> MaterialTheme.colorScheme.onSurface
                         failed -> MaterialTheme.colorScheme.error
@@ -546,7 +547,7 @@ private fun TracklistField(
         if (value.isEmpty()) {
             Text(
                 text = placeholder,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -556,7 +557,7 @@ private fun TracklistField(
             enabled = enabled,
             textStyle = TextStyle(
                 fontSize = 13.sp,
-                lineHeight = 17.sp,
+                lineHeight = faceLineBox(13.sp, 17.sp),
                 color = MaterialTheme.colorScheme.onBackground,
             ),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),

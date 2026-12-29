@@ -68,6 +68,7 @@ import khaled.hassan.tune13.ui.components.PillTextField
 import khaled.hassan.tune13.ui.components.QrCode
 import khaled.hassan.tune13.ui.components.SCRIM_COLOR
 import khaled.hassan.tune13.ui.components.lightweightLiquidGlass
+import khaled.hassan.tune13.ui.theme.faceLineBox
 
 /**
  * Which of the party sheets is up, if any.
@@ -1069,7 +1070,7 @@ internal fun JamTapAlert(
                         text = stringResource(trouble.bodyRes()),
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontSize = 13.sp,
-                            lineHeight = 17.sp,
+                            lineHeight = faceLineBox(13.sp, 17.sp),
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,

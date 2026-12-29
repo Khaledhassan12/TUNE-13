@@ -39,6 +39,7 @@ import khaled.hassan.tune13.sharedui.resources.Res
 import khaled.hassan.tune13.sharedui.resources.ic_logo
 import khaled.hassan.tune13.ui.icons.SfIcons
 import org.jetbrains.compose.resources.painterResource
+import khaled.hassan.tune13.ui.theme.faceLineBox
 
 /**
  * What is about to happen, said before it does.
@@ -97,7 +98,7 @@ fun SignInNoticeSheet(
                 Text(
                     text = stringResource(R.string.sign_in_notice_why),
                     style = MaterialTheme.typography.bodyLarge,
-                    lineHeight = 22.sp,
+                    lineHeight = faceLineBox(16.sp, 22.sp),
                     color = Color.White.copy(alpha = 0.70f),
                 )
                 Spacer(Modifier.height(20.dp))
@@ -144,7 +145,7 @@ private fun NoticeRow(icon: androidx.compose.ui.graphics.vector.ImageVector, tex
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
-            lineHeight = 20.sp,
+            lineHeight = faceLineBox(14.sp, 20.sp),
             color = Color.White.copy(alpha = 0.88f),
         )
     }

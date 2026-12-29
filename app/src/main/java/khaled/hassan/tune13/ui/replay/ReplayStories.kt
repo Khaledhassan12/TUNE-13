@@ -78,6 +78,7 @@ import khaled.hassan.tune13.ui.player.MeshGradientBackground
 import khaled.hassan.tune13.ui.player.MeshPalette
 import khaled.hassan.tune13.ui.player.rememberArtworkColors
 import khaled.hassan.tune13.ui.theme.AccentRed
+import khaled.hassan.tune13.ui.theme.faceLineBox
 import kotlinx.coroutines.launch
 
 /**
@@ -558,7 +559,7 @@ private fun Headline(parts: List<HeadlineRun>) {
         },
         style = MaterialTheme.typography.displayLarge,
         fontSize = 30.sp,
-        lineHeight = 37.sp,
+        lineHeight = faceLineBox(30.sp, 37.sp),
         modifier = Modifier.fillMaxWidth(),
     )
 }
@@ -647,7 +648,7 @@ private fun ColumnScope.Leaderboard(
                 text = lead.title,
                 style = MaterialTheme.typography.headlineMedium,
                 fontSize = 26.sp,
-                lineHeight = 30.sp,
+                lineHeight = faceLineBox(26.sp, 30.sp),
                 fontWeight = FontWeight.W800,
                 color = Color.White,
                 maxLines = 3,
@@ -712,7 +713,7 @@ private fun ColumnScope.Genres(summary: ReplaySummary, headline: List<HeadlineRu
         text = lead.title,
         style = MaterialTheme.typography.displayLarge,
         fontSize = 60.sp,
-        lineHeight = 62.sp,
+        lineHeight = faceLineBox(60.sp, 62.sp),
         fontWeight = FontWeight.W800,
         color = Color.White,
         maxLines = 2,

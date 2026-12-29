@@ -56,6 +56,7 @@ import kotlinx.coroutines.launch
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
+import khaled.hassan.tune13.ui.theme.faceLineBox
 
 /**
  * Same UIAlertController shape as [UpdateAvailableDialog] — frosted card,
@@ -87,7 +88,7 @@ fun ListenBrainzTokenAlert(
             Text(
                 text = stringResource(R.string.listenbrainz_token_description),
                 modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
@@ -147,7 +148,7 @@ fun ResonanceLoginAlert(
             Text(
                 text = error ?: stringResource(R.string.resonance_login_description),
                 modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                 color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
@@ -291,7 +292,7 @@ fun LastfmLoginAlert(
                     if (waiting) R.string.lastfm_waiting_for_approval else R.string.lastfm_login_description,
                 ),
                 modifier = Modifier.padding(top = 4.dp),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                 color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
@@ -346,7 +347,7 @@ fun DiscordTokenAlert(
             Text(
                 text = error ?: stringResource(R.string.discord_token_description),
                 modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                 color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
@@ -415,7 +416,7 @@ fun TextValueAlert(
             Text(
                 text = message,
                 modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
@@ -499,7 +500,7 @@ fun ServerEditorAlert(
             Text(
                 text = status ?: description,
                 modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                 color = when {
                     status == null -> MaterialTheme.colorScheme.onSurface
                     statusIsGood -> MaterialTheme.colorScheme.primary
@@ -758,7 +759,7 @@ fun WebDavConflictAlert(
             Text(
                 text = stringResource(R.string.webdav_conflict_message),
                 modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
@@ -824,7 +825,7 @@ fun ConfirmationAlert(
             Text(
                 text = description,
                 modifier = Modifier.padding(top = 4.dp),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
@@ -898,7 +899,7 @@ private fun InfoAlertFrame(
             Text(
                 text = description,
                 modifier = Modifier.padding(top = 4.dp),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
@@ -946,7 +947,7 @@ fun <T> ChoiceAlert(
                 Text(
                     text = message,
                     modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                 )
@@ -1000,7 +1001,7 @@ private fun ChoiceRow(
             if (detail != null) {
                 Text(
                     text = detail,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 15.sp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = faceLineBox(12.sp, 15.sp)),
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                 )
             }

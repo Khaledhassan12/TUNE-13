@@ -48,6 +48,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 import java.util.Locale
+import khaled.hassan.tune13.ui.theme.faceLineBox
 
 /** Language tag paired with its display-name string.
  *
@@ -192,7 +193,7 @@ fun AppLanguageDialog(
                     modifier = Modifier.padding(top = 4.dp),
                     style = MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 13.sp,
-                        lineHeight = 17.sp,
+                        lineHeight = faceLineBox(13.sp, 17.sp),
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,

@@ -47,6 +47,7 @@ import khaled.hassan.tune13.data.sources.addon.AddonClient
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import kotlinx.coroutines.launch
+import khaled.hassan.tune13.ui.theme.faceLineBox
 
 /**
  * The app-wide proxy editor, opened from Settings > Network.
@@ -100,7 +101,7 @@ fun GlobalProxyEditorAlert(
                 Spacer(Modifier.height(10.dp))
                 Text(
                     text = stringResource(R.string.proxy_https_note),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = faceLineBox(12.sp, 16.sp)),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -209,7 +210,7 @@ fun SourceProxyEditorAlert(
             Spacer(Modifier.height(8.dp))
             Text(
                 text = modeDetail(draft.mode),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = faceLineBox(12.sp, 16.sp)),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (draft.mode == ProxyMode.CUSTOM) {
@@ -231,7 +232,7 @@ fun SourceProxyEditorAlert(
                     Spacer(Modifier.height(10.dp))
                     Text(
                         text = stringResource(R.string.proxy_https_note),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = faceLineBox(12.sp, 16.sp)),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -403,7 +404,7 @@ private fun ProxyAlertBody(
         Text(
             text = status?.message ?: description,
             modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = faceLineBox(13.sp, 17.sp)),
             color = when {
                 status == null -> MaterialTheme.colorScheme.onSurface
                 status.good -> MaterialTheme.colorScheme.primary
@@ -440,7 +441,7 @@ private fun ProxyToggleRow(
             )
             Text(
                 text = stringResource(R.string.proxy_enable_subtitle),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = faceLineBox(12.sp, 16.sp)),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -515,7 +516,7 @@ private fun ProxyEndpointFields(
     Spacer(Modifier.height(6.dp))
     Text(
         text = stringResource(R.string.proxy_credentials_hint),
-        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 16.sp),
+        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = faceLineBox(12.sp, 16.sp)),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
