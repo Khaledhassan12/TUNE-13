@@ -3749,6 +3749,7 @@ internal fun SettingsNoteRow(text: String) {
  * Also drawn as a plain toggle row of its own, under a divider. There it gets
  * the same gap above its title as below it, or the title sits on the line.
  */
+@Composable
 internal fun SettingsSubRow(
     title: String,
     checked: Boolean,
