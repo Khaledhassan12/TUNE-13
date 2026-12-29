@@ -2144,7 +2144,7 @@
     <string name="pipeline_pcm_data_rate">PCM Data Rate</string>
     <string name="recognition_cancel">Cancel</string>
     <string name="recognition_enable_microphone">Allow the microphone</string>
-    <string name="recognition_failed_hint">Couldn\\'t look it up. Check your connection and try again.</string>
+    <string name="recognition_failed_hint">Couldn\'t look it up. Check your connection and try again.</string>
     <string name="recognition_hint">Play, sing or hum</string>
     <string name="recognition_listening">Listening…</string>
     <string name="recognition_microphone">Microphone</string>
