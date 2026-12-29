@@ -3725,15 +3725,6 @@ private fun SpatialModeCaption(label: String, text: String) {
 private val LocalSubRowStandalone = staticCompositionLocalOf { false }
 
 /**
- * A toggle that reads as part of the option above it rather than a setting
- * of its own: no icon, no divider, and pulled up close against its parent
- * instead of getting the same breathing room a full [SettingsRow] gets.
- *
- * Also drawn as a plain toggle row of its own, under a divider. There it gets
- * the same gap above its title as below it, or the title sits on the line.
- */
-@Composable
-/**
  * One plain line inside a settings group, for a rule or a reason that belongs
  * to the rows around it rather than to a row of its own.
  *
@@ -3750,6 +3741,14 @@ internal fun SettingsNoteRow(text: String) {
     )
 }
 
+/**
+ * A toggle that reads as part of the option above it rather than a setting
+ * of its own: no icon, no divider, and pulled up close against its parent
+ * instead of getting the same breathing room a full [SettingsRow] gets.
+ *
+ * Also drawn as a plain toggle row of its own, under a divider. There it gets
+ * the same gap above its title as below it, or the title sits on the line.
+ */
 internal fun SettingsSubRow(
     title: String,
     checked: Boolean,
