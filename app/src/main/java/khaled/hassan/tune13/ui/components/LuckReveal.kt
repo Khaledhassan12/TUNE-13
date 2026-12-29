@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.draw.drawWithCache
@@ -347,7 +348,7 @@ fun LuckReveal(
                     .fillMaxSize()
                     .drawBehind {
                         val p = celebrate.value.coerceIn(0f, 1f)
-                        val open = easeOutCubic(window(p * LUCK_CELEBRATE_MILLIS.toFloat(), 0f, LUCK_RING_MILLIS.toLong()))
+                        val open = easeOutCubic(window(p * LUCK_CELEBRATE_MILLIS.toFloat(), 0L, LUCK_RING_MILLIS))
                         if (open <= 0f) return@drawBehind
                         val radius = size.minDimension * (0.18f + 0.42f * open)
                         drawCircle(
@@ -360,7 +361,7 @@ fun LuckReveal(
             CelebrationBurst(
                 elapsedMs = { celebrate.value * LUCK_CELEBRATE_MILLIS.toFloat() },
                 at = treatment.holdMs,
-                colors = treatment.colours(palette, MaterialTheme.colorScheme.primary),
+                colors = treatment.colours(palette.accent, MaterialTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxSize(),
                 count = treatment.count,
                 seed = seed,
