@@ -330,6 +330,8 @@ internal fun formatDay(iso: String, locale: Locale): String {
     val day = dayOf(text)
     return if (day != null) {
         day.format(DateTimeFormatter.ofPattern("d MMMM", locale))
+    } else if (text.isEmpty()) {
+        text
     } else {
         // Not a date this build understands. Show it as it was stored rather
         // than as the bidi algorithm rearranges it: an isolate keeps the run
