@@ -51,9 +51,11 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.chrisbanes.haze.HazeState
@@ -269,6 +271,10 @@ private fun LuckInvitation(
     // it and leans on a slower period, and the two are never quite in step, so
     // the card reads as alive rather than as a loop.
     val lightTheme = MaterialTheme.colorScheme.surface.luminance() > 0.5f
+    // The mark is at the card's leading edge, so which side the card's light
+    // belongs on is the layout's answer, not the drawing's: read here rather
+    // than in the draw, where a raw width fraction always means the left.
+    val mirrored = LocalLayoutDirection.current == LayoutDirection.Rtl
     val clock = luckClock()
     Column(
         modifier = Modifier
@@ -279,7 +285,7 @@ private fun LuckInvitation(
             // would. Nothing of it is a surface: it is drawn on the page. Cut to
             // the card's size once, then only its alpha moves per frame.
             .drawWithCache {
-                val lights = LuckLights(size, lightTheme)
+                val lights = LuckLights(size, lightTheme, mirrored)
                 onDrawBehind { drawLuckLight(lights, clock.value) }
             }
             .clip(LUCK_SHAPE)
@@ -489,7 +495,7 @@ private fun pulseAt(seconds: Float, period: Float): Float =
  * Every shape is an ellipse faded to nothing at its own edge: a light cut off at
  * the card's corner radius would draw the outline this card must not have.
  */
-private class LuckLights(size: Size, val lightTheme: Boolean) {
+private class LuckLights(size: Size, val lightTheme: Boolean, mirrored: Boolean = false) {
     val poolCentre = Offset(size.width * 0.5f, size.height * LUCK_POOL_CENTRE_Y)
     val poolRadius = size.width * LUCK_POOL_RX
     val poolSquash = size.height * LUCK_POOL_RY / poolRadius
@@ -500,10 +506,23 @@ private class LuckLights(size: Size, val lightTheme: Boolean) {
     val shadeSquash = size.height * LUCK_SHADE_RY / shadeRadius
     val shadeBrush = softBrush(Color.Black, shadeCentre, shadeRadius)
 
-    val auraCentre = Offset(size.width * LUCK_AURA_CENTRE_X, size.height * LUCK_AURA_CENTRE_Y)
+    /**
+     * Where the mark's glow sits across the card: at the leading edge, which is
+     * the left in a left-to-right layout and the right in a right-to-left one.
+     * The pool and the shade are centred and need no mirroring; this is the one
+     * light on the card that is not, so it is the one that has to follow the
+     * layout rather than the width.
+     */
+    val auraCentre = Offset(
+        size.width * (if (mirrored) 1f - LUCK_AURA_CENTRE_X else LUCK_AURA_CENTRE_X),
+        size.height * LUCK_AURA_CENTRE_Y,
+    )
     val auraRadius = size.width * LUCK_AURA_RX
     val auraSquash = size.height * LUCK_AURA_RY / auraRadius
     val auraBrush = softBrush(LUCK_MARK_TOP, auraCentre, auraRadius)
+
+    /** The aura's lean, mirrored with it so it leans away from the card's edge in both. */
+    val auraSwing = if (mirrored) -LUCK_AURA_SWING else LUCK_AURA_SWING
 }
 
 /**
@@ -531,7 +550,7 @@ private fun DrawScope.drawLuckLight(lights: LuckLights, seconds: Float) {
     }
     // The glow around the mark, on the other half of the breath, and swinging
     // slowly on a period of its own so it is never quite where it was.
-    val swing = LUCK_AURA_SWING * pulseAt(seconds, LUCK_AURA_SWING_SECONDS)
+    val swing = lights.auraSwing * pulseAt(seconds, LUCK_AURA_SWING_SECONDS)
     val alpha = LUCK_AURA_ALPHA * (0.55f + 0.45f * (1f - breath))
     withTransform({ rotate(swing, pivot = lights.auraCentre) }) {
         drawSoft(lights.auraCentre, lights.auraRadius, lights.auraSquash, lights.auraBrush, alpha)
