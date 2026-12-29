@@ -2493,6 +2493,23 @@ private fun Tune13App(
                 .show()
         }
     }
+    // The media notification is the app's control panel once the screen is off, and until now
+    // nothing asked for the permission it needs unless a download did: somebody who never
+    // downloads never granted it, and a foreground service whose notification is hidden is a
+    // player with no controls in the shade and none on the lock screen. Asked once a run, the
+    // first time something actually plays.
+    var askedForNotification by remember { mutableStateOf(false) }
+    LaunchedEffect(player.isPlaying) {
+        if (!player.isPlaying || askedForNotification) return@LaunchedEffect
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@LaunchedEffect
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return@LaunchedEffect
+        }
+        askedForNotification = true
+        notifyPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
     val mediaPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
