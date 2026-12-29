@@ -324,10 +324,44 @@ fun formatDay(context: Context, iso: String): String =
  * first ten characters is the fix, and anything that still will not parse is
  * returned as it came rather than pretending to be a date.
  */
-internal fun formatDay(iso: String, locale: Locale): String = runCatching {
-    val date = iso.trim().let { if (it.length > 10) it.substring(0, 10) else it }
-    LocalDate.parse(date).format(DateTimeFormatter.ofPattern("d MMMM", locale))
-}.getOrDefault(iso)
+internal fun formatDay(iso: String, locale: Locale): String {
+    val text = iso.trim()
+    val day = dayOf(text)
+    return if (day != null) {
+        day.format(DateTimeFormatter.ofPattern("d MMMM", locale))
+    } else {
+        // Not a date this build understands. Show it as it was stored rather
+        // than as the bidi algorithm rearranges it: an isolate keeps the run
+        // reading in its own direction, so a value nobody expected still reads
+        // left to right instead of turning into "١٩-2026-12".
+        "\u2066" + text + "\u2069"
+    }
+}
+
+/**
+ * The day [text] names, whatever shape the stored summary happens to carry.
+ *
+ * The shape on a phone is not something this code can assume. The bucket keys
+ * are `2026-08-14`, but a summary written by another build, or by a version
+ * before the keys were fixed, can arrive as a date and a time, with slashes, or
+ * day first. Each shape is tried in turn and the first that reads is the one
+ * used; nothing is guessed from position.
+ */
+internal fun dayOf(text: String): LocalDate? {
+    val cleaned = text.trim()
+    if (cleaned.isEmpty()) return null
+    // A date with a time or a zone after it: the date is the part that reads.
+    val head = if (cleaned.length > 10) cleaned.substring(0, 10) else cleaned
+    for (candidate in listOf(head, cleaned)) {
+        runCatching { return LocalDate.parse(candidate) }
+    }
+    for (pattern in listOf("d/M/yyyy", "d-M-yyyy", "d.M.yyyy", "yyyy/M/d", "M/d/yyyy")) {
+        runCatching {
+            return LocalDate.parse(cleaned, DateTimeFormatter.ofPattern(pattern, Locale.ROOT))
+        }
+    }
+    return null
+}
 
 fun Context.replayCount(count: Int, plural: Int): String =
     resources.getQuantityString(plural, count, grouped(count.toLong()))

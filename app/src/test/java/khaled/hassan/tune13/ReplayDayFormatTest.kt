@@ -44,4 +44,29 @@ class ReplayDayFormatTest {
         assertEquals("not a date", formatDay("not a date", arabic))
         assertEquals("", formatDay("", arabic))
     }
+
+    @Test
+    fun `every shape a stored summary might carry reads as a date`() {
+        val shapes = listOf(
+            "2026-12-19",
+            "2026-12-19T00:00:00",
+            "2026-12-19 00:00:00",
+            "2026-12-19T00:00:00.000Z",
+            "19/12/2026",
+            "19-12-2026",
+            "2026/12/19",
+        )
+        shapes.forEach { shape ->
+            assertEquals("shape $shape", "19 December", formatDay(shape, english))
+        }
+    }
+
+    @Test
+    fun `a value nobody recognises still reads in one direction`() {
+        val odd = "19 – 12 – 2026"
+        val shown = formatDay(odd, arabic)
+        assertTrue("not isolated: $shown", shown.startsWith("\u2066"))
+        assertTrue("not isolated: $shown", shown.endsWith("\u2069"))
+        assertTrue("the value was lost: $shown", shown.contains("2026"))
+    }
 }

@@ -208,6 +208,43 @@ fun Modifier.breathe(clock: SlideClock, start: Long, amount: Float = 0.025f, per
 // ── Words ───────────────────────────────────────────────────────────────────
 
 /**
+ * The words of [text], with anything wrapped in bidi isolates kept together.
+ *
+ * Each word is laid out on its own, so a space inside an isolated run would
+ * hand its two halves to the layout direction and let it put them in its own
+ * order: "TUNE 13", isolated so it reads in place on an Arabic line, came out
+ * as "13 TUNE". An isolated run is one word here, and reads as written.
+ */
+internal fun splitWords(text: String): List<String> {
+    val words = mutableListOf<String>()
+    val current = StringBuilder()
+    var depth = 0
+    fun flush() {
+        if (current.isNotEmpty()) {
+            words += current.toString()
+            current.setLength(0)
+        }
+    }
+    for (ch in text) {
+        when {
+            ch == '\u2066' || ch == '\u2067' || ch == '\u2068' -> {
+                depth++
+                current.append(ch)
+            }
+            ch == '\u2069' -> {
+                if (depth > 0) depth--
+                current.append(ch)
+            }
+            ch == ' ' && depth == 0 -> flush()
+            ch == ' ' -> current.append(ch)
+            else -> current.append(ch)
+        }
+    }
+    flush()
+    return words
+}
+
+/**
  * A sentence that arrives a word at a time, each word rising and turning into
  * place a beat after the one before it. The emphasised runs are set heavy and
  * the rest light, as on the ordinary Replay story, so the number is still the
@@ -227,7 +264,7 @@ fun KineticText(
     val clock = LocalSlideClock.current
     val words = remember(runs) {
         runs.flatMap { run ->
-            run.text.split(' ').filter { it.isNotEmpty() }.map { it to run.bold }
+            splitWords(run.text).map { it to run.bold }
         }
     }
     // Each word is its own text, carrying its side bearings into the gap, so the
