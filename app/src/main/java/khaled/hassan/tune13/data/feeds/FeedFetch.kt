@@ -8,6 +8,8 @@
  */
 package khaled.hassan.tune13.data.feeds
 
+import khaled.hassan.tune13.data.sources.cleartextPermitted
+
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -439,5 +441,4 @@ private fun String.isPlayableFeedUrl(): Boolean = when {
     startsWith("https://", ignoreCase = true) -> true
     startsWith("http://", ignoreCase = true) -> cleartextPermitted(this)
     else -> false
-}import khaled.hassan.tune13.data.sources.cleartextPermitted
-
+}
