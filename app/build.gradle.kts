@@ -310,6 +310,9 @@ android {
             // The RTL render test composes real composables against real
             // resources, so it needs them in the test APK rather than the stub.
             isIncludeAndroidResources = true
+            // Roborazzi only writes an image in record mode; without the Gradle
+            // plugin there is no task to set that for us.
+            all { it.systemProperty("roborazzi.test.record", "true") }
         }
     }
 }
@@ -558,6 +561,11 @@ dependencies {
     // because a layout bug in Arabic shipped unseen once.
     testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    // Compose's own Android capture waits for a window redraw, which a
+    // Robolectric compose rule never produces. Roborazzi reads the view
+    // hierarchy directly, which is the path that works on the JVM.
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.84.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.84.0")
     // Robolectric installs Conscrypt as the JCE provider on the JVM, and the
     // Android build of it has no desktop natives: without this the render test
     // dies on "no conscrypt_jni in java.library.path" before it composes

@@ -1,7 +1,6 @@
 package khaled.hassan.tune13
 
 import android.content.Context
-import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,10 +9,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -22,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import java.util.Locale
+import com.github.takahirom.roborazzi.captureRoboImage
 import khaled.hassan.tune13.data.settings.OutputPcmMode
 import khaled.hassan.tune13.ui.screens.SegmentedControl
 import org.junit.Assert.assertTrue
@@ -113,16 +111,11 @@ class RtlSegmentedControlRenderTest {
             seen.contains("داكن") || seen.contains("النظام") || seen.contains("فاتح"),
         )
 
-        // Capturing needs a real frame, and a frozen clock never produces one:
-        // the capture helper waits two seconds for a redraw that cannot happen.
-        // Hand the clock back before the screenshot.
-        compose.mainClock.autoAdvance = true
-        compose.mainClock.advanceTimeByFrame()
-
         val dir = File("build/outputs/rtl-render").apply { mkdirs() }
         val png = File(dir, "rtl-segmented-controls.png")
-        compose.onRoot().captureToImage().asAndroidBitmap()
-            .compress(Bitmap.CompressFormat.PNG, 100, png.outputStream())
+        // Roborazzi reads the view hierarchy instead of asking the window for a
+        // redraw, which is what a Robolectric compose rule can never give it.
+        compose.onRoot().captureRoboImage(png.path)
         println("RTL render written to ${png.absolutePath} (${png.length()} bytes)")
         assertTrue("the render is empty", png.length() > 1000)
     }
