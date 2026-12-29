@@ -134,6 +134,12 @@ flowchart TB
 
 Beats come from an ONNX model, vocals from an open-unmix mask, and only the head and tail of each track are ever analysed - the part a transition reads.
 
+### The luck card
+
+Home carries one card that is not a shelf: a draw, and a ceremony behind it. What lands is one of five celebrations, chosen by the day and by the song's genre, so the same listener does not see the same show twice running and a ballad does not celebrate the way a metal track does. The day moves round the five by a stride that shares no factor with them, so consecutive days cannot land on the same one.
+
+The pieces are [Konfetti](https://github.com/DanielMartinus/Konfetti) (ISC licence), a Compose confetti library, rather than our own particle maths. A burst is not the hard part; the fall is. Ours dropped every piece into the half of the card the words sit in within about a second, where they were skipped, so the celebration was over almost before it started and the pieces ended on a straight line. The library gives each piece drag, a real fade, and bounds that keep it on screen, and it honours the system's animations-off setting without being asked. What is ours is the mood: the five palettes, the ring that opens out from behind the card, the pour itself, and the day and genre that choose between them.
+
 ### Downloads
 
 ```mermaid
