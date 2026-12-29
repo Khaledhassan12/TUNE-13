@@ -138,12 +138,11 @@ jobs:
                           print(f"{n['l']},{n['t']},{n['r']},{n['b']} | {l[:100]}")
           main()
           PY
-          cat > "$RUNNER_TEMP/pass/shoot.sh" <<'SH'
+                    cat > "$RUNNER_TEMP/pass/shoot.sh" <<'SH'
           #!/usr/bin/env bash
           # Photograph three dialogs and sheets in both fonts and both themes.
-          # Best effort throughout: a step that cannot be reached is noted and the
-          # pass carries on, because a partial set of pictures still answers the
-          # question and a stopped pass answers nothing.
+          # Best effort throughout: a step that cannot be reached is noted and the pass
+          # carries on, because a partial set of pictures still answers the question.
           set -u
           PKG="${PKG:-khaled.hassan.tune13.dev}"
           OUT="${OUT:-audit-cairo}"
@@ -183,7 +182,6 @@ jobs:
             return 1
           }
 
-          # Tap the centre of a node whose label matches exactly.
           tap_label() {
             local name="$1" label="$2" pos
             pos=$(ui findx "$OUT/ui/$name.xml" "$label") || return 1
@@ -193,11 +191,29 @@ jobs:
             settle 2
           }
 
+          # Back to the Settings sheet with its search field on screen, whatever is open.
+          ensure_settings() {
+            local i
+            for i in 1 2 3; do
+              dumpui state || return 1
+              if ui edit "$OUT/ui/state.xml" >/dev/null; then return 0; fi
+              note "not in Settings, closing what is open"
+              key 4
+              settle 2
+            done
+            # Out of the app: bring it back and walk to Settings again.
+            timeout 60 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+            settle 5
+            dumpui state2 || return 1
+            if tap_label state2 "Settings"; then settle 3; return 0; fi
+            return 1
+          }
+
           # Put the search field back to empty and type q into it.
           type_search() {
             local q="$1" pos i
-            dumpui search || return 1
-            pos=$(ui edit "$OUT/ui/search.xml") || return 1
+            ensure_settings || return 1
+            pos=$(ui edit "$OUT/ui/state.xml") || return 1
             set -- $pos
             tap "$1" "$2"
             settle 1
@@ -205,33 +221,28 @@ jobs:
             for i in $(seq 1 40); do key 67; done
             timeout 30 adb shell input text "$q" >/dev/null 2>&1
             settle 1
-            # The keyboard covers the lower half of the sheet, and a tap at a row's
-            # dumped centre would land on a key instead. Escape closes it and leaves
-            # the query in the field.
             key 111
             settle 2
             dumpui "search-$q"
           }
 
-          # Open a Settings row by its exact label, searching for it first.
           open_row() {
             local label="$1" q="$2" tag="$3"
             type_search "$q" || { note "no search field"; return 1; }
             if ! tap_label "search-$q" "$label"; then
               note "row '$label' not found for query '$q'"
+              ui labels "$OUT/ui/search-$q.xml" > "$OUT/dumps/search-$q.txt" 2>/dev/null || true
               return 1
             fi
             dumpui "$tag"
           }
 
-          # Set the app font by its option label.
           set_font() {
             local option="$1"
             open_row "Font" "Font" font-row || return 1
             if ! tap_label "font-row" "$option"; then
               note "font option '$option' not found"
-              dumpui font-options
-              ui labels "$OUT/ui/font-options.xml" | head -30 > "$OUT/dumps/font-options.txt"
+              ui labels "$OUT/ui/font-row.xml" | head -40 > "$OUT/dumps/font-options.txt"
               key 4
               return 1
             fi
@@ -246,6 +257,7 @@ jobs:
             open_row "Theme" "Theme" theme-row || return 1
             if ! tap_label "theme-row" "$option"; then
               note "theme option '$option' not found"
+              ui labels "$OUT/ui/theme-row.xml" | head -40 > "$OUT/dumps/theme-options.txt"
               key 4
               return 1
             fi
@@ -255,7 +267,7 @@ jobs:
             settle 1
           }
 
-          # Open one dialog, photograph it, close it.
+          # Open one dialog, photograph it, close it, and get back to Settings.
           shoot_dialog() {
             local label="$1" q="$2" name="$3"
             if open_row "$label" "$q" "dlg-$name"; then
@@ -270,6 +282,7 @@ jobs:
               key 4
               settle 1
             fi
+            ensure_settings || note "could not get back to Settings after $name"
           }
 
           adb wait-for-device
@@ -280,14 +293,12 @@ jobs:
           dumpui 01-launch || true
           shot 01-launch
 
-          # Past onboarding, if it is there.
           if tap_label 01-launch "Skip sign in"; then
             settle 4
             dumpui 02-after-skip || true
             shot 02-after-skip
           fi
 
-          # Settings lives behind the account button on Home.
           for try in 1 2 3; do
             dumpui "10-home-$try" || { settle 3; continue; }
             if tap_label "10-home-$try" "Settings"; then break; fi
@@ -297,31 +308,30 @@ jobs:
           dumpui 11-settings || true
           shot 11-settings
 
-          # The three dialogs, in the font the app ships with first.
+          # Three dialogs in the font the app ships with first: the language picker, the
+          # proxy editor, and the font picker itself.
           set_theme "Light"
           shoot_dialog "Language" "Language" "12-language-light-default"
           shoot_dialog "Proxy" "Proxy" "13-proxy-light-default"
-          shoot_dialog "Lyrics sources" "Lyrics sources" "14-lyrics-sources-light-default"
+          shoot_dialog "Font" "Font" "14-font-light-default"
 
           set_font "Cairo"
           dumpui 20-settings-cairo || true
           shot 20-settings-cairo
           shoot_dialog "Language" "Language" "21-language-light-cairo"
           shoot_dialog "Proxy" "Proxy" "22-proxy-light-cairo"
-          shoot_dialog "Lyrics sources" "Lyrics sources" "23-lyrics-sources-light-cairo"
+          shoot_dialog "Font" "Font" "23-font-light-cairo"
 
           set_theme "Dark"
           dumpui 30-settings-dark-cairo || true
           shot 30-settings-dark-cairo
           shoot_dialog "Language" "Language" "31-language-dark-cairo"
           shoot_dialog "Proxy" "Proxy" "32-proxy-dark-cairo"
-          shoot_dialog "Lyrics sources" "Lyrics sources" "33-lyrics-sources-dark-cairo"
+          shoot_dialog "Font" "Font" "33-font-dark-cairo"
 
-          # And the same three in dark with the shipped font, for comparison.
           set_font "Default"
           shoot_dialog "Language" "Language" "41-language-dark-default"
           shoot_dialog "Proxy" "Proxy" "42-proxy-dark-default"
-          shoot_dialog "Lyrics sources" "Lyrics sources" "43-lyrics-sources-dark-default"
 
           note "screenshots: $(ls "$OUT/shots" | wc -l)"
           ls "$OUT/shots"
