@@ -2207,6 +2207,12 @@
     <string name="tab_explore_subtitle">New releases and genres to browse</string>
     <string name="tab_library_subtitle">Your playlists, albums, songs and downloads</string>
     <string name="tab_search_subtitle">Find songs, artists, albums and podcasts</string>
+    <string name="downloads_record_unreadable_title">Your downloads list couldn\'t be read</string>
+    <string name="downloads_record_unreadable_body">The app can\'t tell which files on this device it saved, so it has nothing to show here. Your files are still on the device.</string>
+    <string name="downloads_record_new_list">Start a new list</string>
+    <string name="downloads_record_new_list_title">Start a new list?</string>
+    <string name="downloads_record_new_list_message">The app starts a new list and forgets the old one. Its own copies of those downloads are cleared the next time it starts; copies exported to your music folder stay where they are.</string>
+    <string name="downloads_empty">No downloaded tracks</string>
     <string name="tab_radio_subtitle">Stations that keep playing music like a radio</string>
     <string name="tab_books_subtitle">Audiobooks and podcasts</string>
     <string name="app_icon_subtitle">The picture on your home screen</string>

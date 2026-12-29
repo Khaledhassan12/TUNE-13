@@ -120,6 +120,21 @@ class LocalFolder(
     /** Downloads only: the releases those files were asked for as — see [LocalGroups.albumsOf]. */
     val collections: List<DownloadedCollection> = emptyList(),
     /**
+     * Downloads only: whether the record that names the files on disk could not
+     * be read. There is nothing to list while it stands — the record is the
+     * only thing that says what is on the device — so the page says so above
+     * the tabs instead of looking like an empty folder. See
+     * [DownloadRecordBanner].
+     */
+    val recordUnreadable: Boolean = false,
+    /**
+     * Downloads only: starts a new list over the unreadable one, once the
+     * listener has confirmed — the downloads the old record named go with it.
+     * Null leaves [recordUnreadable] as an explanation with no way out of it,
+     * which is only right where the page cannot act at all.
+     */
+    val onStartNewDownloadList: (() -> Unit)? = null,
+    /**
      * Downloads only: holding a song or an album selects it, for [onDelete] and
      * [onUpload] to act on, and the row's ⋮ carries the actions sheet instead.
      */
@@ -269,6 +284,16 @@ internal fun LazyListScope.localFolderItems(
     onSongLongPress: (Song) -> Unit,
     onSongSwipe: (Song) -> Unit,
 ) {
+    // Above the tabs, because it is why every one of them is empty: an
+    // unreadable record names no files, so Songs, Artists and Albums all have
+    // nothing to read, and the empty state under each of them would blame the
+    // listener for a page that is not actually empty.
+    if (folder.recordUnreadable) {
+        item(key = "folder-record-banner") {
+            DownloadRecordBanner(palette, folder.onStartNewDownloadList)
+        }
+    }
+
     val tabs = folder.tabs
     item(key = "folder-tabs") {
         SegmentedControl(
@@ -296,18 +321,25 @@ internal fun LazyListScope.localFolderItems(
         else -> groups.isEmpty()
     }
     if (empty) {
-        item(key = "folder-empty") {
-            MessageState(
-                if (query.isNotBlank()) {
-                    stringResource(R.string.nothing_matches, query)
-                } else if (state.tab == LocalFolderTab.ALBUMS) {
-                    stringResource(R.string.no_local_albums)
-                } else if (state.tab == LocalFolderTab.FOLDERS) {
-                    stringResource(R.string.no_local_folders)
-                } else {
-                    stringResource(R.string.no_tracks_here)
-                },
-            )
+        // The banner above is the answer for a page whose record could not be
+        // read, and it answers in terms of what to do; "no tracks here" under
+        // it would only hand the problem back. A filter that matched nothing
+        // is a different answer and still gets its own line.
+        val explained = folder.recordUnreadable && query.isBlank()
+        if (!explained) {
+            item(key = "folder-empty") {
+                MessageState(
+                    if (query.isNotBlank()) {
+                        stringResource(R.string.nothing_matches, query)
+                    } else if (state.tab == LocalFolderTab.ALBUMS) {
+                        stringResource(R.string.no_local_albums)
+                    } else if (state.tab == LocalFolderTab.FOLDERS) {
+                        stringResource(R.string.no_local_folders)
+                    } else {
+                        stringResource(R.string.no_tracks_here)
+                    },
+                )
+            }
         }
         return
     }
@@ -413,6 +445,67 @@ private fun LocalFolderTab.label(): String = stringResource(
         LocalFolderTab.FOLDERS -> R.string.folders
     },
 )
+
+/**
+ * What the Downloads page says when the record that names its files could not
+ * be read.
+ *
+ * The page has no other way of saying it. The record is the only thing that
+ * knows what is on the device, so without it every tab is empty and the sweep
+ * that clears files nothing names is held off — the safe direction, and one
+ * with no end to it: nothing clears the state and nothing else on the page
+ * mentions it. So this sits above the tabs, in the page's own colours, names
+ * what is missing and hands over the one action that gets out of it. The
+ * action is destructive on the files the old record named, which is why the
+ * caller asks before it runs — see [LocalFolder.onStartNewDownloadList].
+ */
+@Composable
+internal fun DownloadRecordBanner(palette: ArtworkPalette, onStartNewList: (() -> Unit)?) {
+    // A button brings its own height and its own tap target, so the card's
+    // bottom inset gives way to it rather than stacking on top of it.
+    val bottomInset = if (onStartNewList == null) 14.dp else 4.dp
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 14.dp)
+            .clip(CARD_SHAPE)
+            .background(palette.elevated)
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = bottomInset),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Rounded.ErrorOutline,
+                contentDescription = null,
+                tint = palette.accent,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = stringResource(R.string.downloads_record_unreadable_title),
+                style = MaterialTheme.typography.titleMedium,
+                color = palette.onBackground,
+            )
+        }
+        Text(
+            text = stringResource(R.string.downloads_record_unreadable_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = palette.onBackgroundVariant,
+        )
+        if (onStartNewList != null) {
+            TextButton(
+                onClick = onStartNewList,
+                contentPadding = PaddingValues(start = 0.dp, end = 8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.downloads_record_new_list),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = palette.accent,
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun NewPlaylistRow(palette: ArtworkPalette, onClick: () -> Unit) {

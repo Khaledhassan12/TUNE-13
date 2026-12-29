@@ -472,6 +472,7 @@ internal class OverlayFlags {
     val confirmBitPerfect = mutableStateOf<BitPerfectMode?>(null)
     val confirmFixedVolume = mutableStateOf(false)
     val confirmJioSaavn = mutableStateOf(false)
+    val confirmStartNewDownloadList = mutableStateOf(false)
     val convertedAudioId = mutableStateOf<String?>(null)
     val convertedFromAudio = mutableStateOf<Song?>(null)
     val convertedFromVideo = mutableStateOf<Song?>(null)
@@ -1588,6 +1589,24 @@ internal fun AppOverlays(
                 state.confirmFixedVolume.value = false
             },
             onDismiss = { state.confirmFixedVolume.value = false },
+        )
+    }
+
+    // The Downloads page's way out of a record that could not be read. Asked
+    // here rather than on the page: starting a new list hands the downloads the
+    // old record named to the next sweep, and the answer to a question about
+    // the whole page belongs over it, not in its list.
+    if (state.confirmStartNewDownloadList.value) {
+        ConfirmationAlert(
+            hazeState = v.hazeState,
+            title = stringResource(R.string.downloads_record_new_list_title),
+            description = stringResource(R.string.downloads_record_new_list_message),
+            confirmLabel = stringResource(R.string.downloads_record_new_list),
+            onConfirm = {
+                state.confirmStartNewDownloadList.value = false
+                v.viewModel.startNewDownloadList()
+            },
+            onDismiss = { state.confirmStartNewDownloadList.value = false },
         )
     }
 

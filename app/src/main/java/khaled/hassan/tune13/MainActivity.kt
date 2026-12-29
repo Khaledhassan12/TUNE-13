@@ -1062,6 +1062,9 @@ private fun Tune13App(
     // not. Neither is worth remembering across a rotation.
     var showUpToDateAlert by overlayFlags.showUpToDateAlert
     var showUpdateCheckFailed by overlayFlags.showUpdateCheckFailed
+    // Asked by the Downloads page's banner before it starts a new list over one
+    // that could not be read: the downloads the old record named go with it.
+    var confirmStartNewDownloadList by overlayFlags.confirmStartNewDownloadList
     val updateAvailable by viewModel.updateAvailable.collectAsStateWithLifecycle()
 
     /**
@@ -1222,6 +1225,11 @@ private fun Tune13App(
     // page so the Downloads folder recomposes when one is added, the same way it
     // does when a file is.
     val savedCollections by Downloads.collections.collectAsStateWithLifecycle()
+    // Whether the record that names the files on disk could not be read at all.
+    // Read here rather than in the page, like the collections above: the
+    // Downloads page draws a line about it and offers the way out, and nothing
+    // on the device is swept while it stands.
+    val downloadsRecordUnreadable by Downloads.recordUnreadable.collectAsStateWithLifecycle()
     // The playlists and albums among them, for the Library page's On Device
     // shelf. Read off both records: the collection record is what says a
     // release was downloaded whole, and what is on disk is what says it still
@@ -3483,6 +3491,14 @@ private fun Tune13App(
                                     sort = folderSortOf(page.browseId),
                                     viewType = folderViewTypeOf(page.browseId),
                                     collections = downloadCollections,
+                                    // Only Downloads has a record behind it, so
+                                    // only it can have one that would not read.
+                                    recordUnreadable = isDownloads && downloadsRecordUnreadable,
+                                    onStartNewDownloadList = if (isDownloads) {
+                                        { confirmStartNewDownloadList = true }
+                                    } else {
+                                        null
+                                    },
                                     selectable = isDownloads || isCache,
                                     onOpenGroup = viewModel::openLocalGroup,
                                     onGroupLongPress = { group ->

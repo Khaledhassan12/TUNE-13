@@ -3556,6 +3556,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
+     * Starts a new download list over one that could not be read, once the
+     * listener has confirmed it: the marker is set aside so the sweep may run
+     * again, and what the old record named is cleared on the next start. See
+     * [Downloads.discardUnreadableRecord], and LocalFolder's banner for the
+     * page that offers it.
+     *
+     * The open Downloads page is read again afterwards, so it stops being the
+     * page that explains the state and becomes an ordinary empty one.
+     */
+    fun startNewDownloadList() {
+        if (!Downloads.discardUnreadableRecord(getApplication())) return
+        reloadLocalDetail("local:downloads")
+    }
+
+    /**
      * The listing behind a page whose tracks come from this device or a file
      * server rather than YouTube — a device folder, a release downloaded whole,
      * a playlist in the app's own store, a remote library, or one album or
@@ -3594,8 +3609,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return when {
             Downloads.recordIdOf(browseId) != null ->
                 nonEmpty(downloadedPlaylist(browseId)) { text(R.string.downloaded_playlist_empty) }
-            browseId == "local:downloads" ->
-                nonEmpty(Downloads.getDownloadedSongs(context)) { "No downloaded tracks" }
+            browseId == "local:downloads" -> if (Downloads.recordUnreadable.value) {
+                // The record is the only thing that names the files on disk, so
+                // an unreadable one leaves this page with nothing to list — and
+                // the error state an empty folder gets has nowhere to say why,
+                // which is the dead end this page was. An empty list is still
+                // the folder's own page, which draws the tabs and the line that
+                // explains the state and offers the way out; see LocalFolder.
+                UiState.Success(emptyList())
+            } else {
+                nonEmpty(Downloads.getDownloadedSongs(context)) { text(R.string.downloads_empty) }
+            }
             browseId == CACHE_FOLDER_BROWSE_ID -> cachedSongsState()
             browseId == "local:all" -> if (!LocalMediaRepository.hasStoragePermission(context)) {
                 UiState.Error(text(R.string.storage_required_read))

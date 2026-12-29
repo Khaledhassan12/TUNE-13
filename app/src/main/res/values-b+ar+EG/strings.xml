@@ -2030,6 +2030,12 @@
     <string name="integrate_spotify_canvas_subtitle">بتعمل دخول لسبوتيفاي عشان الأغاني اللي ليها فيديو Canvas يتشغّل كغلاف متحرك</string>
     <string name="spatial_off_line">الصوت عادي زي ما هو من غير أي إضافة</string>
     <string name="spatial_wide_line">بيوسّع الصوت حواليك من غير ما يتحرك</string>
+    <string name="downloads_record_unreadable_title">قائمة التنزيلات مش عارفين نقراها</string>
+    <string name="downloads_record_unreadable_body">التطبيق مش عارف يحدد أنهي ملفات على الجهاز هو اللي حفظها، فمفيش حاجة يعرضها هنا. ملفاتك لسه على الجهاز.</string>
+    <string name="downloads_record_new_list">ابدأ قائمة جديدة</string>
+    <string name="downloads_record_new_list_title">نبدأ قائمة جديدة؟</string>
+    <string name="downloads_record_new_list_message">التطبيق هيبدأ قائمة جديدة وينسى القديمة. النسخ اللي جواه من التنزيلات دي هتتمسح أول مرة يفتح بعد كده، أما النسخ اللي في فولدر الموسيقى هتفضل زي ما هي.</string>
+    <string name="downloads_empty">مفيش أغاني نزلتها</string>
     <string name="spatial_8d_line">بيلفّ الصوت حوالين دماغك، عشان كده بيعلّى ويوطّى وهو بيلف</string>
     <string name="wear_os_subtitle">بيحط لحن ١٣ على ساعتك</string>
     <string name="listen_together_no_server_set">النسخة دي مافيهاش سيرفر للحفلات. ضيف عنوان تحت عشان تستخدم السماع مع بعض.</string>
