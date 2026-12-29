@@ -304,6 +304,9 @@ fun LuckReveal(
     // own clock and asks for frames only while a party is running.
     LaunchedEffect(landed, pick, treatment) {
         if (!landed || reduceMotion) return@LaunchedEffect
+        // The wait before the pieces go is ours, not the library's: its own delay
+        // field is documented but nothing in its loop reads it.
+        if (treatment.holdMs > 0L) delay(treatment.holdMs)
         confetti.start(luckConfettiParty(treatment, celebrationColours))
     }
 
@@ -971,8 +974,11 @@ private fun luckConfettiParty(
     return Party(
         angle = if (treatment.fountain) Angle.TOP else Angle.RIGHT,
         spread = if (treatment.fountain) Spread.WIDE else Spread.ROUND,
-        speed = if (treatment.fountain) 42f else 55f,
-        maxSpeed = if (treatment.fountain) 88f else 115f,
+        // In pixels per frame, before the display's density is applied: a card's
+        // half is a few hundred pixels, and the library multiplies by three on a
+        // 3x screen, so a speed in the forties leaves the card in two frames.
+        speed = if (treatment.fountain) 8f else 11f,
+        maxSpeed = if (treatment.fountain) 14f else 20f,
         // Drag, so the pieces open out and slow rather than sailing on at the
         // speed they left with.
         damping = 0.92f,
@@ -990,7 +996,6 @@ private fun luckConfettiParty(
         // on the frame its time ran out.
         fadeOutEnabled = true,
         position = if (treatment.fountain) Position.Relative(0.5, 1.0) else Position.Relative(0.5, 0.55),
-        delay = treatment.holdMs.toInt(),
         emitter = Emitter(treatment.emitMs.coerceAtLeast(1L)).max(treatment.count),
     )
 }
