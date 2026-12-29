@@ -436,8 +436,14 @@ fun CelebrationBurst(
                     val delay = (i % 9) / 9f * (emitMs / 1000f)
                     val tau = (t - delay).coerceAtLeast(0f)
                     val open = 1f - exp(-tau * 2.4f)
-                    x = center.x + cos(angle) * speed * open / 2.4f * 2.7f
-                    y = size.height * originY + sin(angle) * speed * open / 2.4f + gravity * tau * tau * 0.5f
+                    // Each piece leaves with its own strength, so the column
+                    // opens into a spray instead of a row of dots all rising at
+                    // the same rate.
+                    val lift = 0.55f + ((i * 7) % 11) / 11f * 1.15f
+                    x = center.x + cos(angle) * speed * lift * open / 2.4f * 2.7f
+                    y = size.height * originY +
+                        sin(angle) * speed * lift * open / 2.4f +
+                        gravity * tau * tau * 0.5f
                 } else {
                     x = center.x + cos(angle) * speed * drag / 3.2f * 1.45f
                     y = size.height * originY + sin(angle) * speed * drag / 3.2f + gravity * t * t * 0.5f
