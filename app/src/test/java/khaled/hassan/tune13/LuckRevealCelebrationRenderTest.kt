@@ -86,51 +86,51 @@ class LuckRevealCelebrationRenderTest {
 
     // Eclipse: waits 650ms, lives 2.6s of visible pieces.
     @Test
-    fun `eclipse - as it hits`() = capture("luck-reveal-eclipse-hit.png", 800, 0)
+    fun `eclipse - as it hits`() = capture("luck-reveal-eclipse-hit.png", 500, 0)
 
     @Test
-    fun `eclipse - at its peak`() = capture("luck-reveal-eclipse-peak.png", 1_400, 0)
+    fun `eclipse - at its peak`() = capture("luck-reveal-eclipse-peak.png", 1_500, 0)
 
     @Test
-    fun `eclipse - as it settles`() = capture("luck-reveal-eclipse-settle.png", 2_800, 0)
+    fun `eclipse - as it settles`() = capture("luck-reveal-eclipse-settle.png", 3_200, 0)
 
     // Fracture: no wait, empties in 180ms, lives 5s.
     @Test
-    fun `fracture - as it hits`() = capture("luck-reveal-fracture-hit.png", 300, 1)
+    fun `fracture - as it hits`() = capture("luck-reveal-fracture-hit.png", 250, 1)
 
     @Test
-    fun `fracture - at its peak`() = capture("luck-reveal-fracture-peak.png", 1_200, 1)
+    fun `fracture - at its peak`() = capture("luck-reveal-fracture-peak.png", 700, 1)
 
     @Test
-    fun `fracture - as it settles`() = capture("luck-reveal-fracture-settle.png", 2_700, 1)
+    fun `fracture - as it settles`() = capture("luck-reveal-fracture-settle.png", 2_600, 1)
 
     // Veil: waits 200ms, empties over 900ms, lives 7.6s.
     @Test
-    fun `veil - as it hits`() = capture("luck-reveal-veil-hit.png", 600, 2)
+    fun `veil - as it hits`() = capture("luck-reveal-veil-hit.png", 700, 2)
 
     @Test
-    fun `veil - at its peak`() = capture("luck-reveal-veil-peak.png", 1_500, 2)
+    fun `veil - at its peak`() = capture("luck-reveal-veil-peak.png", 1_800, 2)
 
     @Test
-    fun `veil - as it settles`() = capture("luck-reveal-veil-settle.png", 2_900, 2)
+    fun `veil - as it settles`() = capture("luck-reveal-veil-settle.png", 4_200, 2)
 
     // Ember: waits 320ms, empties over 550ms, lives 7s.
     @Test
-    fun `ember - as it hits`() = capture("luck-reveal-ember-hit.png", 600, 3)
+    fun `ember - as it hits`() = capture("luck-reveal-ember-hit.png", 500, 3)
 
     @Test
-    fun `ember - at its peak`() = capture("luck-reveal-ember-peak.png", 1_300, 3)
+    fun `ember - at its peak`() = capture("luck-reveal-ember-peak.png", 1_400, 3)
 
     @Test
-    fun `ember - as it settles`() = capture("luck-reveal-ember-settle.png", 2_800, 3)
+    fun `ember - as it settles`() = capture("luck-reveal-ember-settle.png", 3_400, 3)
 
     // Shards: waits 120ms, empties in 140ms, lives 4.2s.
     @Test
-    fun `shards - as it hits`() = capture("luck-reveal-shards-hit.png", 250, 4)
+    fun `shards - as it hits`() = capture("luck-reveal-shards-hit.png", 200, 4)
 
     @Test
-    fun `shards - at its peak`() = capture("luck-reveal-shards-peak.png", 1_100, 4)
+    fun `shards - at its peak`() = capture("luck-reveal-shards-peak.png", 650, 4)
 
     @Test
-    fun `shards - as it settles`() = capture("luck-reveal-shards-settle.png", 2_600, 4)
+    fun `shards - as it settles`() = capture("luck-reveal-shards-settle.png", 2_400, 4)
 }

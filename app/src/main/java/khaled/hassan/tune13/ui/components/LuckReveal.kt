@@ -439,21 +439,12 @@ fun LuckReveal(
             // off at the edge of the band they are not allowed into. What is ours
             // is the mood around it: the wait before it starts, the palette, and
             // the ring that opens out from behind the card as it lands.
-            Box(Modifier.matchParentSize()) {
-                // The words and the buttons keep their half of the card: the
-                // pieces are drawn in a box that ends at the top of it, so a
-                // piece is never over a word. Clipped rather than masked, so
-                // what the listener sees is the piece thinning away, not a
-                // straight line of half-pieces.
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight(LUCK_CELEBRATE_KEEP_OUT.start)
-                        .clipToBounds(),
-                ) {
-                    KonfettiView(state = confetti, modifier = Modifier.matchParentSize())
-                }
-            }
+            // The whole card, edge to edge. The grains fall from just above its
+            // top edge and through it, and the words and the buttons are drawn
+            // after them rather than around them: the card fills, and what it
+            // says stays readable because the text is on top of the celebration
+            // rather than beside it.
+            KonfettiView(state = confetti, modifier = Modifier.matchParentSize())
 
                 // Both faces of the spinning card, so a turn shows a card
                 // rather than the back of one. Whichever is turned away is
@@ -953,56 +944,51 @@ private const val LUCK_CELEBRATE_EMIT_MILLIS = 600L
 /**
  * One variant's celebration, as a party for the library to run.
  *
- * The numbers are the ones the five moods were built on, and the mood is the
- * same: what the pieces are, how many, how big, how long the fountain takes to
- * empty, and how long the whole thing waits before it starts. What the library
- * adds is the part that was missing: each piece slows as it travels, and it
- * fades where it is rather than being cut off when it reaches the words.
+ * It is a pour, not a burst. He described it as a man holding spices and
+ * sprinkling them over food: the grains start just above the card's top edge,
+ * come down in small pieces over the whole of it rather than in one band across
+ * the middle, and a few of them drift past its sides onto the page. So the
+ * emitter sits on the top edge, the spread is wide and the pieces are small.
  *
- * A fountain rises from the bottom of the box it is given, which is the top of
- * the band the words sit in, so the pieces come up out of the words rather than
- * from underneath them. The one variant that is not a fountain opens from the
- * middle of the artwork instead, in every direction at once.
+ * A grain has almost no drag and very little mass, which is what makes it fall:
+ * the library adds gravity to a particle's acceleration every frame, so a light
+ * piece starts slowly and speeds up, crossing the whole card in about two
+ * seconds. Its own time runs out well after that, so nothing is left hanging.
+ *
+ * The five variants keep their palettes and their day and genre mapping; what
+ * each one changes here is how many grains it pours, how fine they are, how long
+ * the pour lasts and how fast they fall.
  */
 private fun luckConfettiParty(
     treatment: LandingTreatment,
     colours: List<Color>,
 ): Party {
-    val from = treatment.sizeFrom.toInt().coerceAtLeast(2)
-    val to = treatment.sizeTo.toInt().coerceAtLeast(from + 1)
-    val middle = ((from + to) / 2).coerceIn(from, to)
+    val from = treatment.sizeFrom.toInt().coerceIn(1, 4)
+    val to = treatment.sizeTo.toInt().coerceIn(from + 1, 6)
     return Party(
-        angle = if (treatment.fountain) Angle.TOP else Angle.RIGHT,
-        spread = if (treatment.fountain) Spread.WIDE else Spread.ROUND,
-        // In pixels per frame, before the display's density is applied: a card's
-        // half is a few hundred pixels, and the library multiplies by three on a
-        // 3x screen, so a speed in the forties leaves the card in two frames.
-        speed = if (treatment.fountain) 8f else 11f,
-        maxSpeed = if (treatment.fountain) 14f else 20f,
-        // Drag, so the pieces open out and slow rather than sailing on at the
-        // speed they left with.
-        damping = 0.92f,
-        // Heavy pieces. The library adds gravity to a particle's acceleration on
-        // every frame and never clears it, so the fall builds up rather than
-        // settling: at a light mass a piece drops out of the bottom of the box,
-        // where it dies, in about a second, which is what emptied the peak frames
-        // of the first render. A heavy piece hangs, and its own time runs out
-        // while it is still in the air, so it fades instead of dropping away.
+        // Straight down, and wide enough that the grains spread over the card's
+        // whole width as they fall instead of dropping in one column.
+        angle = Angle.BOTTOM,
+        spread = if (treatment.fountain) 120 else 90,
+        // Barely any push: the fall is the gravity, not the throw.
+        speed = 2f,
+        maxSpeed = 7f,
+        // No drag at all, so a grain keeps going once it starts.
+        damping = 1f,
         size = listOf(
-            Size(sizeInDp = from, mass = 12f),
-            Size(sizeInDp = middle, mass = 15f),
-            Size(sizeInDp = to, mass = 18f),
+            Size(sizeInDp = from, mass = 0.5f),
+            Size(sizeInDp = (from + to) / 2, mass = 0.7f),
+            Size(sizeInDp = to, mass = 0.9f),
         ),
         colors = colours.map { it.toArgb() },
         shapes = listOf(Shape.Square, Shape.Circle),
-        // How long a piece lives: the variant's own length less the wait before
-        // it starts, and never so short that it is gone before it is seen.
-        timeToLive = (treatment.durationMs - treatment.holdMs).coerceIn(900L, 2_600L),
-        // A piece thins out where it is. Without this it would simply disappear
-        // on the frame its time ran out.
+        timeToLive = treatment.durationMs,
+        // A grain thins out where it is when its time runs out.
         fadeOutEnabled = true,
-        position = if (treatment.fountain) Position.Relative(0.5, 1.0) else Position.Relative(0.5, 0.55),
-        emitter = Emitter(treatment.emitMs.coerceAtLeast(1L)).max(treatment.count),
+        // The card's top edge: the pour starts above the card's ceiling, not at
+        // the top of the screen.
+        position = Position.Relative(0.5, 0.0),
+        emitter = Emitter(treatment.emitMs.coerceAtLeast(600L)).max(treatment.count),
     )
 }
 
@@ -1035,13 +1021,13 @@ private data class LandingTreatment(
     companion object {
         /** The dark one: a held breath, then one slow bloom of embers. */
         private val ECLIPSE = LandingTreatment(
-            count = 190,
+            count = 300,
             sizeFrom = 7f,
             sizeTo = 26f,
             fountain = false,
-            emitMs = 0L,
-            durationMs = 7_500L,
-            holdMs = 650L,
+            emitMs = 1_600L,
+            durationMs = 4_500L,
+            holdMs = 500L,
         ) { accent, _ ->
             listOf(
                 androidx.compose.ui.graphics.Color(0xFFFFC96B),
@@ -1053,12 +1039,12 @@ private data class LandingTreatment(
 
         /** The hard one: a flash and a shockwave, pieces thrown fast and short. */
         private val FRACTURE = LandingTreatment(
-            count = 520,
+            count = 700,
             sizeFrom = 3f,
             sizeTo = 13f,
             fountain = true,
-            emitMs = 180L,
-            durationMs = 5_000L,
+            emitMs = 700L,
+            durationMs = 3_800L,
             holdMs = 0L,
         ) { accent, primary ->
             listOf(
@@ -1072,12 +1058,12 @@ private data class LandingTreatment(
 
         /** The quiet one: a long curtain of fine gold, and nothing thrown. */
         private val VEIL = LandingTreatment(
-            count = 420,
+            count = 620,
             sizeFrom = 2f,
             sizeTo = 7f,
             fountain = true,
-            emitMs = 900L,
-            durationMs = 7_600L,
+            emitMs = 2_600L,
+            durationMs = 6_000L,
             holdMs = 200L,
         ) { accent, _ ->
             listOf(
@@ -1089,13 +1075,13 @@ private data class LandingTreatment(
 
         /** The fourth: embers climbing, warm and heavy. */
         private val EMBER = LandingTreatment(
-            count = 320,
+            count = 460,
             sizeFrom = 4f,
             sizeTo = 18f,
             fountain = true,
-            emitMs = 550L,
-            durationMs = 7_000L,
-            holdMs = 320L,
+            emitMs = 1_800L,
+            durationMs = 5_000L,
+            holdMs = 300L,
         ) { accent, _ ->
             listOf(
                 androidx.compose.ui.graphics.Color(0xFFFF9E3D),
@@ -1107,13 +1093,13 @@ private data class LandingTreatment(
 
         /** The fifth: cold shards, quick and sharp. */
         private val SHARDS = LandingTreatment(
-            count = 480,
+            count = 650,
             sizeFrom = 2f,
             sizeTo = 11f,
             fountain = true,
-            emitMs = 140L,
-            durationMs = 4_200L,
-            holdMs = 120L,
+            emitMs = 600L,
+            durationMs = 3_200L,
+            holdMs = 100L,
         ) { accent, primary ->
             listOf(
                 androidx.compose.ui.graphics.Color(0xFFDCE9FF),
