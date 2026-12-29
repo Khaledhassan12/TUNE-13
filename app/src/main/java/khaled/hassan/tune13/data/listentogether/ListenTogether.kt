@@ -375,6 +375,19 @@ object ListenTogether {
      * Probes custom server first if configured; falls back to [defaultServer] if custom is down.
      */
     private val _effectiveIdleServer = MutableStateFlow(defaultServer)
+
+    /**
+     * The address this install is currently pointed at, as a flow rather than a
+     * getter.
+     *
+     * [hasServer] answers the same question, but a plain getter read inside a
+     * composable is not observed: the screen keeps the answer it got on the
+     * composition where the address was still empty, and only a screen rebuilt
+     * from scratch sees the new one. Anything deciding what to draw from this
+     * reads the flow.
+     */
+    val idleServerUrl: StateFlow<String> = _effectiveIdleServer.asStateFlow()
+
     fun effectiveIdleServerBase(): String = _effectiveIdleServer.value
 
     /**
@@ -529,6 +542,13 @@ object ListenTogether {
         }
         val hasCustom = normCustom.isNotBlank() && normCustom != defaultServer
 
+        // Where this device stays pointed when the custom server does not
+        // answer: the default one when the build has one, otherwise the custom
+        // address itself. Falling back to a blank default left the install with
+        // no address at all, which the screen reads as "no server set" and
+        // disables every control for, until the next probe happened to succeed.
+        val fallback = defaultServer.ifBlank { normCustom }
+
         return if (hasCustom) {
             val customProbe = probeCustom()
             if (customProbe.isOnline) {
@@ -539,7 +559,7 @@ object ListenTogether {
                     // Invariant: CustomFallback latency is strictly the default server's latency
                     defaultServer to ServerConnectionState.CustomFallback(defaultProbe.latencyMs)
                 } else {
-                    defaultServer to ServerConnectionState.Offline
+                    fallback to ServerConnectionState.Offline
                 }
             }
         } else {
