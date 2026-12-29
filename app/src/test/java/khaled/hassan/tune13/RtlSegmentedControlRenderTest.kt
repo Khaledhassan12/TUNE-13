@@ -69,10 +69,14 @@ class RtlSegmentedControlRenderTest {
 
     @Test
     fun `every option of every segmented control is on screen in Arabic`() {
-        Locale.setDefault(Locale("ar", "EG"))
+        Locale.setDefault(Locale.forLanguageTag("ar-EG"))
         val controls = controls()
         val seen = StringBuilder()
 
+        // The pill slides on a spring, so waiting for the composition to go
+        // idle waits forever. Freeze the clock, compose, then step it forward
+        // far enough that every animation has landed.
+        compose.mainClock.autoAdvance = false
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 MaterialTheme(colorScheme = darkColorScheme()) {
@@ -90,6 +94,8 @@ class RtlSegmentedControlRenderTest {
                 }
             }
         }
+
+        compose.mainClock.advanceTimeBy(2_000)
 
         controls.forEach { (title, options) ->
             seen.append(title).append(": ")
