@@ -2029,4 +2029,5 @@
     <string name="spatial_wide_line">بيوسّع الصوت حواليك من غير ما يتحرك</string>
     <string name="spatial_8d_line">بيلفّ الصوت حوالين دماغك، عشان كده بيعلّى ويوطّى وهو بيلف</string>
     <string name="wear_os_subtitle">بيحط لحن ١٣ على ساعتك</string>
+    <string name="listen_together_no_server_set">النسخة دي مافيهاش سيرفر للحفلات. ضيف عنوان تحت عشان تستخدم السماع مع بعض.</string>
 </resources>

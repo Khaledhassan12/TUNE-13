@@ -222,6 +222,16 @@ internal fun GlowingAvatar(
 internal fun PartyLanding(
     avatarUrl: String?,
     enabled: Boolean,
+    /**
+     * Why the three controls are off, in a sentence, or null when they are not.
+     *
+     * Three grey buttons and no reason is the worst state this page can be in:
+     * signed out, no server and a request still running all look exactly the
+     * same, and the answer for each is somewhere else on the page. Saying which
+     * one it is, under the buttons, is the difference between a feature that
+     * looks broken and one that is waiting for something.
+     */
+    blockedReason: String? = null,
     onCreate: () -> Unit,
     onJoin: () -> Unit,
     onTapToJoin: () -> Unit,
@@ -293,6 +303,15 @@ internal fun PartyLanding(
                 text = stringResource(R.string.listen_together_tap_to_join),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (blockedReason != null) {
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = blockedReason,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
         }
     }

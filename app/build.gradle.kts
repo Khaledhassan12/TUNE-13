@@ -73,17 +73,25 @@ val tidalEmbedToken: String = (
  * deployment-specific rather than a property of the source, which is what puts
  * it here beside the others instead of in a constant.
  *
- * Empty is a supported state, not a broken build: the field below is only the
- * *default* the address box on the Listen Together screen starts with, and
- * anything typed there wins and persists. So a fresh checkout without this line
- * builds and runs, and simply asks for an address the first time somebody opens
- * the screen. See ListenTogether.DEFAULT_SERVER.
+ * A key that is present but empty counts as not set and falls back to the
+ * built-in address below. It did not always: an empty value used to win, and
+ * because CI writes this key from a secret whether or not that secret exists, a
+ * repository without it compiled an empty address into every build. An empty
+ * address is valid as far as the app is concerned, so nothing failed - Listen
+ * Together simply disabled every control on its page and said nothing about
+ * why. See ListenTogether.hasServer.
  */
-val listenTogetherServer: String = (
+val listenTogetherConfiguredServer: String = (
     localProps.getProperty("LISTEN_TOGETHER_SERVER")
         ?: System.getenv("LISTEN_TOGETHER_SERVER")
-        ?: "https://tune13-party.khaledhassan12.workers.dev"
+        ?: ""
     ).trim().trimEnd('/')
+if (listenTogetherConfiguredServer.isEmpty()) {
+    logger.warn("LISTEN_TOGETHER_SERVER is not set (or is empty): using the built-in default party server.")
+}
+val listenTogetherServer: String = listenTogetherConfiguredServer.ifEmpty {
+    "https://tune13-party.khaledhassan12.workers.dev"
+}
 
 /*
  * The service that checks this app's hardware key attestation and issues addon
