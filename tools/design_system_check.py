@@ -15,7 +15,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
-THEME = "app/src/main/java/khaled/hassan/tune13/ui/theme/Theme.kt"
+THEME_DIR = "app/src/main/java/khaled/hassan/tune13/ui/theme"
 BOOKS_LAYOUT = "app/src/main/java/khaled/hassan/tune13/ui/components/books/BooksLayout.kt"
 BOOKS_UI = "app/src/main/java/khaled/hassan/tune13/ui/components/books/BooksUi.kt"
 COMMON = "sharedUi/src/jvmSharedMain/kotlin/khaled/hassan/tune13/ui/components/Common.kt"
@@ -52,20 +52,46 @@ def kotlin_files():
 used = set()
 for path in kotlin_files():
     used |= set(re.findall(r"colorScheme[.]([A-Za-z]+)", path.read_text()))
-theme = read(THEME)
+
+# The schemes are built somewhere in the theme package, not necessarily in
+# Theme.kt: they were moved out of it into Palette.kt, and this check kept
+# reading the one file and died with a traceback when they left. It now follows
+# the builder wherever it is, and says so when it cannot find it.
+#
+# A parse that finds almost nothing is also a failure. A renamed builder or a
+# scheme written another way would otherwise leave the check comparing the app
+# against an empty set of roles and passing, which is the same as not checking.
+MIN_SCHEME_ROLES = 20
 
 
 def scheme_roles(scheme):
-    start = theme.index(scheme)
-    block = theme[start:theme.index("\n)", start)]
-    return set(re.findall(r"^\s{4}([a-zA-Z]+) = ", block, re.M))
+    """The roles a scheme sets, and the file that sets them."""
+    for path in sorted((ROOT / THEME_DIR).glob("*.kt")):
+        text = path.read_text()
+        if scheme not in text:
+            continue
+        start = text.index(scheme)
+        block = text[start:text.index("\n)", start)]
+        return set(re.findall(r"^\s{4}([a-zA-Z]+) = ", block, re.M)), path.name
+    return None, None
 
 
-dark_roles = scheme_roles("darkColorScheme(")
-light_roles = scheme_roles("lightColorScheme(")
-missing = sorted(role for role in used if role not in dark_roles or role not in light_roles)
-check("1. every colorScheme role used in the app is defined in both themes", not missing,
-      "not defined: " + ", ".join(missing))
+def role_coverage():
+    dark_roles, dark_in = scheme_roles("darkColorScheme(")
+    light_roles, light_in = scheme_roles("lightColorScheme(")
+    if dark_roles is None or light_roles is None:
+        return False, ("no darkColorScheme( or lightColorScheme( under " + THEME_DIR +
+                       " - the palette is built somewhere this check cannot see")
+    if min(len(dark_roles), len(light_roles)) < MIN_SCHEME_ROLES:
+        return False, (f"parsed {len(dark_roles)} roles from {dark_in} and {len(light_roles)} from "
+                       f"{light_in}, under the {MIN_SCHEME_ROLES} a full scheme sets - the parser "
+                       "no longer matches the code")
+    missing = sorted(role for role in used if role not in dark_roles or role not in light_roles)
+    return not missing, "not defined: " + ", ".join(missing)
+
+
+covered, detail = role_coverage()
+check("1. every colorScheme role used in the app is defined in both themes", covered, detail)
 
 
 # 2. The books ladder is the app's tokens, and has no dead rungs left.
