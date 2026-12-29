@@ -1312,6 +1312,9 @@ object AppSettings {
             ) == 0f
         }.getOrDefault(false)
         this.authStore = authStore
+        // Ahead of [readAll], so the switches a phone that cannot carry the heavy effects
+        // starts with are the ones the app comes up with; see [HeavyEffects].
+        HeavyEffects.install(context, prefs)
         moveSecretsOutOfSettings()
         khaled.hassan.tune13.data.spotify.LocalPlaylistStore.init(context)
         khaled.hassan.tune13.data.OfflinePlaylists.init(
@@ -2229,6 +2232,7 @@ object AppSettings {
             .putBoolean(KEY_LIVE_BACKGROUND, value)
             .putBoolean(KEY_MOTION_CHOSEN, true)
             .apply()
+        HeavyEffects.forget(HeavyEffects.Switch.LIVE_BACKGROUND)
     }
 
     fun setOnboardingComplete() {
@@ -2351,6 +2355,7 @@ object AppSettings {
     fun setDisableBlendEffects(value: Boolean) {
         disableBlendEffects.value = value
         prefs.edit().putBoolean(KEY_DISABLE_BLEND_EFFECTS, value).apply()
+        HeavyEffects.forget(HeavyEffects.Switch.BLEND)
     }
 
     fun setReduceDynamicBlur(value: Boolean) {
@@ -2359,6 +2364,7 @@ object AppSettings {
             .putBoolean(KEY_REDUCE_BLUR, value)
             .putBoolean(KEY_MOTION_CHOSEN, true)
             .apply()
+        HeavyEffects.forget(HeavyEffects.Switch.DYNAMIC_BLUR)
     }
 
     fun setLiquidGlass(value: Boolean) {
@@ -3300,7 +3306,8 @@ object AppSettings {
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
     private const val KEY_CRASH_REPORTS = "crash_reports"
-    private const val KEY_LIVE_BACKGROUND = "live_background"
+    /** Read by [HeavyEffects], which turns these three off for a phone that cannot carry them. */
+    internal const val KEY_LIVE_BACKGROUND = "live_background"
 
     /** Written the first time the user answers a motion switch, so the phone's own setting stops deciding for them. */
     private const val KEY_MOTION_CHOSEN = "motion_chosen"
@@ -3327,8 +3334,8 @@ object AppSettings {
     private const val KEY_HIDE_HOME_MOODS = "hide_home_moods"
     private const val KEY_SQUARE_VIDEO_THUMBNAILS = "square_video_thumbnails"
     private const val KEY_SMART_VERSION_ALIGNMENT = "smart_version_alignment"
-    private const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
-    private const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
+    internal const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
+    internal const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
     private const val KEY_LIQUID_GLASS = "liquid_glass"
     private const val KEY_GLASS_PERFORMANCE = "glass_performance"
     private const val KEY_GLASS_TRANSPARENCY = "glass_transparency"
