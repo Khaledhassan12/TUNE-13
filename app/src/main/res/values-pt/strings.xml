@@ -2156,4 +2156,6 @@
     <string name="spatial_8d_line">Moves the sound around your head, so it rises and falls as it circles</string>
     <string name="wear_os_subtitle">Puts Tune 13 on your watch</string>
     <string name="listen_together_no_server_set">No party server is set in this build. Add an address below to use Listen Together.</string>
+    <string name="live_background">Live background</string>
+    <string name="live_background_subtitle">Colours that drift behind the music. Off holds them still.</string>
 </resources>
