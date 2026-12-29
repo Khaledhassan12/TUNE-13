@@ -82,7 +82,7 @@ val tidalEmbedToken: String = (
 val listenTogetherServer: String = (
     localProps.getProperty("LISTEN_TOGETHER_SERVER")
         ?: System.getenv("LISTEN_TOGETHER_SERVER")
-        ?: "https://bitchord-listen-together.onrender.com"
+        ?: "https://tune13-party.khaledhassan12.workers.dev"
     ).trim().trimEnd('/')
 
 /*
