@@ -121,6 +121,13 @@ jobs:
                       if (label(n) or '').strip().lower() == needle:
                           print(n['cx'], n['cy'], label(n)); return
                   sys.exit(1)
+              elif cmd == 'findlast':
+                  needle = sys.argv[3].strip().lower()
+                  hits = [n for n in nodes if (label(n) or '').strip().lower() == needle]
+                  if not hits:
+                      sys.exit(1)
+                  n = hits[-1]
+                  print(n['cx'], n['cy'], label(n)); return
               elif cmd == 'edit':
                   for n in nodes:
                       if 'EditText' in n['cls']:
@@ -186,7 +193,7 @@ jobs:
           # Tap the centre of a node whose label matches exactly.
           tap_label() {
             local name="$1" label="$2" pos
-            pos=$(ui findx "$OUT/ui/$name.xml" "$label") || return 1
+            pos=$(ui findlast "$OUT/ui/$name.xml" "$label") || return 1
             set -- $pos
             note "tap '$label' at $1,$2"
             tap "$1" "$2"
