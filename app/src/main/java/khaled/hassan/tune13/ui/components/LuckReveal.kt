@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.chrisbanes.haze.HazeState
+import khaled.hassan.tune13.ui.replay.year.CelebrationBurst
 import khaled.hassan.tune13.data.luck.LuckPick
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.playback.QueueSource
@@ -154,10 +155,17 @@ fun LuckReveal(
     // The cloud's second colour: in the last stretch of the wind-down it takes
     // the artwork's own, so it becomes his song's cloud before it thins away.
     val resultInk = palette.accent
+    // What the celebration throws: the artwork's own colour, the app's accent
+    // and white, so it belongs to the song that just landed.
+    val celebrateColors = remember(palette) {
+        listOf(palette.accent, palette.accent.copy(alpha = 0.85f), MaterialTheme.colorScheme.primary, Color.White)
+    }
 
 
     val entrance = remember { Animatable(0f) }
     val progress = remember { Animatable(0f) }
+    // The celebration's own clock, started the moment the card lands.
+    val celebrate = remember { Animatable(0f) }
     val settle = remember { Animatable(0f) }
     // The hand-over from the spinning face to the result, and then the result
     // being dealt: two clocks rather than one, because the card has to be
@@ -227,6 +235,12 @@ fun LuckReveal(
         // The card has come to rest under the listener's eyes: the one moment a
         // haptic belongs to, and the app's heaviest one.
         haptics.playMoment(Haptic.Slam)
+        // And the one moment the celebration belongs to: the story's own burst,
+        // thrown for the card that has just landed.
+        launch {
+            celebrate.snapTo(0f)
+            celebrate.animateTo(1f, tween(durationMillis = LUCK_CELEBRATE_MILLIS, easing = LinearEasing))
+        }
         // The hand-over and the deal run beside the smoke's own wind-down: the
         // card is a card within a fifth of a second, and its contents arrive
         // over the half-second after that, while the smoke is still thinning.
@@ -292,6 +306,20 @@ fun LuckReveal(
             // and size, and the draw behind reads the two clocks — so a frame
             // of the spin allocates nothing at all, by construction rather than
             // by care.
+            // The year story's celebration, over the smoke and under the card:
+            // more pieces than the story throws, bigger, and spread evenly
+            // round the ring so it reads as arranged rather than shaken out.
+            CelebrationBurst(
+                elapsedMs = { celebrate.value * LUCK_CELEBRATE_MILLIS },
+                at = 0L,
+                colors = celebrateColors,
+                modifier = Modifier.fillMaxSize(),
+                count = LUCK_CELEBRATE_COUNT,
+                seed = seed,
+                sizeFrom = LUCK_CELEBRATE_SIZE_FROM,
+                sizeTo = LUCK_CELEBRATE_SIZE_TO,
+                tidy = true,
+            )
             Spacer(
                 Modifier
                     .fillMaxSize()
@@ -800,3 +828,13 @@ fun LuckHost(
         )
     }
 }
+
+/** How long the landing celebration runs, in milliseconds. */
+private const val LUCK_CELEBRATE_MILLIS = 2_400
+
+/** Pieces thrown at the landing: more than the year story's 56. */
+private const val LUCK_CELEBRATE_COUNT = 96
+
+/** Piece sizes in dp: bigger than the story's 4 to 11. */
+private const val LUCK_CELEBRATE_SIZE_FROM = 6f
+private const val LUCK_CELEBRATE_SIZE_TO = 16f

@@ -343,21 +343,58 @@ fun CountUp(
 fun Burst(at: Long, colors: List<Color>, modifier: Modifier = Modifier, count: Int = 56, seed: Int = 7) {
     val clock = LocalSlideClock.current
     if (clock.reduceMotion) return
-    val parts = remember(count, seed) {
+    CelebrationBurst(
+        elapsedMs = { clock.elapsed().toFloat() },
+        at = at,
+        colors = colors,
+        modifier = modifier,
+        count = count,
+        seed = seed,
+    )
+}
+
+/**
+ * The same celebration, driven by any clock rather than the story's own: a
+ * caller hands it how long its moment has been running.
+ *
+ * [count], [sizeFrom] and [sizeTo] are what let a card ask for a bigger do than
+ * the story does, and [tidy] spreads the pieces evenly round the ring instead of
+ * scattering them at random angles, which reads as arranged rather than shaken
+ * out. The physics are the story's own, unchanged.
+ */
+@Composable
+fun CelebrationBurst(
+    elapsedMs: () -> Float,
+    at: Long,
+    colors: List<Color>,
+    modifier: Modifier = Modifier,
+    count: Int = 56,
+    seed: Int = 7,
+    sizeFrom: Float = 4f,
+    sizeTo: Float = 11f,
+    tidy: Boolean = false,
+) {
+    val parts = remember(count, seed, tidy) {
         val random = Random(seed)
         FloatArray(count * 5) { i ->
             when (i % 5) {
-                0 -> random.nextFloat() * 2f * PI.toFloat() // direction
+                0 -> if (tidy) {
+                    // Evenly spaced round the circle, with a little drift so it
+                    // does not read as a dial.
+                    (i / 5) / count.toFloat() * 2f * PI.toFloat() + (random.nextFloat() - 0.5f) * 0.16f
+                } else {
+                    random.nextFloat() * 2f * PI.toFloat()
+                } // direction
                 1 -> 0.45f + random.nextFloat() * 0.75f // speed, in box half-widths per second
                 2 -> random.nextFloat() * 360f // spin
-                3 -> 4f + random.nextFloat() * 7f // size, dp
+                3 -> sizeFrom + random.nextFloat() * (sizeTo - sizeFrom) // size, dp
                 else -> random.nextFloat() // colour pick and shape
             }
         }
     }
     Spacer(
         modifier.drawBehind {
-            val t = (clock.elapsed() - at) / 1000f
+            val t = (elapsedMs() - at) / 1000f
             if (t < 0f || t > BURST_SECONDS || colors.isEmpty()) return@drawBehind
             val fade = 1f - (t / BURST_SECONDS).let { it * it }
             val reach = size.minDimension / 2f
