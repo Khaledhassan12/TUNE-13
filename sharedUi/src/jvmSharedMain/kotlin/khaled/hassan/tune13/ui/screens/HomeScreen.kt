@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import khaled.hassan.tune13.ui.components.ShelfRow
+import khaled.hassan.tune13.ui.components.rememberShelfEntrance
+import khaled.hassan.tune13.ui.components.shelfEntrance
 import khaled.hassan.tune13.ui.components.scrollEdges
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.animation.animateColorAsState
@@ -40,6 +42,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import khaled.hassan.tune13.ui.haptics.HapticsSettings
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -1112,6 +1115,10 @@ internal fun Shelf(
     Column(Modifier.padding(bottom = 26.dp)) {
         SectionHeader(shelf.title, shelf.subtitle, large = largeHeader)
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
+        // Once per shelf per session: the cards rise in the first time the row is
+        // reached, and never again. Off with "reduce animation", and it moves
+        // nothing in layout - see [shelfEntrance].
+        val entrance = rememberShelfEntrance(shelf.title)
         ShelfRow(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -1120,12 +1127,15 @@ internal fun Shelf(
             // A row of cards stops at the app's ceiling of thirteen. What the feed put past
             // that comes round again as the feed refreshes, and every card's own page is
             // still one tap away.
-            items(shelf.items.take(SHELF_MAX_CARDS)) { item ->
+            itemsIndexed(shelf.items.take(SHELF_MAX_CARDS)) { index, item ->
                 if (shelf.layout == ShelfLayout.VIDEO) {
                     VideoShelfCard(
                         item = item,
                         onClick = { onItemClick(item) },
                         onLongPress = onItemLongPress?.let { { it(item) } },
+                        modifier = Modifier
+                            .width(VIDEO_CARD_WIDTH)
+                            .shelfEntrance(entrance, index),
                         isCurrent = isCurrentItem(item),
                         isPlaying = isCurrentItem(item) && isPlaying,
                     )
@@ -1134,6 +1144,9 @@ internal fun Shelf(
                         item = item,
                         onClick = { onItemClick(item) },
                         onLongPress = onItemLongPress?.let { { it(item) } },
+                        modifier = Modifier
+                            .width(SHELF_CARD_WIDTH)
+                            .shelfEntrance(entrance, index),
                         isCurrent = isCurrentItem(item),
                         isPlaying = isCurrentItem(item) && isPlaying,
                     )
