@@ -174,12 +174,18 @@ fun LuckCard(
      * stays until that plumbing is tidied in one go.
      */
     @Suppress("UNUSED_PARAMETER") haze: HazeState? = null,
+    /**
+     * The mark lit by the breathing glow from the Listen Together page. False
+     * draws the halo the card carried before it, which is only for the render
+     * that puts the two side by side for him to choose.
+     */
+    breathingMark: Boolean = true,
 ) {
     Column(modifier.padding(bottom = 26.dp)) {
         SectionHeader(stringResource(Res.string.luck_title), large = true)
         // Nothing to offer: said plainly, and asking for nothing. A tap there
         // would open a ceremony over an empty hand.
-        if (empty) LuckNothing(seed) else LuckInvitation(onOpen)
+        if (empty) LuckNothing(seed) else LuckInvitation(onOpen, breathingMark)
     }
 }
 
@@ -241,7 +247,7 @@ private fun LuckNothing(seed: Int) {
  * the page's ink, legible on the page but not over the mark's colour.
  */
 @Composable
-private fun LuckInvitation(onOpen: () -> Unit) {
+private fun LuckInvitation(onOpen: () -> Unit, breathingMark: Boolean = true) {
     // One clock for the whole card: the light breathes, the mark breathes with
     // it and leans on a slower period, and the two are never quite in step, so
     // the card reads as alive rather than as a loop.
@@ -264,7 +270,7 @@ private fun LuckInvitation(onOpen: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LuckMark(clock)
+            LuckMark(clock, breathingMark)
             Spacer(Modifier.width(16.dp))
             Text(
                 text = stringResource(Res.string.luck_draw),
@@ -308,7 +314,7 @@ private fun LuckInvitation(onOpen: () -> Unit) {
  * costs the mark's own redraw and never the card's.
  */
 @Composable
-private fun LuckMark(clock: State<Float>) {
+private fun LuckMark(clock: State<Float>, breathingMark: Boolean = true) {
     val brush = remember { Brush.verticalGradient(listOf(LUCK_MARK_TOP, LUCK_MARK_BOTTOM)) }
     Box(
         modifier = Modifier
@@ -332,16 +338,29 @@ private fun LuckMark(clock: State<Float>) {
         // light spreading the way it does on that page would run past the icon
         // and read as a shadow jumping about. The spread and the fade are
         // narrowed for the same reason, and the blur is half of it.
-        BreathingGlow(
-            glow = LUCK_MARK_TOP,
-            modifier = Modifier.fillMaxSize(),
-            spreadFrom = 0.96f,
-            spreadTo = 1.06f,
-            alphaFrom = 0.28f,
-            alphaTo = 0.44f,
-            blur = 14.dp,
-            clipToBounds = true,
-        )
+        if (breathingMark) {
+            BreathingGlow(
+                glow = LUCK_MARK_TOP,
+                modifier = Modifier.fillMaxSize(),
+                spreadFrom = 0.96f,
+                spreadTo = 1.06f,
+                alphaFrom = 0.28f,
+                alphaTo = 0.44f,
+                blur = 14.dp,
+                clipToBounds = true,
+            )
+        } else {
+            // What the card carried before, kept only so the two can be drawn
+            // side by side while he chooses.
+            Canvas(Modifier.fillMaxSize()) {
+                val pulse = 0.5f + 0.5f * pulseAt(clock.value, LUCK_BREATH_SECONDS)
+                drawCircle(
+                    brush = LuckMarkHaloBrush,
+                    radius = size.minDimension * 0.5f,
+                    alpha = LUCK_MARK_HALO_ALPHA + LUCK_MARK_HALO_SPAN * pulse,
+                )
+            }
+        }
         Box(
             modifier = Modifier
                 .width(LUCK_MARK_HOME_WIDTH)
