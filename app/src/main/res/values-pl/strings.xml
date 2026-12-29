@@ -2209,4 +2209,6 @@
     <string name="listen_together_no_server_set">No party server is set in this build. Add an address below to use Listen Together.</string>
     <string name="live_background">Live background</string>
     <string name="live_background_subtitle">Colours that drift behind the music. Off holds them still.</string>
+    <string name="crash_reports">Crash reports</string>
+    <string name="crash_reports_subtitle">Sends us what broke, and nothing about what you were listening to</string>
 </resources>
