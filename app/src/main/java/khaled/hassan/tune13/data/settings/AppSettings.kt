@@ -9,6 +9,7 @@ import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.provider.Settings
 import androidx.media3.common.Player
 import khaled.hassan.tune13.BuildConfig
 import khaled.hassan.tune13.download.Downloads
@@ -235,6 +236,14 @@ enum class SongSort {
 object AppSettings {
 
     private lateinit var prefs: SharedPreferences
+
+    /**
+     * Whether the phone itself has animations switched off — Developer options'
+     * animator duration scale, which several makers also clear from battery
+     * saver. Read once at start: nothing here listens for it changing under a
+     * running process, and the phone is where it is changed.
+     */
+    private var systemAnimationsOff = false
 
     /** Home's layout is a list of rows, so it is stored as JSON rather than prefs of its own. */
     private val homeLayoutJson = Json { ignoreUnknownKeys = true }
@@ -643,6 +652,18 @@ object AppSettings {
 
     /** Freezes the main player's mesh gradient instead of letting it drift/crossfade. */
     val reduceAnimation = MutableStateFlow(false)
+
+    /**
+     * The moving colour backdrop: the mesh behind the player and Home drifting
+     * into place, and one track's colours fading into the next. On by default,
+     * which is the look the app has always had.
+     *
+     * Off holds those same colours still rather than taking them away. It is the
+     * switch for a phone that cannot carry the motion: while it is off nothing
+     * asks for a frame, so the full-screen blur the mesh sits under is drawn once
+     * per track instead of on every frame of the drift.
+     */
+    val liveBackground = MutableStateFlow(true)
 
     /**
      * Whether the welcome pages (party name, then YouTube sign-in) have been
@@ -1274,6 +1295,13 @@ object AppSettings {
 
     fun init(context: Context, authStore: AuthStore) {
         prefs = context.getSharedPreferences("tune13_settings", Context.MODE_PRIVATE)
+        systemAnimationsOff = runCatching {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) == 0f
+        }.getOrDefault(false)
         this.authStore = authStore
         moveSecretsOutOfSettings()
         khaled.hassan.tune13.data.spotify.LocalPlaylistStore.init(context)
@@ -1492,7 +1520,13 @@ object AppSettings {
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
         keepScreenOn.value = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false)
         readLockScreenSettings()
-        reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
+        // The phone's own "remove animations" is the floor, and an answer given
+        // in this app's settings is the ceiling: someone who has said what they
+        // want here keeps it even with the phone set to remove animations, and
+        // someone who has never touched either switch follows their phone.
+        val systemStill = !prefs.getBoolean(KEY_MOTION_CHOSEN, false) && systemAnimationsOff
+        reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false) || systemStill
+        liveBackground.value = prefs.getBoolean(KEY_LIVE_BACKGROUND, true) && !systemStill
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
         readReplayChapters()
         highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
@@ -1540,10 +1574,10 @@ object AppSettings {
         lyricsOffsetMs.value = prefs.getInt(KEY_LYRICS_OFFSET_MS, 0)
             .coerceIn(MIN_LYRICS_OFFSET_MS, MAX_LYRICS_OFFSET_MS)
         translationLanguage.value = prefs.getString(KEY_TRANSLATION_LANGUAGE, "").orEmpty()
-        if (highPerformanceMode.value) {
-            reduceAnimation.value = false
-            reduceDynamicBlur.value = false
-        }
+        // High performance mode used to clear "reduce animation" and "reduce
+        // dynamic blur" here, on every start — a mode that undid a choice the
+        // user had made on this very page. It asks Android for a refresh rate
+        // and decides nothing else now.
         animatedCanvas.value = prefs.getBoolean(KEY_ANIMATED_CANVAS, true)
         disableArtistVideo.value = prefs.getBoolean(KEY_DISABLE_ARTIST_VIDEO, false)
         canvasOverCellular.value = prefs.getBoolean(KEY_CANVAS_OVER_CELLULAR, false)
@@ -2163,10 +2197,23 @@ object AppSettings {
 
     fun setReduceAnimation(value: Boolean) {
         reduceAnimation.value = value
-        if (value) highPerformanceMode.value = false
-        val editor = prefs.edit().putBoolean(KEY_REDUCE_ANIMATION, value)
-        if (value) editor.putBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
-        editor.apply()
+        prefs.edit()
+            .putBoolean(KEY_REDUCE_ANIMATION, value)
+            .putBoolean(KEY_MOTION_CHOSEN, true)
+            .apply()
+    }
+
+    /**
+     * The moving background, on or off. Answering here also records that the
+     * user has answered, so the phone's own animation setting stops deciding
+     * this for them — see [readAll].
+     */
+    fun setLiveBackground(value: Boolean) {
+        liveBackground.value = value
+        prefs.edit()
+            .putBoolean(KEY_LIVE_BACKGROUND, value)
+            .putBoolean(KEY_MOTION_CHOSEN, true)
+            .apply()
     }
 
     fun setOnboardingComplete() {
@@ -2293,10 +2340,10 @@ object AppSettings {
 
     fun setReduceDynamicBlur(value: Boolean) {
         reduceDynamicBlur.value = value
-        if (value) highPerformanceMode.value = false
-        val editor = prefs.edit().putBoolean(KEY_REDUCE_BLUR, value)
-        if (value) editor.putBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
-        editor.apply()
+        prefs.edit()
+            .putBoolean(KEY_REDUCE_BLUR, value)
+            .putBoolean(KEY_MOTION_CHOSEN, true)
+            .apply()
     }
 
     fun setLiquidGlass(value: Boolean) {
@@ -2334,16 +2381,7 @@ object AppSettings {
 
     fun setHighPerformanceMode(value: Boolean) {
         highPerformanceMode.value = value
-        if (value) {
-            reduceAnimation.value = false
-            reduceDynamicBlur.value = false
-        }
-        val editor = prefs.edit().putBoolean(KEY_HIGH_PERFORMANCE_MODE, value)
-        if (value) {
-            editor.putBoolean(KEY_REDUCE_ANIMATION, false)
-            editor.putBoolean(KEY_REDUCE_BLUR, false)
-        }
-        editor.apply()
+        prefs.edit().putBoolean(KEY_HIGH_PERFORMANCE_MODE, value).apply()
     }
 
     fun setPerformanceRefreshRate(value: Int) {
@@ -3246,6 +3284,10 @@ object AppSettings {
     private const val KEY_LOCK_SCREEN_KEEP_AWAKE = "lock_screen_keep_awake"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
+    private const val KEY_LIVE_BACKGROUND = "live_background"
+
+    /** Written the first time the user answers a motion switch, so the phone's own setting stops deciding for them. */
+    private const val KEY_MOTION_CHOSEN = "motion_chosen"
     private const val KEY_HIGH_PERFORMANCE_MODE = "high_performance_mode"
     private const val KEY_PERFORMANCE_REFRESH_RATE = "performance_refresh_rate"
     private const val KEY_STOP_ON_TASK_REMOVED = "stop_on_task_removed"

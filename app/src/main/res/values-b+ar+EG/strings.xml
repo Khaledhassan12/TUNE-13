@@ -96,6 +96,7 @@
     <string name="font_default">افتراضي</string>
     <string name="font_legacy">كلاسيكي</string>
     <string name="reduce_animation">تقليل الحركة</string>
+    <string name="live_background">الخلفية المتحركة</string>
     <string name="reduce_dynamic_blur">تقليل الضبابية المتحركة</string>
     <string name="disable_blend_effects">إيقاف تأثيرات المزج</string>
     <string name="liquid_glass">زجاج سائل</string>
@@ -582,7 +583,8 @@
     <string name="font_alexandria_subtitle">دائري وفيه شخصية</string>
     <string name="font_legacy_subtitle">خط SF Pro Display بالأوزان الأصلية التقيلة</string>
     <string name="font_footer">خط الموبايل بيستخدم الخط اللي انت مختاره في إعدادات الموبايل. وReadex Pro وCairo وAlexandria جوه التطبيق، فالعربي والإنجليزي بيتكتبوا مظبوط من غير متجر خطوط. والكلاسيكي بيرجّع الخط التقيل والمضغوط اللي كان قبل ما يتظبط زي Apple Music.</string>
-    <string name="reduce_animation_subtitle">بيثبّت تدرّج ألوان المشغّل الرئيسي بدل ما يفضل بيتحرّك</string>
+    <string name="live_background_subtitle">ألوان بتتحرك ورا الأغاني. لو قفلتها بتفضل ثابتة</string>
+    <string name="reduce_animation_subtitle">بيوقف الحركة والانتقالات في التطبيق كله</string>
     <string name="reduce_dynamic_blur_subtitle">بيستبدل الزجاج الضبابي بألوان ثابتة في التطبيق</string>
     <string name="disable_blend_effects_subtitle">بيخلّي أيقونات المشغّل والنص والقوائم الداكنة باللون الأبيض بدل ما ياخدوا لون صورة الألبوم</string>
     <string name="liquid_glass_subtitle">زجاج في الشريط اللي تحت بيكسر اللي وراه، أندرويد ١٢ وطالع، وبيستهلك بطارية أكتر</string>

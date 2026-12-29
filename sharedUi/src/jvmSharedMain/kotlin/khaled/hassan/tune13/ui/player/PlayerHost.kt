@@ -307,6 +307,9 @@ object PlayerPlatform {
     }
 }
 
+/** The answer for a platform with no "live background" switch: the app's own look. */
+private val AlwaysMoving = MutableStateFlow(true)
+
 /** The settings the player reads, named and typed as the phone's AppSettings has them. */
 interface PlayerSettingsSource {
     val animatedCanvas: StateFlow<Boolean>
@@ -339,6 +342,12 @@ interface PlayerSettingsSource {
     val disableSpotifyCanvas: StateFlow<Boolean>
     val prioritizeSpotifyCanvas: StateFlow<Boolean>
     val reduceAnimation: StateFlow<Boolean>
+    /**
+     * The user's "live background" setting: the mesh's drift and its colour
+     * fades. True — the look the app ships — where the platform has no switch
+     * of its own.
+     */
+    val liveBackground: StateFlow<Boolean> get() = AlwaysMoving
     val reduceDynamicBlur: StateFlow<Boolean>
     /** Turns [LocalPlayerChrome] off: glyphs and text over the artwork in plain white. */
     val disableBlendEffects: StateFlow<Boolean>

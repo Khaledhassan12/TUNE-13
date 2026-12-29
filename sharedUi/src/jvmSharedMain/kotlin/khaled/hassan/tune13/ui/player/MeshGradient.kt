@@ -137,6 +137,11 @@ internal fun MeshGradientBackground(
     directStill: Boolean = false,
 ) {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val liveBackground by PlayerSettings.liveBackground.collectAsStateWithLifecycle()
+    // Two switches, one still backdrop: the app's motion setting, which stops
+    // every animation in the app, and the one that is only about this colour
+    // backdrop. Either one holds it, and then nothing here asks for a frame.
+    val still = reduceAnimation || !liveBackground
 
     val lastDrawn = remember { LastLegacyAmbientColors() }
     val held = remember(mix) {
@@ -149,8 +154,9 @@ internal fun MeshGradientBackground(
     val tuned = held?.slots ?: palette.tunedSlots()
 
     // Each colour slot crossfades independently when the track (palette) changes,
-    // unless "reduce animation" is on, in which case colours snap straight to target.
-    val colorSpec: AnimationSpec<Color> = if (directStill || reduceAnimation || !animated) snap() else tween(colorFadeMillis)
+    // unless the backdrop is being held still, in which case colours snap
+    // straight to target.
+    val colorSpec: AnimationSpec<Color> = if (directStill || still || !animated) snap() else tween(colorFadeMillis)
     val (animatedColors, baseColor) = key(snapKey) {
         val slots = tuned.mapIndexed { index, color ->
             animateColorAsState(color, colorSpec, label = "meshColor$index")
@@ -164,9 +170,13 @@ internal fun MeshGradientBackground(
     // Read in the draw lambda, not here: an Animatable read during draw
     // invalidates only the drawing, leaving composition out of the loop.
     val phase = remember { Animatable(0f) }
-    LaunchedEffect(trackKey, reduceAnimation, continuous, animated, paused, mix, settled) {
+    LaunchedEffect(trackKey, still, continuous, animated, paused, mix, settled) {
         when {
-            !animated || reduceAnimation -> phase.snapTo(0f)
+            !animated -> phase.snapTo(0f)
+            // Held exactly where it is: switching the backdrop off must not
+            // move it, so the frame the user is looking at is the frame they
+            // keep, and turning it back on carries on from there.
+            still -> Unit
             paused || mix != null || settled -> Unit
             // A full turn at a time, restarted rather than looped with an
             // infinite spec: the blobs' speeds are irrational multiples of each
@@ -320,9 +330,11 @@ fun cyclingMeshPalette(
     running: Boolean = true,
 ): MeshPalette {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val liveBackground by PlayerSettings.liveBackground.collectAsStateWithLifecycle()
+    val still = reduceAnimation || !liveBackground
     var step by remember { mutableIntStateOf(0) }
-    LaunchedEffect(reduceAnimation, stepMillis, running) {
-        if (reduceAnimation || !running) return@LaunchedEffect
+    LaunchedEffect(still, stepMillis, running) {
+        if (still || !running) return@LaunchedEffect
         while (isActive) {
             delay(stepMillis.toLong())
             step++

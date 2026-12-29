@@ -31,6 +31,13 @@ interface AppUiHost {
      */
     val reduceAnimation: StateFlow<Boolean>? get() = null
 
+    /**
+     * The user's "live background" setting — the moving colour backdrop on the
+     * shared pages. Null on a platform that has no such switch, which reads as
+     * "animate as shipped" — see [rememberLiveBackground].
+     */
+    val liveBackground: StateFlow<Boolean>? get() = null
+
     /** Video ids of the tracks already downloaded, for the mark on their rows. */
     @Composable
     fun downloadedIds(): Set<String>
@@ -59,6 +66,20 @@ interface AppUiHost {
 @Composable
 fun rememberReduceMotion(): Boolean {
     val setting = AppUi.host.reduceAnimation ?: return false
+    return setting.collectAsStateWithLifecycle().value
+}
+
+/**
+ * Whether the shared pages should keep their colour backdrop still.
+ *
+ * The phone answers from Settings; the desktop has no such switch and keeps the
+ * backdrop moving, as the app ships. Read it wherever a shared component draws
+ * the mesh, the same way the app's own components read
+ * `AppSettings.liveBackground`.
+ */
+@Composable
+fun rememberLiveBackground(): Boolean {
+    val setting = AppUi.host.liveBackground ?: return true
     return setting.collectAsStateWithLifecycle().value
 }
 
