@@ -1128,6 +1128,24 @@ data class NameEntry(
 
 /** One calendar month on disk. */
 @Serializable
+data class StoredBucket(
+    val version: Int = 1,
+    val month: String,
+    val tracks: List<TrackEntry> = emptyList(),
+    val artists: List<NameEntry> = emptyList(),
+    val albums: List<NameEntry> = emptyList(),
+    /** Milliseconds played per hour of the day, 0..23. */
+    val hours: List<Long> = List(24) { 0L },
+    /** Milliseconds played per day of the month. */
+    val days: Map<Int, Long> = emptyMap(),
+    /** Per-day sub-buckets for tracks. Key: "YYYY-MM-DD". */
+    val trackDays: Map<String, DayStats>? = null,
+    /** Per-day sub-buckets for artists. Key: "YYYY-MM-DD". */
+    val artistDays: Map<String, DayStats>? = null,
+    /** Per-day sub-buckets for albums. Key: "YYYY-MM-DD". */
+    val albumDays: Map<String, DayStats>? = null,
+)
+
 /**
  * [text] with any Arabic-Indic or Persian digits written as plain ones.
  *
@@ -1151,24 +1169,6 @@ internal fun asciiDigits(text: String): String {
         }
     }
 }
-
-data class StoredBucket(
-    val version: Int = 1,
-    val month: String,
-    val tracks: List<TrackEntry> = emptyList(),
-    val artists: List<NameEntry> = emptyList(),
-    val albums: List<NameEntry> = emptyList(),
-    /** Milliseconds played per hour of the day, 0..23. */
-    val hours: List<Long> = List(24) { 0L },
-    /** Milliseconds played per day of the month. */
-    val days: Map<Int, Long> = emptyMap(),
-    /** Per-day sub-buckets for tracks. Key: "YYYY-MM-DD". */
-    val trackDays: Map<String, DayStats>? = null,
-    /** Per-day sub-buckets for artists. Key: "YYYY-MM-DD". */
-    val artistDays: Map<String, DayStats>? = null,
-    /** Per-day sub-buckets for albums. Key: "YYYY-MM-DD". */
-    val albumDays: Map<String, DayStats>? = null,
-)
 
 /** A row on one of the four charts. */
 data class RankedEntry(
