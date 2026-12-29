@@ -2924,7 +2924,7 @@ private fun CurrentLyricLine(
     // Arabic the descenders are half the word. The slot above the scrubber is
     // measured from the same figure, so the two stay in step.
     val themeLine = MaterialTheme.typography.titleMedium.lineHeight
-    val stripLineHeight = if (themeLine.isSpecified) maxOf(themeLine, STRIP_LINE_HEIGHT) else STRIP_LINE_HEIGHT
+    val stripLineHeight = if (themeLine.isUnspecified) STRIP_LINE_HEIGHT else maxOf(themeLine, STRIP_LINE_HEIGHT)
     val stripStyle = MaterialTheme.typography.titleMedium.copy(
         lineHeight = stripLineHeight,
         lineHeightStyle = LineHeightStyle(
