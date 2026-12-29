@@ -127,6 +127,7 @@ import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -2925,7 +2926,11 @@ private fun CurrentLyricLine(
     // Arabic the descenders are half the word. The slot above the scrubber is
     // measured from the same figure, so the two stay in step.
     val themeLine = MaterialTheme.typography.titleMedium.lineHeight
-    val stripLineHeight = if (themeLine == TextUnit.Unspecified) STRIP_LINE_HEIGHT else maxOf(themeLine, STRIP_LINE_HEIGHT)
+    val stripLineHeight = when {
+        themeLine.type != TextUnitType.Sp -> STRIP_LINE_HEIGHT
+        themeLine.value > STRIP_LINE_HEIGHT.value -> themeLine
+        else -> STRIP_LINE_HEIGHT
+    }
     val stripStyle = MaterialTheme.typography.titleMedium.copy(
         lineHeight = stripLineHeight,
         lineHeightStyle = LineHeightStyle(
