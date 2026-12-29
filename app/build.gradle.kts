@@ -307,6 +307,9 @@ android {
             // so a test of that layer fails on the logging rather than on the
             // logic it was written to check.
             isReturnDefaultValues = true
+            // The RTL render test composes real composables against real
+            // resources, so it needs them in the test APK rather than the stub.
+            isIncludeAndroidResources = true
         }
     }
 }
@@ -550,6 +553,12 @@ dependencies {
     // org.json is an Android stub in unit tests; the catalogue parsing is plain JSON, so the real
     // implementation is what those tests must run against.
     testImplementation("org.json:json:20250517")
+    // A render on the JVM, no device: Robolectric draws the composable, the
+    // Compose test rule captures it, and the PNG is the evidence. This exists
+    // because a layout bug in Arabic shipped unseen once.
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
 }
