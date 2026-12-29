@@ -17,11 +17,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -398,20 +401,22 @@ fun LuckReveal(
                         rotationY = spinTurns(progress.value) * 360f
                         cameraDistance = LUCK_CAMERA_DISTANCE * density
                     }
-                    // The card's material, on the card rather than on each face:
-                    // one frost for the whole thing, so a turn shows a single
-                    // sheet of glass rather than two stacked ones. Inside the
-                    // turn, not beside it — a background drawn outside the
-                    // layer would sit still while the card spun through it.
-                    .luckCardGlass(
-                        haze = haze.takeUnless { reduceDynamicBlur },
-                        tint = tint,
-                        tintMix = tintMixFraction,
-                    ),
             ) {
-                // The celebration lives inside the card: the fountain starts at
-                // the card's own bottom edge and the ring opens round the card, so
-                // nothing of either can land on the page around it.
+                // The card's material, in a layer of its own rather than on the
+                // card itself: the glass clips to the card's shape, and as a
+                // modifier on the card it would clip the celebration too, which
+                // is what kept the grains from spilling past its edge onto the
+                // page. Here it is one sheet of frost under everything the card
+                // says, and nothing else is cut.
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .luckCardGlass(
+                            haze = haze.takeUnless { reduceDynamicBlur },
+                            tint = tint,
+                            tintMix = tintMixFraction,
+                        ),
+                )
             // The year story's celebration, over the smoke and under the card:
             // more pieces than the story throws, bigger, and spread evenly
             // round the ring so it reads as arranged rather than shaken out.
@@ -439,12 +444,26 @@ fun LuckReveal(
             // off at the edge of the band they are not allowed into. What is ours
             // is the mood around it: the wait before it starts, the palette, and
             // the ring that opens out from behind the card as it lands.
-            // The whole card, edge to edge. The grains fall from just above its
-            // top edge and through it, and the words and the buttons are drawn
-            // after them rather than around them: the card fills, and what it
-            // says stays readable because the text is on top of the celebration
-            // rather than beside it.
-            KonfettiView(state = confetti, modifier = Modifier.matchParentSize())
+            // The whole card, and a little of the page either side of it. The
+            // grains fall from just above the card's top edge and through it, and
+            // the words and the buttons are drawn after them rather than around
+            // them: the card fills, and what it says stays readable because the
+            // text is on top of the celebration rather than beside it.
+            //
+            // The view is wider and taller than the card on purpose. Its bounds
+            // are the area the pieces are drawn in, so a view the size of the card
+            // would stop the spill at the card's edge: a grain that leaves the
+            // card has to still be inside the view to be drawn at all.
+            BoxWithConstraints(Modifier.matchParentSize()) {
+                KonfettiView(
+                    state = confetti,
+                    modifier = Modifier
+                        .requiredSize(maxWidth * 1.30f, maxHeight * 1.10f)
+                        // Centred on the card, and its top just above the card's
+                        // own ceiling.
+                        .offset(x = -maxWidth * 0.15f, y = -maxHeight * 0.04f),
+                )
+            }
 
                 // Both faces of the spinning card, so a turn shows a card
                 // rather than the back of one. Whichever is turned away is
@@ -969,7 +988,7 @@ private fun luckConfettiParty(
         // Straight down, and wide enough that the grains spread over the card's
         // whole width as they fall instead of dropping in one column.
         angle = Angle.BOTTOM,
-        spread = if (treatment.fountain) 120 else 90,
+        spread = if (treatment.fountain) 150 else 200,
         // Barely any push: the fall is the gravity, not the throw.
         speed = 2f,
         maxSpeed = 7f,
@@ -985,9 +1004,11 @@ private fun luckConfettiParty(
         timeToLive = treatment.durationMs,
         // A grain thins out where it is when its time runs out.
         fadeOutEnabled = true,
-        // The card's top edge: the pour starts above the card's ceiling, not at
-        // the top of the screen.
-        position = Position.Relative(0.5, 0.0),
+        // The card's top edge, across its whole width: the pour starts above the
+        // card's ceiling rather than at the top of the screen, and a single point
+        // in the middle would read as a column down the card rather than as spice
+        // over food. One emitter spread across the edge covers the width.
+        position = Position.Relative(0.06, 0.0).between(Position.Relative(0.94, 0.0)),
         emitter = Emitter(treatment.emitMs.coerceAtLeast(600L)).max(treatment.count),
     )
 }
@@ -1043,7 +1064,7 @@ private data class LandingTreatment(
             sizeFrom = 3f,
             sizeTo = 13f,
             fountain = true,
-            emitMs = 700L,
+            emitMs = 2_000L,
             durationMs = 3_800L,
             holdMs = 0L,
         ) { accent, primary ->
@@ -1097,7 +1118,7 @@ private data class LandingTreatment(
             sizeFrom = 2f,
             sizeTo = 11f,
             fountain = true,
-            emitMs = 600L,
+            emitMs = 1_800L,
             durationMs = 3_200L,
             holdMs = 100L,
         ) { accent, primary ->
