@@ -388,6 +388,13 @@ fun CelebrationBurst(
      * behind them. Null draws everywhere.
      */
     keepOut: ClosedFloatingPointRange<Float>? = null,
+    /**
+     * Where the pieces start from, as a fraction of the box's height: 1 is the
+     * floor, 0.5 the middle. A caller with a band it keeps clear starts the
+     * celebration at the top of that band, so a fountain rises out from behind
+     * the words rather than invisibly beneath them.
+     */
+    originY: Float = 0.5f,
 ) {
     val parts = remember(count, seed, tidy) {
         val random = Random(seed)
@@ -430,10 +437,10 @@ fun CelebrationBurst(
                     val tau = (t - delay).coerceAtLeast(0f)
                     val open = 1f - exp(-tau * 2.4f)
                     x = center.x + cos(angle) * speed * open / 2.4f * 2.7f
-                    y = size.height + sin(angle) * speed * open / 2.4f + gravity * tau * tau * 0.5f
+                    y = size.height * originY + sin(angle) * speed * open / 2.4f + gravity * tau * tau * 0.5f
                 } else {
                     x = center.x + cos(angle) * speed * drag / 3.2f * 1.45f
-                    y = center.y + sin(angle) * speed * drag / 3.2f + gravity * t * t * 0.5f
+                    y = size.height * originY + sin(angle) * speed * drag / 3.2f + gravity * t * t * 0.5f
                 }
                 if (keepOut != null &&
                     y >= size.height * keepOut.start &&

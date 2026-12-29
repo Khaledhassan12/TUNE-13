@@ -425,6 +425,8 @@ fun LuckReveal(
                 // the celebration passes behind the words rather than through
                 // them. The cover above is fair game.
                 keepOut = LUCK_CELEBRATE_KEEP_OUT,
+                // Rise from the top of that band, not from under it.
+                originY = LUCK_CELEBRATE_KEEP_OUT.start,
             )
 
                 // Both faces of the spinning card, so a turn shows a card
