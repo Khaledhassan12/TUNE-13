@@ -1,9 +1,16 @@
 package khaled.hassan.tune13.data.settings
 
+import android.app.Activity
 import android.app.ActivityManager
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Handler
+import android.os.HandlerThread
 import android.util.Log
+import android.view.FrameMetrics
+import android.view.Window
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,14 +26,22 @@ import kotlinx.coroutines.flow.asStateFlow
  * what it worked out. Nothing is hidden: every switch stays where it was, still works, and
  * turns the effect back on when it is tapped.
  *
- * The way of finding out here is what the system already says: Android reports whether a build
- * is low-RAM, how much memory the phone has and how large a heap it hands an app, which is one
- * call at start-up and no frames at all. A phone the system itself calls small starts with the
- * effects off, before its owner has had to watch them stutter; see
- * [HeavyEffectsRules.reasonsFor] for which facts count and which are deliberately left out.
+ * Two ways of finding out, and neither is a benchmark run at launch:
  *
- * The answer is given once. A switch turned back on stays on, because a default that argues
- * with its owner is worse than no default at all.
+ * - **What the system says.** Android reports whether a build is low-RAM, how much memory the
+ *   phone has and how large a heap it hands an app. Read once, at start-up, in one call. A
+ *   phone the system itself calls small starts with the effects off, before its owner has had
+ *   to watch them stutter; see [HeavyEffectsRules.reasonsFor] for which facts count and which
+ *   are deliberately left out.
+ * - **What the app's own drawing says.** A four-gigabyte phone from 2020 reports nothing
+ *   unusual: plenty of memory, eight cores, a current Android. What it cannot do is draw the
+ *   mesh and the blurs at sixty frames a second, and the only honest way to learn that is to
+ *   watch the frames it draws anyway — [FrameMetrics] reports each one without the app asking
+ *   for a single extra frame or doing any work on the main thread. A phone that keeps missing
+ *   is turned off the effects on its own frames, and the line says so.
+ *
+ * Either way the answer is given once. A switch turned back on stays on, because a default
+ * that argues with its owner is worse than no default at all.
  */
 internal object HeavyEffects {
 
@@ -53,6 +68,11 @@ internal object HeavyEffects {
     private var prefs: SharedPreferences? = null
     private var facts: HeavyEffectsRules.Facts? = null
 
+    /** One sitting counts as one, however many slow stretches it has. */
+    private var sittingCounted = false
+
+    /** Whether the frame watcher has been asked for, so the second activity does not ask again. */
+    private var watching = false
 
     /**
      * Reads this phone's facts and, on the first start after installing, turns the effects off
@@ -62,6 +82,7 @@ internal object HeavyEffects {
     fun install(context: Context, prefs: SharedPreferences) {
         this.prefs = prefs
         settled = prefs.getBoolean(KEY_SETTLED, false)
+        sittingCounted = false
         val read = factsOf(context) ?: return
         facts = read
         // A later build may judge a phone differently, so the check is kept with the rules it
@@ -94,6 +115,89 @@ internal object HeavyEffects {
     }
 
     /**
+     * Watches this activity's frames while it is on screen, for the phone no memory fact
+     * catches. Safe to call more than once; the second call does nothing.
+     */
+    fun watch(activity: Activity) {
+        val owner = activity as? LifecycleOwner ?: return
+        if (watching) return
+        watching = true
+        owner.lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) = start(activity)
+
+            override fun onStop(owner: LifecycleOwner) = stop()
+        })
+    }
+
+    /** The window whose frames are being counted, while one is. */
+    private var listening: Window? = null
+
+    /**
+     * Counting happens off the main thread, on a thread of its own: measuring what the phone
+     * can draw must not be another thing it has to draw.
+     */
+    private var counter: HandlerThread? = null
+
+    private var startedAtNanos = 0L
+    private var windowFrames = 0
+    private var windowLate = 0
+    private var slowWindows = 0
+
+    /** One drawn frame, as the window reports it. */
+    private val frames = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
+        count(metrics.getMetric(FrameMetrics.TOTAL_DURATION))
+    }
+
+    private fun start(activity: Activity) {
+        if (settled || listening != null || !effectsOn()) return
+        val thread = HandlerThread("heavy-effects").also { it.start() }
+        val handler = Handler(thread.looper)
+        counter = thread
+        startedAtNanos = System.nanoTime()
+        windowFrames = 0
+        windowLate = 0
+        slowWindows = 0
+        listening = activity.window.also { it.addOnFrameMetricsAvailableListener(frames, handler) }
+    }
+
+    private fun stop() {
+        listening?.removeOnFrameMetricsAvailableListener(frames)
+        listening = null
+        counter?.quitSafely()
+        counter = null
+    }
+
+    /** One frame's whole cost, from the window itself. */
+    private fun count(durationNanos: Long) {
+        if (settled) return
+        // Opening the app is heavy on any phone — stores to read, a page to lay out, artwork
+        // to fetch. A phone is not judged on the seconds it spends starting.
+        if (System.nanoTime() - startedAtNanos < WARM_UP_NANOS) return
+        windowFrames++
+        if (durationNanos > HeavyEffectsRules.LATE_FRAME_NANOS) windowLate++
+        if (windowFrames < HeavyEffectsRules.WINDOW_FRAMES) return
+        val slow = HeavyEffectsRules.isSlow(HeavyEffectsRules.Sample(windowFrames, windowLate))
+        windowFrames = 0
+        windowLate = 0
+        slowWindows = if (slow) slowWindows + 1 else 0
+        if (slowWindows < HeavyEffectsRules.WINDOWS_PER_STRIKE) return
+        slowWindows = 0
+        strike()
+    }
+
+    /** A stretch of drawing the phone could not hold; enough of them turn the effects off. */
+    private fun strike() {
+        val stored = prefs ?: return
+        val strikes = stored.getInt(KEY_STRIKES, 0) + 1
+        val sittings = stored.getInt(KEY_SITTINGS, 0) + if (sittingCounted) 0 else 1
+        sittingCounted = true
+        stored.edit().putInt(KEY_STRIKES, strikes).putInt(KEY_SITTINGS, sittings).apply()
+        Log.i(TAG, "the app is drawing slowly: strike $strikes in $sittings sittings")
+        if (!HeavyEffectsRules.leansLight(strikes, sittings)) return
+        facts?.let { turnOff(HeavyEffectsRules.Reason.FRAMES, it) }
+    }
+
+    /**
      * Turns the three effects off, each with the reason it is off, and settles: the app has
      * said its piece and does not say it again, so a switch turned back on stays on.
      */
@@ -111,6 +215,7 @@ internal object HeavyEffects {
         }
         editor.apply()
         settled = true
+        stop()
         _reasons.value = _reasons.value + said
         Log.i(TAG, "the heavy effects are off for this phone: $reason, ${said.keys}")
     }
@@ -176,4 +281,10 @@ internal object HeavyEffects {
     /** The effects have been turned off for this phone; nothing more is decided. */
     private const val KEY_SETTLED = "heavy_effects_settled"
 
+    /** Stretches of slow drawing, and how many app openings have had one. */
+    private const val KEY_STRIKES = "heavy_effects_strikes"
+    private const val KEY_SITTINGS = "heavy_effects_sittings"
+
+    /** Long enough for a start-up's stores, layout and first artwork to be done with. */
+    private const val WARM_UP_NANOS = 6_000_000_000L
 }

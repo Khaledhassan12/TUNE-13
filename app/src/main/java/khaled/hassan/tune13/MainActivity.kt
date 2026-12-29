@@ -584,6 +584,11 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+        // Watches this window's own frames while the app is on screen, so the heavy effects
+        // can step aside on a phone whose memory facts say nothing about them; see
+        // [khaled.hassan.tune13.data.settings.HeavyEffects]. Nothing is drawn for it and
+        // nothing runs on the main thread.
+        khaled.hassan.tune13.data.settings.HeavyEffects.watch(this)
     }
 
     /**
