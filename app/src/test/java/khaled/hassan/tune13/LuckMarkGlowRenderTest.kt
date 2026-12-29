@@ -40,7 +40,12 @@ class LuckMarkGlowRenderTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun render(name: String, breathingMark: Boolean, tightMark: Boolean = false) {
+    private fun render(
+        name: String,
+        breathingMark: Boolean,
+        tightMark: Boolean = false,
+        softMark: Boolean = false,
+    ) {
         Locale.setDefault(Locale.forLanguageTag("ar-EG"))
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -52,7 +57,12 @@ class LuckMarkGlowRenderTest {
                             .background(MaterialTheme.colorScheme.background)
                             .padding(vertical = 24.dp),
                     ) {
-                        LuckCard(onOpen = {}, breathingMark = breathingMark, tightMark = tightMark)
+                        LuckCard(
+                            onOpen = {},
+                            breathingMark = breathingMark,
+                            tightMark = tightMark,
+                            softMark = softMark,
+                        )
                     }
                 }
             }
@@ -75,5 +85,15 @@ class LuckMarkGlowRenderTest {
     @Test
     fun `the mark with the light held inside its own bounds`() {
         render("luck-mark-tight.png", breathingMark = true, tightMark = true)
+    }
+
+    /**
+     * The tight light with no blur and no clip: the gradient fades to nothing
+     * inside the mark's box, so there is no cut edge on one side and no smear
+     * on the other.
+     */
+    @Test
+    fun `the mark with the soft tight light`() {
+        render("luck-mark-soft.png", breathingMark = true, softMark = true)
     }
 }

@@ -49,7 +49,8 @@ fun BreathingGlow(
     spreadTo: Float = 1.14f,
     alphaFrom: Float = 0.35f,
     alphaTo: Float = 0.6f,
-    blur: Dp = 28.dp,
+    /** Null draws the gradient alone: no blur pass, and so no edge to cut. */
+    blur: Dp? = 28.dp,
     clipToBounds: Boolean = false,
 ) {
     val breathe = rememberInfiniteTransition(label = "breathingGlow")
@@ -79,6 +80,7 @@ fun BreathingGlow(
         val circle = Modifier
             .then(if (glowSize != null) Modifier.size(glowSize) else Modifier.fillMaxSize())
             .scale(spread)
+            .then(if (blur != null) Modifier.blur(blur, BlurredEdgeTreatment.Unbounded) else Modifier)
             // Blurred as well as faded to transparent: a radial gradient alone
             // bands visibly on a dark background at this size.
             //
@@ -87,7 +89,6 @@ fun BreathingGlow(
             // its own box gets a straight edge sliced across it — a round light
             // inside a visible square, breathing in and out of its own corners.
             // A caller that cannot have it spill clips the whole thing instead.
-            .blur(blur, BlurredEdgeTreatment.Unbounded)
             .background(
                 brush = Brush.radialGradient(
                     colors = listOf(

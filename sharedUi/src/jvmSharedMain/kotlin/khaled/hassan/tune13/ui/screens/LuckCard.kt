@@ -186,12 +186,18 @@ fun LuckCard(
      * to choose between.
      */
     tightMark: Boolean = false,
+    /**
+     * The tight light drawn as a gradient alone, with no blur and no clip: it
+     * fades to nothing inside the mark's own box, so there is no cut edge to
+     * see and nothing to spill.
+     */
+    softMark: Boolean = false,
 ) {
     Column(modifier.padding(bottom = 26.dp)) {
         SectionHeader(stringResource(Res.string.luck_title), large = true)
         // Nothing to offer: said plainly, and asking for nothing. A tap there
         // would open a ceremony over an empty hand.
-        if (empty) LuckNothing(seed) else LuckInvitation(onOpen, breathingMark, tightMark)
+        if (empty) LuckNothing(seed) else LuckInvitation(onOpen, breathingMark, tightMark, softMark)
     }
 }
 
@@ -257,6 +263,7 @@ private fun LuckInvitation(
     onOpen: () -> Unit,
     breathingMark: Boolean = true,
     tightMark: Boolean = false,
+    softMark: Boolean = false,
 ) {
     // One clock for the whole card: the light breathes, the mark breathes with
     // it and leans on a slower period, and the two are never quite in step, so
@@ -280,7 +287,7 @@ private fun LuckInvitation(
             .padding(horizontal = 16.dp, vertical = 16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LuckMark(clock, breathingMark, tightMark)
+            LuckMark(clock, breathingMark, tightMark, softMark)
             Spacer(Modifier.width(16.dp))
             Text(
                 text = stringResource(Res.string.luck_draw),
@@ -328,6 +335,7 @@ private fun LuckMark(
     clock: State<Float>,
     breathingMark: Boolean = true,
     tightMark: Boolean = false,
+    softMark: Boolean = false,
 ) {
     val brush = remember { Brush.verticalGradient(listOf(LUCK_MARK_TOP, LUCK_MARK_BOTTOM)) }
     Box(
@@ -352,7 +360,21 @@ private fun LuckMark(
         // light spreading the way it does on that page would run past the icon
         // and read as a shadow jumping about. The spread and the fade are
         // narrowed for the same reason, and the blur is half of it.
-        if (breathingMark && tightMark) {
+        if (breathingMark && softMark) {
+            // No blur and no clip: the gradient's own last stop is transparent,
+            // so the light fades out before the box ends. That is what removes
+            // the cut edge and the smear the clip left on the other side.
+            BreathingGlow(
+                glow = LUCK_MARK_TOP,
+                modifier = Modifier.fillMaxSize(),
+                spreadFrom = 1f,
+                spreadTo = 1f,
+                alphaFrom = 0.34f,
+                alphaTo = 0.52f,
+                blur = null,
+                clipToBounds = false,
+            )
+        } else if (breathingMark && tightMark) {
             // Held inside the mark's own box: no growth at all, so the light
             // never reaches past the icon, and a smaller blur so it does not
             // smear at the edge of the clip.
