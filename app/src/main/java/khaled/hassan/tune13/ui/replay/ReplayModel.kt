@@ -310,10 +310,23 @@ fun formatHour(context: Context, hour: Int): String = when (hour) {
 }
 
 /** `2026-08-14` as "14 August". */
-fun formatDay(context: Context, iso: String): String = runCatching {
-    LocalDate.parse(iso).format(
-        DateTimeFormatter.ofPattern("d MMMM", context.resources.configuration.locales[0]),
-    )
+fun formatDay(context: Context, iso: String): String =
+    formatDay(iso, context.resources.configuration.locales[0])
+
+/**
+ * The date part of [iso] as a day and a month name, in [locale].
+ *
+ * The stored value is normally `2026-08-14`, but a summary written by an older
+ * build can carry a time after it, and `LocalDate.parse` rejects the whole
+ * string over the trailing part. That fallback used to hand the raw ISO text to
+ * the screen, which in Arabic came out as "١٩-2026-12": the date reordered by
+ * the bidi algorithm and the digits reshaped by the Arabic font. Reading the
+ * first ten characters is the fix, and anything that still will not parse is
+ * returned as it came rather than pretending to be a date.
+ */
+internal fun formatDay(iso: String, locale: Locale): String = runCatching {
+    val date = iso.trim().let { if (it.length > 10) it.substring(0, 10) else it }
+    LocalDate.parse(date).format(DateTimeFormatter.ofPattern("d MMMM", locale))
 }.getOrDefault(iso)
 
 fun Context.replayCount(count: Int, plural: Int): String =
