@@ -1,30 +1,30 @@
-# TUNE 13 1.19.1
+# TUNE 13 1.20.0
 
 ## English
 
-1. 🎤 Lyrics sit properly on every font now: the line height comes from the typeface that is actually drawing, so no line is cut off at the bottom.
-2. ⚙️ Settings: every setting says what it does, in plain words.
-3. 🎉 Listen Together works again: it runs on our own party server, the page says why its buttons are off instead of leaving them grey, and it keeps the server you set when a check fails. The other phone just taps your invite; nothing to type.
-4. 📶 The NFC alert is solid, so nothing shows through it.
-5. 🧭 If something the app needs is switched off or not set up — a permission, a server, the network, NFC, a file — it tells you what is missing and what to do about it, instead of leaving you with buttons that do nothing.
-6. 🎧 Audiobooks: the header fades instead of cutting.
-7. 🇰🇷 Korean no longer shows a blank line where a translation was missing.
-8. 🇪🇬 Arabic is in the app language list now (Settings → App language → Arabic). Before this, the app could follow an Arabic phone but could not be switched to Arabic from inside it.
-9. ✨ New motion, all of it off with Reduce animation: a track's colours fall from its artwork when the song changes; a touch of light crosses the tab bar as you tap it; cards rise the first time you reach a shelf; the app's mark breathes while something is playing; dust kicks out from under the luck card as it lands; the cover leans while you pull the player open.
-10. 🌈 A Live background switch in Settings, and the switches that belong together now turn each other off.
+1. 🇪🇬 Arabic settings work now. Every choice that used to show one option shows all of them, in the theme, the player theme, the audio quality and every other "pick one" in the app, and each option can be tapped where it sits.
+2. 🗓️ Your year story reads right in Arabic: the date of your biggest day is a day and a month name, and the app's name stays whole inside the sentence.
+3. 🛟 When the app crashes it sends us what broke, so it can be fixed without you having to take a screenshot. The report is the error, the last few things the app did, the screen, the version and the phone — nothing about what you were listening to, no song names, no file names, no addresses. It is on by default, there is a switch under Settings → Your data, and the line under it says exactly what is sent. If the phone has no network, the report waits on it and goes next time.
+4. 🔋 A phone the system itself calls small starts with the heavy effects off: the live background, the dynamic blur and the blend effects. Each of those switches says why it was turned off and that you can turn it back on, and a choice you made before is never overwritten.
+5. 🎞️ A phone that reports plenty of memory but cannot keep up is caught from the frames it actually draws, while the app is on screen and only then.
+6. 🇵🇱🇮🇱 Polish and Hebrew count properly now: one song, two songs, five songs each read the way those languages count them.
+7. 🌍 The year story is translated in French, Portuguese, Russian, Polish and Hindi.
+8. 🧹 A quality pass across the whole app: permissions asked for where they are used, newer Android versions handled explicitly, and a handful of strings that read wrong in Spanish and Korean.
+
+Not in this version: the downloads banner, which is waiting for a screen we can actually look at, and the Google Drive restore, which has not been tried on a fresh phone yet.
 
 ## عربي
 
-1. 🎤 الكلمات بقت مظبوطة على أي خط: ارتفاع السطر بقى جاي من الخط اللي بيرسم فعلاً، فمفيش سطر بيتقطع من تحت.
-2. ⚙️ الإعدادات: كل إعداد بقى بيقول بيعمل إيه بكلام بسيط.
-3. 🎉 السماع مع بعض رجع يشتغل: بقى على سيرفرنا، والصفحة بتقولك ليه الأزرار مقفولة بدل ما تسيبها رمادي، وبتفضل محتفظة بالسيرفر اللي ظبطته لو الفحص فشل. التليفون التاني بيدوس على الدعوة وخلاص، مفيش حاجة تتكتب.
-4. 📶 تنبيه إن الـNFC مقفول بقى معتم، مفيش حاجة بتبان من وراه.
-5. 🧭 لو حاجة التطبيق محتاجها مقفولة أو مش متظبطة — صلاحية، سيرفر، نت، NFC، ملف — بقى يقولك إيه الناقص وإيه اللي تعمله، بدل أزرار مش بتعمل حاجة.
-6. 🎧 الكتب الصوتية: الهيدر بيعمل تلاشي بدل ما يتقطع.
-7. 🇰🇷 الكوري مبقاش يظهر سطر فاضي.
-8. 🇪🇬 العربي بقى موجود في لستة لغة التطبيق (الإعدادات ← لغة التطبيق ← العربية). قبل كده التطبيق كان بيمشي عربي لو التليفون عربي، بس مكانش ينفع تحوّله عربي من جواه.
-9. ✨ حركات جديدة، وكلها بتتقفل مع تقليل الحركة: ألوان الأغنية بتنزل من الغلاف على الشاشة لما الأغنية تتغير؛ لمحة نور بتعدي على شريط التابات لما تدوس عليه؛ الكروت بتطلع لفوق أول مرة توصل لرف؛ علامة التطبيق بتتنفس وأنت بتسمع؛ تراب بيتطاير من تحت كارت الحظ لما ينزل؛ الغلاف بيميل وأنت بتسحب المشغل لفوق.
-10. 🌈 مفتاح للخلفية الحية في الإعدادات، والمفاتيح اللي ليها علاقة ببعض بقى كل واحد بيطفي التاني.
+1. 🇪🇬 إعدادات العربي بقت مظبوطة. كل اختيار كان بيوريك اختيار واحد بقى بيوريك كلهم — السمة، سمة المشغّل، جودة الصوت، وأي اختيار تاني في التطبيق — وكل واحد بيتداس في مكانه.
+2. 🗓️ حكاية سنتك بقت مقروءة صح بالعربي: تاريخ أكثر يوم سمعت فيه بقى يوم واسم شهر، واسم التطبيق بيفضل زي ما هو جوه الجملة.
+3. 🛟 لو التطبيق وقع، بيبعتلنا اللي باظ عشان يتصلح من غير ما تاخد سكرين شوت. التقرير فيه الخطأ، وآخر حاجات التطبيق عملها، والشاشة، والإصدار، والتليفون — ومفيش أي حاجة عن اللي كنت بتسمعه، ولا أسماء أغاني، ولا أسماء ملفات، ولا إيميلات. شغال من الأول، وفيه مفتاح في الإعدادات ← بياناتك، والسطر اللي تحته بيقول بيتبعت إيه بالظبط. ولو مفيش نت، التقرير بيستنى على التليفون وبيتبعت بعدين.
+4. 🔋 التليفون اللي النظام نفسه شايفه صغير بيبدأ والتأثيرات التقيلة مقفولة: الخلفية الحية، الضبابية المتحركة، وتأثيرات المزج. وكل مفتاح من دول بيقول ليه اتقفل وإنك تقدر ترجّعه، والاختيار اللي أنت عملته قبل كده مش بيتغيّر.
+5. 🎞️ والتليفون اللي بيقول عنده ذاكرة كتير بس مش قادر يلاحق، بنعرفه من الفريمات اللي بيرسمها فعلاً، وهو على الشاشة بس.
+6. 🇵🇱🇮🇱 البولندي والعبرى بقوا بيعدّوا صح: أغنية، أغنيتين، خمس أغاني، كل واحد زي ما لغته بتعد.
+7. 🌍 حكاية السنة اترجمت للفرنساوي والبرتغالي والروسي والبولندي والهندي.
+8. 🧹 مراجعة جودة على التطبيق كله: الصلاحيات بتتطلب في مكان استخدامها، وإصدارات أندرويد الجديدة اتظبطت، وكام جملة كانت بتتقري غلط في الإسباني والكوري.
+
+مش في الإصدار ده: بانر التنزيلات، اللي مستني شاشة نقدر نبص عليها، واسترجاع جوجل درايف، اللي لسه ما اتجربش على تليفون جديد.
 
 ---
 
