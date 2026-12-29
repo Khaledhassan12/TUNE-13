@@ -9,6 +9,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /**
  * What the app remembers about music the phone killed, and what it does with it.
@@ -20,6 +21,10 @@ import org.robolectric.RobolectricTestRunner
  * it survives the process that wrote it.
  */
 @RunWith(RobolectricTestRunner::class)
+// Pinned like the rest of the Robolectric tests here: without it the runner
+// picks the app's target SDK, which this Robolectric cannot provide, and every
+// test in the class fails before it runs.
+@Config(sdk = [34])
 class PlaybackRecoveryTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
