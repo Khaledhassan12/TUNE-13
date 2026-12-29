@@ -238,9 +238,6 @@ const val ACTION_SWAP_VERSION = "khaled.hassan.tune13.action.SWAP_VERSION"
 const val EXTRA_SWAP_MEDIA_ITEM = "tune13.swap.media_item"
 
 /** Session command used by the media notification's and the 4×1 widget's Favorite button. */
-/** How long the service may stay in the foreground, paused, while the watch plays. */
-private const val WATCH_SESSION_FOREGROUND_MS = 6 * 60 * 60 * 1000L
-
 const val ACTION_TOGGLE_FAVORITE = "khaled.hassan.tune13.action.TOGGLE_FAVORITE"
 
 /** Session command used by the media notification's and the 4×1 widget's Shuffle button. */
@@ -1804,6 +1801,12 @@ class PlaybackService : MediaLibraryService() {
                 .build()
                 .apply { setSmallIcon(R.drawable.ic_notification_logo) },
         )
+        // A paused session stays in the foreground for ten minutes and no longer: media3 clamps
+        // its own foreground timeout to that maximum (MediaSessionService's
+        // DEFAULT_FOREGROUND_SERVICE_TIMEOUT_MS), so nothing this service passes in can hold a
+        // paused session up for longer. It used to ask for six hours while the watch was the
+        // speaker and was silently given ten minutes; it never mattered, because a session that
+        // is playing keeps its foreground state on its own, watch or not.
 
         // Both the player screen and notification route their Shuffle command
         // here. Observe its state so either surface's icon follows the queue
@@ -1815,17 +1818,6 @@ class PlaybackService : MediaLibraryService() {
                     publishWidgetState()
                     activeSessionPlayer?.onShuffleChanged(enabled)
                 }
-        }
-        // While the watch is the speaker this process serves its audio, and a
-        // paused service drops out of the foreground after ten minutes — after
-        // which Android may freeze the process mid-stream. Held up for the
-        // length of the session instead.
-        scope.launch {
-            WearBridge.watchSession.collect { onWatch ->
-                setForegroundServiceTimeoutMs(
-                    if (onWatch) WATCH_SESSION_FOREGROUND_MS else DEFAULT_FOREGROUND_SERVICE_TIMEOUT_MS,
-                )
-            }
         }
         // Karaoke on and off, its slider, the lyrics view's word on the track, and whether it
         // runs on the stems or the vocals alone; while on, the masks are kept ahead of the
