@@ -113,6 +113,12 @@ class RtlSegmentedControlRenderTest {
             seen.contains("داكن") || seen.contains("النظام") || seen.contains("فاتح"),
         )
 
+        // Capturing needs a real frame, and a frozen clock never produces one:
+        // the capture helper waits two seconds for a redraw that cannot happen.
+        // Hand the clock back before the screenshot.
+        compose.mainClock.autoAdvance = true
+        compose.mainClock.advanceTimeByFrame()
+
         val dir = File("build/outputs/rtl-render").apply { mkdirs() }
         val png = File(dir, "rtl-segmented-controls.png")
         compose.onRoot().captureToImage().asAndroidBitmap()
