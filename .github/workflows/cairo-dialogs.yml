@@ -311,7 +311,11 @@ jobs:
           # Settings lives behind the account button on Home.
           for try in 1 2 3; do
             dumpui "10-home-$try" || { settle 3; continue; }
-            if tap_label "10-home-$try" "Settings"; then break; fi
+            if tap_label "10-home-$try" "Switch account"; then
+              settle 3
+              dumpui "10-account-$try" || continue
+              if tap_label "10-account-$try" "Settings"; then break; fi
+            fi
             settle 3
           done
           settle 3
@@ -322,27 +326,27 @@ jobs:
           set_theme "Light"
           shoot_dialog "Language" "Language" "12-language-light-default"
           shoot_dialog "Proxy" "Proxy" "13-proxy-light-default"
-          shoot_dialog "Lyrics sources" "Lyrics sources" "14-lyrics-sources-light-default"
+          shoot_dialog "Font" "Font" "14-font-light-default"
 
           set_font "Cairo"
           dumpui 20-settings-cairo || true
           shot 20-settings-cairo
           shoot_dialog "Language" "Language" "21-language-light-cairo"
           shoot_dialog "Proxy" "Proxy" "22-proxy-light-cairo"
-          shoot_dialog "Lyrics sources" "Lyrics sources" "23-lyrics-sources-light-cairo"
+          shoot_dialog "Font" "Font" "23-font-light-cairo"
 
           set_theme "Dark"
           dumpui 30-settings-dark-cairo || true
           shot 30-settings-dark-cairo
           shoot_dialog "Language" "Language" "31-language-dark-cairo"
           shoot_dialog "Proxy" "Proxy" "32-proxy-dark-cairo"
-          shoot_dialog "Lyrics sources" "Lyrics sources" "33-lyrics-sources-dark-cairo"
+          shoot_dialog "Font" "Font" "33-font-dark-cairo"
 
           # And the same three in dark with the shipped font, for comparison.
           set_font "Default"
           shoot_dialog "Language" "Language" "41-language-dark-default"
           shoot_dialog "Proxy" "Proxy" "42-proxy-dark-default"
-          shoot_dialog "Lyrics sources" "Lyrics sources" "43-lyrics-sources-dark-default"
+          shoot_dialog "Font" "Font" "43-font-dark-default"
 
           note "screenshots: $(ls "$OUT/shots" | wc -l)"
           ls "$OUT/shots"
