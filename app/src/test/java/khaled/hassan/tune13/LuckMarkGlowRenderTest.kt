@@ -40,7 +40,7 @@ class LuckMarkGlowRenderTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun render(name: String, breathingMark: Boolean) {
+    private fun render(name: String, breathingMark: Boolean, tightMark: Boolean = false) {
         Locale.setDefault(Locale.forLanguageTag("ar-EG"))
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -52,7 +52,7 @@ class LuckMarkGlowRenderTest {
                             .background(MaterialTheme.colorScheme.background)
                             .padding(vertical = 24.dp),
                     ) {
-                        LuckCard(onOpen = {}, breathingMark = breathingMark)
+                        LuckCard(onOpen = {}, breathingMark = breathingMark, tightMark = tightMark)
                     }
                 }
             }
@@ -70,5 +70,10 @@ class LuckMarkGlowRenderTest {
     @Test
     fun `the mark as it was before, for comparison`() {
         render("luck-mark-before.png", breathingMark = false)
+    }
+
+    @Test
+    fun `the mark with the light held inside its own bounds`() {
+        render("luck-mark-tight.png", breathingMark = true, tightMark = true)
     }
 }

@@ -243,7 +243,12 @@ internal object FeedXml {
         if (!parsed) return null
 
         val episodes = handler.episodes
-            .filter { it.url.startsWith("http", ignoreCase = true) }
+            // A feed is somebody else's document, and an episode's address is
+            // whatever that document says. https always; plain http only where
+            // this app already allows it for an address a person typed in -
+            // this phone and the local network - so a public episode cannot be
+            // fetched in the clear and swapped on the way.
+            .filter { it.url.isPlayableFeedUrl() }
             .distinctBy { it.url }
             .sortedWith(compareByDescending<FeedEpisode> { it.publishedAt })
             .take(Feed.MAX_EPISODES)
@@ -255,7 +260,7 @@ internal object FeedXml {
             title = title,
             author = handler.author.trim(),
             description = plain(handler.description),
-            coverUrl = handler.cover?.trim()?.takeIf { it.startsWith("http", ignoreCase = true) },
+            coverUrl = handler.cover?.trim()?.takeIf { it.isPlayableFeedUrl() },
             episodes = episodes,
             fetchedAt = System.currentTimeMillis(),
         )
@@ -420,3 +425,19 @@ internal object FeedXml {
         var summary = ""
     }
 }
+
+/**
+ * Whether an address from a feed may be fetched at all.
+ *
+ * https is always fine. Plain http is allowed only for the hosts this app
+ * already trusts for cleartext - this phone and the local network - because a
+ * feed is a third party's document and its episode addresses are under that
+ * third party's control: a public http episode would be played through
+ * whatever the network handed back.
+ */
+private fun String.isPlayableFeedUrl(): Boolean = when {
+    startsWith("https://", ignoreCase = true) -> true
+    startsWith("http://", ignoreCase = true) -> cleartextPermitted(this)
+    else -> false
+}import khaled.hassan.tune13.data.sources.cleartextPermitted
+

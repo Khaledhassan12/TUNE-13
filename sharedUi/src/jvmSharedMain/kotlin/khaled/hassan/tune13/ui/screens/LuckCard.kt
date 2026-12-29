@@ -180,12 +180,18 @@ fun LuckCard(
      * that puts the two side by side for him to choose.
      */
     breathingMark: Boolean = true,
+    /**
+     * The same light held inside the mark's own bounds: it does not grow past
+     * the icon at all, which is the tighter of the two variants drawn for him
+     * to choose between.
+     */
+    tightMark: Boolean = false,
 ) {
     Column(modifier.padding(bottom = 26.dp)) {
         SectionHeader(stringResource(Res.string.luck_title), large = true)
         // Nothing to offer: said plainly, and asking for nothing. A tap there
         // would open a ceremony over an empty hand.
-        if (empty) LuckNothing(seed) else LuckInvitation(onOpen, breathingMark)
+        if (empty) LuckNothing(seed) else LuckInvitation(onOpen, breathingMark, tightMark)
     }
 }
 
@@ -247,7 +253,11 @@ private fun LuckNothing(seed: Int) {
  * the page's ink, legible on the page but not over the mark's colour.
  */
 @Composable
-private fun LuckInvitation(onOpen: () -> Unit, breathingMark: Boolean = true) {
+private fun LuckInvitation(
+    onOpen: () -> Unit,
+    breathingMark: Boolean = true,
+    tightMark: Boolean = false,
+) {
     // One clock for the whole card: the light breathes, the mark breathes with
     // it and leans on a slower period, and the two are never quite in step, so
     // the card reads as alive rather than as a loop.
@@ -270,7 +280,7 @@ private fun LuckInvitation(onOpen: () -> Unit, breathingMark: Boolean = true) {
             .padding(horizontal = 16.dp, vertical = 16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            LuckMark(clock, breathingMark)
+            LuckMark(clock, breathingMark, tightMark)
             Spacer(Modifier.width(16.dp))
             Text(
                 text = stringResource(Res.string.luck_draw),
@@ -314,7 +324,11 @@ private fun LuckInvitation(onOpen: () -> Unit, breathingMark: Boolean = true) {
  * costs the mark's own redraw and never the card's.
  */
 @Composable
-private fun LuckMark(clock: State<Float>, breathingMark: Boolean = true) {
+private fun LuckMark(
+    clock: State<Float>,
+    breathingMark: Boolean = true,
+    tightMark: Boolean = false,
+) {
     val brush = remember { Brush.verticalGradient(listOf(LUCK_MARK_TOP, LUCK_MARK_BOTTOM)) }
     Box(
         modifier = Modifier
@@ -338,7 +352,21 @@ private fun LuckMark(clock: State<Float>, breathingMark: Boolean = true) {
         // light spreading the way it does on that page would run past the icon
         // and read as a shadow jumping about. The spread and the fade are
         // narrowed for the same reason, and the blur is half of it.
-        if (breathingMark) {
+        if (breathingMark && tightMark) {
+            // Held inside the mark's own box: no growth at all, so the light
+            // never reaches past the icon, and a smaller blur so it does not
+            // smear at the edge of the clip.
+            BreathingGlow(
+                glow = LUCK_MARK_TOP,
+                modifier = Modifier.fillMaxSize(),
+                spreadFrom = 1f,
+                spreadTo = 1f,
+                alphaFrom = 0.34f,
+                alphaTo = 0.52f,
+                blur = 9.dp,
+                clipToBounds = true,
+            )
+        } else if (breathingMark) {
             BreathingGlow(
                 glow = LUCK_MARK_TOP,
                 modifier = Modifier.fillMaxSize(),
