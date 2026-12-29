@@ -902,7 +902,17 @@ private val LUCK_CELEBRATE_KEEP_OUT = 0.52f..1f
 /** The default: let the day and the genre choose. */
 internal const val AUTO_TREATMENT = -1
 
-private const val LUCK_CELEBRATE_MILLIS = 6_000L
+/**
+ * How long the celebration's clock runs, which has to be longer than the longest
+ * variant's wait plus its own life.
+ *
+ * The clock is a 0 to 1 animation rather than a stopwatch, so a piece whose life
+ * outlasts it does not disappear: the elapsed time stops moving and the piece
+ * stays drawn, frozen, on a card the listener is still looking at. Eclipse waited
+ * 650ms and lived 7s, Veil 200 and 8s, Ember 320 and 6.5s, so three of the five
+ * left a cloud of frozen pieces on the card for as long as it was up.
+ */
+private const val LUCK_CELEBRATE_MILLIS = 9_000L
 
 /** Pieces thrown at the landing: more than the year story's 56. */
 private const val LUCK_CELEBRATE_COUNT = 180
@@ -943,12 +953,12 @@ private data class LandingTreatment(
     companion object {
         /** The dark one: a held breath, then one slow bloom of embers. */
         private val ECLIPSE = LandingTreatment(
-            count = 64,
+            count = 190,
             sizeFrom = 7f,
             sizeTo = 26f,
             fountain = false,
             emitMs = 0L,
-            durationMs = 7_000L,
+            durationMs = 7_500L,
             holdMs = 650L,
         ) { accent, _ ->
             listOf(
@@ -961,12 +971,12 @@ private data class LandingTreatment(
 
         /** The hard one: a flash and a shockwave, pieces thrown fast and short. */
         private val FRACTURE = LandingTreatment(
-            count = 220,
+            count = 520,
             sizeFrom = 3f,
             sizeTo = 13f,
             fountain = true,
-            emitMs = 220L,
-            durationMs = 4_200L,
+            emitMs = 180L,
+            durationMs = 5_000L,
             holdMs = 0L,
         ) { accent, primary ->
             listOf(
@@ -980,12 +990,12 @@ private data class LandingTreatment(
 
         /** The quiet one: a long curtain of fine gold, and nothing thrown. */
         private val VEIL = LandingTreatment(
-            count = 150,
+            count = 420,
             sizeFrom = 2f,
             sizeTo = 7f,
             fountain = true,
-            emitMs = 1_500L,
-            durationMs = 8_000L,
+            emitMs = 900L,
+            durationMs = 7_600L,
             holdMs = 200L,
         ) { accent, _ ->
             listOf(
@@ -997,12 +1007,12 @@ private data class LandingTreatment(
 
         /** The fourth: embers climbing, warm and heavy. */
         private val EMBER = LandingTreatment(
-            count = 110,
+            count = 320,
             sizeFrom = 4f,
             sizeTo = 18f,
             fountain = true,
-            emitMs = 900L,
-            durationMs = 6_500L,
+            emitMs = 550L,
+            durationMs = 7_000L,
             holdMs = 320L,
         ) { accent, _ ->
             listOf(
@@ -1015,12 +1025,12 @@ private data class LandingTreatment(
 
         /** The fifth: cold shards, quick and sharp. */
         private val SHARDS = LandingTreatment(
-            count = 170,
+            count = 480,
             sizeFrom = 2f,
             sizeTo = 11f,
             fountain = true,
-            emitMs = 160L,
-            durationMs = 3_600L,
+            emitMs = 140L,
+            durationMs = 4_200L,
             holdMs = 120L,
         ) { accent, primary ->
             listOf(

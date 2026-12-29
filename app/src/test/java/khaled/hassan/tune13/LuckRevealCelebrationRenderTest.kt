@@ -28,11 +28,17 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * The ceremony at the moment the pick lands, with the year story's celebration
- * thrown for it.
+ * thrown for it, caught at three moments of each of the five moods.
  *
- * The clock is run past the entrance and the whole spin, then stopped a beat
- * into the celebration, which is when the pieces are in the air and the card
- * has come to rest.
+ * One picture of a burst is not enough to judge it: a spray that looks thin in
+ * the frame it was caught may have been at its thinnest, and one that looks
+ * full may be caught at the only instant it ever is. So each variant is drawn
+ * three times — as it hits, at its peak, and as it settles — and the fifteen
+ * are looked at together.
+ *
+ * The clock is run past the entrance and the whole spin, then stopped at each
+ * of those moments, which is when the pieces are in the air and the card has
+ * come to rest.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -52,7 +58,7 @@ class LuckRevealCelebrationRenderTest {
         reason = LuckReason.OFTEN,
     )
 
-    private fun render(name: String, extraMs: Long, treatment: Int = 0) {
+    private fun capture(name: String, extraMs: Long, treatment: Int) {
         Locale.setDefault(Locale.forLanguageTag("ar-EG"))
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -72,34 +78,59 @@ class LuckRevealCelebrationRenderTest {
                 }
             }
         }
-        // The entrance, then the whole spin, then a beat of the celebration.
+        // The entrance, then the whole spin, then this moment of the celebration.
         compose.mainClock.advanceTimeBy(31_000 + extraMs)
         val dir = File("build/outputs/rtl-render").apply { mkdirs() }
         compose.onRoot().captureRoboImage(File(dir, name).path)
     }
 
+    // Eclipse: waits 650ms, lives 7.5s.
     @Test
-    fun `eclipse - the held dark, then one slow bloom`() {
-        render("luck-reveal-eclipse.png", extraMs = 900, treatment = 0)
-    }
+    fun `eclipse - as it hits`() = capture("luck-reveal-eclipse-hit.png", 800, 0)
 
     @Test
-    fun `fracture - the hard hit`() {
-        render("luck-reveal-fracture.png", extraMs = 500, treatment = 1)
-    }
+    fun `eclipse - at its peak`() = capture("luck-reveal-eclipse-peak.png", 2_000, 0)
 
     @Test
-    fun `veil - the long curtain of gold`() {
-        render("luck-reveal-veil.png", extraMs = 1_100, treatment = 2)
-    }
+    fun `eclipse - as it settles`() = capture("luck-reveal-eclipse-settle.png", 6_000, 0)
+
+    // Fracture: no wait, empties in 180ms, lives 5s.
+    @Test
+    fun `fracture - as it hits`() = capture("luck-reveal-fracture-hit.png", 300, 1)
 
     @Test
-    fun `ember - the climb`() {
-        render("luck-reveal-ember.png", extraMs = 1_200, treatment = 3)
-    }
+    fun `fracture - at its peak`() = capture("luck-reveal-fracture-peak.png", 900, 1)
 
     @Test
-    fun `shards - the cold one`() {
-        render("luck-reveal-shards.png", extraMs = 400, treatment = 4)
-    }
+    fun `fracture - as it settles`() = capture("luck-reveal-fracture-settle.png", 3_500, 1)
+
+    // Veil: waits 200ms, empties over 900ms, lives 7.6s.
+    @Test
+    fun `veil - as it hits`() = capture("luck-reveal-veil-hit.png", 600, 2)
+
+    @Test
+    fun `veil - at its peak`() = capture("luck-reveal-veil-peak.png", 2_200, 2)
+
+    @Test
+    fun `veil - as it settles`() = capture("luck-reveal-veil-settle.png", 6_000, 2)
+
+    // Ember: waits 320ms, empties over 550ms, lives 7s.
+    @Test
+    fun `ember - as it hits`() = capture("luck-reveal-ember-hit.png", 600, 3)
+
+    @Test
+    fun `ember - at its peak`() = capture("luck-reveal-ember-peak.png", 1_800, 3)
+
+    @Test
+    fun `ember - as it settles`() = capture("luck-reveal-ember-settle.png", 5_500, 3)
+
+    // Shards: waits 120ms, empties in 140ms, lives 4.2s.
+    @Test
+    fun `shards - as it hits`() = capture("luck-reveal-shards-hit.png", 250, 4)
+
+    @Test
+    fun `shards - at its peak`() = capture("luck-reveal-shards-peak.png", 800, 4)
+
+    @Test
+    fun `shards - as it settles`() = capture("luck-reveal-shards-settle.png", 3_000, 4)
 }
