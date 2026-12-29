@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import khaled.hassan.tune13.ui.components.ShelfRow
+import khaled.hassan.tune13.ui.components.headerBreath
 import khaled.hassan.tune13.ui.components.rememberShelfEntrance
 import khaled.hassan.tune13.ui.components.shelfEntrance
 import khaled.hassan.tune13.ui.components.scrollEdges
@@ -261,7 +262,7 @@ fun HomeScreen(
             },
         ) {
             if (title != null) {
-                item { HomeTitle(title, replayYear, onOpenRecognition) }
+                item { HomeTitle(title, replayYear, onOpenRecognition, playing = isPlaying) }
             }
             // Signed out, the way in leads the feed: it comes before the luck
             // card and the chips, so a window short enough to show only the
@@ -735,6 +736,7 @@ private fun HomeTitle(
     title: String,
     replayYear: ReplayRing? = null,
     onOpenRecognition: (() -> Unit)? = null,
+    playing: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val style = MaterialTheme.typography.displayLarge
@@ -756,6 +758,7 @@ private fun HomeTitle(
                 modifier = Modifier
                     .height(logoHeight)
                     .aspectRatio(LOGO_ASPECT)
+                    .headerBreath(playing)
                     .then(ring),
             )
             // The ear beside the mark: the story is a year of listening, and
