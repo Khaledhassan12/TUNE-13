@@ -166,6 +166,11 @@ fun ListenTogetherScreen(
     val state by ListenTogether.state.collectAsStateWithLifecycle()
     val customServer by ListenTogether.customServerUrl.collectAsStateWithLifecycle()
     val connectionState by ListenTogether.serverConnectionState.collectAsStateWithLifecycle()
+    val serverStatus by ListenTogether.serverStatus.collectAsStateWithLifecycle()
+    // Observed, not asked for on the spot: the address changes when a probe
+    // fails or a custom server is saved, and a plain getter here left the
+    // screen showing the answer it got the first time.
+    val idleServer by ListenTogether.idleServerUrl.collectAsStateWithLifecycle()
     val activity by ListenTogether.activity.collectAsStateWithLifecycle()
 
     var codeInput by remember(inviteCode) { mutableStateOf(inviteCode.orEmpty()) }
@@ -247,10 +252,15 @@ fun ListenTogetherScreen(
         busy = true
         failure = null
         scope.launch {
-            ListenTogether.previewParty(previewCode, previewServer)
-                .onSuccess { sheet = PartySheet.Confirm(it, previewServer) }
-                .onFailure { failure = it.message }
-            busy = false
+            try {
+                ListenTogether.previewParty(previewCode, previewServer)
+                    .onSuccess { sheet = PartySheet.Confirm(it, previewServer) }
+                    .onFailure { failure = it.message }
+            } finally {
+                // In a finally so a throw cannot leave three controls disabled
+                // until the screen is rebuilt, which is what this did.
+                busy = false
+            }
         }
     }
 
@@ -524,15 +534,18 @@ fun ListenTogetherScreen(
                     maxMembers = maxMembers,
                     onMaxMembersChange = { maxMembers = it.coerceIn(2, 10) },
                     busy = busy,
-                    enabled = signedIn && ListenTogether.hasServer,
+                    enabled = signedIn && idleServer.isNotBlank(),
                     error = failure,
                     onCreate = {
                         busy = true
                         failure = null
                         scope.launch {
-                            failure = ListenTogether.createParty(nickname, maxMembers)
-                                .exceptionOrNull()?.message
-                            busy = false
+                            try {
+                                failure = ListenTogether.createParty(nickname, maxMembers)
+                                    .exceptionOrNull()?.message
+                            } finally {
+                                busy = false
+                            }
                             if (failure == null) showInviteAfterCreate()
                         }
                     },
@@ -550,7 +563,7 @@ fun ListenTogetherScreen(
                         failure = null
                     },
                     busy = busy,
-                    enabled = signedIn && ListenTogether.hasServer,
+                    enabled = signedIn && idleServer.isNotBlank(),
                     error = failure,
                     onSubmit = { openPartyPreview(codeInput, null) },
                 )
@@ -573,34 +586,38 @@ fun ListenTogetherScreen(
                         busy = true
                         failure = null
                         scope.launch {
-                            // A server named on the invite itself always wins,
-                            // whether this device is idle or already live: it
-                            // is the one place the target the preview came
-                            // from is actually known. Otherwise, already being
-                            // in a party means a switch, which keeps this
-                            // device where it is if the new party turns it
-                            // away.
-                            val problem = if (open.server != null || state.inParty) {
-                                val target = ListenTogether.resolveSwitchTarget(open.server, customServer)
-                                when (
-                                    val switched = ListenTogether.switchPartyWithRecovery(
-                                        target,
-                                        open.preview.code,
-                                        nickname,
-                                    )
-                                ) {
-                                    is ListenTogether.SwitchPartyResult.Success -> null
-                                    is ListenTogether.SwitchPartyResult.TargetFailedRecovered ->
-                                        switched.targetError
-                                    is ListenTogether.SwitchPartyResult.TargetFailedNoParty ->
-                                        switched.targetError
+                            var problem: String? = null
+                            try {
+                                // A server named on the invite itself always wins,
+                                // whether this device is idle or already live: it
+                                // is the one place the target the preview came
+                                // from is actually known. Otherwise, already being
+                                // in a party means a switch, which keeps this
+                                // device where it is if the new party turns it
+                                // away.
+                                problem = if (open.server != null || state.inParty) {
+                                    val target = ListenTogether.resolveSwitchTarget(open.server, customServer)
+                                    when (
+                                        val switched = ListenTogether.switchPartyWithRecovery(
+                                            target,
+                                            open.preview.code,
+                                            nickname,
+                                        )
+                                    ) {
+                                        is ListenTogether.SwitchPartyResult.Success -> null
+                                        is ListenTogether.SwitchPartyResult.TargetFailedRecovered ->
+                                            switched.targetError
+                                        is ListenTogether.SwitchPartyResult.TargetFailedNoParty ->
+                                            switched.targetError
+                                    }
+                                } else {
+                                    ListenTogether.joinParty(open.preview.code, nickname)
+                                        .exceptionOrNull()?.message
                                 }
-                            } else {
-                                ListenTogether.joinParty(open.preview.code, nickname)
-                                    .exceptionOrNull()?.message
+                            } finally {
+                                busy = false
                             }
                             failure = problem
-                            busy = false
                             if (problem == null) {
                                 codeInput = ""
                                 sheet = null
@@ -669,6 +686,20 @@ fun ListenTogetherScreen(
     ) {
         SettingsPageTitle(stringResource(R.string.listen_together))
 
+        // Whether this feature can work at all, said before anything else on
+        // the page. Drawn whenever the answer is not simply "yes": a build with
+        // no address in it, a server that is not answering, or one being checked
+        // right now. A healthy default server draws nothing, so the working case
+        // costs no space and the broken one cannot look like a working page with
+        // two dead buttons on it.
+        if (idleServer.isBlank() || connectionState !is ServerConnectionState.DefaultOnline) {
+            ServerHealthRow(
+                status = serverStatus,
+                hasServer = idleServer.isNotBlank(),
+                onRecheck = { ListenTogether.refreshServerHealth(showChecking = true) },
+            )
+        }
+
         if (!signedIn) {
             SettingsGroup(footer = stringResource(R.string.listen_together_sign_in_footer), topSpacing = 0.dp) {
                 SettingsRow(
@@ -683,7 +714,16 @@ fun ListenTogetherScreen(
         if (!state.inParty) {
             PartyLanding(
                 avatarUrl = ListenTogether.myAvatarUrl(),
-                enabled = signedIn && ListenTogether.hasServer && !busy,
+                enabled = signedIn && idleServer.isNotBlank() && !busy,
+                // The gate has three terms and, until now, one appearance for
+                // all of them. Named here so a grey button is never the whole
+                // of the answer.
+                blockedReason = when {
+                    busy -> null
+                    !signedIn -> stringResource(R.string.listen_together_sign_in_footer)
+                    idleServer.isBlank() -> stringResource(R.string.listen_together_no_server_set)
+                    else -> null
+                },
                 // The last attempt's message does not belong on the next one.
                 onCreate = {
                     failure = null
@@ -766,10 +806,11 @@ fun ListenTogetherScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (customServer.isNotBlank()) {
-                        Spacer(Modifier.height(4.dp))
-                        ServerConnectionLine(connectionState)
-                    }
+                    // Drawn for the default server too: the address that ships
+                    // with the build can be as dead as a typed one, and when it
+                    // is, this is the only sentence on the page that says so.
+                    Spacer(Modifier.height(4.dp))
+                    ServerConnectionLine(connectionState)
                 },
                 // Locked while in a party: changing the address under a live
                 // membership would leave this device holding a token for a
@@ -800,31 +841,40 @@ fun ListenTogetherScreen(
 @Composable
 private fun ServerHealthRow(
     status: ListenTogether.ServerStatus,
+    hasServer: Boolean,
     onRecheck: () -> Unit,
 ) {
     SettingsGroup {
         SettingsRow(
-            icon = when (status.health) {
-                ListenTogether.Health.ONLINE -> SfIcons.CloudDone
-                ListenTogether.Health.OFFLINE -> SfIcons.CloudOff
+            icon = when {
+                !hasServer -> SfIcons.CloudOff
+                status.health == ListenTogether.Health.ONLINE -> SfIcons.CloudDone
+                status.health == ListenTogether.Health.OFFLINE -> SfIcons.CloudOff
                 else -> SfIcons.Cloud
             },
             title = stringResource(R.string.listen_together_server),
-            subtitle = when (status.health) {
-                ListenTogether.Health.ONLINE ->
-                    if (status.isFallback) {
-                        stringResource(R.string.listen_together_server_online_fallback, status.latencyMs)
-                    } else {
-                        stringResource(R.string.listen_together_server_online, status.latencyMs)
-                    }
-                ListenTogether.Health.OFFLINE ->
-                    stringResource(R.string.listen_together_server_offline)
-                ListenTogether.Health.CHECKING ->
-                    stringResource(R.string.listen_together_server_checking)
-                ListenTogether.Health.UNKNOWN ->
-                    stringResource(R.string.listen_together_server_unknown)
+            // A build with no address in it is not a server that cannot be
+            // reached, and telling somebody it cannot be reached sends them to
+            // look at their Wi-Fi. It gets its own sentence.
+            subtitle = if (!hasServer) {
+                stringResource(R.string.listen_together_no_server_set)
+            } else {
+                when (status.health) {
+                    ListenTogether.Health.ONLINE ->
+                        if (status.isFallback) {
+                            stringResource(R.string.listen_together_server_online_fallback, status.latencyMs)
+                        } else {
+                            stringResource(R.string.listen_together_server_online, status.latencyMs)
+                        }
+                    ListenTogether.Health.OFFLINE ->
+                        stringResource(R.string.listen_together_server_offline)
+                    ListenTogether.Health.CHECKING ->
+                        stringResource(R.string.listen_together_server_checking)
+                    ListenTogether.Health.UNKNOWN ->
+                        stringResource(R.string.listen_together_server_unknown)
+                }
             },
-            trailing = if (status.health == ListenTogether.Health.CHECKING) ({ Spinner() }) else null,
+            trailing = if (hasServer && status.health == ListenTogether.Health.CHECKING) ({ Spinner() }) else null,
             onClick = onRecheck,
         )
     }
