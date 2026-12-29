@@ -420,6 +420,11 @@ fun LuckReveal(
                 fountain = treatment.fountain,
                 emitMs = treatment.emitMs,
                 durationMs = treatment.durationMs,
+                // The title, the artist line, the caption and the two buttons
+                // keep their space: a piece is never drawn where a word is, so
+                // the celebration passes behind the words rather than through
+                // them. The cover above is fair game.
+                keepOut = LUCK_CELEBRATE_KEEP_OUT,
             )
 
                 // Both faces of the spinning card, so a turn shows a card
@@ -886,6 +891,12 @@ fun LuckHost(
 }
 
 /** How long the landing celebration runs, in milliseconds. */
+/**
+ * The band of the card the celebration keeps out of, as fractions of its
+ * height: everything from the title down, including the two buttons.
+ */
+private val LUCK_CELEBRATE_KEEP_OUT = 0.52f..1f
+
 /** The default: let the day and the genre choose. */
 internal const val AUTO_TREATMENT = -1
 

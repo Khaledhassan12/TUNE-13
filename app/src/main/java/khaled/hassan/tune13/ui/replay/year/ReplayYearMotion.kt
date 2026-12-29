@@ -382,6 +382,12 @@ fun CelebrationBurst(
     fountain: Boolean = false,
     emitMs: Long = 0,
     durationMs: Long = (BURST_SECONDS * 1000).toLong(),
+    /**
+     * A band of the box, as fractions of its height, where nothing is drawn: a
+     * card's title and its controls stay readable while the celebration passes
+     * behind them. Null draws everywhere.
+     */
+    keepOut: ClosedFloatingPointRange<Float>? = null,
 ) {
     val parts = remember(count, seed, tidy) {
         val random = Random(seed)
@@ -428,6 +434,12 @@ fun CelebrationBurst(
                 } else {
                     x = center.x + cos(angle) * speed * drag / 3.2f * 1.45f
                     y = center.y + sin(angle) * speed * drag / 3.2f + gravity * t * t * 0.5f
+                }
+                if (keepOut != null &&
+                    y >= size.height * keepOut.start &&
+                    y <= size.height * keepOut.endInclusive
+                ) {
+                    continue
                 }
                 val side = parts[b + 3].dp.toPx()
                 val color = colors[(parts[b + 4] * colors.size).toInt().coerceIn(0, colors.lastIndex)]
