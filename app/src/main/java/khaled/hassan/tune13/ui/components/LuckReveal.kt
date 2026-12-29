@@ -307,6 +307,7 @@ fun LuckReveal(
                                 progress = progress.value,
                                 settle = settle.value,
                             )
+                            drawLuckLandingDust(ink = ink, settle = settle.value)
                         }
                     },
             )
@@ -649,6 +650,42 @@ private fun DrawScope.drawLuckSmoke(
     }
 }
 
+/**
+ * Fine dust kicked out from under the card the instant it lands.
+ *
+ * The cloud above it belongs to the whole ceremony — it builds with the spin,
+ * hangs through the hold and thins out through the settle. This is the other
+ * half of the same instant: the card touching down, and the air under it going
+ * sideways. So it lives along the card's bottom edge rather than around it,
+ * travels out over the first third of the settle, and is gone in half a second,
+ * while the cloud is still drifting.
+ */
+private fun DrawScope.drawLuckLandingDust(ink: Brush, settle: Float) {
+    if (settle <= 0f || settle >= LUCK_DUST_SHARE) return
+    val cardWidth = min(size.width * LUCK_CARD_WIDTH_SHARE, LUCK_CARD_MAX_WIDTH.toPx())
+    val cardHeight = cardWidth / LUCK_CARD_RATIO
+    val centre = Offset(size.width / 2f, size.height / 2f)
+    val ground = centre.y + cardHeight * 0.5f
+    val spread = (settle / LUCK_DUST_SHARE).coerceIn(0f, 1f)
+    // Squared, so the dust thins fast and the last of it is a whisper rather
+    // than a ring left sitting on the page.
+    val fade = (1f - spread) * (1f - spread)
+    for (index in 0 until LUCK_DUST_COUNT) {
+        val across = (index / (LUCK_DUST_COUNT - 1f)) * 2f - 1f
+        // Fixed per particle, so the dust is laid out once rather than scattered
+        // anew on every frame.
+        val jitter = sin(index * 12.9898f) * 0.5f + 0.5f
+        val travel = cardWidth * LUCK_DUST_REACH * spread * (0.55f + 0.45f * jitter)
+        val x = centre.x + across * cardWidth * 0.5f + across * travel
+        val y = ground + (jitter - 0.35f) * cardHeight * 0.05f * spread
+        val radius = cardWidth * (LUCK_DUST_RADIUS + LUCK_DUST_GROWTH * spread) *
+            (0.5f + jitter * 0.5f)
+        val alpha = LUCK_DUST_ALPHA * fade * (0.35f + 0.65f * jitter)
+        if (alpha <= 0.004f) continue
+        drawCircle(brush = ink, radius = radius, center = Offset(x, y), alpha = alpha)
+    }
+}
+
 /** The card's shadow: soft, wide, and only ever as deep as the card's speed. */
 private fun shadowBrush(): Brush = Brush.radialGradient(
     0f to Color.Black.copy(alpha = 0.45f),
@@ -695,6 +732,22 @@ private const val SMOKE_MIN_ALPHA = 0.08f
 private const val SMOKE_ALPHA = 0.14f
 private const val SMOKE_SETTLE_DRIFT = 0.34f
 private const val SMOKE_SETTLE_GROWTH = 0.55f
+
+/**
+ * The dust the landing kicks out from under the card.
+ *
+ * [LUCK_DUST_SHARE] is the part of the settle it lives in: the first third,
+ * which is about half a second of the 1.4s settle — long enough to see, short
+ * enough that it belongs to the instant of touching down rather than to the
+ * settling that follows. Reach, radius and growth are all shares of the card's
+ * width, so the dust keeps its proportion on any screen.
+ */
+private const val LUCK_DUST_SHARE = 0.35f
+private const val LUCK_DUST_COUNT = 16
+private const val LUCK_DUST_REACH = 0.30f
+private const val LUCK_DUST_RADIUS = 0.006f
+private const val LUCK_DUST_GROWTH = 0.012f
+private const val LUCK_DUST_ALPHA = 0.22f
 
 /**
  * Everything "your luck today" needs from the app's body, in one call.
