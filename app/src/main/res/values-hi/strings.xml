@@ -2100,4 +2100,5 @@
     <string name="font_readex_pro_subtitle">Even and modern, and it draws every language we ship</string>
     <string name="font_cairo_subtitle">Geometric and friendly</string>
     <string name="font_alexandria_subtitle">Rounded, with more character</string>
+    <string name="portrait_cover_art">4:3 कवर आर्ट</string>
 </resources>

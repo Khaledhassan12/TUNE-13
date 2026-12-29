@@ -62,6 +62,7 @@ import coil3.compose.AsyncImage
 import khaled.hassan.tune13.data.model.LikeStatus
 import khaled.hassan.tune13.data.model.ROW_ART_PX
 import khaled.hassan.tune13.data.model.Song
+import khaled.hassan.tune13.data.model.usesDeviceLikes
 import khaled.hassan.tune13.data.model.artworkAt
 import khaled.hassan.tune13.data.webdav.WebDavUploads
 import khaled.hassan.tune13.download.DownloadState
@@ -213,7 +214,7 @@ fun SongActionsMenu(
     val disliked = likeStatus == LikeStatus.DISLIKE
     // A local file or a finished download has no YouTube identity behind it to
     // rate, save, queue into a playlist, fetch again, or share a link for.
-    val isOffline = song.localUri != null
+    val isOffline = song.usesDeviceLikes(signedIn)
 
     val rows: @Composable ColumnScope.() -> Unit = {
         // Groups are drawn as they turn out to have something in them, and the

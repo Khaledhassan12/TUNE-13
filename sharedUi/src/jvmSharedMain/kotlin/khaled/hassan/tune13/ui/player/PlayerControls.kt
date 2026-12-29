@@ -790,11 +790,9 @@ internal fun PlayerActionRow(
     repeatMode: Int,
     shuffleEnabled: Boolean,
     queueRepeatBadgePresence: State<Float>,
+    queueAutoplayBadgePresence: State<Float>,
     onToggleLyrics: () -> Unit,
     onToggleQueue: () -> Unit,
-    onToggleShuffle: () -> Unit,
-    onCycleRepeat: () -> Unit,
-    onToggleAutoplay: () -> Unit,
     autoplayEnabled: Boolean,
     onOpenOutput: () -> Unit,
     onListenTogether: () -> Unit,
@@ -856,86 +854,34 @@ internal fun PlayerActionRow(
                 )
                 }
             }
-            AnimatedContent(
-                targetState = queueOpen,
-                transitionSpec = {
-                    (fadeIn(tween(180, delayMillis = 140)) togetherWith fadeOut(tween(140)))
-                        // Unclipped: the capsule's own rounded ends are what
-                        // the eye follows through the width change, and the
-                        // default clip cuts them square while it happens.
-                        .using(SizeTransform(clip = false) { _, _ -> tween(220) })
-                },
-                label = "playerBottomPill",
-            ) { showQueueModes ->
-                if (showQueueModes) {
-                    // Spaced the same as the output/party capsule, so the two
-                    // read as one control growing a segment.
-                    Pill {
-                        PillSegment(
-                            icon = Tune13Icons.Shuffle,
-                            contentDescription = stringResource(
-                                if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
-                            ),
-                            onClick = onToggleShuffle,
-                            highlighted = shuffleEnabled,
-                            haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-                            tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
-                        )
-                        PillDivider()
-                        PillSegment(
-                            icon = if (repeatMode == RepeatModes.ONE) null else Tune13Icons.Repeat,
-                            label = if (repeatMode == RepeatModes.ONE) "1" else null,
-                            contentDescription = when (repeatMode) {
-                                RepeatModes.ONE -> stringResource(Res.string.repeat_one)
-                                RepeatModes.ALL -> stringResource(Res.string.repeat_all)
-                                else -> stringResource(Res.string.repeat_off)
-                            },
-                            onClick = onCycleRepeat,
-                            highlighted = repeatMode != RepeatModes.OFF,
-                            // Three states, so the buzz tracks the edges of the
-                            // cycle: leaving off rises, returning to off falls,
-                            // and the step between the two repeat modes is just
-                            // a selection.
-                            haptic = when (repeatMode) {
-                                RepeatModes.OFF -> Haptic.ToggleOn
-                                RepeatModes.ONE -> Haptic.ToggleOff
-                                else -> Haptic.Select
-                            },
-                        )
-                        PillDivider()
-                        PillSegment(
-                            icon = Tune13Icons.Infinity,
-                            contentDescription = stringResource(
-                                if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off,
-                            ),
-                            onClick = onToggleAutoplay,
-                            highlighted = autoplayEnabled,
-                            haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
-                            tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
-                        )
-                    }
-                } else {
-                    OutputPartyPill(
-                        onOutput = onOpenOutput,
-                        onParty = onListenTogether,
-                        onOpenMembers = onOpenListenTogetherMembers,
-                    )
-                }
-            }
+            // The output pill stays put whether or not the queue is up; the
+            // queue's modes live on its own glyph and inside the queue, as
+            // upstream has them. See the badges below.
+            OutputPartyPill(
+                onOutput = onOpenOutput,
+                onParty = onListenTogether,
+                onOpenMembers = onOpenListenTogetherMembers,
+            )
             // Keep the glyphs' shared artwork blend, but lay the press disc
             // behind that layer so its translucency isn't dodged with the ink.
-            val blendInParent = badgeIcon != null && LocalPlayerChrome.current
+            val anyBadge = badgeIcon != null || autoplayEnabled
+            val blendInParent = anyBadge && LocalPlayerChrome.current
+            val status = listOfNotNull(
+                badgeStatus?.let { stringResource(it) },
+                if (autoplayEnabled) stringResource(Res.string.autoplay_on) else null,
+            ).joinToString(", ").takeIf { it.isNotEmpty() && !queueOpen }
             Box(
                 Modifier
                     .align(Alignment.CenterEnd)
                     .offset { IntOffset(-(closeIn.toPx() * compactness.value).roundToInt(), 0) }
                     .then(if (badgeIcon != null) Modifier.queueRepeatDisc(queueRepeatBadgePresence) else Modifier)
+                    .then(if (autoplayEnabled) Modifier.queueRepeatDisc(queueAutoplayBadgePresence, bottom = true) else Modifier)
                     .then(
                         when {
                             blendInParent && queueOpen && !BOTTOM_ROW_BRIGHT -> Modifier.additiveChrome(true)
                             blendInParent -> Modifier.brightRowChrome(blendInParent)
                             // Even in plain mode, the cut-out must erase only queue ink.
-                            badgeIcon != null -> Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            anyBadge -> Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                             else -> Modifier
                         },
                     ),
@@ -948,7 +894,7 @@ internal fun PlayerActionRow(
                     highlighted = queueOpen,
                     haptic = if (queueOpen) Haptic.Tap else Haptic.Expand,
                     vibrant = true,
-                    statusDescription = if (!queueOpen && badgeStatus != null) stringResource(badgeStatus) else null,
+                    statusDescription = status,
                     blendInParent = blendInParent,
                 )
                 if (badgeIcon != null) {
@@ -956,10 +902,31 @@ internal fun PlayerActionRow(
                     // measures only after the unchanged button fixes the size.
                     QueueRepeatBadge(badgeIcon, queueRepeatBadgePresence, blendInParent, Modifier.matchParentSize())
                 }
+                if (autoplayEnabled) {
+                    QueueRepeatBadge(
+                        Tune13Icons.Infinity,
+                        queueAutoplayBadgePresence,
+                        blendInParent,
+                        Modifier.matchParentSize(),
+                        bottom = true,
+                    )
+                }
                 }
             }
         }
     }
+}
+
+@Composable
+internal fun rememberQueueAutoplayBadgePresence(queueOpen: Boolean, autoplayEnabled: Boolean): State<Float> {
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val target = if (!queueOpen && autoplayEnabled) 1f else 0f
+    if (reduceAnimation) return rememberUpdatedState(target)
+    return animateFloatAsState(
+        targetValue = target,
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "queueAutoplayBadge",
+    )
 }
 
 @Composable
@@ -978,13 +945,23 @@ internal fun rememberQueueRepeatBadgePresence(queueOpen: Boolean, repeatMode: In
 }
 
 @Composable
-private fun QueueRepeatBadge(icon: ImageVector, presence: State<Float>, chrome: Boolean, modifier: Modifier) {
+private fun QueueRepeatBadge(
+    icon: ImageVector,
+    presence: State<Float>,
+    chrome: Boolean,
+    modifier: Modifier,
+    bottom: Boolean = false,
+) {
     val ink = if (chrome) brightRowInk() else chromeWhite(0.95f)
     Box(
         // Knock the overlapping list stroke out before adding the repeat ink.
-        modifier = modifier.queueRepeatDisc(presence, cutout = true)
-            .absolutePadding(top = QueueRepeatBadgeInset, right = QueueRepeatBadgeInset),
-        contentAlignment = AbsoluteAlignment.TopRight,
+        modifier = modifier.queueRepeatDisc(presence, cutout = true, bottom = bottom)
+            .absolutePadding(
+                top = if (bottom) 0.dp else QueueRepeatBadgeInset,
+                bottom = if (bottom) QueueRepeatBadgeInset else 0.dp,
+                right = QueueRepeatBadgeInset,
+            ),
+        contentAlignment = if (bottom) AbsoluteAlignment.BottomRight else AbsoluteAlignment.TopRight,
     ) {
         Box(
             modifier = Modifier.size(QueueRepeatBadgeSize)
@@ -1006,10 +983,14 @@ private val QueueRepeatBadgeInset = 4.dp
 private val QueueRepeatBadgeSize = 17.dp
 private fun queueRepeatBadgeScale(shown: Float) = 0.8f + 0.2f * shown
 
-private fun Modifier.queueRepeatDisc(presence: State<Float>, cutout: Boolean = false): Modifier = drawWithCache {
+private fun Modifier.queueRepeatDisc(
+    presence: State<Float>,
+    cutout: Boolean = false,
+    bottom: Boolean = false,
+): Modifier = drawWithCache {
     val radius = QueueRepeatBadgeSize.roundToPx() / 2f
     val inset = QueueRepeatBadgeInset.roundToPx()
-    val center = Offset(size.width - inset - radius, inset + radius)
+    val center = Offset(size.width - inset - radius, if (bottom) size.height - inset - radius else inset + radius)
     val brush = if (cutout) playerPressCircleBrush(Color.Black, center, radius, alpha = 1f)
     else playerPressCircleBrush(Color.White, center, radius)
     val blendMode = if (cutout) BlendMode.DstOut else BlendMode.SrcOver

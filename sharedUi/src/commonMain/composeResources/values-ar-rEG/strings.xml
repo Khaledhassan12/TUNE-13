@@ -358,4 +358,5 @@
     <string name="luck_kind_album">ألبوم</string>
     <string name="luck_kind_episode">حلقة</string>
     <string name="luck_kind_chapter">كتاب</string>
+    <string name="home_chip_empty">Nothing here for this one right now.</string>
 </resources>
