@@ -102,7 +102,4 @@ class LuckRevealCelebrationRenderTest {
     fun `shards - the cold one`() {
         render("luck-reveal-shards.png", extraMs = 400, treatment = 4)
     }
-
-    @Test
-
 }
