@@ -2032,4 +2032,6 @@
     <string name="spatial_8d_line">بيلفّ الصوت حوالين دماغك، عشان كده بيعلّى ويوطّى وهو بيلف</string>
     <string name="wear_os_subtitle">بيحط لحن ١٣ على ساعتك</string>
     <string name="listen_together_no_server_set">النسخة دي مافيهاش سيرفر للحفلات. ضيف عنوان تحت عشان تستخدم السماع مع بعض.</string>
+    <string name="crash_reports">تقارير الأعطال</string>
+    <string name="crash_reports_subtitle">بيبعتلنا اللي باظ، ومفيش أي حاجة عن اللي كنت بتسمعه</string>
 </resources>

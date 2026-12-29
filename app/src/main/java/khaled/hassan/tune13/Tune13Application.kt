@@ -83,6 +83,11 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
         // to the current default, and a state with no entry at all is repaired.
         // Cheap and idempotent — one PackageManager read on the common path.
         AppIcon.migrateLegacy(this)
+        // Before anything else can fail: a crash during start-up is the one we
+        // most need to hear about, and the handler has to be in place first.
+        khaled.hassan.tune13.data.crash.CrashReporter.install(this) {
+            AppSettings.crashReports.value
+        }
         // The player is drawn by the shared UI module; this is what it reads
         // underneath — settings, the Canvas decoder, outputs, the party.
         AndroidStreamHooks.installEarly()

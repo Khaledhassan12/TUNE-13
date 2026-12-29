@@ -392,6 +392,7 @@ fun SettingsScreen(
     val listenBrainzToken by AppSettings.listenBrainzToken.collectAsStateWithLifecycle()
 
     val replayGenres by AppSettings.replayGenres.collectAsStateWithLifecycle()
+    val crashReports by AppSettings.crashReports.collectAsStateWithLifecycle()
 
     // Read here so the row can say "In a party · ABC123" rather than making
     // somebody open the screen to find out whether they are still in one.
@@ -2390,6 +2391,21 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setReplayGenres(!replayGenres) },
+                )
+            }
+            val crashReportsTitle = stringResource(R.string.crash_reports)
+            row(crashReportsTitle, "crash", "report", "error", "logs") {
+                SettingsRow(
+                    icon = SfIcons.Info,
+                    title = crashReportsTitle,
+                    subtitle = stringResource(R.string.crash_reports_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = crashReports,
+                            onCheckedChange = AppSettings::setCrashReports,
+                        )
+                    },
+                    onClick = { AppSettings.setCrashReports(!crashReports) },
                 )
             }
             val exportDataTitle = stringResource(R.string.export_data)

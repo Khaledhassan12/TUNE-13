@@ -654,6 +654,15 @@ object AppSettings {
     val reduceAnimation = MutableStateFlow(false)
 
     /**
+     * Send a report when the app crashes.
+     *
+     * On by default: a crash he never tells us about is a crash nobody can fix,
+     * and the report carries no song, no file name and no address. Turning it
+     * off stops the writing as well as the sending.
+     */
+    val crashReports = MutableStateFlow(true)
+
+    /**
      * The moving colour backdrop: the mesh behind the player and Home drifting
      * into place, and one track's colours fading into the next. On by default,
      * which is the look the app has always had.
@@ -1526,6 +1535,7 @@ object AppSettings {
         // someone who has never touched either switch follows their phone.
         val systemStill = !prefs.getBoolean(KEY_MOTION_CHOSEN, false) && systemAnimationsOff
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false) || systemStill
+        crashReports.value = prefs.getBoolean(KEY_CRASH_REPORTS, true)
         liveBackground.value = prefs.getBoolean(KEY_LIVE_BACKGROUND, true) && !systemStill
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
         readReplayChapters()
@@ -2193,6 +2203,11 @@ object AppSettings {
     fun setAppFont(value: AppFont) {
         appFont.value = value
         prefs.edit().putString(KEY_APP_FONT, value.name).apply()
+    }
+
+    fun setCrashReports(value: Boolean) {
+        crashReports.value = value
+        prefs.edit().putBoolean(KEY_CRASH_REPORTS, value).apply()
     }
 
     fun setReduceAnimation(value: Boolean) {
@@ -3284,6 +3299,7 @@ object AppSettings {
     private const val KEY_LOCK_SCREEN_KEEP_AWAKE = "lock_screen_keep_awake"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
+    private const val KEY_CRASH_REPORTS = "crash_reports"
     private const val KEY_LIVE_BACKGROUND = "live_background"
 
     /** Written the first time the user answers a motion switch, so the phone's own setting stops deciding for them. */
