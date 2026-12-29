@@ -2237,4 +2237,5 @@
     <string name="effects_light_memory">Wyłączone na tym telefonie: ma %1$s GB pamięci. Możesz to włączyć ponownie.</string>
     <string name="effects_light_heap">Wyłączone na tym telefonie: daje aplikacjom tylko %1$d MB pamięci. Możesz to włączyć ponownie.</string>
     <string name="effects_light_frames">Wyłączone na tym telefonie: gubił klatki. Możesz to włączyć ponownie.</string>
+    <string name="playback_killed_notice">Muzyka zatrzymała się ostatnim razem, bo telefon zamknął aplikację. Dotknij, aby grała dalej w tle.</string>
 </resources>

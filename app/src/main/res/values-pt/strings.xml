@@ -2169,4 +2169,5 @@
     <string name="effects_light_memory">Desativado neste telefone: tem %1$s GB de memória. Você pode ativar de novo.</string>
     <string name="effects_light_heap">Desativado neste telefone: dá só %1$d MB de memória aos apps. Você pode ativar de novo.</string>
     <string name="effects_light_frames">Desativado neste telefone: estava perdendo quadros. Você pode ativar de novo.</string>
+    <string name="playback_killed_notice">A música parou da última vez porque o telefone fechou o app. Toque para ela continuar em segundo plano.</string>
 </resources>

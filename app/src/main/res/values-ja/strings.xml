@@ -2129,4 +2129,5 @@
     <string name="effects_light_memory">この端末ではオフです: メモリは %1$s GB です。いつでもオンに戻せます。</string>
     <string name="effects_light_heap">この端末ではオフです: アプリに割り当てるメモリは %1$d MB です。いつでもオンに戻せます。</string>
     <string name="effects_light_frames">この端末ではオフです: フレームが落ちていました。いつでもオンに戻せます。</string>
+    <string name="playback_killed_notice">前回はスマホがアプリを閉じたため音楽が止まりました。バックグラウンドで再生し続けるにはタップしてください。</string>
 </resources>

@@ -1941,4 +1941,5 @@
     <string name="effects_light_memory">Avstängt på den här telefonen: den har %1$s GB minne. Du kan slå på det igen.</string>
     <string name="effects_light_heap">Avstängt på den här telefonen: appar får bara %1$d MB minne. Du kan slå på det igen.</string>
     <string name="effects_light_frames">Avstängt på den här telefonen: den tappade bildrutor. Du kan slå på det igen.</string>
+    <string name="playback_killed_notice">Musiken stoppades förra gången för att telefonen stängde appen. Tryck för att den ska fortsätta i bakgrunden.</string>
 </resources>

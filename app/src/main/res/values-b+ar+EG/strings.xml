@@ -2039,4 +2039,5 @@
     <string name="effects_light_memory">اتقفل على التليفون ده: ذاكرته %1$s جيجا. تقدر تفتحه تاني لو حبيت.</string>
     <string name="effects_light_heap">اتقفل على التليفون ده: بيدي التطبيقات %1$d ميجا بس. تقدر تفتحه تاني لو حبيت.</string>
     <string name="effects_light_frames">اتقفل على التليفون ده: كان بيقطّع في الرسم. تقدر تفتحه تاني لو حبيت.</string>
+    <string name="playback_killed_notice">المزيكا وقفت آخر مرة لأن التليفون قفل التطبيق. دوس علشان تفضل شغالة في الخلفية.</string>
 </resources>

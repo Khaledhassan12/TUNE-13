@@ -2098,4 +2098,5 @@
     <string name="effects_light_memory">Disattivato su questo telefono: ha %1$s GB di memoria. Puoi riattivarlo.</string>
     <string name="effects_light_heap">Disattivato su questo telefono: concede alle app solo %1$d MB di memoria. Puoi riattivarlo.</string>
     <string name="effects_light_frames">Disattivato su questo telefono: perdeva fotogrammi. Puoi riattivarlo.</string>
+    <string name="playback_killed_notice">La musica si è fermata l\'ultima volta perché il telefono ha chiuso l\'app. Tocca per farla continuare in background.</string>
 </resources>

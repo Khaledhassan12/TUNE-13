@@ -194,6 +194,8 @@ import khaled.hassan.tune13.ui.navigation.KeepSelectedTabOnBar
 import khaled.hassan.tune13.ui.navigation.rememberBarTabs
 import khaled.hassan.tune13.ui.screens.EqualizerPresetPage
 import khaled.hassan.tune13.ui.screens.SettingsChoicePage
+import khaled.hassan.tune13.ui.components.PlaybackKilledNotice
+import khaled.hassan.tune13.ui.components.PlaybackKilledNoticeHost
 import khaled.hassan.tune13.ui.components.PlaylistImportAlert
 import khaled.hassan.tune13.ui.screens.WearOsScreen
 import khaled.hassan.tune13.ui.screens.ConnectScreen
@@ -233,6 +235,7 @@ import khaled.hassan.tune13.playback.LinkRequest
 import khaled.hassan.tune13.playback.MusicLink
 import khaled.hassan.tune13.playback.OriginalVersion
 import khaled.hassan.tune13.playback.PlayerDeepLink
+import khaled.hassan.tune13.playback.PlaybackRecovery
 import khaled.hassan.tune13.playback.QueueBuilder
 import khaled.hassan.tune13.playback.QueueCoordinator
 import khaled.hassan.tune13.playback.QueueCoordinator.asQueueEntry
@@ -1289,6 +1292,18 @@ private fun Tune13App(
     }
     val controller = rememberMediaController()
     val player = rememberPlayerState(controller)
+    // A phone that kills the app mid-song takes the music with it, and nothing in Android
+    // restarts it: the service comes back, the song does not. This is the one place that knows
+    // the app has just been opened, so it is where the queue picks up where it stopped — and
+    // only when the last thing the app did was play, so a queue somebody paused stays paused.
+    // See [PlaybackRecovery].
+    LaunchedEffect(controller) {
+        val live = controller ?: return@LaunchedEffect
+        if (live.mediaItemCount == 0 || live.isPlaying) return@LaunchedEffect
+        if (!PlaybackRecovery.takeResume()) return@LaunchedEffect
+        live.play()
+        PlaybackKilledNotice.asking = PlaybackRecovery.takeNotice()
+    }
     val queueUndo by QueueScreenUndo.notice.collectAsStateWithLifecycle()
     // A music video's picture follows this controller's clock — see [MusicVideoEngine].
     DisposableEffect(controller) {
@@ -4551,6 +4566,7 @@ private fun Tune13App(
                         shown = route == null && detail == null && !showNowPlaying,
                         onOpenTabBar = { navigator.push(AppRoute.SettingsSection(SettingsCategory.TAB_BAR)) },
                     )
+                    PlaybackKilledNoticeHost()
                     QueueActionNoticeHost(queueNotice)
                     // Liquid glass replaces the two stacked bars with the single
                     // component they are stacked to imitate: the now playing
@@ -4602,6 +4618,7 @@ private fun Tune13App(
                         shown = route == null && detail == null && !showNowPlaying,
                         onOpenTabBar = { navigator.push(AppRoute.SettingsSection(SettingsCategory.TAB_BAR)) },
                     )
+                    PlaybackKilledNoticeHost()
                     QueueActionNoticeHost(queueNotice)
                     player.song?.let { song ->
                         MiniPlayer(

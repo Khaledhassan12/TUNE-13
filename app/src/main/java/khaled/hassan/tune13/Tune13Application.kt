@@ -175,6 +175,9 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
             CoroutineScope(Dispatchers.IO).launch { Innertube.ensureSessionScope() }
         }
         AppSettings.init(this, authStore)
+        // Before the service can be created: whether the last process was playing when it
+        // stopped, which is what the next launch resumes from. See [PlaybackRecovery].
+        khaled.hassan.tune13.playback.PlaybackRecovery.install(this)
         // Restores the addon token, so the first search after a process restart
         // doesn't have to attest the device again. Left here, with [AuthStore]
         // above and not on the thread below: the two encrypted stores share one

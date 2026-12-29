@@ -2200,4 +2200,5 @@
     <string name="effects_light_memory">כבוי במכשיר הזה: יש בו %1$s ג״ב זיכרון. אפשר להפעיל אותו שוב.</string>
     <string name="effects_light_heap">כבוי במכשיר הזה: הוא נותן לאפליקציות %1$d מ״ב זיכרון. אפשר להפעיל אותו שוב.</string>
     <string name="effects_light_frames">כבוי במכשיר הזה: הוא פספס פריימים. אפשר להפעיל אותו שוב.</string>
+    <string name="playback_killed_notice">המוזיקה נעצרה בפעם הקודמת כי הטלפון סגר את האפליקציה. הקש כדי שתישאר פועלת ברקע.</string>
 </resources>

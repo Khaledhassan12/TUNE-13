@@ -2159,4 +2159,5 @@
     <string name="effects_light_memory">इस फ़ोन पर बंद: इसमें %1$s GB मेमोरी है। आप इसे फिर चालू कर सकते हैं।</string>
     <string name="effects_light_heap">इस फ़ोन पर बंद: यह ऐप्स को सिर्फ़ %1$d MB मेमोरी देता है। आप इसे फिर चालू कर सकते हैं।</string>
     <string name="effects_light_frames">इस फ़ोन पर बंद: यह फ़्रेम छोड़ रहा था। आप इसे फिर चालू कर सकते हैं।</string>
+    <string name="playback_killed_notice">पिछली बार संगीत इसलिए रुका क्योंकि फ़ोन ने ऐप बंद कर दिया। बैकग्राउंड में चलते रहने के लिए टैप करें।</string>
 </resources>

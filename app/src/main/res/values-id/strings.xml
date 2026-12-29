@@ -2128,4 +2128,5 @@
     <string name="effects_light_memory">Dimatikan di ponsel ini: memorinya %1$s GB. Kamu bisa menyalakannya lagi.</string>
     <string name="effects_light_heap">Dimatikan di ponsel ini: hanya memberi aplikasi %1$d MB memori. Kamu bisa menyalakannya lagi.</string>
     <string name="effects_light_frames">Dimatikan di ponsel ini: ponsel ini melewatkan frame. Kamu bisa menyalakannya lagi.</string>
+    <string name="playback_killed_notice">Musik berhenti terakhir kali karena ponsel menutup aplikasinya. Ketuk agar tetap berjalan di latar belakang.</string>
 </resources>

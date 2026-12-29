@@ -1255,6 +1255,14 @@ class PlaybackService : MediaLibraryService() {
             if (player === activePlayer) {
                 queueUndoMutationSettled?.complete(Unit)
                 queueUndoRestoreBatch?.takeIf { it.matches(activePlayer) }?.settled?.complete(Unit)
+                // What the next process reads if this one is killed rather than closed. Playing
+                // is the intent, so buffering and a track change are not a stop; a pause is.
+                // See [PlaybackRecovery].
+                PlaybackRecovery.notePlaying(
+                    player.playWhenReady &&
+                        player.playbackState != Player.STATE_ENDED &&
+                        player.mediaItemCount > 0,
+                )
             }
             checkQueueUndoValidity()
         }
@@ -9776,6 +9784,8 @@ class PlaybackService : MediaLibraryService() {
             // Both, or a swipe-away mid-crossfade leaves the outgoing track
             // playing on its own out of a service that is on its way out.
             eachPlayer { it.stop() }
+            // Swiping the app away is somebody ending the music, not the phone killing it.
+            PlaybackRecovery.notePlaying(false)
             stopSelf()
         }
     }

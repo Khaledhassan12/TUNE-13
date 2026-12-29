@@ -2068,4 +2068,5 @@
     <string name="effects_light_memory">Đã tắt trên máy này: máy có %1$s GB bộ nhớ. Bạn có thể bật lại.</string>
     <string name="effects_light_heap">Đã tắt trên máy này: máy chỉ cấp %1$d MB bộ nhớ cho ứng dụng. Bạn có thể bật lại.</string>
     <string name="effects_light_frames">Đã tắt trên máy này: máy bị rớt khung hình. Bạn có thể bật lại.</string>
+    <string name="playback_killed_notice">Lần trước nhạc dừng vì điện thoại đã đóng ứng dụng. Chạm để nhạc tiếp tục chạy nền.</string>
 </resources>

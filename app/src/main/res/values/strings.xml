@@ -501,6 +501,7 @@
     <string name="high_performance_subtitle">Uses full animations and blur, and requests a higher display refresh rate</string>
     <string name="high_performance_active">%1$d Hz requested. Android may lower it when needed.</string>
     <string name="keep_playing_background">Keep playing in the background</string>
+    <string name="playback_killed_notice">Music stopped last time because the phone closed the app. Tap to keep it playing in the background.</string>
     <string name="keep_playing_background_ok">Your phone already lets Tune 13 play with the screen off</string>
     <string name="keep_playing_background_maker">Android sets no limit, but your phone maker may still have one</string>
     <string name="keep_playing_background_battery">Android\'s battery saver can stop the music. Allow Tune 13 to run without it</string>
