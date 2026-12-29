@@ -2035,4 +2035,8 @@
     <string name="listen_together_no_server_set">النسخة دي مافيهاش سيرفر للحفلات. ضيف عنوان تحت عشان تستخدم السماع مع بعض.</string>
     <string name="crash_reports">تقارير الأعطال</string>
     <string name="crash_reports_subtitle">بيبعتلنا اللي باظ، ومفيش أي حاجة عن اللي كنت بتسمعه</string>
+    <string name="effects_light_low_ram">اتقفل على التليفون ده: أندرويد شايف إن ذاكرته قليلة. تقدر تفتحه تاني لو حبيت.</string>
+    <string name="effects_light_memory">اتقفل على التليفون ده: ذاكرته %1$s جيجا. تقدر تفتحه تاني لو حبيت.</string>
+    <string name="effects_light_heap">اتقفل على التليفون ده: بيدي التطبيقات %1$d ميجا بس. تقدر تفتحه تاني لو حبيت.</string>
+    <string name="effects_light_frames">اتقفل على التليفون ده: كان بيقطّع في الرسم. تقدر تفتحه تاني لو حبيت.</string>
 </resources>

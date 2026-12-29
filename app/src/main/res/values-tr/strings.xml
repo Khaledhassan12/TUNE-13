@@ -2112,4 +2112,8 @@
     <string name="live_background_subtitle">Colours that drift behind the music. Off holds them still.</string>
     <string name="crash_reports">Crash reports</string>
     <string name="crash_reports_subtitle">Sends us what broke, and nothing about what you were listening to</string>
+    <string name="effects_light_low_ram">Bu telefonda kapalı: Android belleğin az olduğunu bildiriyor. İstediğin zaman açabilirsin.</string>
+    <string name="effects_light_memory">Bu telefonda kapalı: %1$s GB belleği var. İstediğin zaman açabilirsin.</string>
+    <string name="effects_light_heap">Bu telefonda kapalı: uygulamalara yalnızca %1$d MB bellek veriyor. İstediğin zaman açabilirsin.</string>
+    <string name="effects_light_frames">Bu telefonda kapalı: kareleri kaçırıyordu. İstediğin zaman açabilirsin.</string>
 </resources>

@@ -1937,4 +1937,8 @@
     <string name="live_background_subtitle">Colours that drift behind the music. Off holds them still.</string>
     <string name="crash_reports">Crash reports</string>
     <string name="crash_reports_subtitle">Sends us what broke, and nothing about what you were listening to</string>
+    <string name="effects_light_low_ram">Avstängt på den här telefonen: Android anger att minnet är litet. Du kan slå på det igen.</string>
+    <string name="effects_light_memory">Avstängt på den här telefonen: den har %1$s GB minne. Du kan slå på det igen.</string>
+    <string name="effects_light_heap">Avstängt på den här telefonen: appar får bara %1$d MB minne. Du kan slå på det igen.</string>
+    <string name="effects_light_frames">Avstängt på den här telefonen: den tappade bildrutor. Du kan slå på det igen.</string>
 </resources>

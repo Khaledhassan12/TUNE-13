@@ -2155,4 +2155,8 @@
     <string name="live_background_subtitle">Colours that drift behind the music. Off holds them still.</string>
     <string name="crash_reports">Crash reports</string>
     <string name="crash_reports_subtitle">Sends us what broke, and nothing about what you were listening to</string>
+    <string name="effects_light_low_ram">Auf diesem Telefon ausgeschaltet: Android meldet wenig Arbeitsspeicher. Du kannst es wieder einschalten.</string>
+    <string name="effects_light_memory">Auf diesem Telefon ausgeschaltet: es hat %1$s GB Arbeitsspeicher. Du kannst es wieder einschalten.</string>
+    <string name="effects_light_heap">Auf diesem Telefon ausgeschaltet: Apps bekommen hier nur %1$d MB Arbeitsspeicher. Du kannst es wieder einschalten.</string>
+    <string name="effects_light_frames">Auf diesem Telefon ausgeschaltet: es hat Bilder ausgelassen. Du kannst es wieder einschalten.</string>
 </resources>

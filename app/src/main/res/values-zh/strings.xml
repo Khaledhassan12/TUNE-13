@@ -2124,4 +2124,8 @@
     <string name="live_background_subtitle">Colours that drift behind the music. Off holds them still.</string>
     <string name="crash_reports">Crash reports</string>
     <string name="crash_reports_subtitle">Sends us what broke, and nothing about what you were listening to</string>
+    <string name="effects_light_low_ram">已在此手机上关闭：Android 报告内存不足。你可以随时重新打开。</string>
+    <string name="effects_light_memory">已在此手机上关闭：内存为 %1$s GB。你可以随时重新打开。</string>
+    <string name="effects_light_heap">已在此手机上关闭：只给应用 %1$d MB 内存。你可以随时重新打开。</string>
+    <string name="effects_light_frames">已在此手机上关闭：手机在掉帧。你可以随时重新打开。</string>
 </resources>

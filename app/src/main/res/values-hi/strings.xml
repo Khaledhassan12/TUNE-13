@@ -2155,4 +2155,8 @@
     <string name="live_background_subtitle">Colours that drift behind the music. Off holds them still.</string>
     <string name="crash_reports">Crash reports</string>
     <string name="crash_reports_subtitle">Sends us what broke, and nothing about what you were listening to</string>
+    <string name="effects_light_low_ram">इस फ़ोन पर बंद: Android बताता है कि इसमें कम मेमोरी है। आप इसे फिर चालू कर सकते हैं।</string>
+    <string name="effects_light_memory">इस फ़ोन पर बंद: इसमें %1$s GB मेमोरी है। आप इसे फिर चालू कर सकते हैं।</string>
+    <string name="effects_light_heap">इस फ़ोन पर बंद: यह ऐप्स को सिर्फ़ %1$d MB मेमोरी देता है। आप इसे फिर चालू कर सकते हैं।</string>
+    <string name="effects_light_frames">इस फ़ोन पर बंद: यह फ़्रेम छोड़ रहा था। आप इसे फिर चालू कर सकते हैं।</string>
 </resources>

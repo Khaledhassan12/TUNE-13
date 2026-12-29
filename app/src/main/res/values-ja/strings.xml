@@ -2125,4 +2125,8 @@
     <string name="live_background_subtitle">Colours that drift behind the music. Off holds them still.</string>
     <string name="crash_reports">Crash reports</string>
     <string name="crash_reports_subtitle">Sends us what broke, and nothing about what you were listening to</string>
+    <string name="effects_light_low_ram">この端末ではオフです: Android がメモリ不足と判定しています。いつでもオンに戻せます。</string>
+    <string name="effects_light_memory">この端末ではオフです: メモリは %1$s GB です。いつでもオンに戻せます。</string>
+    <string name="effects_light_heap">この端末ではオフです: アプリに割り当てるメモリは %1$d MB です。いつでもオンに戻せます。</string>
+    <string name="effects_light_frames">この端末ではオフです: フレームが落ちていました。いつでもオンに戻せます。</string>
 </resources>

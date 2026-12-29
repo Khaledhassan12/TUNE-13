@@ -2124,4 +2124,8 @@
     <string name="live_background_subtitle">Colours that drift behind the music. Off holds them still.</string>
     <string name="crash_reports">Crash reports</string>
     <string name="crash_reports_subtitle">Sends us what broke, and nothing about what you were listening to</string>
+    <string name="effects_light_low_ram">Dimatikan di ponsel ini: Android melaporkan memorinya sedikit. Kamu bisa menyalakannya lagi.</string>
+    <string name="effects_light_memory">Dimatikan di ponsel ini: memorinya %1$s GB. Kamu bisa menyalakannya lagi.</string>
+    <string name="effects_light_heap">Dimatikan di ponsel ini: hanya memberi aplikasi %1$d MB memori. Kamu bisa menyalakannya lagi.</string>
+    <string name="effects_light_frames">Dimatikan di ponsel ini: ponsel ini melewatkan frame. Kamu bisa menyalakannya lagi.</string>
 </resources>

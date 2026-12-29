@@ -2213,4 +2213,8 @@
     <string name="live_background_subtitle">Colours that drift behind the music. Off holds them still.</string>
     <string name="crash_reports">Crash reports</string>
     <string name="crash_reports_subtitle">Sends us what broke, and nothing about what you were listening to</string>
+    <string name="effects_light_low_ram">Отключено на этом телефоне: Android сообщает о нехватке памяти. Можно включить снова.</string>
+    <string name="effects_light_memory">Отключено на этом телефоне: памяти %1$s ГБ. Можно включить снова.</string>
+    <string name="effects_light_heap">Отключено на этом телефоне: приложениям доступно только %1$d МБ памяти. Можно включить снова.</string>
+    <string name="effects_light_frames">Отключено на этом телефоне: он пропускал кадры. Можно включить снова.</string>
 </resources>

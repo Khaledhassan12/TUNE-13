@@ -168,6 +168,8 @@ import khaled.hassan.tune13.data.NerdStats
 import khaled.hassan.tune13.data.scrobbling.LastFM
 import khaled.hassan.tune13.data.listentogether.ListenTogether
 import khaled.hassan.tune13.data.settings.AppSettings
+import khaled.hassan.tune13.data.settings.HeavyEffects
+import khaled.hassan.tune13.data.settings.HeavyEffectsRules
 import khaled.hassan.tune13.data.settings.canHideTab
 import khaled.hassan.tune13.data.settings.OutputPcmMode
 import khaled.hassan.tune13.data.settings.BitPerfectMode
@@ -294,6 +296,8 @@ fun SettingsScreen(
     val hiddenTabs by AppSettings.hiddenTabs.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val disableBlendEffects by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
+    // Why the app turned any of the three off for this phone; empty where it did not.
+    val heavyEffectReasons by HeavyEffects.reasons.collectAsStateWithLifecycle()
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
     val glassTransparency by AppSettings.glassTransparency.collectAsStateWithLifecycle()
@@ -1526,6 +1530,10 @@ fun SettingsScreen(
                     icon = SfIcons.Waves,
                     title = liveBackgroundTitle,
                     subtitle = stringResource(R.string.live_background_subtitle),
+                    subtitleContent = effectSubtitle(
+                        stringResource(R.string.live_background_subtitle),
+                        heavyEffectReasons[HeavyEffects.Switch.LIVE_BACKGROUND],
+                    ),
                     trailing = {
                         IosSwitch(
                             checked = liveBackground,
@@ -1541,6 +1549,10 @@ fun SettingsScreen(
                     icon = SfIcons.BlurOff,
                     title = reduceDynamicBlurTitle,
                     subtitle = stringResource(R.string.reduce_dynamic_blur_subtitle),
+                    subtitleContent = effectSubtitle(
+                        stringResource(R.string.reduce_dynamic_blur_subtitle),
+                        heavyEffectReasons[HeavyEffects.Switch.DYNAMIC_BLUR],
+                    ),
                     trailing = {
                         IosSwitch(
                             checked = reduceDynamicBlur,
@@ -1556,6 +1568,10 @@ fun SettingsScreen(
                     icon = SfIcons.Gradient,
                     title = disableBlendEffectsTitle,
                     subtitle = stringResource(R.string.disable_blend_effects_subtitle),
+                    subtitleContent = effectSubtitle(
+                        stringResource(R.string.disable_blend_effects_subtitle),
+                        heavyEffectReasons[HeavyEffects.Switch.BLEND],
+                    ),
                     trailing = {
                         IosSwitch(
                             checked = disableBlendEffects,
@@ -4175,6 +4191,46 @@ internal fun <T> ChoiceGroup(
             }
         }
     }
+}
+
+/**
+ * A row's own line, and under it why the app turned that effect off for this phone — null
+ * where it did not, so the row reads exactly as it always has.
+ */
+@Composable
+private fun effectSubtitle(
+    subtitle: String,
+    said: HeavyEffects.Said?,
+): (@Composable () -> Unit)? = if (said == null) {
+    null
+} else {
+    {
+        Column {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = heavyEffectReasonText(said),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Why one effect is off, in one line: which reason, and the figures its sentence quotes. The
+ * words are the resources'; which reason and which figures come from HeavyEffects.
+ */
+@Composable
+private fun heavyEffectReasonText(said: HeavyEffects.Said): String = when (said.reason) {
+    HeavyEffectsRules.Reason.LOW_RAM -> stringResource(R.string.effects_light_low_ram)
+    HeavyEffectsRules.Reason.MEMORY -> stringResource(R.string.effects_light_memory, said.args[0])
+    HeavyEffectsRules.Reason.HEAP -> stringResource(R.string.effects_light_heap, said.args[0])
+    HeavyEffectsRules.Reason.FRAMES -> stringResource(R.string.effects_light_frames)
 }
 
 /**

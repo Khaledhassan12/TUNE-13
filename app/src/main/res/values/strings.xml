@@ -422,6 +422,10 @@
     <string name="reduce_dynamic_blur_subtitle">Swaps frosted glass for solid fills across the app</string>
     <string name="disable_blend_effects">Disable blend effects</string>
     <string name="disable_blend_effects_subtitle">Shows player icons, text and dark menus in plain white instead of tinting them with the artwork</string>
+    <string name="effects_light_low_ram">Turned off for this phone: Android reports it as low on memory. You can turn it back on.</string>
+    <string name="effects_light_memory">Turned off for this phone: it has %1$s GB of memory. You can turn it back on.</string>
+    <string name="effects_light_heap">Turned off for this phone: it gives apps %1$d MB of memory. You can turn it back on.</string>
+    <string name="effects_light_frames">Turned off for this phone: it was dropping frames. You can turn it back on.</string>
     <string name="liquid_glass">Liquid Glass</string>
     <string name="liquid_glass_subtitle">Glass on the bottom bar that bends what\'s behind it; Android 12 and up, and it uses more battery</string>
     <string name="glass_transparency">Glass transparency</string>

@@ -2196,4 +2196,8 @@
     <string name="live_background_subtitle">Colours that drift behind the music. Off holds them still.</string>
     <string name="crash_reports">Crash reports</string>
     <string name="crash_reports_subtitle">Sends us what broke, and nothing about what you were listening to</string>
+    <string name="effects_light_low_ram">כבוי במכשיר הזה: אנדרואיד מדווח שיש בו מעט זיכרון. אפשר להפעיל אותו שוב.</string>
+    <string name="effects_light_memory">כבוי במכשיר הזה: יש בו %1$s ג״ב זיכרון. אפשר להפעיל אותו שוב.</string>
+    <string name="effects_light_heap">כבוי במכשיר הזה: הוא נותן לאפליקציות %1$d מ״ב זיכרון. אפשר להפעיל אותו שוב.</string>
+    <string name="effects_light_frames">כבוי במכשיר הזה: הוא פספס פריימים. אפשר להפעיל אותו שוב.</string>
 </resources>

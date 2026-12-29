@@ -2094,4 +2094,8 @@
     <string name="live_background_subtitle">Colours that drift behind the music. Off holds them still.</string>
     <string name="crash_reports">Crash reports</string>
     <string name="crash_reports_subtitle">Sends us what broke, and nothing about what you were listening to</string>
+    <string name="effects_light_low_ram">Disattivato su questo telefono: Android segnala poca memoria. Puoi riattivarlo.</string>
+    <string name="effects_light_memory">Disattivato su questo telefono: ha %1$s GB di memoria. Puoi riattivarlo.</string>
+    <string name="effects_light_heap">Disattivato su questo telefono: concede alle app solo %1$d MB di memoria. Puoi riattivarlo.</string>
+    <string name="effects_light_frames">Disattivato su questo telefono: perdeva fotogrammi. Puoi riattivarlo.</string>
 </resources>

@@ -2064,4 +2064,8 @@
     <string name="live_background_subtitle">Colours that drift behind the music. Off holds them still.</string>
     <string name="crash_reports">Crash reports</string>
     <string name="crash_reports_subtitle">Sends us what broke, and nothing about what you were listening to</string>
+    <string name="effects_light_low_ram">Đã tắt trên máy này: Android báo máy ít bộ nhớ. Bạn có thể bật lại.</string>
+    <string name="effects_light_memory">Đã tắt trên máy này: máy có %1$s GB bộ nhớ. Bạn có thể bật lại.</string>
+    <string name="effects_light_heap">Đã tắt trên máy này: máy chỉ cấp %1$d MB bộ nhớ cho ứng dụng. Bạn có thể bật lại.</string>
+    <string name="effects_light_frames">Đã tắt trên máy này: máy bị rớt khung hình. Bạn có thể bật lại.</string>
 </resources>
