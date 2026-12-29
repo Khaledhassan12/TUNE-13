@@ -128,7 +128,7 @@ fun PillSegmentedControl(
         // distance is measured from the row's right edge, which puts option 0
         // at rest on the right and sends the selection leftwards.
         fun startX(start: Float, width: Float): Float =
-            if (rtl) contentWidth - start - width else start
+            segmentStartX(start, width, contentWidth, rtl)
 
         val motion: AnimationSpec<Float> = if (reduceAnimation) snap() else spring(PILL_DAMPING, Spring.StiffnessMediumLow)
         val pillStart by animateFloatAsState(selected?.let(starts::get) ?: 0f, motion, label = "segmentStart")
@@ -228,9 +228,28 @@ fun PillSegmentedControl(
 
 /** Placed [x] pixels along. */
 private fun Modifier.atX(x: Float): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints)
-    layout(placeable.width, placeable.height) { placeable.place(IntOffset(x.roundToInt(), 0)) }
+    // Every x here has already been resolved against the row's direction by
+    // [segmentStartX], so the parent must not resolve it a second time. The
+    // parent is a Box, and a Box aligns a child to the row's start - the right
+    // edge in RTL. Reporting the full width leaves it nothing to shift, which is
+    // what keeps a segment's label on its own segment in Arabic; reporting the
+    // segment's own width made the Box move the node to the right edge and then
+    // the offset moved its content again, so every label but the last was laid
+    // out past the track and clipped away.
+    val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth))
+    layout(constraints.maxWidth, placeable.height) {
+        placeable.place(IntOffset(x.roundToInt(), 0))
+    }
 }
+
+/**
+ * A segment's left edge, in pixels, from the row's left edge.
+ *
+ * The one place this file converts a distance along the row into a position on
+ * the screen, in either direction, and the reason nothing below mirrors again.
+ */
+internal fun segmentStartX(start: Float, width: Float, contentWidth: Float, rtl: Boolean): Float =
+    if (rtl) contentWidth - start - width else start
 
 private val TrackShape = SquirclePillShape()
 private val PillShape = SquirclePillShape()
