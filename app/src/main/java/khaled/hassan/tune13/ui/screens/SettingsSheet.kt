@@ -178,6 +178,7 @@ import khaled.hassan.tune13.playback.smart.AutomixModels
 import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.sources.DeviceCodecs
 import khaled.hassan.tune13.data.settings.AudioQuality
+import khaled.hassan.tune13.data.settings.BottomTabs
 import khaled.hassan.tune13.data.settings.DownloadQuality
 import khaled.hassan.tune13.data.settings.ThemeMode
 import khaled.hassan.tune13.data.settings.AppFont
@@ -575,6 +576,7 @@ fun SettingsScreen(
                 row(developerProfileTitle, "developer", "profile", "khaled hassan") {
                     SettingsRow(
                         title = developerProfileTitle,
+                        subtitle = stringResource(R.string.developer_profile_subtitle),
                         iconContent = {
                             // The logo's canvas is a 3:2 banner with the mark
                             // in the middle of it, so fitting that canvas into
@@ -649,7 +651,13 @@ fun SettingsScreen(
                         title = directSourceTitle,
                         checked = directSourceStream && !party.inParty,
                         onCheckedChange = AppSettings::setDirectSourceStream,
-                        subtitle = stringResource(R.string.direct_source_stream_in_party).takeIf { party.inParty },
+                        subtitle = stringResource(
+                            if (party.inParty) {
+                                R.string.direct_source_stream_in_party
+                            } else {
+                                R.string.direct_source_stream_subtitle
+                            },
+                        ),
                         enabled = !party.inParty,
                     )
                 }
@@ -658,6 +666,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = SfIcons.Wifi,
                         title = onWifiTitle,
+                        subtitle = stringResource(R.string.on_wifi_subtitle),
                         badge = stringResource(R.string.in_use).takeIf { metered == false },
                         value = wifiQuality.localizedLabel(),
                         onClick = { onOpenChoice(SettingsChoiceKind.AUDIO_QUALITY_WIFI) },
@@ -668,6 +677,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = SfIcons.SignalCellularAlt,
                         title = onMobileDataTitle,
+                        subtitle = stringResource(R.string.on_mobile_data_subtitle),
                         badge = stringResource(R.string.in_use).takeIf { metered == true },
                         value = cellularQuality.localizedLabel(),
                         onClick = { onOpenChoice(SettingsChoiceKind.AUDIO_QUALITY_CELLULAR) },
@@ -745,6 +755,7 @@ fun SettingsScreen(
             row(downloadWifiOnlyTitle, "wi-fi", "cellular", divided = false) {
                 SettingsSubRow(
                     title = downloadWifiOnlyTitle,
+                    subtitle = stringResource(R.string.download_wifi_only_subtitle),
                     checked = wifiOnlyDownloads,
                     onCheckedChange = AppSettings::setWifiOnlyDownloads,
                     badge = stringResource(R.string.blocking).takeIf { wifiOnlyDownloads && metered == true },
@@ -756,7 +767,7 @@ fun SettingsScreen(
                     title = exportDownloadsTitle,
                     checked = exportDownloads,
                     onCheckedChange = AppSettings::setExportDownloads,
-                    subtitle = "Music/Tune 13".takeIf { exportDownloads },
+                    subtitle = stringResource(R.string.export_compatible_downloads_subtitle),
                 )
             }
             val syncPlaylistsTitle = stringResource(R.string.sync_downloaded_playlists)
@@ -810,6 +821,7 @@ fun SettingsScreen(
             row(preferUsbDacTitle, "headphone", "output") {
                 SettingsSubRow(
                     title = preferUsbDacTitle,
+                    subtitle = stringResource(R.string.prefer_usb_dac_subtitle),
                     checked = preferUsbDac,
                     onCheckedChange = AppSettings::setPreferUsbDac,
                     badge = stringResource(R.string.connected).takeIf { outputStatus.isUsb },
@@ -921,6 +933,7 @@ fun SettingsScreen(
                 BypassedByBitPerfect(bitPerfectReady) {
                     SettingsSubRow(
                         title = loudnessSpeakerTitle,
+                        subtitle = stringResource(R.string.loudness_off_on_speaker_subtitle),
                         checked = loudnessOffOnSpeaker,
                         onCheckedChange = AppSettings::setLoudnessOffOnSpeaker,
                     )
@@ -1260,14 +1273,34 @@ fun SettingsScreen(
                         ),
                         selectedIndex = SpatialMode.entries.indexOf(spatialMode),
                         onSelect = { AppSettings.setSpatialMode(SpatialMode.entries[it]) },
-                        modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
+                        modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 8.dp),
                     )
+                    // What each mode does, one short line each: the choice is a
+                    // word wide, and "Wide" says nothing to somebody who has
+                    // never turned it on.
+                    Column(
+                        modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
+                    ) {
+                        SpatialModeCaption(
+                            stringResource(R.string.off),
+                            stringResource(R.string.spatial_off_line),
+                        )
+                        SpatialModeCaption(
+                            stringResource(R.string.spatial_audio_wide),
+                            stringResource(R.string.spatial_wide_line),
+                        )
+                        SpatialModeCaption(
+                            stringResource(R.string.spatial_audio_8d),
+                            stringResource(R.string.spatial_8d_line),
+                        )
+                    }
                     // Only while 8D is the choice: two sliders over an effect
                     // that is off are two controls that do nothing.
                     if (spatialMode == SpatialMode.EIGHT_D) {
                         SliderRow(
                             icon = SfIcons.Clock,
                             title = stringResource(R.string.eight_d_rotation_speed),
+                            subtitle = stringResource(R.string.eight_d_rotation_speed_subtitle),
                             value = stringResource(
                                 R.string.eight_d_seconds,
                                 eightDRotationSeconds.roundToInt(),
@@ -1281,6 +1314,7 @@ fun SettingsScreen(
                         SliderRow(
                             icon = SfIcons.Waves,
                             title = stringResource(R.string.eight_d_intensity),
+                            subtitle = stringResource(R.string.eight_d_intensity_subtitle),
                             value = stringResource(R.string.eight_d_percent, eightDIntensity),
                             sliderValue = eightDIntensity.toFloat(),
                             onSliderValue = { AppSettings.setEightDIntensity(it.roundToInt()) },
@@ -1352,6 +1386,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.VisibilityOff,
                     title = hideRecentsTitle,
+                    subtitle = stringResource(R.string.hide_recents_subtitle),
                     trailing = {
                         IosSwitch(
                             checked = hideRecents,
@@ -1381,6 +1416,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.AutoAwesome,
                     title = hideTopPicksTitle,
+                    subtitle = stringResource(R.string.hide_top_picks_subtitle),
                     trailing = {
                         IosSwitch(
                             checked = hideTopPicks,
@@ -1395,6 +1431,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.Star,
                     title = hideHomeMoodsTitle,
+                    subtitle = stringResource(R.string.hide_home_moods_subtitle),
                     trailing = {
                         IosSwitch(
                             checked = hideHomeMoods,
@@ -1409,6 +1446,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.VisibilityOff,
                     title = hideHomeChipsTitle,
+                    subtitle = stringResource(R.string.hide_home_chips_subtitle),
                     trailing = {
                         IosSwitch(
                             checked = hideHomeChips,
@@ -1438,7 +1476,11 @@ fun SettingsScreen(
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
             val themeTitle = stringResource(R.string.theme)
             row(themeTitle, "dark mode", "light mode") {
-                SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
+                SettingsRow(
+                    icon = Icons.Rounded.Brightness4,
+                    title = themeTitle,
+                    subtitle = stringResource(R.string.theme_subtitle),
+                )
                 SegmentedControl(
                     options = ThemeMode.entries.map { it.localizedLabel() },
                     selectedIndex = ThemeMode.entries.indexOf(theme),
@@ -1543,6 +1585,7 @@ fun SettingsScreen(
                     SliderRow(
                         icon = SfIcons.Gradient,
                         title = glassTransparencyTitle,
+                        subtitle = stringResource(R.string.glass_transparency_subtitle),
                         value = stringResource(R.string.glass_percent_value, (transparency * 100).roundToInt()),
                         sliderValue = transparency,
                         onSliderValue = { transparency = it },
@@ -1557,6 +1600,7 @@ fun SettingsScreen(
                     SliderRow(
                         icon = SfIcons.BlurOn,
                         title = glassBlurTitle,
+                        subtitle = stringResource(R.string.glass_blur_subtitle),
                         value = stringResource(R.string.glass_blur_value, blur.roundToInt()),
                         sliderValue = blur,
                         onSliderValue = { blur = it },
@@ -1575,6 +1619,7 @@ fun SettingsScreen(
                     SliderRow(
                         icon = SfIcons.Brightness,
                         title = glassSaturationTitle,
+                        subtitle = stringResource(R.string.glass_saturation_subtitle),
                         value = stringResource(R.string.glass_percent_value, (saturation * 100).roundToInt()),
                         sliderValue = saturation,
                         onSliderValue = { saturation = it },
@@ -1587,6 +1632,7 @@ fun SettingsScreen(
                 row(glassPerformanceTitle, "glass", "performance", "refraction", "frosted", "lag", divided = false) {
                     SettingsSubRow(
                         title = glassPerformanceTitle,
+                        subtitle = stringResource(R.string.glass_performance_subtitle),
                         checked = glassPerformance,
                         onCheckedChange = AppSettings::setGlassPerformance,
                     )
@@ -1595,6 +1641,7 @@ fun SettingsScreen(
                 row(progressiveBlurTitle, "blur", "status bar", "top", divided = false) {
                     SettingsSubRow(
                         title = progressiveBlurTitle,
+                        subtitle = stringResource(R.string.progressive_blur_subtitle),
                         checked = progressiveBlur,
                         onCheckedChange = AppSettings::setProgressiveBlur,
                     )
@@ -1628,6 +1675,7 @@ fun SettingsScreen(
                     row(portraitCoverArtTitle, "4:3", "3:4", "portrait", "artwork", "cover", divided = false) {
                         SettingsSubRow(
                             title = portraitCoverArtTitle,
+                            subtitle = stringResource(R.string.portrait_cover_art_subtitle),
                             checked = portraitCoverArt,
                             onCheckedChange = AppSettings::setPortraitCoverArt,
                         )
@@ -1724,6 +1772,7 @@ fun SettingsScreen(
                 row(coverCellularTitle, "canvas", "cellular", divided = false) {
                     SettingsSubRow(
                         title = coverCellularTitle,
+                        subtitle = stringResource(R.string.cover_cellular_subtitle),
                         checked = canvasOverCellular,
                         onCheckedChange = AppSettings::setCanvasOverCellular,
                     )
@@ -1732,23 +1781,11 @@ fun SettingsScreen(
             if (animatedCanvas) {
                 val spotifyCanvasTitle = stringResource(R.string.integrate_spotify_canvas)
                 row(spotifyCanvasTitle, "spotify", "canvas", divided = false) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = onSpotifyCanvasAuth)
-                            .padding(start = ROW_INSET, end = ROW_INSET, top = 4.dp, bottom = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = spotifyCanvasTitle,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Chevron()
-                    }
+                    SettingsRow(
+                        title = spotifyCanvasTitle,
+                        subtitle = stringResource(R.string.integrate_spotify_canvas_subtitle),
+                        onClick = onSpotifyCanvasAuth,
+                    )
                 }
             }
             val artistSignaturesTitle = stringResource(R.string.artist_signatures)
@@ -2054,9 +2091,14 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = spec.icon,
                         title = tabName,
-                        // Only the locked row says anything: the switch
-                        // already tells the other five where they stand.
-                        subtitle = if (canHide) null else stringResource(R.string.tab_bar_last_tab),
+                        // Each tab says what it would give, so a switch
+                        // somebody has never turned on still reads; the
+                        // locked last one says why it stays instead.
+                        subtitle = if (canHide) {
+                            TAB_SUBTITLES[spec.key]?.let { stringResource(it) }
+                        } else {
+                            stringResource(R.string.tab_bar_last_tab)
+                        },
                         trailing = {
                             IosSwitch(
                                 checked = shown,
@@ -2108,6 +2150,7 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = SfIcons.FrameRate,
                         title = refreshRateTitle,
+                        subtitle = stringResource(R.string.refresh_rate_subtitle),
                     )
                     SegmentedControl(
                         options = supportedRefreshRates.map { "$it Hz" },
@@ -2571,7 +2614,11 @@ fun SettingsScreen(
             val appIconTitle = stringResource(R.string.app_icon)
             row(appIconTitle, "icon", "launcher", "logo") {
                 var selectedIcon by remember { mutableStateOf(AppIcon.current(context)) }
-                SettingsRow(icon = SfIcons.Apps, title = appIconTitle)
+                SettingsRow(
+                    icon = SfIcons.Apps,
+                    title = appIconTitle,
+                    subtitle = stringResource(R.string.app_icon_subtitle),
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -3587,6 +3634,17 @@ internal fun SettingsRow(
     }
 }
 
+/** One line under the spatial audio choice: the mode, then what it does. */
+@Composable
+private fun SpatialModeCaption(label: String, text: String) {
+    Text(
+        text = "$label · $text",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 2.dp),
+    )
+}
+
 /**
  * Whether the [SettingsSubRow] being drawn is a row of its own, under a
  * divider or at the top of its card, rather than hanging off the row above.
@@ -3846,6 +3904,34 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     FONT(R.string.font),
 }
 
+/** One plain line for each tab in the bottom bar, so a switch says what the tab gives. */
+private val TAB_SUBTITLES: Map<String, Int> = mapOf(
+    BottomTabs.HOME to R.string.tab_home_subtitle,
+    BottomTabs.EXPLORE to R.string.tab_explore_subtitle,
+    BottomTabs.RADIO to R.string.tab_radio_subtitle,
+    BottomTabs.LIBRARY to R.string.tab_library_subtitle,
+    BottomTabs.BOOKS to R.string.tab_books_subtitle,
+    BottomTabs.SEARCH to R.string.tab_search_subtitle,
+)
+
+/** One plain line for each category's row on the main page, under its name. */
+private val SettingsCategory.subtitleRes: Int
+    get() = when (this) {
+        SettingsCategory.DOWNLOADS -> R.string.category_downloads_subtitle
+        SettingsCategory.PLAYBACK -> R.string.category_playback_subtitle
+        SettingsCategory.CONTENT_PREFERENCES -> R.string.category_content_preferences_subtitle
+        SettingsCategory.APPEARANCE -> R.string.category_appearance_subtitle
+        SettingsCategory.LOCK_SCREEN -> R.string.category_lock_screen_subtitle
+        SettingsCategory.TAB_BAR -> R.string.category_tab_bar_subtitle
+        SettingsCategory.PERFORMANCE -> R.string.category_performance_subtitle
+        SettingsCategory.LOCAL_MUSIC -> R.string.category_local_music_subtitle
+        SettingsCategory.STORAGE -> R.string.category_storage_subtitle
+        SettingsCategory.NETWORK -> R.string.category_network_subtitle
+        SettingsCategory.YOUR_DATA -> R.string.category_your_data_subtitle
+        SettingsCategory.MISCELLANEOUS -> R.string.category_miscellaneous_subtitle
+        SettingsCategory.LANGUAGE -> R.string.category_language_subtitle
+    }
+
 /** The main page's list of categories: a glyph and a name each, and a chevron into it. */
 @Composable
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
@@ -3855,6 +3941,7 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
             SettingsRow(
                 icon = category.icon,
                 title = stringResource(category.title),
+                subtitle = stringResource(category.subtitleRes),
                 onClick = { onOpen(category) },
             )
         }

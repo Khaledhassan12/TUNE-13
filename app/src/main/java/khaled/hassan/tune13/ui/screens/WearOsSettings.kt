@@ -63,6 +63,7 @@ internal fun WearOsSettingsRow(onClick: () -> Unit) {
     SettingsRow(
         icon = SfIcons.Watch,
         title = stringResource(R.string.wear_os_section),
+        subtitle = stringResource(R.string.wear_os_subtitle),
         value = when {
             watches == null -> null
             list.isEmpty() -> stringResource(R.string.wear_os_value_none)
