@@ -58,7 +58,7 @@
     <string name="on_mobile_data">على بيانات الموبايل</string>
     <string name="language">اللغة</string>
     <string name="app_language">لغة التطبيق</string>
-    <string name="app_language_description">اختار اللغة اللي TUNE 13 يستخدمها.</string>
+    <string name="app_language_description">اختار اللغة اللي ⁨TUNE 13⁩ يستخدمها.</string>
     <string name="english">الإنجليزي</string>
     <string name="spanish">الإسباني</string>
     <string name="french">الفرنسي</string>
@@ -331,7 +331,7 @@
     <string name="automix_overview">ملخص Automix</string>
     <string name="auto_liked">الأغاني اللي عجبتك</string>
     <string name="auto_login_title">سجّل دخولك على YouTube من موبايلك</string>
-    <string name="auto_login_subtitle">افتح TUNE 13 على موبايلك عشان تسجّل الدخول</string>
+    <string name="auto_login_subtitle">افتح ⁨TUNE 13⁩ على موبايلك عشان تسجّل الدخول</string>
     <string name="auto_empty_recents_title">مفيش أغاني اتسمعت مؤخرًا</string>
     <string name="auto_empty_recents_subtitle">الأغاني اللي هتسمعها هتظهر هنا</string>
     <string name="auto_empty_playlists_title">مفيش قوائم تشغيل متاحة</string>
@@ -447,7 +447,7 @@
     <string name="smart_version_alignment">مزامنة الصوت بذكاء</string>
     <string name="smart_version_alignment_subtitle">بيظبّط المزيكا لما تتحول لنسخة تانية من نفس الأغنية</string>
     <string name="equalizer_subtitle">النغمة وسبع نطاقات وتوازن الصوت</string>
-    <string name="equalizer_footer">بيظبط الصوت جوه TUNE 13 قبل ما يوصل للنظام.</string>
+    <string name="equalizer_footer">بيظبط الصوت جوه ⁨TUNE 13⁩ قبل ما يوصل للنظام.</string>
     <string name="equalizer_dynamic">ديناميكي</string>
     <string name="equalizer_manual">يدوي</string>
     <string name="equalizer_tone">النغمة</string>
@@ -499,7 +499,7 @@
     <string name="email">البريد الإلكتروني</string>
     <string name="direct_messages_or_call">رسالة أو مكالمة مباشرة</string>
     <string name="message_or_call_directly">ابعتلي رسالة أو كلّمني مباشرة</string>
-    <string name="start_tune_13">ابدأ مع TUNE 13</string>
+    <string name="start_tune_13">ابدأ مع ⁨TUNE 13⁩</string>
     <string name="listen_to_your_favorite_world">اسمع صمتك اللي محدش قادر يستوعبه!</string>
     <string name="contact_directly">تواصل معايا مباشرة</string>
     <string name="send_text_message">تبعت لي خالد رسالة؟</string>
@@ -1563,7 +1563,7 @@
         <item quantity="other">فاضل %1$d فصل</item>
     </plurals>
     <string name="replay_year_opener_start">سنتك</string>
-    <string name="replay_year_opener_end">على TUNE 13</string>
+    <string name="replay_year_opener_end">على ⁨TUNE 13⁩</string>
     <string name="replay_year_opener_detail">تعالى نفتكر اللي سمعته السنة دي.</string>
     <string name="replay_year_minutes_start">سمعت موسيقى السنة دي لمدة</string>
     <plurals name="replay_year_minutes_word">
