@@ -562,7 +562,7 @@ dependencies {
     // Android build of it has no desktop natives: without this the render test
     // dies on "no conscrypt_jni in java.library.path" before it composes
     // anything.
-    testImplementation("org.conscrypt:conscrypt-openjdk-uber:2.5.3")
+    testImplementation("org.conscrypt:conscrypt-openjdk-uber:2.5.2")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
