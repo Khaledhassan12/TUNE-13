@@ -60,6 +60,8 @@ import khaled.hassan.tune13.ui.components.MessageState
 import khaled.hassan.tune13.ui.components.PAGE_GUTTER
 import khaled.hassan.tune13.ui.components.PullToRefresh
 import khaled.hassan.tune13.ui.components.SHELF_CARD_WIDTH
+import khaled.hassan.tune13.ui.components.rememberShelfEntrance
+import khaled.hassan.tune13.ui.components.shelfEntrance
 import khaled.hassan.tune13.ui.components.libraryGrid
 import khaled.hassan.tune13.ui.components.librarySkeleton
 
@@ -398,6 +400,9 @@ internal fun LibraryGridShelf(
             subtitle = shelf.subtitle,
             onShowAll = onShowAll.takeIf { shelf.items.size + extraCount > LIBRARY_ROW_MAX_ITEMS },
         )
+        // Once per shelf per session, the cards rise in the first time the row
+        // is reached — see [shelfEntrance].
+        val entrance = rememberShelfEntrance(shelf.title)
         ShelfRow(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
             horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
@@ -410,6 +415,9 @@ internal fun LibraryGridShelf(
                     item = item,
                     onClick = { onItemClick(item) },
                     onLongPress = { onItemLongPress(item) },
+                    modifier = Modifier
+                        .width(SHELF_CARD_WIDTH)
+                        .shelfEntrance(entrance, index),
                     isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
                 )
             }

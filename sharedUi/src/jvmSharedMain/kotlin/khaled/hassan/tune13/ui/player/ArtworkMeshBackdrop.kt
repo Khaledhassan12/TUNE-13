@@ -448,6 +448,11 @@ internal fun ArtworkMeshBackdrop(
     live: Boolean = false,
 ) {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val liveBackground by PlayerSettings.liveBackground.collectAsStateWithLifecycle()
+    // Held still by either switch: the app's motion setting, or the one that is
+    // only about the moving backdrop. A still backdrop changes with the track
+    // rather than fading into it.
+    val still = reduceAnimation || !liveBackground
     val following by rememberUpdatedState(live)
 
     // The mesh on screen, and the one fading in over it. Two states rather than
@@ -461,7 +466,7 @@ internal fun ArtworkMeshBackdrop(
     var appliedDirect by remember { mutableStateOf<Pair<Long, QueueEntryIdentity>?>(null) }
     val immediate = directSelection != null && (appliedDirect != directSelection || directStill)
 
-    LaunchedEffect(mesh, mix, reduceAnimation, directSelection, directStill) {
+    LaunchedEffect(mesh, mix, still, directSelection, directStill) {
         if (mix != null) return@LaunchedEffect
         val next = mesh
         if (immediate) {
@@ -488,8 +493,8 @@ internal fun ArtworkMeshBackdrop(
         if (next === current) return@LaunchedEffect
 
         // Nothing to fade *from* on the first read, and nothing to fade at all
-        // when the user has asked for less motion.
-        if (current == null || reduceAnimation) {
+        // when the backdrop is being held still.
+        if (current == null || still) {
             shown = next
             return@LaunchedEffect
         }

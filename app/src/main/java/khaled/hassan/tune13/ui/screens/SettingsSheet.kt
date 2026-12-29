@@ -289,6 +289,7 @@ fun SettingsScreen(
     val lockScreenQuickActions by AppSettings.lockScreenQuickActions.collectAsStateWithLifecycle()
     val lockScreenKeepAwake by AppSettings.lockScreenKeepAwake.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val liveBackground by AppSettings.liveBackground.collectAsStateWithLifecycle()
     val hiddenTabs by AppSettings.hiddenTabs.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val disableBlendEffects by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
@@ -1511,6 +1512,25 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setReduceAnimation(!reduceAnimation) },
+                )
+            }
+            // The backdrop's own switch, beside the app-wide one: a phone that
+            // can carry every animation still may not want a full-screen blur
+            // re-drawn while it plays, and this is the one that says so without
+            // taking the rest of the app's motion with it.
+            val liveBackgroundTitle = stringResource(R.string.live_background)
+            row(liveBackgroundTitle, "background", "mesh", "gradient", "moving", "performance") {
+                SettingsRow(
+                    icon = SfIcons.Waves,
+                    title = liveBackgroundTitle,
+                    subtitle = stringResource(R.string.live_background_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = liveBackground,
+                            onCheckedChange = AppSettings::setLiveBackground,
+                        )
+                    },
+                    onClick = { AppSettings.setLiveBackground(!liveBackground) },
                 )
             }
             val reduceDynamicBlurTitle = stringResource(R.string.reduce_dynamic_blur)

@@ -17,6 +17,7 @@ object AndroidAppUiHost : AppUiHost {
     override val pinnedPlaylists = AppSettings.pinnedPlaylists
     override val librarySort = AppSettings.librarySort
     override val reduceAnimation = AppSettings.reduceAnimation
+    override val liveBackground = AppSettings.liveBackground
 
     @Composable
     override fun downloadedIds(): Set<String> {

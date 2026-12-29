@@ -766,6 +766,7 @@ private fun SharedTransitionScope.ExpandedTabs(
     val currentSelectedTabIndex by rememberUpdatedState(selectedTabIndex)
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
     val selectionSpec: AnimationSpec<Float> = if (reduceAnimation) {
         snap()
     } else {
@@ -1008,6 +1009,20 @@ private fun SharedTransitionScope.ExpandedTabs(
                         center = { pillCenterInRow(pill.position) + Offset(padLeftPx, padTopPx) },
                         size = { pill.liveSize(restSize, liftedSize) },
                     ),
+            )
+        }
+
+        // One pass of light over the bar on the tap that changes tab: the glass
+        // catching the room as it moves. Drawn over the bar and clipped to it,
+        // so the lifted pill standing past the bar's edges is untouched, and
+        // only where there is glass to catch it — no Liquid Glass, no pass.
+        if (showPill && liquidGlass && glassPill && !reduceAnimation) {
+            GlassSheen(
+                selection = selectedTabIndex,
+                enabled = true,
+                modifier = Modifier
+                    .matchParentSize()
+                    .clip(shapes.tabBarShape),
             )
         }
     }

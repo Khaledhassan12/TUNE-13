@@ -137,6 +137,11 @@ internal fun MeshGradientBackground(
     directStill: Boolean = false,
 ) {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val liveBackground by PlayerSettings.liveBackground.collectAsStateWithLifecycle()
+    // Two switches, one still backdrop: the app's motion setting, which stops
+    // every animation in the app, and the one that is only about this colour
+    // backdrop. Either one holds it, and then nothing here asks for a frame.
+    val still = reduceAnimation || !liveBackground
 
     val lastDrawn = remember { LastLegacyAmbientColors() }
     val held = remember(mix) {
@@ -149,11 +154,26 @@ internal fun MeshGradientBackground(
     val tuned = held?.slots ?: palette.tunedSlots()
 
     // Each colour slot crossfades independently when the track (palette) changes,
-    // unless "reduce animation" is on, in which case colours snap straight to target.
-    val colorSpec: AnimationSpec<Color> = if (directStill || reduceAnimation || !animated) snap() else tween(colorFadeMillis)
+    // unless the backdrop is being held still, in which case colours snap
+    // straight to target.
+    val colorSpec: AnimationSpec<Color> = if (directStill || still || !animated) snap() else tween(colorFadeMillis)
+    // A track change spills its colours down out of the sleeve: the two slots at
+    // the top of the backdrop arrive first and the two at the bottom follow, so
+    // the new colours read as running down the page instead of the whole
+    // backdrop changing its mind at once. A surface that cycles on a timer keeps
+    // the even fade it was built around, and a still backdrop still snaps.
+    val spilling = !continuous && animated && !still && !directStill
+    fun slotSpec(index: Int): AnimationSpec<Color> = when {
+        !spilling -> colorSpec
+        else -> tween(
+            durationMillis = MESH_SPILL_FADE_MS,
+            delayMillis = (((MESH_ANCHORS[index].y - MESH_ANCHOR_TOP) / MESH_ANCHOR_SPAN) *
+                MESH_SPILL_DELAY_MS).toInt(),
+        )
+    }
     val (animatedColors, baseColor) = key(snapKey) {
         val slots = tuned.mapIndexed { index, color ->
-            animateColorAsState(color, colorSpec, label = "meshColor$index")
+            animateColorAsState(color, slotSpec(index), label = "meshColor$index")
         }
         slots to animateColorAsState(held?.base ?: tuned.first().dimmed(), colorSpec, label = "meshBase")
     }
@@ -164,9 +184,13 @@ internal fun MeshGradientBackground(
     // Read in the draw lambda, not here: an Animatable read during draw
     // invalidates only the drawing, leaving composition out of the loop.
     val phase = remember { Animatable(0f) }
-    LaunchedEffect(trackKey, reduceAnimation, continuous, animated, paused, mix, settled) {
+    LaunchedEffect(trackKey, still, continuous, animated, paused, mix, settled) {
         when {
-            !animated || reduceAnimation -> phase.snapTo(0f)
+            !animated -> phase.snapTo(0f)
+            // Held exactly where it is: switching the backdrop off must not
+            // move it, so the frame the user is looking at is the frame they
+            // keep, and turning it back on carries on from there.
+            still -> Unit
             paused || mix != null || settled -> Unit
             // A full turn at a time, restarted rather than looped with an
             // infinite spec: the blobs' speeds are irrational multiples of each
@@ -214,12 +238,7 @@ internal fun MeshGradientBackground(
             })
             .blur(blurRadius),
     ) {
-        val anchors = listOf(
-            Offset(0.20f, 0.25f),
-            Offset(0.80f, 0.20f),
-            Offset(0.75f, 0.80f),
-            Offset(0.25f, 0.75f),
-        )
+        val anchors = MESH_ANCHORS
         val speeds = listOf(1f, -0.7f, 0.85f, -1.15f)
         val drift = phase.value
 
@@ -280,6 +299,26 @@ private fun ambientColor(from: Color, to: Color?, e: Float): Color = when {
 /** A blob's opacity at its centre. */
 private const val BLOB_ALPHA = 0.85f
 
+/** Where the four blobs sit, in fractions of the backdrop. */
+private val MESH_ANCHORS = listOf(
+    Offset(0.20f, 0.25f),
+    Offset(0.80f, 0.20f),
+    Offset(0.75f, 0.80f),
+    Offset(0.25f, 0.75f),
+)
+
+/** The top row's height, and how far the bottom row sits below it. */
+private const val MESH_ANCHOR_TOP = 0.20f
+private const val MESH_ANCHOR_SPAN = 0.60f
+
+/**
+ * How long the lowest slot waits before it starts, and how long each slot then
+ * takes: a track change is 600ms from the first colour to the last, which is
+ * quick enough to feel like the sleeve emptying rather than a slow wash.
+ */
+private const val MESH_SPILL_DELAY_MS = 180
+private const val MESH_SPILL_FADE_MS = 420
+
 /**
  * How long each palette in a [cyclingMeshPalette] is held, which is also how
  * long the fade into it takes — pass it as `colorFadeMillis` so one crossfade
@@ -320,9 +359,11 @@ fun cyclingMeshPalette(
     running: Boolean = true,
 ): MeshPalette {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val liveBackground by PlayerSettings.liveBackground.collectAsStateWithLifecycle()
+    val still = reduceAnimation || !liveBackground
     var step by remember { mutableIntStateOf(0) }
-    LaunchedEffect(reduceAnimation, stepMillis, running) {
-        if (reduceAnimation || !running) return@LaunchedEffect
+    LaunchedEffect(still, stepMillis, running) {
+        if (still || !running) return@LaunchedEffect
         while (isActive) {
             delay(stepMillis.toLong())
             step++
