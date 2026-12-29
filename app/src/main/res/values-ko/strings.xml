@@ -792,7 +792,7 @@
     <string name="not_enough_this_month">Replay를 보려면 이달에 몇 곡을 더 들으세요.</string>
     <string name="not_enough_this_week">Replay를 보려면 이번 주에 몇 곡을 더 들으세요.</string>
     <string name="pinned">고정</string>
-    <string name="replay_across"></string>
+    <string name="replay_across">총</string>
     <string name="replay_album_end">이 이목을 끌었어요.</string>
     <string name="replay_album_focus">한 앨범</string>
     <string name="replay_album_start">이번에는, </string>

@@ -536,6 +536,7 @@ private fun AudiobookHub(
         ),
         modifier = modifier,
         topInset = appBarInset,
+        scrollState = listState,
     ) { innerPadding ->
         LazyColumn(
             state = listState,
