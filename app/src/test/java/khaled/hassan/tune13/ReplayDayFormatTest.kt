@@ -41,7 +41,9 @@ class ReplayDayFormatTest {
 
     @Test
     fun `something that is not a date is returned untouched`() {
-        assertEquals("not a date", formatDay("not a date", arabic))
+        // Unreadable, so it is shown as stored, wrapped in an isolate: that is what
+        // stops the bidi algorithm rearranging it on an Arabic line.
+        assertEquals("\u2066not a date\u2069", formatDay("not a date", arabic))
         assertEquals("", formatDay("", arabic))
     }
 
