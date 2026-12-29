@@ -982,16 +982,22 @@ private fun luckConfettiParty(
         // Drag, so the pieces open out and slow rather than sailing on at the
         // speed they left with.
         damping = 0.92f,
+        // Heavy pieces. The library adds gravity to a particle's acceleration on
+        // every frame and never clears it, so the fall builds up rather than
+        // settling: at a light mass a piece drops out of the bottom of the box,
+        // where it dies, in about a second, which is what emptied the peak frames
+        // of the first render. A heavy piece hangs, and its own time runs out
+        // while it is still in the air, so it fades instead of dropping away.
         size = listOf(
-            Size(sizeInDp = from, mass = 2.5f),
-            Size(sizeInDp = middle, mass = 3.5f),
-            Size(sizeInDp = to, mass = 4.5f),
+            Size(sizeInDp = from, mass = 12f),
+            Size(sizeInDp = middle, mass = 15f),
+            Size(sizeInDp = to, mass = 18f),
         ),
         colors = colours.map { it.toArgb() },
         shapes = listOf(Shape.Square, Shape.Circle),
         // How long a piece lives: the variant's own length less the wait before
         // it starts, and never so short that it is gone before it is seen.
-        timeToLive = (treatment.durationMs - treatment.holdMs).coerceAtLeast(900L),
+        timeToLive = (treatment.durationMs - treatment.holdMs).coerceIn(900L, 2_600L),
         // A piece thins out where it is. Without this it would simply disappear
         // on the frame its time ran out.
         fadeOutEnabled = true,
