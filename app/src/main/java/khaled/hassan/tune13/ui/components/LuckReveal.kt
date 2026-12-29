@@ -47,7 +47,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.chrisbanes.haze.HazeState
-import khaled.hassan.tune13.ui.replay.year.CelebrationBurst
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.toArgb
+import nl.dionsegijn.konfetti.compose.KonfettiView
+import nl.dionsegijn.konfetti.compose.rememberKonfettiState
+import nl.dionsegijn.konfetti.core.Angle
+import nl.dionsegijn.konfetti.core.Party
+import nl.dionsegijn.konfetti.core.Position
+import nl.dionsegijn.konfetti.core.Spread
+import nl.dionsegijn.konfetti.core.emitter.Emitter
+import nl.dionsegijn.konfetti.core.models.Shape
+import nl.dionsegijn.konfetti.core.models.Size
 import khaled.hassan.tune13.ui.replay.year.easeOutCubic
 import khaled.hassan.tune13.ui.replay.year.window
 import khaled.hassan.tune13.data.luck.LuckPick
@@ -196,6 +206,12 @@ fun LuckReveal(
     val progress = remember { Animatable(0f) }
     // The celebration's own clock, started the moment the card lands.
     val celebrate = remember { Animatable(0f) }
+    // The variant's palette, read here rather than in the effect: the theme is a
+    // composition value, and the effect that starts the party is not one.
+    val celebrationColours = treatment.colours(palette.accent, MaterialTheme.colorScheme.primary)
+    // The celebration itself: the library's particle system, started once when
+    // the card lands and left to run out on its own.
+    val confetti = rememberKonfettiState()
     val settle = remember { Animatable(0f) }
     // The hand-over from the spinning face to the result, and then the result
     // being dealt: two clocks rather than one, because the card has to be
@@ -281,6 +297,14 @@ fun LuckReveal(
         // then takes the record's colour.
         launch { tintMix.animateTo(1f, tween(durationMillis = LUCK_TINT_MILLIS, easing = LinearOutSlowInEasing)) }
         settle.animateTo(1f, tween(durationMillis = LUCK_SETTLE_MILLIS, easing = LinearOutSlowInEasing))
+    }
+
+    // The celebration: the card has landed, so the pieces go. It is started once
+    // per pick rather than driven frame by frame, because the library keeps its
+    // own clock and asks for frames only while a party is running.
+    LaunchedEffect(landed, pick, treatment) {
+        if (!landed || reduceMotion) return@LaunchedEffect
+        confetti.start(luckConfettiParty(treatment, celebrationColours))
     }
 
     // The phone taps along with the card as it comes to rest: one light tick for
@@ -407,27 +431,26 @@ fun LuckReveal(
                         )
                     },
             )
-            CelebrationBurst(
-                elapsedMs = { celebrate.value * LUCK_CELEBRATE_MILLIS.toFloat() },
-                at = treatment.holdMs,
-                colors = treatment.colours(palette.accent, MaterialTheme.colorScheme.primary),
-                modifier = Modifier.matchParentSize(),
-                count = treatment.count,
-                seed = seed,
-                sizeFrom = treatment.sizeFrom,
-                sizeTo = treatment.sizeTo,
-                tidy = true,
-                fountain = treatment.fountain,
-                emitMs = treatment.emitMs,
-                durationMs = treatment.durationMs,
-                // The title, the artist line, the caption and the two buttons
-                // keep their space: a piece is never drawn where a word is, so
-                // the celebration passes behind the words rather than through
-                // them. The cover above is fair game.
-                keepOut = LUCK_CELEBRATE_KEEP_OUT,
-                // Rise from the top of that band, not from under it.
-                originY = LUCK_CELEBRATE_KEEP_OUT.start,
-            )
+            // The celebration is the library's now: its pieces have drag, they
+            // slow as they go and they fade where they are instead of being cut
+            // off at the edge of the band they are not allowed into. What is ours
+            // is the mood around it: the wait before it starts, the palette, and
+            // the ring that opens out from behind the card as it lands.
+            Box(Modifier.matchParentSize()) {
+                // The words and the buttons keep their half of the card: the
+                // pieces are drawn in a box that ends at the top of it, so a
+                // piece is never over a word. Clipped rather than masked, so
+                // what the listener sees is the piece thinning away, not a
+                // straight line of half-pieces.
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(LUCK_CELEBRATE_KEEP_OUT.start)
+                        .clipToBounds(),
+                ) {
+                    KonfettiView(state = confetti, modifier = Modifier.matchParentSize())
+                }
+            }
 
                 // Both faces of the spinning card, so a turn shows a card
                 // rather than the back of one. Whichever is turned away is
@@ -923,6 +946,54 @@ private const val LUCK_CELEBRATE_SIZE_TO = 18f
 
 /** How long the fountain takes to empty itself: the rest is the settle. */
 private const val LUCK_CELEBRATE_EMIT_MILLIS = 600L
+
+/**
+ * One variant's celebration, as a party for the library to run.
+ *
+ * The numbers are the ones the five moods were built on, and the mood is the
+ * same: what the pieces are, how many, how big, how long the fountain takes to
+ * empty, and how long the whole thing waits before it starts. What the library
+ * adds is the part that was missing: each piece slows as it travels, and it
+ * fades where it is rather than being cut off when it reaches the words.
+ *
+ * A fountain rises from the bottom of the box it is given, which is the top of
+ * the band the words sit in, so the pieces come up out of the words rather than
+ * from underneath them. The one variant that is not a fountain opens from the
+ * middle of the artwork instead, in every direction at once.
+ */
+private fun luckConfettiParty(
+    treatment: LandingTreatment,
+    colours: List<Color>,
+): Party {
+    val from = treatment.sizeFrom.toInt().coerceAtLeast(2)
+    val to = treatment.sizeTo.toInt().coerceAtLeast(from + 1)
+    val middle = ((from + to) / 2).coerceIn(from, to)
+    return Party(
+        angle = if (treatment.fountain) Angle.TOP else Angle.RIGHT,
+        spread = if (treatment.fountain) Spread.WIDE else Spread.ROUND,
+        speed = if (treatment.fountain) 42f else 55f,
+        maxSpeed = if (treatment.fountain) 88f else 115f,
+        // Drag, so the pieces open out and slow rather than sailing on at the
+        // speed they left with.
+        damping = 0.92f,
+        size = listOf(
+            Size(sizeInDp = from, mass = 2.5f),
+            Size(sizeInDp = middle, mass = 3.5f),
+            Size(sizeInDp = to, mass = 4.5f),
+        ),
+        colors = colours.map { it.toArgb() },
+        shapes = listOf(Shape.Square, Shape.Circle),
+        // How long a piece lives: the variant's own length less the wait before
+        // it starts, and never so short that it is gone before it is seen.
+        timeToLive = (treatment.durationMs - treatment.holdMs).coerceAtLeast(900L),
+        // A piece thins out where it is. Without this it would simply disappear
+        // on the frame its time ran out.
+        fadeOutEnabled = true,
+        position = if (treatment.fountain) Position.Relative(0.5, 1.0) else Position.Relative(0.5, 0.55),
+        delay = treatment.holdMs.toInt(),
+        emitter = Emitter(treatment.emitMs.coerceAtLeast(1L)).max(treatment.count),
+    )
+}
 
 /** The ring of the artwork's colour that opens out as the card lands. */
 private const val LUCK_RING_MILLIS = 900L
