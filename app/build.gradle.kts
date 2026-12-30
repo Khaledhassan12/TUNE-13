@@ -298,6 +298,22 @@ android {
         compose = true
         buildConfig = true
     }
+    /*
+     * Lint is part of the CI gate (see .github/workflows/check.yml). The tree
+     * predates that gate and carries a backlog, so the baseline records exactly
+     * what exists today and lint fails on anything new. Regenerate it after
+     * clearing a batch with ./gradlew :app:updateLintDevDebugBaseline.
+     */
+    lint {
+        baseline = file("lint-baseline.xml")
+        // The baseline is a record of deferred work, not a mute button: a new
+        // error still fails the build, and a baseline entry that stops occurring
+        // is reported so it can be deleted rather than kept forever.
+        abortOnError = true
+        warningsAsErrors = false
+        checkDependencies = false
+    }
+
     testOptions {
         unitTests {
             // Unit tests run against a stub android.jar whose methods throw
@@ -500,7 +516,11 @@ dependencies {
     implementation("nl.dionsegijn:konfetti-compose:2.2.0")
 
     // ---- Auth/session storage ----
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    // Stable since 1.1.0. The public API this uses (EncryptedSharedPreferences.create,
+    // MasterKey.Builder, AES256_SIV/AES256_GCM) and the on-disk keyset entry are
+    // identical between 1.1.0-alpha06 and 1.1.0, so stored credentials keep opening
+    // without a re-login.
+    implementation("androidx.security:security-crypto:1.1.0")
 
     // ---- JS module execution: QuickJS VM for style source plugins ----
     // Held at InnerTubeX's version; the same VM runs QuickJsExecutor's module sources.

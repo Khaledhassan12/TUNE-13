@@ -77,7 +77,7 @@ object Http {
 
     /** Closing an idle TLS socket can perform network I/O, so never do it on the caller's thread. */
     private val connectionEvictor = Executors.newSingleThreadExecutor { task ->
-        Thread(task, "BitChord-connection-evictor").apply { isDaemon = true }
+        Thread(task, "Tune13-connection-evictor").apply { isDaemon = true }
     }
 
     private class CountingSource(source: Source, private val onClose: (Long) -> Unit) :

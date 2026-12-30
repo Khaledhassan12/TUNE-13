@@ -39,6 +39,8 @@ class ScrubberDirectionTest {
         // Empty and full are the same in either direction.
         assertEquals(0f, scrubberFillLeft(1000f, 0f, rtl = false), 1e-6f)
         assertEquals(1000f, scrubberFillLeft(1000f, 0f, rtl = true), 1e-6f)
-        assertEquals(1000f, scrubberFillLeft(1000f, 1000f, rtl = true), 1e-6f)
+        // Full is full: in a right-to-left bar the fill runs from the right edge
+        // all the way across, so its left edge sits at zero, not at the far end.
+        assertEquals(0f, scrubberFillLeft(1000f, 1000f, rtl = true), 1e-6f)
     }
 }
