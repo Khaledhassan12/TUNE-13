@@ -83,25 +83,33 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # A release ships Listen Together and addon auth, so it needs the real
-      # addresses rather than the placeholder other builds fall back to.
+      # The same two addresses the Android build uses, read under every name
+      # the repository may hold them under: the desktop's own names
+      # (VITE_PARTY_SERVER_URL, TUNE13_ADDON_AUTH_URL, or BITCHORD_ for the
+      # second, the name it had before the rename), then the names the Android
+      # workflows pass (LISTEN_TOGETHER_SERVER, ADDON_AUTH_SERVER), then the
+      # repository variables the deploy workflow reads.
       #
-      # The values are the same two servers the Android app is built against,
-      # so they are read under every name the repository may hold them under:
-      # LISTEN_TOGETHER_SERVER and ADDON_AUTH_SERVER (the Android workflows'
-      # names, from local.properties), then the desktop's own names,
-      # VITE_PARTY_SERVER_URL and TUNE13_ADDON_AUTH_URL (or BITCHORD_, the name
-      # it had before the rename). Setting a new secret is never required.
+      # Neither is stored as a secret here, and neither has to be: app/
+      # build.gradle.kts already falls back to the party server this project
+      # runs (tune13-party.khaledhassan12.workers.dev) and treats addon auth as
+      # optional, so the desktop does the same. What the check still refuses is
+      # a party address that isn't https, which would ship a broken build.
       - name: Check the release settings
         if: github.event_name == 'release' || inputs.release_dry_run
         env:
-          PARTY: ${{ secrets.VITE_PARTY_SERVER_URL || vars.VITE_PARTY_SERVER_URL || secrets.LISTEN_TOGETHER_SERVER || vars.LISTEN_TOGETHER_SERVER || vars.PARTY_SERVER_URL }}
+          PARTY: ${{ secrets.VITE_PARTY_SERVER_URL || vars.VITE_PARTY_SERVER_URL || secrets.LISTEN_TOGETHER_SERVER || vars.LISTEN_TOGETHER_SERVER || vars.PARTY_SERVER_URL || 'https://tune13-party.khaledhassan12.workers.dev' }}
           AUTH: ${{ secrets.TUNE13_ADDON_AUTH_URL || secrets.BITCHORD_ADDON_AUTH_URL || secrets.ADDON_AUTH_SERVER }}
         run: |
-          missing=0
-          if [ -z "$PARTY" ]; then echo "::error::No Listen Together server: set the repository secret LISTEN_TOGETHER_SERVER (what the Android build uses) or VITE_PARTY_SERVER_URL before releasing the desktop app."; missing=1; fi
-          if [ -z "$AUTH" ]; then echo "::error::No addon auth service: set the repository secret ADDON_AUTH_SERVER (what the Android build uses) or TUNE13_ADDON_AUTH_URL before releasing the desktop app."; missing=1; fi
-          exit $missing
+          case "$PARTY" in
+            https://*) echo "Listen Together server: $PARTY" ;;
+            *) echo "::error::The Listen Together server must be an https address, got '$PARTY'."; exit 1 ;;
+          esac
+          if [ -z "$AUTH" ]; then
+            echo "::warning::No addon auth service is configured, so addons that ask for Tune 13 auth won't work in this build, exactly as in a phone build without ADDON_AUTH_SERVER. Set TUNE13_ADDON_AUTH_URL or ADDON_AUTH_SERVER to include it."
+          else
+            echo "Addon auth service: $AUTH"
+          fi
 
       - name: Version from the release tag
         if: github.event_name == 'release' || inputs.release_dry_run
@@ -129,7 +137,7 @@ jobs:
       - name: Build the site and the app
         run: pnpm --filter @tune13/desktop build:app
         env:
-          VITE_PARTY_SERVER_URL: ${{ secrets.VITE_PARTY_SERVER_URL || vars.VITE_PARTY_SERVER_URL || secrets.LISTEN_TOGETHER_SERVER || vars.LISTEN_TOGETHER_SERVER || vars.PARTY_SERVER_URL || 'https://party.example.com' }}
+          VITE_PARTY_SERVER_URL: ${{ secrets.VITE_PARTY_SERVER_URL || vars.VITE_PARTY_SERVER_URL || secrets.LISTEN_TOGETHER_SERVER || vars.LISTEN_TOGETHER_SERVER || vars.PARTY_SERVER_URL || 'https://tune13-party.khaledhassan12.workers.dev' }}
           TUNE13_ADDON_AUTH_URL: ${{ secrets.TUNE13_ADDON_AUTH_URL || secrets.BITCHORD_ADDON_AUTH_URL || secrets.ADDON_AUTH_SERVER }}
 
       # Unsigned for now: no code-signing certificates are configured.
