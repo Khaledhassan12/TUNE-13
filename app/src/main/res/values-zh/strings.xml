@@ -2138,4 +2138,7 @@
     <string name="playback_killed_notice">上次音乐停止是因为手机关闭了应用。点按可让它在后台继续播放。</string>
     <string name="holiday_effects">Christmas effects</string>
     <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="playback_record">播放记录</string>
+    <string name="playback_record_subtitle">音乐为什么停止，以及何时停止</string>
+    <string name="playback_record_empty">目前还没有任何原因停止过播放。</string>
 </resources>

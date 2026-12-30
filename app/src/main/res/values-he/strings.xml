@@ -2210,4 +2210,7 @@
     <string name="playback_killed_notice">המוזיקה נעצרה בפעם הקודמת כי הטלפון סגר את האפליקציה. הקש כדי שתישאר פועלת ברקע.</string>
     <string name="holiday_effects">Christmas effects</string>
     <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="playback_record">יומן נגינה</string>
+    <string name="playback_record_subtitle">למה המוזיקה נעצרה ומתי</string>
+    <string name="playback_record_empty">עוד לא משהו עצר את הנגינה.</string>
 </resources>

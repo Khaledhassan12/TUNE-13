@@ -2141,4 +2141,7 @@
     <string name="playback_killed_notice">La música se detuvo la última vez porque el teléfono cerró la app. Toca para que siga en segundo plano.</string>
     <string name="holiday_effects">Christmas effects</string>
     <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="playback_record">Registro de reproducción</string>
+    <string name="playback_record_subtitle">Por qué se paró la música y cuándo</string>
+    <string name="playback_record_empty">Todavía nada ha detenido la reproducción.</string>
 </resources>

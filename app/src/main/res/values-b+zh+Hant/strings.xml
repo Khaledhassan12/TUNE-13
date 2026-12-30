@@ -2167,4 +2167,7 @@
     <string name="tester_code_title">Tester code</string>
     <string name="holiday_effects">Christmas effects</string>
     <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="playback_record">播放記錄</string>
+    <string name="playback_record_subtitle">音樂為什麼停下來，以及何時</string>
+    <string name="playback_record_empty">目前還沒有任何東西讓播放停下來。</string>
 </resources>

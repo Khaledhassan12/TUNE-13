@@ -2039,4 +2039,7 @@
     <string name="crash_reports_subtitle">Sends us what broke, and nothing about what you were listening to</string>
     <string name="holiday_effects">Christmas effects</string>
     <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="playback_record">Playback record</string>
+    <string name="playback_record_subtitle">Why the music stopped, and when</string>
+    <string name="playback_record_empty">Nothing has stopped playback yet.</string>
 </resources>

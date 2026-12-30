@@ -2169,4 +2169,7 @@
     <string name="playback_killed_notice">पिछली बार संगीत इसलिए रुका क्योंकि फ़ोन ने ऐप बंद कर दिया। बैकग्राउंड में चलते रहने के लिए टैप करें।</string>
     <string name="holiday_effects">Christmas effects</string>
     <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="playback_record">प्लेबैक रिकॉर्ड</string>
+    <string name="playback_record_subtitle">संगीत क्यों रुका और कब</string>
+    <string name="playback_record_empty">अभी तक किसी चीज़ ने प्लेबैक नहीं रोका।</string>
 </resources>

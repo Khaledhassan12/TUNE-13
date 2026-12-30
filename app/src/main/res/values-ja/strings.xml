@@ -2139,4 +2139,7 @@
     <string name="playback_killed_notice">前回はスマホがアプリを閉じたため音楽が止まりました。バックグラウンドで再生し続けるにはタップしてください。</string>
     <string name="holiday_effects">Christmas effects</string>
     <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="playback_record">再生の記録</string>
+    <string name="playback_record_subtitle">音楽が止まった理由と時刻</string>
+    <string name="playback_record_empty">まだ再生を止めたものはありません。</string>
 </resources>

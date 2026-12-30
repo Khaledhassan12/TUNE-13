@@ -2126,4 +2126,7 @@
     <string name="playback_killed_notice">Müzik geçen sefer telefon uygulamayı kapattığı için durdu. Arka planda çalmaya devam etmesi için dokun.</string>
     <string name="holiday_effects">Christmas effects</string>
     <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="playback_record">Oynatma kaydı</string>
+    <string name="playback_record_subtitle">Müziğin neden ve ne zaman durduğu</string>
+    <string name="playback_record_empty">Henüz oynatmayı durduran bir şey yok.</string>
 </resources>
