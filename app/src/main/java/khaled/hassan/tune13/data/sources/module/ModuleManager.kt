@@ -18,6 +18,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
+import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
@@ -118,6 +119,28 @@ class ModuleManager(private val sourceId: String) {
     private val indexLock = Mutex()
 
     /**
+     * The clients an index and its modules are fetched through, one per index.
+     *
+     * [Http.transportClient] is the right transport — it carries no ambient
+     * credential — but it resolves names the way the rest of the app does, so it
+     * connects to whatever a name answers with. These add the sandbox's
+     * resolver, which refuses a private address unless the index itself is
+     * local, and the per-hop guard that judges each redirect rather than only
+     * where a chain ended. Keyed by index because the index is the trust anchor
+     * both checks are decided against; a second client for the same index costs
+     * nothing, since they share the dispatcher and connection pool.
+     */
+    private val sandboxClients = java.util.concurrent.ConcurrentHashMap<String, OkHttpClient>()
+
+    private fun sandboxedClient(indexUrl: String): OkHttpClient =
+        sandboxClients.getOrPut(indexUrl) {
+            Http.transportClient.newBuilder()
+                .dns(SandboxDns(allowPrivate = ModuleSandboxPolicy.indexIsLocal(indexUrl)))
+                .addNetworkInterceptor(ModuleSandboxPolicy.hopGuard(indexUrl))
+                .build()
+        }
+
+    /**
      * GETs [sourceUrl], parses every `"category:*"` key, returns all modules.
      *
      * Served from [indexCache] while an earlier answer is still inside
@@ -144,13 +167,31 @@ class ModuleManager(private val sourceId: String) {
                     ProxyRouter.rememberStreamHost(sourceId, sourceUrl)
                     val request = Request.Builder().url(sourceUrl).build()
                     ProxyRouter.withSource(sourceId) {
-                        Http.transportClient.newCall(request).execute().use { resp ->
+                        sandboxedClient(sourceUrl).newCall(request).execute().use { resp ->
                             if (!resp.isSuccessful) {
                                 throw Exception("HTTP ${resp.code} from ${redactModuleUrl(sourceUrl)}")
                             }
-                            val body = resp.body?.string()
+                            // The client follows redirects, so the address that
+                            // answered is not necessarily the one that was asked.
+                            if (!ModuleSandboxPolicy.allowsModuleDownload(resp.request.url.toString(), sourceUrl)) {
+                                throw Exception(
+                                    "Index ${redactModuleUrl(sourceUrl)} is not served over HTTPS, or redirected somewhere it may not be served from",
+                                )
+                            }
+                            val body = resp.body
                                 ?: throw Exception("Empty body from ${redactModuleUrl(sourceUrl)}")
-                            val modules = ModuleIndex.parseModules(json, body)
+                            if (body.contentLength() > ModuleSandboxPolicy.MAX_INDEX_BYTES) {
+                                throw Exception("Index ${redactModuleUrl(sourceUrl)} is larger than ${ModuleSandboxPolicy.MAX_INDEX_BYTES} bytes")
+                            }
+                            // Read against the cap instead of into a String: an
+                            // index is somebody else's document, and `string()`
+                            // holds every byte of it however long that turns out
+                            // to be. A declared length is a claim, not a promise,
+                            // which is why the read is bounded as well.
+                            val text = body.byteStream().use {
+                                readBounded(it, ModuleSandboxPolicy.MAX_INDEX_BYTES)
+                            }.toString(Charsets.UTF_8)
+                            val modules = ModuleIndex.parseModules(json, text)
                             TrackLog.d(TAG, "  Parsed ${modules.size} modules")
                             modules
                         }
@@ -168,6 +209,10 @@ class ModuleManager(private val sourceId: String) {
     /**
      * Downloads a module's JS and initialises a QuickJS engine for it.
      *
+     * [indexUrl] is the index this module came from, and it is what decides
+     * whether the download may go to a private address: an index on a public
+     * name may only serve its modules from the public internet.
+     *
      * [resolveBaseUrl] turns a relative `module.download` filename into an
      * absolute base — callers pass `{ sourceUrl.substringBeforeLast("/") }`.
      *
@@ -182,12 +227,13 @@ class ModuleManager(private val sourceId: String) {
      */
     suspend fun loadModule(
         module: SpineModule,
+        indexUrl: String,
         resolveBaseUrl: suspend (String) -> String = { it },
     ): Result<LoadedModule> = loads.get(
         key = module.id,
         describe = { "▶ loadModule(${module.id})" },
     ) {
-        loadModuleNow(module, resolveBaseUrl)
+        loadModuleNow(module, indexUrl, resolveBaseUrl)
     }
 
     /**
@@ -203,6 +249,7 @@ class ModuleManager(private val sourceId: String) {
      */
     private suspend fun loadModuleNow(
         module: SpineModule,
+        indexUrl: String,
         resolveBaseUrl: suspend (String) -> String,
     ): Result<LoadedModule> = withContext(Dispatchers.IO) {
         val cached = loadedModules[module.id]
@@ -230,17 +277,25 @@ class ModuleManager(private val sourceId: String) {
             TrackLog.d(TAG, "  Resolved download URL: ${redactModuleUrl(downloadUrl)}")
             // Module JS often comes from a CDN rather than the index host.
             ProxyRouter.rememberStreamHost(sourceId, downloadUrl)
-            if (!ModuleSandboxPolicy.allowsModuleDownload(downloadUrl)) {
-                throw Exception("Module ${module.id} must be served over HTTPS (or a local index)")
+            // HTTPS alone is not enough. A public index must not be able to
+            // point a module at the router, at a NAS or at loopback, because a
+            // module's LAN access is decided by the address it was served from:
+            // get code in from `https://192.168.1.5/`, and every fetch() that
+            // code makes is allowed to reach the phone's own network.
+            if (!ModuleSandboxPolicy.allowsModuleDownload(downloadUrl, indexUrl)) {
+                throw Exception(
+                    "Module ${module.id} is not served over HTTPS, or its index is public and it points at a private address",
+                )
             }
             val request = Request.Builder().url(downloadUrl).build()
             val jsCode = ProxyRouter.withSource(sourceId) {
-                Http.transportClient.newCall(request).execute().use { resp ->
-                    // The client follows redirects, so check where the code really
-                    // came from: an https URL redirecting to http would otherwise
-                    // load module code over plaintext.
-                    if (!ModuleSandboxPolicy.allowsModuleDownload(resp.request.url.toString())) {
-                        throw Exception("Module ${module.id} redirected to an address that is not HTTPS")
+                sandboxedClient(indexUrl).newCall(request).execute().use { resp ->
+                    // The guard on that client refuses each hop it would take;
+                    // this asks the same question once more of the address that
+                    // actually answered, so a redirect to plaintext or into the
+                    // LAN cannot pass for the module simply having moved.
+                    if (!ModuleSandboxPolicy.allowsModuleDownload(resp.request.url.toString(), indexUrl)) {
+                        throw Exception("Module ${module.id} redirected to an address that is not permitted")
                     }
                     if (!resp.isSuccessful) {
                         throw Exception("HTTP ${resp.code} downloading module ${module.id}")
