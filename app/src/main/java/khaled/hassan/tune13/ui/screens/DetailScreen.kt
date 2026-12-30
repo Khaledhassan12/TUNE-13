@@ -596,7 +596,7 @@ fun DetailScreen(
                     // a release header clears the bar itself, see [ReleaseHeader].
                     contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
                 ) {
-            item(key = "header") {
+            item(key = "header", contentType = "header") {
                 if (isArtist) {
                     ArtistHeader(page = page, palette = palette, artHeight = artHeight, appleArt = appleArt, signature = signature)
                 } else {
@@ -618,7 +618,7 @@ fun DetailScreen(
             }
 
             if (searching) {
-                item(key = "search") {
+                item(key = "search", contentType = "search-field") {
                     DetailSearchField(
                         query = query,
                         onQueryChange = { query = it },
@@ -634,7 +634,7 @@ fun DetailScreen(
             val description = page.description
 
             if (songs.isNotEmpty() && isArtist) {
-                item(key = "actions") {
+                item(key = "actions", contentType = "actions") {
                     ActionRow(
                         onPlay = { onPlay(songs) },
                         onShuffle = { onShuffle(songs) },
@@ -649,7 +649,7 @@ fun DetailScreen(
             // The first release on the shelves below, pulled out as a card of its own.
             val topRelease = if (isArtist) page.sections.topRelease() else null
             if (topRelease != null) {
-                item(key = "top-release") {
+                item(key = "top-release", contentType = "top-release") {
                     TopReleaseCard(
                         item = topRelease,
                         palette = palette,
@@ -679,7 +679,7 @@ fun DetailScreen(
                 (page.type == BrowseType.ALBUM || isArtist)) || hasStats || aboutSignature != null
             fun LazyListScope.aboutItem() {
                 if (!showAbout) return
-                item(key = "about") {
+                item(key = "about", contentType = "about") {
                     // Clear of the last shelf above it.
                     Box(Modifier.padding(top = if (isArtist) 28.dp else 0.dp)) {
                     AboutSection(
@@ -760,7 +760,7 @@ fun DetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 flingBehavior = rememberSnapFlingBehavior(lazyListState = topSongsState),
                             ) {
-                                items(top.chunked(SONGS_PER_COLUMN)) { column ->
+                                items(top.chunked(SONGS_PER_COLUMN), contentType = { _ -> "song-column" }) { column ->
                                     Column(Modifier.width(columnWidth)) {
                                         column.forEach { song ->
                                             CompactSongRow(
@@ -785,13 +785,14 @@ fun DetailScreen(
                     val numbered = page.type == BrowseType.ALBUM
                     val isCurrentRow = playingRowMatcher(matches.map { it.value }, currentSong)
                     if (matches.isEmpty() && state.data.isNotEmpty()) {
-                        item(key = "no-matches") {
+                        item(key = "no-matches", contentType = "message") {
                             MessageState(stringResource(R.string.nothing_matches, query))
                         }
                     }
                     itemsIndexed(
                         items = matches,
                         key = { _, entry -> "${entry.index}_${entry.value.videoId}" },
+                        contentType = { _, _ -> "song-row" },
                     ) { position, entry ->
                         val song = entry.value
                         val isCurrent = isCurrentRow(song)
@@ -833,13 +834,14 @@ fun DetailScreen(
             // Tracks YouTube offers to round the playlist out, never folded
             // into the list above — see [DetailPage.suggestedSongs].
             if (suggested.isNotEmpty()) {
-                item(key = "suggested-heading") {
+                item(key = "suggested-heading", contentType = "section-header") {
                     SectionHeading(stringResource(R.string.suggested), palette)
                 }
                 val isSuggestedCurrent = playingRowMatcher(suggested, currentSong)
                 itemsIndexed(
                     suggested,
                     key = { _, song -> "suggested-${song.videoId}" },
+                    contentType = { _, _ -> "song-row" },
                 ) { index, song ->
                     SuggestedSongRow(
                         song = song,
@@ -862,7 +864,7 @@ fun DetailScreen(
             }
 
             // Albums / Singles & EPs carousels (artist pages).
-            items(page.sections) { shelf ->
+            items(page.sections, contentType = { _ -> "shelf" }) { shelf ->
                 val canShowAll = shelf.items.size > ARTIST_ROW_MAX_ITEMS
                 val displayItems = remember(shelf.items) {
                     if (canShowAll) shelf.items.take(ARTIST_ROW_MAX_ITEMS) else shelf.items
@@ -881,7 +883,7 @@ fun DetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         flingBehavior = rememberSnapFlingBehavior(lazyListState = carouselState),
                     ) {
-                        items(displayItems) { item ->
+                        items(displayItems, contentType = { _ -> "shelf-card" }) { item ->
                             SectionCard(
                                 item = item,
                                 palette = palette,
@@ -2453,7 +2455,11 @@ private fun ArtistShelfGridPage(
                 .fillMaxSize()
                 .padding(horizontal = PAGE_GUTTER),
         ) {
-            items(shelf.items, key = { it.browseId ?: it.videoId ?: it.title }) { item ->
+            items(
+                shelf.items,
+                key = { it.browseId ?: it.videoId ?: it.title },
+                contentType = { _ -> "shelf-card" },
+            ) { item ->
                 SectionCard(
                     item = item,
                     palette = palette,
