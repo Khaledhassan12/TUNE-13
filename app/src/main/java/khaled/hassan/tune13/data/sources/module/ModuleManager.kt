@@ -181,7 +181,7 @@ class ModuleManager(private val sourceId: String) {
                             val body = resp.body
                                 ?: throw Exception("Empty body from ${redactModuleUrl(sourceUrl)}")
                             if (body.contentLength() > ModuleSandboxPolicy.MAX_INDEX_BYTES) {
-                                throw Exception("Index ${redactModuleUrl(sourceUrl)} is larger than ${ModuleSandboxPolicy.MAX_INDEX_BYTES} bytes")
+                                throw Exception("Index ${redactModuleUrl(sourceUrl)} exceeded the ${ModuleSandboxPolicy.MAX_INDEX_BYTES} byte limit")
                             }
                             // Read against the cap instead of into a String: an
                             // index is somebody else's document, and `string()`
