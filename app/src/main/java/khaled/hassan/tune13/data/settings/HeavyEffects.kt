@@ -71,9 +71,6 @@ internal object HeavyEffects {
     /** One sitting counts as one, however many slow stretches it has. */
     private var sittingCounted = false
 
-    /** Whether the frame watcher has been asked for, so the second activity does not ask again. */
-    private var watching = false
-
     /**
      * Reads this phone's facts and, on the first start after installing, turns the effects off
      * where the facts say they are more than it carries. Called from [AppSettings.init] before
@@ -83,11 +80,15 @@ internal object HeavyEffects {
         this.prefs = prefs
         settled = prefs.getBoolean(KEY_SETTLED, false)
         sittingCounted = false
-        val read = factsOf(context) ?: return
+        // A system that will not answer decides nothing about this phone. It is not a reason to
+        // forget what an earlier start was told, though: the lines under the switches are read
+        // back from what was stored, figures and all, and never from this call — which is why
+        // nothing below returns early.
+        val read = factsOf(context)
         facts = read
         // A later build may judge a phone differently, so the check is kept with the rules it
         // was made under and made again once those change.
-        if (prefs.getInt(KEY_RULES, 0) < RULES) {
+        if (read != null && prefs.getInt(KEY_RULES, 0) < RULES) {
             prefs.edit().putInt(KEY_RULES, RULES).apply()
             val reasons = HeavyEffectsRules.reasonsFor(read)
             if (reasons.isNotEmpty()) {
@@ -100,7 +101,7 @@ internal object HeavyEffects {
                     if (reasons.isEmpty()) "the heavy effects stay on" else "turned off for ${reasons.first()}",
             )
         }
-        _reasons.value = readReasons(read)
+        _reasons.value = readReasons()
     }
 
     /**
@@ -116,18 +117,29 @@ internal object HeavyEffects {
 
     /**
      * Watches this activity's frames while it is on screen, for the phone no memory fact
-     * catches. Safe to call more than once; the second call does nothing.
+     * catches. Safe to call more than once, and for more than one activity: a rotation hands the
+     * app a new window, and the one that replaced the old one is the one whose frames count.
      */
     fun watch(activity: Activity) {
         val owner = activity as? LifecycleOwner ?: return
-        if (watching) return
-        watching = true
+        if (observing === activity) return
+        observing = activity
         owner.lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) = start(activity)
 
             override fun onStop(owner: LifecycleOwner) = stop()
+
+            override fun onDestroy(owner: LifecycleOwner) {
+                if (observing === activity) observing = null
+            }
         })
     }
+
+    /** The activity being watched; the one after a rotation replaces it rather than joining it. */
+    private var observing: Activity? = null
+
+    /** Whether [activity] is the one whose frames would be counted; read by the tests. */
+    internal fun isWatching(activity: Activity): Boolean = observing === activity
 
     /** The window whose frames are being counted, while one is. */
     private var listening: Window? = null
@@ -149,7 +161,12 @@ internal object HeavyEffects {
     }
 
     private fun start(activity: Activity) {
-        if (settled || listening != null || !effectsOn()) return
+        if (settled || !effectsOn()) return
+        // The window already being counted is this one: nothing to move.
+        if (listening === activity.window) return
+        // A window that has gone away cannot be watched, and the thread counting its frames is
+        // not one to leave running for a screen nobody sees.
+        if (listening != null) stop()
         val thread = HandlerThread("heavy-effects").also { it.start() }
         val handler = Handler(thread.looper)
         counter = thread
@@ -209,9 +226,11 @@ internal object HeavyEffects {
             // A stored value is an answer somebody gave before this build existed — or one
             // they gave in it. Either way it is theirs and it stays.
             if (stored.contains(valueKey(switch))) continue
+            val figure = figureFor(reason, facts)
             editor.putBoolean(valueKey(switch), switch.offValue)
             editor.putString(whyKey(switch), reason.name)
-            said[switch] = said(reason, facts)
+            editor.putString(argKey(switch), figure)
+            said[switch] = said(reason, figure)
         }
         editor.apply()
         settled = true
@@ -221,7 +240,7 @@ internal object HeavyEffects {
     }
 
     /** Why each switch the app turned off is off, as the settings were last left. */
-    private fun readReasons(facts: HeavyEffectsRules.Facts): Map<Switch, Said> = buildMap {
+    private fun readReasons(): Map<Switch, Said> = buildMap {
         val stored = prefs ?: return@buildMap
         for (switch in Switch.entries) {
             val reason = stored.getString(whyKey(switch), null)
@@ -229,16 +248,25 @@ internal object HeavyEffects {
                 ?: continue
             // A reason only stands while the switch is still where the app left it.
             if (stored.getBoolean(valueKey(switch), !switch.offValue) != switch.offValue) continue
-            put(switch, said(reason, facts))
+            put(switch, said(reason, stored.getString(argKey(switch), "").orEmpty()))
         }
     }
 
+    /**
+     * The figure [reason]'s sentence quotes, kept beside the reason so the line can be read back
+     * on a start where the system will not answer — which is the only other time it is needed.
+     */
+    private fun figureFor(reason: HeavyEffectsRules.Reason, facts: HeavyEffectsRules.Facts): String = when (reason) {
+        HeavyEffectsRules.Reason.MEMORY -> "%.1f".format(facts.totalMemoryBytes / 1e9)
+        HeavyEffectsRules.Reason.HEAP -> facts.memoryClassMb.toString()
+        else -> ""
+    }
+
     /** [reason] said with the figures its sentence quotes, formatted here so the words stay in the resources. */
-    private fun said(reason: HeavyEffectsRules.Reason, facts: HeavyEffectsRules.Facts): Said = when (reason) {
-        HeavyEffectsRules.Reason.MEMORY ->
-            Said(reason, listOf("%.1f".format(facts.totalMemoryBytes / 1e9)))
-        HeavyEffectsRules.Reason.HEAP ->
-            Said(reason, listOf(facts.memoryClassMb))
+    private fun said(reason: HeavyEffectsRules.Reason, figure: String): Said = when (reason) {
+        HeavyEffectsRules.Reason.MEMORY -> Said(reason, listOf(figure))
+        // The heap's sentence counts megabytes, so it is handed a number and not the text.
+        HeavyEffectsRules.Reason.HEAP -> Said(reason, listOf(figure.toIntOrNull() ?: 0))
         else -> Said(reason, emptyList())
     }
 
@@ -252,7 +280,9 @@ internal object HeavyEffects {
      * What this phone reports about itself, or null where the system will not answer — a figure
      * that could not be read is not evidence about the phone, so nothing is decided on it.
      */
-    private fun factsOf(context: Context): HeavyEffectsRules.Facts? {
+    internal var factsOf: (Context) -> HeavyEffectsRules.Facts? = ::readFacts
+
+    internal fun readFacts(context: Context): HeavyEffectsRules.Facts? {
         val manager = context.getSystemService(ActivityManager::class.java) ?: return null
         val memory = ActivityManager.MemoryInfo().also { manager.getMemoryInfo(it) }
         return HeavyEffectsRules.Facts(
@@ -269,6 +299,9 @@ internal object HeavyEffects {
     }
 
     private fun whyKey(switch: Switch): String = "heavy_why_" + switch.name.lowercase()
+
+    /** The figure that reason's sentence quotes, stored beside it; empty for a reason with none. */
+    private fun argKey(switch: Switch): String = "heavy_arg_" + switch.name.lowercase()
 
     private const val TAG = "HeavyEffects"
 
