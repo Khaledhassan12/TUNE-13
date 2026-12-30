@@ -2037,4 +2037,6 @@
     <string name="wear_os_subtitle">Puts Tune 13 on your watch</string>
     <string name="crash_reports">Crash reports</string>
     <string name="crash_reports_subtitle">Sends us what broke, and nothing about what you were listening to</string>
+    <string name="holiday_effects">Christmas effects</string>
+    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
 </resources>

@@ -23,6 +23,7 @@ import khaled.hassan.tune13.playback.AutoMixVisualFeed
 import khaled.hassan.tune13.playback.EqLayout
 import khaled.hassan.tune13.playback.EqualizerPreset
 import khaled.hassan.tune13.ui.player.AutoMixArtworkPreferences
+import khaled.hassan.tune13.ui.components.isHolidaySeason
 import khaled.hassan.tune13.data.Http
 import khaled.hassan.tune13.data.proxy.ProxyConfig
 import khaled.hassan.tune13.data.proxy.ProxyProtocol
@@ -673,6 +674,15 @@ object AppSettings {
      * per track instead of on every frame of the drift.
      */
     val liveBackground = MutableStateFlow(true)
+
+    /**
+     * The Christmas decoration on Home: the cap on the mark, and the flurry of
+     * snow over the page. It follows the calendar until somebody answers the
+     * switch — on from 1 December to 6 January, off the rest of the year — and
+     * an answer given here is the one that holds, in July as much as December.
+     * A season nobody can see outside of is a season nobody can try.
+     */
+    val holidayEffects = MutableStateFlow(false)
 
     /**
      * Whether the welcome pages (party name, then YouTube sign-in) have been
@@ -1540,6 +1550,13 @@ object AppSettings {
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false) || systemStill
         crashReports.value = prefs.getBoolean(KEY_CRASH_REPORTS, true)
         liveBackground.value = prefs.getBoolean(KEY_LIVE_BACKGROUND, true) && !systemStill
+        // Absent is not "off": it is "nobody has answered yet", and until they
+        // do the calendar is the answer. Once answered, it is theirs all year.
+        holidayEffects.value = if (prefs.contains(KEY_HOLIDAY_EFFECTS)) {
+            prefs.getBoolean(KEY_HOLIDAY_EFFECTS, false)
+        } else {
+            isHolidaySeason()
+        }
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
         readReplayChapters()
         highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
@@ -2233,6 +2250,16 @@ object AppSettings {
             .putBoolean(KEY_MOTION_CHOSEN, true)
             .apply()
         HeavyEffects.forget(HeavyEffects.Switch.LIVE_BACKGROUND)
+    }
+
+    /**
+     * The Christmas decoration, on or off. Answering here also ends the
+     * calendar deciding it: from now on this switch is the only thing that
+     * does, so the snow can be seen in July and turned off in December.
+     */
+    fun setHolidayEffects(value: Boolean) {
+        holidayEffects.value = value
+        prefs.edit().putBoolean(KEY_HOLIDAY_EFFECTS, value).apply()
     }
 
     fun setOnboardingComplete() {
@@ -3308,6 +3335,9 @@ object AppSettings {
     private const val KEY_CRASH_REPORTS = "crash_reports"
     /** Read by [HeavyEffects], which turns these three off for a phone that cannot carry them. */
     internal const val KEY_LIVE_BACKGROUND = "live_background"
+
+    /** Absent until somebody answers the switch, which is how the season keeps deciding it. */
+    private const val KEY_HOLIDAY_EFFECTS = "holiday_effects"
 
     /** Written the first time the user answers a motion switch, so the phone's own setting stops deciding for them. */
     private const val KEY_MOTION_CHOSEN = "motion_chosen"

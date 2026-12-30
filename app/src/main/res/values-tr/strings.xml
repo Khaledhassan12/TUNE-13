@@ -2124,4 +2124,6 @@
     <string name="effects_light_heap">Bu telefonda kapalı: uygulamalara yalnızca %1$d MB bellek veriyor. İstediğin zaman açabilirsin.</string>
     <string name="effects_light_frames">Bu telefonda kapalı: kareleri kaçırıyordu. İstediğin zaman açabilirsin.</string>
     <string name="playback_killed_notice">Müzik geçen sefer telefon uygulamayı kapattığı için durdu. Arka planda çalmaya devam etmesi için dokun.</string>
+    <string name="holiday_effects">Christmas effects</string>
+    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
 </resources>

@@ -2136,4 +2136,6 @@
     <string name="effects_light_heap">已在此手机上关闭：只给应用 %1$d MB 内存。你可以随时重新打开。</string>
     <string name="effects_light_frames">已在此手机上关闭：手机在掉帧。你可以随时重新打开。</string>
     <string name="playback_killed_notice">上次音乐停止是因为手机关闭了应用。点按可让它在后台继续播放。</string>
+    <string name="holiday_effects">Christmas effects</string>
+    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
 </resources>

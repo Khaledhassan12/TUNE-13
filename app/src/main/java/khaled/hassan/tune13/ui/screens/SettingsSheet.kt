@@ -293,6 +293,7 @@ fun SettingsScreen(
     val lockScreenKeepAwake by AppSettings.lockScreenKeepAwake.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val liveBackground by AppSettings.liveBackground.collectAsStateWithLifecycle()
+    val holidayEffects by AppSettings.holidayEffects.collectAsStateWithLifecycle()
     val hiddenTabs by AppSettings.hiddenTabs.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val disableBlendEffects by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
@@ -1541,6 +1542,23 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setLiveBackground(!liveBackground) },
+                )
+            }
+            // The season's decoration, and the switch that keeps it out of the
+            // way the rest of the year — see [AppSettings.holidayEffects].
+            val holidayEffectsTitle = stringResource(R.string.holiday_effects)
+            row(holidayEffectsTitle, "christmas", "santa", "snow", "season", "holiday", "decoration") {
+                SettingsRow(
+                    icon = SfIcons.AutoAwesome,
+                    title = holidayEffectsTitle,
+                    subtitle = stringResource(R.string.holiday_effects_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = holidayEffects,
+                            onCheckedChange = AppSettings::setHolidayEffects,
+                        )
+                    },
+                    onClick = { AppSettings.setHolidayEffects(!holidayEffects) },
                 )
             }
             val reduceDynamicBlurTitle = stringResource(R.string.reduce_dynamic_blur)

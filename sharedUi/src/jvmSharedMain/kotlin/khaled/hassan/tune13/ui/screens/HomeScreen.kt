@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import khaled.hassan.tune13.ui.components.ShelfRow
@@ -67,6 +68,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -113,6 +116,15 @@ import khaled.hassan.tune13.ui.components.feedSkeleton
 import khaled.hassan.tune13.ui.components.recentlyPlayedSkeleton
 import khaled.hassan.tune13.ui.components.thumbnailBorder
 import khaled.hassan.tune13.ui.components.trackColumnWidth
+import khaled.hassan.tune13.ui.components.CAP_BRIM_X
+import khaled.hassan.tune13.ui.components.CAP_BRIM_Y
+import khaled.hassan.tune13.ui.components.CAP_BRIM_WIDTH
+import khaled.hassan.tune13.ui.components.CAP_UNITS_H
+import khaled.hassan.tune13.ui.components.CAP_UNITS_W
+import khaled.hassan.tune13.ui.components.SantaCap
+import khaled.hassan.tune13.ui.components.Snowfall
+import khaled.hassan.tune13.ui.rememberLiveBackground
+import khaled.hassan.tune13.ui.rememberReduceMotion
 import khaled.hassan.tune13.ui.player.MeshGradientBackground
 import khaled.hassan.tune13.ui.player.MeshPalette
 
@@ -213,7 +225,25 @@ fun HomeScreen(
      * nothing.
      */
     luckActions: LuckCardActions? = null,
+    /**
+     * The holidays: the mark wears a Santa cap, and one flurry of snow falls
+     * over the page when it opens. The caller decides, because the season and
+     * the switch that can keep it on all year are settings, and the settings
+     * live in the app rather than in this module.
+     */
+    santaCap: Boolean = false,
 ) {
+    // The cap is a still drawing, so it is the season's to give. The snow is
+    // motion, so it answers to the same two switches as everything else that
+    // moves on this page: the live background, and reduce motion — which is
+    // the app's own switch with the phone's setting underneath it.
+    val liveBackground = rememberLiveBackground()
+    val reduceMotion = rememberReduceMotion()
+    val snow = santaCap && liveBackground && !reduceMotion
+    // Each time the snow is allowed it starts a fresh flurry, and taking the
+    // permission away stops the one in the air — see [Snowfall].
+    var snowBurst by remember { mutableIntStateOf(0) }
+    LaunchedEffect(snow) { if (snow) snowBurst++ }
     // YouTube's Listen again drawn as Speed dial, a grid at the head of Home
     // (see [SpeedDialShelf]); off leaves the shelf as the feed's other rows are.
     val speedDialOn by SpeedDialSetting.enabled.collectAsState()
@@ -236,6 +266,13 @@ fun HomeScreen(
     // The loops also hold still while the feed is being scrolled — see
     // LocalArtworkScrolling for why that is asked rather than provided.
     PausedWhileScrolling(listState) {
+
+    // The snow passes behind the page rather than over it, which is the rule
+    // the luck card's celebration keeps: nothing anybody has to read or press
+    // is ever covered by it. It draws only, so a tap or a scroll goes where it
+    // was going, and it costs a frame only while a flurry is running.
+    Box(Modifier.fillMaxSize()) {
+    Snowfall(burst = if (snow) snowBurst else 0)
 
     PullToRefresh(
         refreshing = refreshing,
@@ -262,7 +299,15 @@ fun HomeScreen(
             },
         ) {
             if (title != null) {
-                item { HomeTitle(title, replayYear, onOpenRecognition, playing = isPlaying) }
+                item {
+                    HomeTitle(
+                        title,
+                        replayYear,
+                        onOpenRecognition,
+                        playing = isPlaying,
+                        santaCap = santaCap,
+                    )
+                }
             }
             // Signed out, the way in leads the feed: it comes before the luck
             // card and the chips, so a window short enough to show only the
@@ -371,6 +416,7 @@ fun HomeScreen(
                 }
             }
         }
+    }
     }
 
     }
@@ -737,11 +783,20 @@ private fun HomeTitle(
     replayYear: ReplayRing? = null,
     onOpenRecognition: (() -> Unit)? = null,
     playing: Boolean = false,
+    /** Over the holidays the mark wears a Santa cap, which rises above it. */
+    santaCap: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val style = MaterialTheme.typography.displayLarge
     val logoHeight = with(LocalDensity.current) { (style.fontSize * LOGO_TO_FONT).toDp() }
-    Column(modifier = modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp)) {
+    // The cap's brim rests along the wordmark's whole top stroke and the rest
+    // of it rises above the mark, so the heading makes room for it.
+    val capWidth = logoHeight * LOGO_ASPECT * (CAP_BRIM_TO_LOGO / CAP_BRIM_WIDTH)
+    val capHeight = capWidth * (CAP_UNITS_H / CAP_UNITS_W)
+    val capX = logoHeight * LOGO_ASPECT * CAP_ANCHOR_X - capWidth * CAP_BRIM_X
+    val capY = logoHeight * CAP_ANCHOR_Y - capHeight * CAP_BRIM_Y
+    val topPadding = if (santaCap) maxOf(8.dp, -capY + 4.dp) else 8.dp
+    Column(modifier = modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = topPadding, bottom = 8.dp)) {
         // The mark itself, exactly as it has always been: the same asset, the
         // same height, the same place in the row. When there is a year to tell
         // the ring is drawn around it and the mark becomes the entry; the mark
@@ -751,16 +806,35 @@ private fun HomeTitle(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val ring = if (replayYear != null) Modifier.replayRing(replayYear, logoHeight) else Modifier
-            Icon(
-                painter = painterResource(Res.drawable.ic_logo),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
+            // The mark's own box, sized by the mark alone: the cap is taller
+            // than the mark and overflows it without moving anything in the row.
+            Box(
                 modifier = Modifier
                     .height(logoHeight)
-                    .aspectRatio(LOGO_ASPECT)
-                    .headerBreath(playing)
-                    .then(ring),
-            )
+                    .aspectRatio(LOGO_ASPECT),
+            ) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_logo),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .headerBreath(playing)
+                        .then(ring),
+                )
+                if (santaCap) {
+                    SantaCap(
+                        Modifier
+                            .wrapContentSize(Alignment.TopStart, unbounded = true)
+                            .offset(capX, capY)
+                            .size(capWidth, capHeight)
+                            .graphicsLayer {
+                                rotationZ = CAP_TILT
+                                transformOrigin = TransformOrigin(CAP_BRIM_X, CAP_BRIM_Y)
+                            },
+                    )
+                }
+            }
             // The ear beside the mark: the story is a year of listening, and
             // this is the one-off question — what is playing right now. It
             // comes before the hint's words so it never moves when they are
@@ -833,6 +907,23 @@ private const val LOGO_TO_FONT = 0.9f
 
 /** ic_logo's viewport, 730 x 484. */
 private const val LOGO_ASPECT = 730f / 484f
+
+/** The Santa cap's brim against the mark's width: about as long as its top stroke. */
+private const val CAP_BRIM_TO_LOGO = 0.48f
+/**
+ * Where the brim's middle sits, as fractions of the mark: tipped as it is, its
+ * low left corner overhangs the top stroke's left end, clear of the stroke
+ * below, and its raised right end comes down onto the top stroke rather than
+ * leaving a hollow under it.
+ *
+ * Measured against this app's own mark rather than the wordmark the cap was
+ * drawn for: ic_logo's emblem fills the middle half of its 730 x 484 box, so
+ * the brim is sized to the emblem (0.48 of the box) and not to the box.
+ */
+private const val CAP_ANCHOR_X = 0.50f
+private const val CAP_ANCHOR_Y = 0.12f
+/** Worn at a jaunty angle, tipped to the left. */
+private const val CAP_TILT = -18f
 
 /** Home's section headings, big and bold as on Apple Music's Home. */
 @Composable
