@@ -590,6 +590,18 @@ jobs:
             shot "11-settings-end"
             exit 1
           fi
+          # The row can come to rest under the bottom bar, where a tap lands on a tab
+          # instead of the row. Lift it clear of the bar before tapping.
+          n=0
+          while [ "$n" -lt 4 ]; do
+            set -- $wear
+            if [ "$2" -lt 1900 ]; then break; fi
+            note "the row sits under the bottom bar at y=$2; lifting it clear"
+            adb shell input swipe 540 1500 540 1050 250 >/dev/null 2>&1
+            sleep 2
+            if locate "wear os" "lifted-$n"; then wear="$coords"; fi
+            n=$((n+1))
+          done
           note "the row is at $wear"
           set -- $wear
           shot "12-wear-row"
