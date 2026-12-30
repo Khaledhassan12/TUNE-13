@@ -42,6 +42,7 @@
     <string name="sign_out">התנתקות</string>
     <string name="signed_in">מחובר</string>
     <string name="not_signed_in">לא מחובר</string>
+    <string name="secrets_not_persisted">This phone can\'t keep sign-ins encrypted, so they last until you close the app.</string>
     <string name="retry">ניסיון חוזר</string>
     <string name="shuffle">ערבוב</string>
     <string name="more">עוד</string>

@@ -40,6 +40,7 @@
     <string name="sign_out">Çıkış yap</string>
     <string name="signed_in">Giriş yapıldı</string>
     <string name="not_signed_in">Giriş yapılmadı</string>
+    <string name="secrets_not_persisted">This phone can\'t keep sign-ins encrypted, so they last until you close the app.</string>
     <string name="retry">Yeniden dene</string>
     <string name="shuffle">Karışık</string>
     <string name="more">Daha fazla</string>

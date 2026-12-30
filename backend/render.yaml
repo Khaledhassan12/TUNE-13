@@ -33,6 +33,13 @@ services:
         value: "50"
       - key: JAM_CREATE_RATE_PER_MINUTE
         value: "2"
+      # Per-address allowances on the two endpoints that answer "is there a
+      # party behind this code": joining, and the untokened preview. They are
+      # the ones a six-character code is guessed through.
+      - key: JAM_JOIN_RATE_PER_MINUTE
+        value: "20"
+      - key: JAM_PREVIEW_RATE_PER_MINUTE
+        value: "12"
       - key: JAM_CONNECTION_IDLE_MS
         value: "900000"
       # Render terminates TLS and supplies the real client IP in X-Forwarded-For.

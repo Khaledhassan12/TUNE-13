@@ -1,7 +1,6 @@
 package khaled.hassan.tune13.auth
 
 import android.content.Context
-import android.content.SharedPreferences
 
 /**
  * Encrypted-at-rest storage for credentials.
@@ -11,44 +10,57 @@ import android.content.SharedPreferences
  * password: the Google one is typed into accounts.google.com inside a WebView,
  * and the Discord one is read out of a completed login session. But both grant
  * full access to their account, so they don't go in the plain prefs the
- * scrobbler tokens use.
+ * scrobbler tokens use. The WebDAV and SMB passwords and every setting that
+ * holds a credential live here for the same reason.
  *
- * A restored file whose keyset this device can't unwrap is recreated, and a
- * Keystore that can't be used at all degrades to plain prefs rather than
- * crashing on launch; see [EncryptedPrefs]. Kept out of backups for the first
- * reason, in backup_rules.xml and data_extraction_rules.xml.
+ * Where they are kept is [SecretStore]'s decision: encrypted, or in memory for
+ * the session when this device's Keystore cannot be used — never an ordinary
+ * preferences file. A restored file whose keyset this device can't unwrap is
+ * recreated rather than replaced by a plaintext one; see [EncryptedPrefs].
+ * Kept out of backups for the same reason, in backup_rules.xml and
+ * data_extraction_rules.xml.
  */
-class AuthStore(context: Context) {
+class AuthStore internal constructor(private val secrets: SecretStore) {
 
-    private val prefs: SharedPreferences =
-        EncryptedPrefs.open(context, "tune13_auth", "tune13_auth_plain")
+    constructor(context: Context) : this(
+        SecretStore.open(context, STORE_NAME, PLAIN_STORE_NAME),
+    )
+
+    /**
+     * Whether what is written here survives the process.
+     *
+     * False on a device whose Keystore cannot be used: the session works, and
+     * [SecretStore] has already told the listener that it ends with the app.
+     * Exposed so a screen that asks somebody to sign in can say so first.
+     */
+    val secretsPersist: Boolean get() = secrets.persistent
 
     private val transitionJournal = AccountTransitionJournal(
         fromKey = KEY_PENDING_TRANSITION_FROM,
         toKey = KEY_PENDING_TRANSITION_TO,
         startedKey = KEY_TRANSITION_STARTED_AT,
-        readString = { prefs.getString(it, null) },
+        readString = { secrets.getString(it, null) },
         writeString = { key, value ->
-            prefs.edit().apply {
+            secrets.edit().apply {
                 if (value == null) remove(key) else putString(key, value)
             }.apply()
         },
-        readLong = { prefs.getLong(it, 0L) },
-        writeLong = { key, value -> prefs.edit().putLong(key, value).apply() },
+        readLong = { secrets.getLong(it, 0L) },
+        writeLong = { key, value -> secrets.edit().putLong(key, value).apply() },
     )
 
     var cookie: String?
-        get() = prefs.getString(KEY_COOKIE, null)
-        set(value) = prefs.edit().putString(KEY_COOKIE, value).apply()
+        get() = secrets.getString(KEY_COOKIE, null)
+        set(value) = secrets.edit().putString(KEY_COOKIE, value).apply()
 
     /**
-     * The durable account registry. Credentials remain in this encrypted store;
-     * the old single-cookie entry is migrated lazily so an update never logs a
-     * listener out.
+     * The durable account registry. Credentials remain in this store, which is
+     * encrypted wherever the device can encrypt them; the old single-cookie
+     * entry is migrated lazily so an update never logs a listener out.
      */
     var sessions: List<GoogleAccountSession>
         get() {
-            val saved = sessionsFromJson(prefs.getString(KEY_SESSIONS, null))
+            val saved = sessionsFromJson(secrets.getString(KEY_SESSIONS, null))
             if (saved.isNotEmpty()) return saved
             val legacy = cookie ?: return emptyList()
             val profile = YouTubeProfile(
@@ -67,19 +79,19 @@ class AuthStore(context: Context) {
         set(value) = replaceSessions(value)
 
     var activeAccountId: String?
-        get() = prefs.getString(KEY_ACTIVE_ACCOUNT, null)
-        set(value) = prefs.edit().putString(KEY_ACTIVE_ACCOUNT, value).apply()
+        get() = secrets.getString(KEY_ACTIVE_ACCOUNT, null)
+        set(value) = secrets.edit().putString(KEY_ACTIVE_ACCOUNT, value).apply()
 
     var activeProfileId: String?
-        get() = prefs.getString(KEY_ACTIVE_PROFILE, null)
-        set(value) = prefs.edit().putString(KEY_ACTIVE_PROFILE, value).apply()
+        get() = secrets.getString(KEY_ACTIVE_PROFILE, null)
+        set(value) = secrets.edit().putString(KEY_ACTIVE_PROFILE, value).apply()
 
     val activeSession: GoogleAccountSession?
         get() = sessions.firstOrNull { it.accountId == activeAccountId }
             ?: sessions.firstOrNull()
 
     fun replaceSessions(value: List<GoogleAccountSession>) {
-        prefs.edit().putString(KEY_SESSIONS, value.toJson()).apply()
+        secrets.edit().putString(KEY_SESSIONS, value.toJson()).apply()
     }
 
     fun upsertSession(session: GoogleAccountSession, activate: Boolean = true) {
@@ -104,7 +116,7 @@ class AuthStore(context: Context) {
         replaceSessions(remaining)
         val fallback = remaining.firstOrNull()
         select(fallback?.accountId.orEmpty(), fallback?.activeProfileId)
-        prefs.edit().putString(KEY_COOKIE, fallback?.cookie).apply()
+        secrets.edit().putString(KEY_COOKIE, fallback?.cookie).apply()
         BrowserSession.clearGoogleCookies()
         return fallback
     }
@@ -114,8 +126,8 @@ class AuthStore(context: Context) {
 
     /** The Discord account's bearer token. See DiscordRPC for why a user token. */
     var discordToken: String?
-        get() = prefs.getString(KEY_DISCORD_TOKEN, null)
-        set(value) = prefs.edit().putString(KEY_DISCORD_TOKEN, value).apply()
+        get() = secrets.getString(KEY_DISCORD_TOKEN, null)
+        set(value) = secrets.edit().putString(KEY_DISCORD_TOKEN, value).apply()
 
     /**
      * A credential that belongs to a setting: a scrobbler session key, the
@@ -124,15 +136,15 @@ class AuthStore(context: Context) {
      * Android's Auto Backup, and this one never does. Prefixed so a settings
      * key can never collide with one of this store's own.
      */
-    fun settingSecret(key: String): String? = prefs.getString(SETTING_PREFIX + key, null)
+    fun settingSecret(key: String): String? = secrets.getString(SETTING_PREFIX + key, null)
 
     fun setSettingSecret(key: String, value: String?) {
-        prefs.edit().apply {
+        secrets.edit().apply {
             if (value.isNullOrEmpty()) remove(SETTING_PREFIX + key) else putString(SETTING_PREFIX + key, value)
         }.apply()
     }
 
-    fun hasSettingSecret(key: String): Boolean = prefs.contains(SETTING_PREFIX + key)
+    fun hasSettingSecret(key: String): Boolean = secrets.contains(SETTING_PREFIX + key)
 
     /**
      * The WebDAV server password. Encrypted like every other credential here:
@@ -140,8 +152,8 @@ class AuthStore(context: Context) {
      * never this.
      */
     var webdavPassword: String?
-        get() = prefs.getString(KEY_WEBDAV_PASSWORD, null)
-        set(value) = prefs.edit().putString(KEY_WEBDAV_PASSWORD, value).apply()
+        get() = secrets.getString(KEY_WEBDAV_PASSWORD, null)
+        set(value) = secrets.edit().putString(KEY_WEBDAV_PASSWORD, value).apply()
 
     /**
      * The SMB share password. Encrypted like every other credential here:
@@ -149,8 +161,8 @@ class AuthStore(context: Context) {
      * this.
      */
     var smbPassword: String?
-        get() = prefs.getString(KEY_SMB_PASSWORD, null)
-        set(value) = prefs.edit().putString(KEY_SMB_PASSWORD, value).apply()
+        get() = secrets.getString(KEY_SMB_PASSWORD, null)
+        set(value) = secrets.edit().putString(KEY_SMB_PASSWORD, value).apply()
 
     /**
      * The channel the listener chose to act as, if they chose one.
@@ -164,21 +176,21 @@ class AuthStore(context: Context) {
      * not an absent one — it is the account's own channel, deliberately chosen
      * over a brand channel the web player would otherwise default to.
      */
-    val channelPageId: String? get() = prefs.getString(KEY_CHANNEL_PAGE_ID, null)
-    val channelDataSyncId: String? get() = prefs.getString(KEY_CHANNEL_DATASYNC_ID, null)
+    val channelPageId: String? get() = secrets.getString(KEY_CHANNEL_PAGE_ID, null)
+    val channelDataSyncId: String? get() = secrets.getString(KEY_CHANNEL_DATASYNC_ID, null)
 
     /** The chosen channel's display name, for the settings row. */
-    val channelName: String? get() = prefs.getString(KEY_CHANNEL_NAME, null)
+    val channelName: String? get() = secrets.getString(KEY_CHANNEL_NAME, null)
 
     /** Which Google account in the jar it belongs to; null means "as the shell says". */
-    val channelAuthUser: String? get() = prefs.getString(KEY_CHANNEL_AUTH_USER, null)
+    val channelAuthUser: String? get() = secrets.getString(KEY_CHANNEL_AUTH_USER, null)
 
     fun selectChannel(
         pageId: String?,
         dataSyncId: String?,
         name: String?,
         authUser: String? = null,
-    ) = prefs.edit()
+    ) = secrets.edit()
         .putString(KEY_CHANNEL_PAGE_ID, pageId)
         .putString(KEY_CHANNEL_DATASYNC_ID, dataSyncId)
         .putString(KEY_CHANNEL_NAME, name)
@@ -194,10 +206,10 @@ class AuthStore(context: Context) {
      * back to say what it is called.
      */
     fun setChannelName(name: String?) =
-        prefs.edit().putString(KEY_CHANNEL_NAME, name).apply()
+        secrets.edit().putString(KEY_CHANNEL_NAME, name).apply()
 
     /** Back to whichever channel YouTube Music serves by default. */
-    fun clearChannel() = prefs.edit()
+    fun clearChannel() = secrets.edit()
         .remove(KEY_CHANNEL_PAGE_ID)
         .remove(KEY_CHANNEL_DATASYNC_ID)
         .remove(KEY_CHANNEL_NAME)
@@ -237,7 +249,7 @@ class AuthStore(context: Context) {
     fun pendingTransition(): AccountTransition? = transitionJournal.pending()
 
     fun signOut() {
-        prefs.edit().remove(KEY_COOKIE).remove(KEY_SESSIONS)
+        secrets.edit().remove(KEY_COOKIE).remove(KEY_SESSIONS)
             .remove(KEY_ACTIVE_ACCOUNT).remove(KEY_ACTIVE_PROFILE).apply()
         clearChannel()
         clearTransition()
@@ -286,5 +298,8 @@ class AuthStore(context: Context) {
         private const val KEY_WEBDAV_PASSWORD = "webdav_password"
         private const val KEY_SMB_PASSWORD = "smb_password"
         private const val SETTING_PREFIX = "setting."
+
+        private const val STORE_NAME = "tune13_auth"
+        private const val PLAIN_STORE_NAME = "tune13_auth_plain"
     }
 }

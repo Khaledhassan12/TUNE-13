@@ -41,6 +41,7 @@
     <string name="sign_out">Se déconnecter</string>
     <string name="signed_in">Connecté</string>
     <string name="not_signed_in">Non connecté</string>
+    <string name="secrets_not_persisted">This phone can\'t keep sign-ins encrypted, so they last until you close the app.</string>
     <string name="retry">Réessayer</string>
     <string name="shuffle">Aléatoire</string>
     <string name="more">Plus</string>

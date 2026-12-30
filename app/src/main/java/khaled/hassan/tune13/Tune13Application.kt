@@ -141,19 +141,28 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
         // Started only once [AuthStore] exists, because both encrypted stores
         // share one keystore master key and a first launch must not have two
         // threads racing to create it. Joined before onCreate returns, so
-        // nothing that runs after startup can see any of them half open.
+        // nothing that runs after startup can see any of them half open — and
+        // so one that cannot open does not take the others with it, below.
+        //
+        // One step at a time, for the reason [StartupSteps] gives: run as one
+        // block, a throw anywhere in it ended this thread silently — `join()`
+        // below returns normally, the main thread never hears about it — and
+        // every step after the failing one stayed uninitialised, to surface
+        // later as `UninitializedPropertyAccessException` at the first search
+        // or the first play. A component that cannot open is a broken feature
+        // and is logged as one; it is not three other features' failure.
         val backgroundInit = thread(name = "startup-init") {
-            SourceRegistry.init(this)
+            StartupSteps.run("sources") { SourceRegistry.init(this) }
             // The listener's own feeds: opened here so the audiobooks page and the source that
             // answers for an episode both read a library that is already in memory.
-            khaled.hassan.tune13.data.feeds.FeedStore.init(this)
-            AndroidStreamHooks.initInnerTubeX(this)
+            StartupSteps.run("feeds") { khaled.hassan.tune13.data.feeds.FeedStore.init(this) }
+            StartupSteps.run("innertube x") { AndroidStreamHooks.initInnerTubeX(this) }
             // Its own directory: canvas clips are looping video, not audio, and
             // belong in a cache AudioCache's own limit and eviction policy were
             // never sized for. See CanvasCache's doc for why this one exists at
             // all — it is the fix for canvas clips re-fetching the same few
             // seconds of video from the network on every loop.
-            CanvasCache.init(this)
+            StartupSteps.run("canvas cache") { CanvasCache.init(this) }
         }
         // Migration-safe: an old single cookie becomes the first encrypted
         // session, while newer installs restore the profile the listener chose.

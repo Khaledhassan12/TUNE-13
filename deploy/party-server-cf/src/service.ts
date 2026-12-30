@@ -2,7 +2,7 @@
  * The one service-wide Durable Object: everything the Go server kept in
  * process-wide memory that does not belong to a single room.
  *
- * - the per-IP create limiter (two new parties a minute)
+ * - the per-IP create, join and preview limiters
  * - the service-wide party count (MAX_PARTIES)
  * - the open-app presence counter behind /api/presence and /api/stats/live
  *
@@ -38,6 +38,10 @@ export class Service implements DurableObject {
     switch (url.pathname) {
       case '/__create-check':
         return this.createCheck(request);
+      case '/__join-check':
+        return this.rateCheck(request, 'jl:', this.cfg.joinRatePerMinute);
+      case '/__preview-check':
+        return this.rateCheck(request, 'pl:', this.cfg.previewRatePerMinute);
       case '/__party':
         return this.noteParty(request);
       case '/__presence':
@@ -67,6 +71,20 @@ export class Service implements DurableObject {
       if (totals.parties >= this.cfg.maxParties) return json({ allow: false, reason: 'full' });
     }
     return json({ allow: true, reason: '' });
+  }
+
+  /**
+   * The per-address gate for joining and for previewing a party.
+   *
+   * Both answer "is there a party behind this code", and a six-character code
+   * over 31 symbols is 887 million combinations - only a barrier if trying them
+   * costs something. Separate prefixes keep the two counters apart, so a burst
+   * of lookups cannot spend the joins of somebody who is actually joining.
+   */
+  private async rateCheck(request: Request, prefix: string, limit: number): Promise<Response> {
+    const body = (await request.json()) as { ip?: string };
+    const ip = typeof body.ip === 'string' && body.ip !== '' ? body.ip : 'unknown';
+    return json({ allow: await this.allow(`${prefix}${ip}`, 60_000, limit) });
   }
 
   /** Sliding-window counter in one row per key, as ipRateLimiter does. */

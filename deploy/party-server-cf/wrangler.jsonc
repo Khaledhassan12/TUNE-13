@@ -35,6 +35,11 @@
     "FRAME_RATE_PER_SECOND": "30",
     "MAX_PARTIES": "50",
     "CREATE_RATE_PER_MINUTE": "2",
+    // Per-address allowances on the two endpoints that answer "is there a
+    // party behind this code": joining, and the untokened preview. They are
+    // the ones a six-character code is guessed through.
+    "JOIN_RATE_PER_MINUTE": "20",
+    "PREVIEW_RATE_PER_MINUTE": "12",
     "RATE_LIMIT_MAX_ENTRIES": "10000",
     "REQUEST_MAX_BYTES": "16384",
     "WEBSOCKET_MAX_BYTES": "16384",

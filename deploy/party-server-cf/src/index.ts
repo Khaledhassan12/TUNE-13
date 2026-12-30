@@ -53,6 +53,20 @@ async function serviceCall<T>(env: Env, path: string, body: unknown): Promise<T 
   }
 }
 
+/**
+ * The per-address gate on joining and on previewing a party.
+ *
+ * Best-effort, like every call to the service object: if the bookkeeper cannot
+ * be reached the request is allowed rather than refused, because a party server
+ * that stops accepting joins because its counter is down is worse than one that
+ * is briefly over its own soft limits.
+ */
+async function allowedToTry(env: Env, path: string, request: Request): Promise<boolean> {
+  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+  const gate = await serviceCall<{ allow: boolean }>(env, path, { ip });
+  return gate === null || gate.allow;
+}
+
 async function serviceGet<T>(env: Env, path: string): Promise<T | null> {
   try {
     const res = await serviceStub(env).fetch(`https://service${path}`, { method: 'GET' });
@@ -189,6 +203,11 @@ export default {
     // ---- everything else belongs to one room ------------------------------
     const joinMatch = path.match(/^\/api\/parties\/([^/]+)\/join$/);
     if (method === 'POST' && joinMatch) {
+      if (!(await allowedToTry(env, '/__join-check', request))) {
+        return withCors(
+          jsonError(429, 'join_rate_limited', 'Too many joins from this address. Please try again shortly.'),
+        );
+      }
       return withCors(await partyStub(env, normalise(joinMatch[1])).fetch(request));
     }
 
@@ -199,6 +218,11 @@ export default {
 
     const previewMatch = path.match(/^\/api\/parties\/([^/]+)\/preview$/);
     if (method === 'GET' && previewMatch) {
+      if (!(await allowedToTry(env, '/__preview-check', request))) {
+        return withCors(
+          jsonError(429, 'preview_rate_limited', 'Too many party lookups from this address. Please try again shortly.'),
+        );
+      }
       return withCors(await partyStub(env, normalise(previewMatch[1])).fetch(request));
     }
 
