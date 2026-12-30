@@ -215,7 +215,7 @@ fun DownloadManagerPage(
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
     ) {
-        item(key = "header") {
+        item(key = "header", contentType = "header") {
             Column(Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
@@ -283,7 +283,7 @@ fun DownloadManagerPage(
             }
         }
 
-        items(items, key = { it.videoId }) { item ->
+        items(items, key = { it.videoId }, contentType = { _ -> "download-row" }) { item ->
             DownloadManagerRow(
                 item = item,
                 onCancel = { Downloads.cancel(item.videoId) },
