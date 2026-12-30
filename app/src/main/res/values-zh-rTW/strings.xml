@@ -2136,4 +2136,6 @@
     <string name="effects_light_heap">已在此手機上關閉：只給應用程式 %1$d MB 記憶體。你可以隨時重新開啟。</string>
     <string name="effects_light_frames">已在此手機上關閉：手機在掉幀。你可以隨時重新開啟。</string>
     <string name="playback_killed_notice">上次音樂停止是因為手機關閉了應用程式。點按可讓它在背景下繼續播放。</string>
+    <string name="holiday_effects">Christmas effects</string>
+    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
 </resources>

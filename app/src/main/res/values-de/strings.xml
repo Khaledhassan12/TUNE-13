@@ -2167,4 +2167,6 @@
     <string name="effects_light_heap">Auf diesem Telefon ausgeschaltet: Apps bekommen hier nur %1$d MB Arbeitsspeicher. Du kannst es wieder einschalten.</string>
     <string name="effects_light_frames">Auf diesem Telefon ausgeschaltet: es hat Bilder ausgelassen. Du kannst es wieder einschalten.</string>
     <string name="playback_killed_notice">Die Musik hat letztes Mal aufgehört, weil das Telefon die App geschlossen hat. Tippen, damit sie im Hintergrund weiterläuft.</string>
+    <string name="holiday_effects">Christmas effects</string>
+    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
 </resources>

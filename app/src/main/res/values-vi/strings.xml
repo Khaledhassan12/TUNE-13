@@ -2076,4 +2076,6 @@
     <string name="effects_light_heap">Đã tắt trên máy này: máy chỉ cấp %1$d MB bộ nhớ cho ứng dụng. Bạn có thể bật lại.</string>
     <string name="effects_light_frames">Đã tắt trên máy này: máy bị rớt khung hình. Bạn có thể bật lại.</string>
     <string name="playback_killed_notice">Lần trước nhạc dừng vì điện thoại đã đóng ứng dụng. Chạm để nhạc tiếp tục chạy nền.</string>
+    <string name="holiday_effects">Christmas effects</string>
+    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
 </resources>

@@ -2225,4 +2225,6 @@
     <string name="effects_light_heap">Отключено на этом телефоне: приложениям доступно только %1$d МБ памяти. Можно включить снова.</string>
     <string name="effects_light_frames">Отключено на этом телефоне: он пропускал кадры. Можно включить снова.</string>
     <string name="playback_killed_notice">В прошлый раз музыка остановилась, потому что телефон закрыл приложение. Нажмите, чтобы она играла в фоне.</string>
+    <string name="holiday_effects">Christmas effects</string>
+    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
 </resources>
