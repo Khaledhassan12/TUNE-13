@@ -84,6 +84,30 @@ class PlaybackStopRecordTest {
         assertEquals(1, lines.count { it.contains("died") })
     }
 
+    /** Nothing to hand over yet is a null, which is what the settings row turns into its line. */
+    @Test
+    fun thereIsNothingToShareBeforeAnythingHasStopped() {
+        restart()
+        assertEquals(null, PlaybackStopRecord.copyFor(context))
+    }
+
+    /**
+     * The copy the share sheet receives goes to the one cache folder the app's FileProvider is
+     * allowed to hand out, and it carries the record with it.
+     */
+    @Test
+    fun theRecordIsCopiedWhereAnotherAppCanReadIt() {
+        restart()
+        PlaybackStopRecord.started()
+        PlaybackStopRecord.ended("the service ended while music was playing")
+
+        val copy = PlaybackStopRecord.copyFor(context)
+
+        assertTrue("a copy is made once there is something in the record", copy != null && copy.isFile)
+        assertTrue(copy!!.readText().contains("ended: the service ended while music was playing"))
+        assertEquals(File(File(context.cacheDir, "shared"), "playback-stops.txt"), copy)
+    }
+
     /** Left running for months, the file stays a page long. */
     @Test
     fun theFileKeepsTheLastSessionsOnly() {

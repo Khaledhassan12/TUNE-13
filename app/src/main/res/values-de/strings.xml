@@ -2169,4 +2169,7 @@
     <string name="playback_killed_notice">Die Musik hat letztes Mal aufgehört, weil das Telefon die App geschlossen hat. Tippen, damit sie im Hintergrund weiterläuft.</string>
     <string name="holiday_effects">Christmas effects</string>
     <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="playback_record">Wiedergabeprotokoll</string>
+    <string name="playback_record_subtitle">Warum die Musik aufhörte und wann</string>
+    <string name="playback_record_empty">Bisher hat nichts die Wiedergabe gestoppt.</string>
 </resources>

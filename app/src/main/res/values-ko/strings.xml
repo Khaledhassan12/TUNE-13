@@ -2000,4 +2000,7 @@
     <string name="playback_killed_notice">지난번에는 휴대전화가 앱을 닫아서 음악이 멈췄습니다. 백그라운드에서 계속 재생하려면 탭하세요.</string>
     <string name="holiday_effects">Christmas effects</string>
     <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="playback_record">재생 기록</string>
+    <string name="playback_record_subtitle">음악이 멈춘 이유와 시각</string>
+    <string name="playback_record_empty">아직 재생을 멈춘 일이 없습니다.</string>
 </resources>

@@ -1,6 +1,7 @@
 package khaled.hassan.tune13.ui.screens
 
 import khaled.hassan.tune13.ui.icons.SfIcons
+import khaled.hassan.tune13.playback.PlaybackStopRecord
 import khaled.hassan.tune13.playback.background.BackgroundAccess
 import khaled.hassan.tune13.data.settings.SpatialMode
 import khaled.hassan.tune13.wear.WatchInstaller
@@ -2277,6 +2278,36 @@ fun SettingsScreen(
                         },
                     )
                 }
+            }
+            // What the playback service wrote down about the sessions it ended, so a phone
+            // that stops the music can be asked what happened instead of guessed at. One row
+            // and no switch: it hands over a copy of the record and changes nothing, and says
+            // so plainly when there is nothing in it yet rather than opening nothing.
+            val playbackRecordTitle = stringResource(R.string.playback_record)
+            val playbackRecordContext = LocalContext.current
+            row(playbackRecordTitle, "record", "log", "background", "stopped", "playback") {
+                SettingsRow(
+                    icon = SfIcons.Notes,
+                    title = playbackRecordTitle,
+                    subtitle = stringResource(R.string.playback_record_subtitle),
+                    onClick = {
+                        val share = PlaybackStopRecord.shareIntent(playbackRecordContext)
+                        if (share == null) {
+                            Toast.makeText(
+                                playbackRecordContext,
+                                playbackRecordContext.getString(R.string.playback_record_empty),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        } else {
+                            playbackRecordContext.startActivity(
+                                Intent.createChooser(
+                                    share,
+                                    playbackRecordContext.getString(R.string.playback_record),
+                                ),
+                            )
+                        }
+                    },
+                )
             }
         }
 

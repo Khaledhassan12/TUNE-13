@@ -1,7 +1,9 @@
 package khaled.hassan.tune13.playback
 
 import android.content.Context
+import android.content.Intent
 import android.util.Log
+import androidx.core.content.FileProvider
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -74,6 +76,33 @@ object PlaybackStopRecord {
      */
     fun ended(why: String) {
         write("ended: $why")
+    }
+
+    /**
+     * A copy of the record to hand to another app, or null when there is nothing to hand over.
+     *
+     * The copy goes into the one cache folder the app's FileProvider is allowed to share, so
+     * what another app receives is that one text file and nothing else of this app's. The
+     * record itself stays where it is, and a copy left behind is a cache the system may clear.
+     */
+    fun shareIntent(context: Context): Intent? {
+        val copy = copyFor(context) ?: return null
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", copy)
+        return Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+
+    /** The copy [shareIntent] hands over, or null when the record has nothing in it yet. */
+    internal fun copyFor(context: Context): File? {
+        val record = fileFor(context)
+        if (!record.isFile || record.length() == 0L) return null
+        val copy = File(File(context.cacheDir, "shared"), FILE_NAME)
+        return runCatching {
+            copy.parentFile?.mkdirs()
+            record.copyTo(copy, overwrite = true)
+        }.getOrNull()?.takeIf { it.length() > 0L }
     }
 
     /** What the file holds, newest last; empty where nothing has been written yet. */

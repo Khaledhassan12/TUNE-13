@@ -2078,4 +2078,7 @@
     <string name="playback_killed_notice">Lần trước nhạc dừng vì điện thoại đã đóng ứng dụng. Chạm để nhạc tiếp tục chạy nền.</string>
     <string name="holiday_effects">Christmas effects</string>
     <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="playback_record">Bản ghi phát nhạc</string>
+    <string name="playback_record_subtitle">Vì sao nhạc dừng, và khi nào</string>
+    <string name="playback_record_empty">Chưa có gì dừng việc phát nhạc.</string>
 </resources>

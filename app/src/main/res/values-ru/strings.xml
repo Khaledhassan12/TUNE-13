@@ -2227,4 +2227,7 @@
     <string name="playback_killed_notice">В прошлый раз музыка остановилась, потому что телефон закрыл приложение. Нажмите, чтобы она играла в фоне.</string>
     <string name="holiday_effects">Christmas effects</string>
     <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="playback_record">Журнал воспроизведения</string>
+    <string name="playback_record_subtitle">Почему музыка остановилась и когда</string>
+    <string name="playback_record_empty">Пока ничто не останавливало воспроизведение.</string>
 </resources>

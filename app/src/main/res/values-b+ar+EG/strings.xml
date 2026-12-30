@@ -2049,4 +2049,7 @@
     <string name="playback_killed_notice">المزيكا وقفت آخر مرة لأن التليفون قفل التطبيق. دوس علشان تفضل شغالة في الخلفية.</string>
     <string name="holiday_effects">Christmas effects</string>
     <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="playback_record">سجل التشغيل</string>
+    <string name="playback_record_subtitle">الموسيقى وقفت ليه، وإمتى</string>
+    <string name="playback_record_empty">لسه مفيش حاجة وقّفت التشغيل</string>
 </resources>

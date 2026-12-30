@@ -1951,4 +1951,7 @@
     <string name="playback_killed_notice">Musiken stoppades förra gången för att telefonen stängde appen. Tryck för att den ska fortsätta i bakgrunden.</string>
     <string name="holiday_effects">Christmas effects</string>
     <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="playback_record">Uppspelningslogg</string>
+    <string name="playback_record_subtitle">Varför musiken stannade, och när</string>
+    <string name="playback_record_empty">Inget har stoppat uppspelningen än.</string>
 </resources>
