@@ -335,7 +335,7 @@ fun IosMenuRow(
     val colors = iosMenuColors()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val alpha = if (enabled) 1f else 0.4f
+    val alpha = if (enabled) 1f else 0.38f
     val foreground = labelColor ?: colors.label
     Row(
         modifier = modifier
