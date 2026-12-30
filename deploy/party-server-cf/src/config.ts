@@ -102,6 +102,8 @@ export function readConfig(env: Env): Config {
     // drive, since it needs no token and no device slot, so it gets less room.
     joinRatePerMinute: num(e, 'JOIN_RATE_PER_MINUTE', 20),
     previewRatePerMinute: num(e, 'PREVIEW_RATE_PER_MINUTE', 12),
+    // The ceiling on live rows in the per-address table. An address that would
+    // need a row past it is refused rather than added: see Service.allow.
     rateLimitMaxEntries: num(e, 'RATE_LIMIT_MAX_ENTRIES', 10000),
     requestMaxBytes: num(e, 'REQUEST_MAX_BYTES', 16 * 1024),
     websocketMaxBytes: num(e, 'WEBSOCKET_MAX_BYTES', 16 * 1024),
