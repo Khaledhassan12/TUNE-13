@@ -39,6 +39,11 @@ var (
 	// Previews answer with no token at all and are the cheapest way to ask
 	// whether a code exists, so they get less room than a join.
 	previewLimiter = newIPRateLimiter(time.Minute, config.PreviewRatePerMinute, config.RateLimitMaxEntries)
+	// The invite landing page is the third way to ask whether a code exists, and
+	// it answers more than the preview does: the member count and the song. It
+	// carried no limiter at all, which made a guess free - the barrier the
+	// comments above assume somebody has to pay for.
+	inviteLimiter = newIPRateLimiter(time.Minute, config.InviteRatePerMinute, config.RateLimitMaxEntries)
 	presenceTracker = presence.NewTracker(
 		time.Duration(config.PresenceIntervalSec+config.PresenceGraceSec)*time.Second,
 		config.PresenceMaxEntries,
@@ -657,8 +662,18 @@ func handleLeaveParty(w http.ResponseWriter, r *http.Request) {
 
 // Web Invite Landing Handler
 
-type invitePageData struct {
-	Code              string
+// The page an address gets when it has spent its invite allowance. It says
+// nothing about the code it was asked for, on purpose: whether that code exists
+// is what the limit is here to stop an uninvited caller learning.
+const inviteRateLimitedHTML = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tune 13 Listen Together - Too many invite lookups</title>
+<style>body{background:#0b0b0e;color:#f3f3f7;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;margin:0}.c{background:rgba(22,22,30,.85);border:1px solid rgba(255,255,255,.08);border-radius:28px;max-width:440px;width:100%;padding:36px 28px;text-align:center}h1{font-size:24px;margin:0 0 12px}p{color:#9e9ea7;font-size:15px;line-height:1.5;margin:0 0 12px}</style></head>
+<body><div class="c"><h1>Too many invite lookups</h1>
+<p>This address opened a lot of invite links in the last minute. Wait a minute, then open the link again.</p>
+<p>If a friend sent you this invite, the link itself is fine.</p></div></body></html>`
+
+type invitePageData struct {	Code              string
 	DeepLink          string
 	IntentURI         template.URL
 	SafeDeepLink      template.URL
@@ -884,6 +899,17 @@ func handleInviteLanding(w http.ResponseWriter, r *http.Request) {
 			Code:     html.EscapeString(r.PathValue("code")),
 			IsActive: false,
 		})
+		return
+	}
+
+	// The page is the same oracle as the preview and a wider one, so it spends a
+	// per-address allowance of its own. Nothing in the refusal names the code
+	// that was asked for: whether it exists is exactly what the limit is here to
+	// stop an uninvited caller learning cheaply.
+	if !inviteLimiter.Allow(clientIP(r)) {
+		w.Header().Set("Retry-After", "60")
+		w.WriteHeader(http.StatusTooManyRequests)
+		_, _ = io.WriteString(w, inviteRateLimitedHTML)
 		return
 	}
 
