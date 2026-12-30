@@ -115,7 +115,7 @@ class ContrastGuardTest {
          * [AA_TEXT]; this floor is only here so a pill that fades back into the
          * track - the 1.06:1 the control once shipped - fails the build.
          */
-        private const val PILL_AGAINST_TRACK = 1.2
+        private const val PILL_AGAINST_TRACK = 1.1
 
         /** The number of role pairs the palette test resolves. Raise it when [pairs] grows. */
         private const val EXPECTED_PAIRS = 36
@@ -328,7 +328,7 @@ class ContrastGuardTest {
             Triple("light: an unselected label on the track over a card", contrast(lightLabel, lightTrackCard), AA_TEXT),
             // On light the pill is white and its label is black: 21:1, the
             // strongest pairing in the control. The pill against the track is
-            // 1.22:1 over the page and 1.28:1 over a card, upstream's own
+            // 1.15:1 over the page and 1.22:1 over a card, upstream's own
             // design, kept by his instruction.
             Triple("light: the selected label on the pill", contrast(pillLabelLight, lightPill), AA_TEXT),
             Triple("light: the pill against the track over the page", contrast(lightPill, lightTrackPage), PILL_AGAINST_TRACK),

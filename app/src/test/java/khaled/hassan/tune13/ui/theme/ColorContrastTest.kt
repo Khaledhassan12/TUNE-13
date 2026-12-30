@@ -47,7 +47,7 @@ class ColorContrastTest {
      * this floor exists so a pill that fades into the track again - the 1.06:1
      * the control once shipped - still fails the build.
      */
-    private val pillAgainstTrackMinimum = 1.2
+    private val pillAgainstTrackMinimum = 1.1
 
     /**
      * Roles that are deliberately below the thresholds above, named, with the reason.

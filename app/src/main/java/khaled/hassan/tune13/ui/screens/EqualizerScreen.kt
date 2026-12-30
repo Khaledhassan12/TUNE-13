@@ -308,10 +308,10 @@ private fun TonePad(
     // column through dead centre are drawn up: 0.55 of onSurfaceVariant on
     // axis against 0.30 off it. Upstream's ratio, kept in both themes so the
     // pad reads the same shape wherever it is drawn.
-    // The page's own colour, as upstream draws it: the puck reads as a hole
-    // cut out of the card, and the shadow rings under it are what say it is
-    // a control rather than a gap.
-    val puckColor = MaterialTheme.colorScheme.background
+    // Upstream paints the puck the page's own black, which vanishes on a dark
+    // card - the shadow rings are not enough to find it. onSurface keeps it
+    // findable, and the panel's own dim is what says the control is off.
+    val puckColor = MaterialTheme.colorScheme.onSurface
     val shadowColor = Color.Black.copy(alpha = 0.16f)
     val steps = EqLayout.TONE_STEPS
 
