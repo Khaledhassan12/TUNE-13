@@ -2,6 +2,8 @@ package khaled.hassan.tune13.data.sources.module
 
 import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.Interceptor
+import java.io.IOException
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -29,6 +31,28 @@ internal object ModuleSandboxPolicy {
     const val MAX_RESPONSE_BYTES = 8L * 1024 * 1024
     const val MAX_MODULE_BYTES = 2L * 1024 * 1024
     const val MAX_REDIRECTS = 3
+
+    /**
+     * How large a module index may be.
+     *
+     * An index is a small document — every module in it is a name, a
+     * description and a download filename — and the one this app reads is a
+     * few kilobytes. The cap is what stops an index from being a way to have
+     * the app hold an arbitrary amount of somebody else's bytes: the read used
+     * to be `body.string()`, which believes whatever length the server
+     * declares and keeps every byte of it.
+     */
+    const val MAX_INDEX_BYTES = 2L * 1024 * 1024
+
+    /**
+     * How many modules one index may contribute.
+     *
+     * Each entry becomes a coroutine, a download and an interpreter, all at
+     * once, so the list's length is a decision about how much work the phone
+     * does. Well past any index in use, and low enough that a hostile one
+     * cannot answer "as many as I like".
+     */
+    const val MAX_MODULES_IN_INDEX = 32
     const val MEMORY_LIMIT_BYTES = 64L * 1024 * 1024
     const val EVALUATION_TIMEOUT_MS = 60_000L
 
@@ -113,10 +137,55 @@ internal object ModuleSandboxPolicy {
     fun baseAllowsPrivate(fetchBase: String): Boolean =
         fetchBase.toHttpUrlOrNull()?.host?.let(::isLocalOrPrivateHost) == true
 
-    /** Module code and indexes must be HTTPS unless self-hosted locally. */
-    fun allowsModuleDownload(url: String): Boolean {
+    /**
+     * Whether the index at [indexUrl] is itself on the phone's own network.
+     *
+     * This is the trust anchor for everything the index lists. A module is code
+     * the index chose to publish, so the index's own address is the only thing
+     * in the pair that says whether reaching a private address was ever meant:
+     * an index the user typed as `192.168.1.10:9000` is a self-hosted setup
+     * whose modules talk to a backend beside it, while an index on a public name
+     * has no business pointing anything at the LAN.
+     */
+    fun indexIsLocal(indexUrl: String): Boolean =
+        indexUrl.toHttpUrlOrNull()?.host?.let(::isLocalOrPrivateHost) == true
+
+    /**
+     * Whether [url] may serve module code, judged against the index it came from.
+     *
+     * A public destination must be HTTPS. A private or loopback destination is
+     * allowed only when [indexUrl] is itself local, and never for link-local
+     * metadata. HTTPS alone is not the test, and that was the hole: this used to
+     * be `scheme == "https" || isLocalOrPrivateHost(host)`, which reads as "HTTPS
+     * is fine" and so passed `https://192.168.1.1/x.js` from an index on a public
+     * name. The app fetched the router, and because a module's LAN access is
+     * decided by the address it was served from, the engine built from that
+     * download was then handed the phone's own network.
+     */
+    fun allowsModuleDownload(url: String, indexUrl: String): Boolean {
         val parsed = url.toHttpUrlOrNull() ?: return false
-        return parsed.scheme == "https" || isLocalOrPrivateHost(parsed.host)
+        if (parsed.host.isBlank()) return false
+        if (isLinkLocal(parsed.host)) return false
+        if (isLocalOrPrivateHost(parsed.host)) return indexIsLocal(indexUrl)
+        return parsed.scheme == "https"
+    }
+
+    /**
+     * Refuses a request — and so each hop of a redirect chain — that
+     * [allowsModuleDownload] would not have allowed.
+     *
+     * OkHttp follows redirects below the application interceptors, so this goes
+     * on as a network interceptor: it sees every hop the connection really
+     * makes, not only where the chain started and where it ended. A public index
+     * redirecting through plaintext to somewhere private is refused on the hop
+     * that would have carried the bytes. The message names no address; the
+     * caller logs the redacted URL itself.
+     */
+    fun hopGuard(indexUrl: String): Interceptor = Interceptor { chain ->
+        if (!allowsModuleDownload(chain.request().url.toString(), indexUrl)) {
+            throw IOException("Module destination not permitted")
+        }
+        chain.proceed(chain.request())
     }
 
     private val IPV4_LITERAL = Regex("""\d{1,3}(\.\d{1,3}){3}""")

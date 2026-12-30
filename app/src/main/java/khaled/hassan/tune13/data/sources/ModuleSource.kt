@@ -163,7 +163,7 @@ class ModuleSource(
         limit: Int,
         baseUrl: String,
     ): List<Song> {
-        val loaded = manager.loadModule(module) { baseUrl }.getOrElse { e ->
+        val loaded = manager.loadModule(module, config.baseUrl) { baseUrl }.getOrElse { e ->
             TrackLog.w(TAG, "${config.displayName}: load failed for ${module.id} — ${e.message}")
             return emptyList()
         }
@@ -240,7 +240,7 @@ class ModuleSource(
                 return@withContext null
             }
             val baseUrl = config.baseUrl.substringBeforeLast("/")
-            val loaded = manager.loadModule(module) { baseUrl }.getOrElse { e ->
+            val loaded = manager.loadModule(module, config.baseUrl) { baseUrl }.getOrElse { e ->
                 TrackLog.w(TAG, "${config.displayName}: load failed for $moduleId — ${e.message}")
                 return@withContext null
             }

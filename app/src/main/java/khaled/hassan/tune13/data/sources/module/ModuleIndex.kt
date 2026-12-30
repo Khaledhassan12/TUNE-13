@@ -18,7 +18,20 @@ object ModuleIndex {
     private val excludedCategories = setOf("category:artworks", "category:testing")
     private val listSerializer = ListSerializer(SpineModule.serializer())
 
-    fun parseModules(json: Json, body: String): List<SpineModule> {
+    /**
+     * Every module the index lists, up to [maxModules] of them.
+     *
+     * The cap is not about this function's own memory — the body is already
+     * bounded by the time it arrives — but about what the list becomes: each
+     * entry is a coroutine, a download and an interpreter, all started at once.
+     * An index is a document somebody else wrote, and one listing a thousand
+     * modules should not be able to decide how much work the phone does.
+     */
+    fun parseModules(
+        json: Json,
+        body: String,
+        maxModules: Int = ModuleSandboxPolicy.MAX_MODULES_IN_INDEX,
+    ): List<SpineModule> {
         val obj = json.decodeFromString(JsonObject.serializer(), body)
         return obj.entries
             .filter { it.key.startsWith("category:") && it.key !in excludedCategories }
@@ -27,5 +40,6 @@ object ModuleIndex {
                     .getOrElse { emptyList() }
             }
             .distinctBy { it.id }
+            .take(maxModules)
     }
 }

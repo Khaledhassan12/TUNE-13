@@ -11,7 +11,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import khaled.hassan.tune13.data.Http
 import khaled.hassan.tune13.data.proxy.ProxyRouter
 import kotlinx.coroutines.withContext
@@ -32,8 +34,10 @@ import java.util.Locale
  * state never survived from `searchTracks()` to `getStreamUrl()` — each
  * ran in its own throwaway VM. Keeping one engine alive per loaded module,
  * reused across calls, is what a normal module host does and what these
- * modules assume. LRU-capped at [MAX_MODULES]; least-recently-used is
- * evicted to make room rather than refusing to load past the cap.
+ * modules assume. LRU-capped at [MAX_MODULES], least-recently-used evicted to
+ * make room — and, since [ModuleEngineBudget], that cap is held to rather than
+ * aimed at: an engine that cannot be made for want of room is a module that
+ * fails this one call, not a phone that runs out of memory.
  *
  * ### Why a module gets several engines and not one
  *
@@ -161,6 +165,26 @@ internal object QuickJsExecutor {
     private val engineLock = Any()
 
     /**
+     * What this phone may spend on interpreters, worked out from its own figures
+     * instead of from three constants that never met. See [ModuleEngineBudget].
+     */
+    private val budget = ModuleEngineBudget.forDevice(liveEngineCap = MAX_MODULES)
+
+    /** Interpreters alive right now, across every source and module. */
+    private val liveEngines = java.util.concurrent.atomic.AtomicInteger()
+
+    /**
+     * The one limit on how many module calls run at a time.
+     *
+     * As wide as the budget is, so a whole index is answered at once wherever
+     * the phone can hold that many engines — what a search has always done —
+     * and no wider. A caller waiting here holds no interpreter, which is what
+     * leaves eviction something to close and what makes [MAX_MODULES] a cap
+     * rather than a preference.
+     */
+    private val engineGate = Semaphore(budget.maxConcurrentCalls)
+
+    /**
      * Which modules may be closed to make room, oldest used first.
      *
      * A busy module is skipped rather than waited for: the caller asking for
@@ -178,6 +202,54 @@ internal object QuickJsExecutor {
         return lruOrder.filter { inUse(it) == 0 }.take(excess)
     }
 
+    /**
+     * Closes one interpreter and gives its room back.
+     *
+     * Every close goes through here. A close that forgot to decrement would leak
+     * a slot out of the budget, and a few of those leave the pool unable to make
+     * an interpreter at all with nothing on screen to say why.
+     */
+    private fun closeEngine(qjs: QuickJs) {
+        runCatching { qjs.close() }
+        liveEngines.decrementAndGet()
+    }
+
+    /**
+     * Claims room for one more interpreter, closing idle ones if that is what it
+     * takes. False means the budget is spent by calls already running.
+     *
+     * Idle pools go in LRU order for the same reason the module cap does: a pool
+     * with a call inside it is somebody's track. Since [engineGate] never lets
+     * more calls run than the budget has engines, there is an idle one to close
+     * unless every engine is genuinely in use — and then the honest answer is to
+     * refuse, not to overshoot and let the phone find out.
+     */
+    private fun reserveEngineSlot(): Boolean {
+        synchronized(engineLock) {
+            if (liveEngines.get() < budget.maxLiveEngines) {
+                liveEngines.incrementAndGet()
+                return true
+            }
+        }
+        val closing = synchronized(engineLock) {
+            val victims = evictionVictims(
+                lruOrder = pools.keys.toList(),
+                inUse = { id -> pools[id]?.inUse?.get() ?: 0 },
+                excess = budget.toFree(liveEngines.get()),
+            )
+            victims.forEach { TrackLog.d(TAG, "  Evicting LRU module engine: ${it.moduleId}") }
+            victims.mapNotNull { pools.remove(it) }
+                .flatMap { it.made }
+                .onEach { liveEngines.decrementAndGet() }
+        }
+        closing.forEach { runCatching { it.close() } }
+        synchronized(engineLock) {
+            if (liveEngines.get() >= budget.maxLiveEngines) return false
+            liveEngines.incrementAndGet()
+            return true
+        }
+    }
+
     /** LRU map: access-ordered so the oldest-used entry is first. */
     private val pools = LinkedHashMap<PoolKey, Pool>(16, 0.75f, true)
 
@@ -190,30 +262,12 @@ internal object QuickJsExecutor {
         fetchBase: String = "",
     ): Result<Unit> {
         val key = PoolKey(sourceId, moduleId)
-        val evicted = synchronized(engineLock) {
+        synchronized(engineLock) {
             if (pools.containsKey(key)) {
                 TrackLog.d(TAG, "QuickJsExecutor.loadModule($moduleId) — ENGINE CACHE HIT")
                 return Result.success(Unit)
             }
-            buildList {
-                // Only a pool nobody is inside may be closed. When every one
-                // is busy the cap is briefly exceeded instead of violated: the
-                // work in flight is what bounds it, and it drains. Evicting
-                // blindly is what closed an interpreter mid-call.
-                if (pools.size >= MAX_MODULES) {
-                    val victims = evictionVictims(
-                        lruOrder = pools.keys.toList(),
-                        inUse = { id -> pools[id]?.inUse?.get() ?: 0 },
-                        excess = pools.size - MAX_MODULES + 1,
-                    )
-                    victims.forEach { id ->
-                        TrackLog.d(TAG, "  Evicting LRU module engine: ${id.moduleId}")
-                        pools.remove(id)?.let { addAll(it.made) }
-                    }
-                }
-            }
         }
-        evicted.forEach { runCatching { it.close() } }
 
         TrackLog.d(TAG, "QuickJsExecutor.loadModule($moduleId) fetchBase=$fetchBase jsCodeLength=${jsCode.length}")
         return withContext(Dispatchers.Default) {
@@ -235,12 +289,21 @@ internal object QuickJsExecutor {
 
     /** A fresh interpreter with [jsCode] evaluated into it, or a throw saying why not. */
     private suspend fun newEngine(jsCode: String, fetchBase: String, sourceId: String): QuickJs {
-        val qjs = QuickJs.create(Dispatchers.Default)
+        if (!reserveEngineSlot()) throw EngineBudgetExhausted()
+        val qjs = try {
+            QuickJs.create(Dispatchers.Default)
+        } catch (e: Throwable) {
+            liveEngines.decrementAndGet()
+            throw e
+        }
         qjs.maxStackSize = 512 * 1024L
         // A module is untrusted code. Bound both the heap it can allocate and
         // the wall clock a single evaluation may consume; a coroutine timeout
-        // alone cannot stop native JavaScript that ignores cancellation.
-        qjs.memoryLimit = ModuleSandboxPolicy.MEMORY_LIMIT_BYTES
+        // alone cannot stop native JavaScript that ignores cancellation. The
+        // heap figure is this device's share of the budget rather than a
+        // constant, so twelve interpreters cannot claim more than the phone was
+        // measured for between them.
+        qjs.memoryLimit = budget.perEngineBytes
         qjs.evaluationTimeoutMillis = ModuleSandboxPolicy.EVALUATION_TIMEOUT_MS
         try {
             bindConsole(qjs)
@@ -278,7 +341,7 @@ internal object QuickJsExecutor {
             TrackLog.d(TAG, "  Module exports: [$keys]")
             return qjs
         } catch (e: Throwable) {
-            qjs.close()
+            closeEngine(qjs)
             throw e
         }
     }
@@ -294,7 +357,7 @@ internal object QuickJsExecutor {
      * a module whose script fails to evaluate cannot permanently consume a slot
      * in the pool it never joined.
      */
-    private suspend fun acquire(sourceId: String, pool: Pool): QuickJs {
+    private suspend fun acquire(sourceId: String, moduleId: String, pool: Pool): QuickJs {
         pool.free.tryReceive().getOrNull()?.let { return it }
 
         val mine = pool.lock.withLock {
@@ -308,6 +371,18 @@ internal object QuickJsExecutor {
             newEngine(pool.jsCode, pool.fetchBase, sourceId).also { fresh ->
                 pool.lock.withLock { pool.made += fresh }
             }
+        } catch (e: EngineBudgetExhausted) {
+            // Every interpreter this phone allows is in use. The module is not
+            // broken, it is contended: wait for one of its own to come back.
+            pool.lock.withLock { pool.started-- }
+            // Unless this pool has been evicted since the caller picked it up,
+            // in which case its engines are closed and there is no return to
+            // wait for — waiting here would hold the gate open forever.
+            val stillRegistered = synchronized(engineLock) {
+                pools[PoolKey(sourceId, moduleId)] === pool
+            }
+            if (!stillRegistered) throw e
+            pool.free.receive()
         } catch (e: Throwable) {
             pool.lock.withLock { pool.started-- }
             throw e
@@ -327,30 +402,49 @@ internal object QuickJsExecutor {
 
         TrackLog.d(TAG, "QuickJsExecutor.callExport($moduleId, $functionName) args=$args")
         return withContext(Dispatchers.Default) {
-            val qjs = try {
-                acquire(sourceId, pool)
-            } catch (e: Throwable) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                return@withContext Result.failure(e)
+            // One gate for the whole app, taken before an interpreter is
+            // claimed rather than around the evaluation alone: a caller waiting
+            // here is not holding an engine, so the pool is never full of
+            // callers that eviction is not allowed to touch.
+            engineGate.withPermit {
+                callOnEngineOf(sourceId, pool, moduleId, functionName, args)
             }
-            // Marked busy for as long as the engine is out, so eviction can
-            // see that this module is not a candidate for closing.
-            pool.inUse.incrementAndGet()
-            val cancellation = kotlinx.coroutines.currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
-                if (cause is kotlinx.coroutines.CancellationException) {
-                    runCatching { qjs.interruptEvaluation() }
-                }
+        }
+    }
+
+    /** One call, on an interpreter this method owns until it returns. */
+    private suspend fun callOnEngineOf(
+        sourceId: String,
+        pool: Pool,
+        moduleId: String,
+        functionName: String,
+        args: List<String>,
+    ): Result<String> {
+        // Busy from before the interpreter is claimed until it is handed back,
+        // so eviction cannot close this pool in the gap between the two: it
+        // sees that this module is not a candidate for closing.
+        pool.inUse.incrementAndGet()
+        val qjs = try {
+            acquire(sourceId, moduleId, pool)
+        } catch (e: Throwable) {
+            pool.inUse.decrementAndGet()
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            return Result.failure(e)
+        }
+        val cancellation = kotlinx.coroutines.currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
+            if (cause is kotlinx.coroutines.CancellationException) {
+                runCatching { qjs.interruptEvaluation() }
             }
-            try {
-                callOn(qjs, moduleId, functionName, args)
-            } finally {
-                cancellation?.dispose()
-                pool.inUse.decrementAndGet()
-                // Back into circulation on every path, including a throw: an
-                // engine that is never returned is a slot the pool can never
-                // hand out again, and three of those would deadlock the module.
-                pool.free.trySend(qjs)
-            }
+        }
+        try {
+            return callOn(qjs, moduleId, functionName, args)
+        } finally {
+            cancellation?.dispose()
+            pool.inUse.decrementAndGet()
+            // Back into circulation on every path, including a throw: an
+            // engine that is never returned is a slot the pool can never
+            // hand out again, and three of those would deadlock the module.
+            pool.free.trySend(qjs)
         }
     }
 
@@ -409,7 +503,7 @@ internal object QuickJsExecutor {
         val closing = synchronized(engineLock) {
             pools.remove(PoolKey(sourceId, moduleId))
         }?.made.orEmpty()
-        closing.forEach { runCatching { it.close() } }
+        closing.forEach { closeEngine(it) }
         TrackLog.d(TAG, "QuickJsExecutor.unload($moduleId)")
     }
 
@@ -419,7 +513,7 @@ internal object QuickJsExecutor {
             val keys = pools.keys.filter { it.sourceId == sourceId }
             keys.mapNotNull { pools.remove(it) }.flatMap { it.made }
         }
-        closing.forEach { runCatching { it.close() } }
+        closing.forEach { closeEngine(it) }
         TrackLog.d(TAG, "QuickJsExecutor.unloadSource($sourceId)")
     }
 
@@ -429,7 +523,7 @@ internal object QuickJsExecutor {
             pools.clear()
             values
         }
-        all.forEach { runCatching { it.close() } }
+        all.forEach { closeEngine(it) }
         TrackLog.d(TAG, "QuickJsExecutor.unloadAll()")
     }
 

@@ -49,11 +49,46 @@ class ModuleSandboxPolicyTest {
         )
     }
 
+    private val publicIndex = "https://modules.example/index.json"
+    private val localIndex = "http://192.168.1.10:9000/index.json"
+
     @Test
     fun `module downloads require HTTPS unless self-hosted`() {
-        assertTrue(ModuleSandboxPolicy.allowsModuleDownload("https://modules.example/a.js"))
-        assertFalse(ModuleSandboxPolicy.allowsModuleDownload("http://modules.example/a.js"))
-        assertTrue(ModuleSandboxPolicy.allowsModuleDownload("http://127.0.0.1:8080/a.js"))
+        assertTrue(ModuleSandboxPolicy.allowsModuleDownload("https://modules.example/a.js", publicIndex))
+        assertFalse(ModuleSandboxPolicy.allowsModuleDownload("http://modules.example/a.js", publicIndex))
+        assertTrue(ModuleSandboxPolicy.allowsModuleDownload("http://127.0.0.1:8080/a.js", localIndex))
+    }
+
+    @Test
+    fun `a public index cannot point a module at the LAN, however it is spelled`() {
+        // HTTPS was the whole test before this, so every line below was fetched
+        // from an index on a public name — and the engine built from that
+        // download then kept LAN access for every fetch() the module made.
+        assertFalse(ModuleSandboxPolicy.allowsModuleDownload("https://192.168.1.1/a.js", publicIndex))
+        assertFalse(ModuleSandboxPolicy.allowsModuleDownload("https://10.0.0.5/a.js", publicIndex))
+        assertFalse(ModuleSandboxPolicy.allowsModuleDownload("https://172.20.1.1/a.js", publicIndex))
+        assertFalse(ModuleSandboxPolicy.allowsModuleDownload("https://127.0.0.1/a.js", publicIndex))
+        assertFalse(ModuleSandboxPolicy.allowsModuleDownload("https://[::1]/a.js", publicIndex))
+        assertFalse(ModuleSandboxPolicy.allowsModuleDownload("https://169.254.169.254/a.js", publicIndex))
+        assertFalse(ModuleSandboxPolicy.allowsModuleDownload("http://192.168.1.1/a.js", publicIndex))
+    }
+
+    @Test
+    fun `a self-hosted index keeps its own LAN modules`() {
+        assertTrue(ModuleSandboxPolicy.allowsModuleDownload("http://192.168.1.10:9000/a.js", localIndex))
+        assertTrue(ModuleSandboxPolicy.allowsModuleDownload("http://localhost:8080/a.js", localIndex))
+        // Being local is not a licence to reach the metadata service...
+        assertFalse(ModuleSandboxPolicy.allowsModuleDownload("http://169.254.169.254/a.js", localIndex))
+        // ...and it does not make a public plaintext module acceptable either.
+        assertFalse(ModuleSandboxPolicy.allowsModuleDownload("http://example.com/a.js", localIndex))
+    }
+
+    @Test
+    fun `an index is local only when it is written as a local address`() {
+        assertTrue(ModuleSandboxPolicy.indexIsLocal("http://192.168.1.10:9000/index.json"))
+        assertTrue(ModuleSandboxPolicy.indexIsLocal("http://localhost:8080/index.json"))
+        assertFalse(ModuleSandboxPolicy.indexIsLocal("https://modules.example/index.json"))
+        assertFalse(ModuleSandboxPolicy.indexIsLocal(""))
     }
 
     @Test
