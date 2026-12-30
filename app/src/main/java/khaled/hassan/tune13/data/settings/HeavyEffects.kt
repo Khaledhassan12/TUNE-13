@@ -127,7 +127,12 @@ internal object HeavyEffects {
         owner.lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) = start(activity)
 
-            override fun onStop(owner: LifecycleOwner) = stop()
+            // Only the window being counted can stop the counting. During a rotation the new
+            // activity starts before the old one stops, so an unguarded stop here would end the
+            // watching the new window had just begun, and nothing would start it again.
+            override fun onStop(owner: LifecycleOwner) {
+                if (observing === activity) stop()
+            }
 
             override fun onDestroy(owner: LifecycleOwner) {
                 if (observing === activity) observing = null
@@ -140,6 +145,9 @@ internal object HeavyEffects {
 
     /** Whether [activity] is the one whose frames would be counted; read by the tests. */
     internal fun isWatching(activity: Activity): Boolean = observing === activity
+
+    /** Whether frames are being counted right now; read by the tests. */
+    internal fun isCounting(): Boolean = listening != null
 
     /** The window whose frames are being counted, while one is. */
     private var listening: Window? = null
