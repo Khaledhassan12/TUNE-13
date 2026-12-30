@@ -13,10 +13,19 @@ import java.io.File
  */
 internal object PendingReports {
 
-    /** How many reports may wait. */
+    /**
+     * How many reports may wait: more than a normal run of crashes leaves
+     * behind, and few enough that reading the folder at start costs nothing.
+     */
     const val MAX_COUNT = 50
 
-    /** How much room they may take together. */
+    /**
+     * How much room they may take together. The count alone does not bound the
+     * folder, because a stack trace has no size of its own: one report from a
+     * runaway recursion is megabytes. This is the ceiling that holds whatever
+     * the sizes turn out to be, and it is the same number on every phone:
+     * neither limit asks how much memory or storage the device has.
+     */
     const val MAX_BYTES = 2L * 1024 * 1024
 
     /**
