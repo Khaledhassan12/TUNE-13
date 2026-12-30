@@ -1,0 +1,113 @@
+name: Repository check
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tree:
+    name: Tree check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+
+      - name: Compare the change with the commit it came from
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import subprocess
+          import sys
+
+          def git(*args):
+              return subprocess.run(["git"] + list(args), capture_output=True, text=True)
+
+          def tree(rev):
+              out = git("ls-tree", "-r", "--full-tree", rev)
+              if out.returncode != 0:
+                  sys.exit("cannot read %s: %s" % (rev, out.stderr.strip()))
+              files = {}
+              for line in out.stdout.splitlines():
+                  meta, path = line.split("\t", 1)
+                  mode, kind, sha = meta.split()
+                  if kind == "blob":
+                      files[path] = sha
+              return files
+
+          base = os.environ.get("BASE", "")
+          head = os.environ.get("HEAD_SHA", "HEAD")
+          labels = [l.strip().lower() for l in os.environ.get("LABELS", "").split(",") if l.strip()]
+          message = git("log", "-1", "--format=%B", head).stdout
+          allow_removal = "file-removal" in labels or "[allow-file-removal]" in message
+
+          problems = []
+          warnings = []
+
+          if not base or set(base) == {"0"}:
+              print("No base revision to compare against; nothing to check.")
+              sys.exit(0)
+
+          for rev in (base, head):
+              if git("cat-file", "-e", rev + "^{commit}").returncode != 0:
+                  git("fetch", "--no-tags", "--depth=50", "origin", rev)
+
+          mb = git("merge-base", base, head)
+          if mb.returncode == 0 and mb.stdout.strip():
+              base = mb.stdout.strip()
+
+          before = tree(base)
+          after = tree(head)
+
+          if before == after:
+              problems.append(
+                  "This change lands nothing: the tree is identical to %s. The commit was probably made "
+                  "against files that were never staged, so the branch would arrive identical to its base."
+                  % base[:10])
+
+          removed = sorted(set(before) - set(after))
+          if removed and not allow_removal:
+              for path in removed[:50]:
+                  problems.append("File removed: %s" % path)
+              if len(removed) > 50:
+                  problems.append("... and %d more removed files" % (len(removed) - 50))
+              problems.append("If the removal is intended, add the 'file-removal' label "
+                              "(or put [allow-file-removal] in the commit message).")
+
+          changed = [p for p in after if p in before and after[p] != before[p]]
+          for path in changed[:200]:
+              history = git("rev-list", "-n", "30", base, "--", path).stdout.split()
+              for commit in history:
+                  blob = git("rev-parse", "%s:%s" % (commit, path))
+                  if blob.returncode == 0 and blob.stdout.strip() == after[path]:
+                      problems.append("File reverted: %s now holds the content it had in %s, "
+                                      "overwriting a newer version" % (path, commit[:10]))
+                      break
+
+          added = sorted(set(after) - set(before))
+          names = {}
+          for path in after:
+              names.setdefault(os.path.basename(path).lower(), []).append(path)
+          for path in added:
+              others = [p for p in names.get(os.path.basename(path).lower(), []) if p != path]
+              if others:
+                  warnings.append("Same name as %s: %s" % (others[0], path))
+
+          print("Compared %s with %s: %d files, %d added, %d removed, %d changed"
+                % (base[:10], head[:10], len(after), len(added), len(removed), len(changed)))
+          for w in warnings:
+              print("note: " + w)
+          for p in problems:
+              print("FAIL: " + p)
+          sys.exit(1 if problems else 0)
+          PY
