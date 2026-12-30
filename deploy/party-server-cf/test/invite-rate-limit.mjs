@@ -123,12 +123,16 @@ async function main() {
 
   console.log('\n[3] A repeated miss does not reach the room again');
   const missAddress = address();
-  const cold = await get(`/invite/${miss}`, missAddress);
+  // A code of its own: the allowance above spent twenty lookups on [miss], and
+  // the first of them is what put that code in the cache. Asking about it here
+  // would be answered from the cache and would prove nothing about a cold miss.
+  const coldCode = unknownCode();
+  const cold = await get(`/invite/${coldCode}`, missAddress);
   check('a code that does not exist gets the "party not found" page with 404', cold.status === 404,
     `status=${cold.status}`);
   check('the first miss was answered by the room, not from a cache',
     cold.headers.get(CACHE_HEADER) === null, `${CACHE_HEADER}=${cold.headers.get(CACHE_HEADER)}`);
-  const warm = await get(`/invite/${miss}`, missAddress);
+  const warm = await get(`/invite/${coldCode}`, missAddress);
   check('the second miss on the same code is served from the cache',
     warm.status === 404 && warm.headers.get(CACHE_HEADER) === 'hit',
     `status=${warm.status} ${CACHE_HEADER}=${warm.headers.get(CACHE_HEADER)}`);
