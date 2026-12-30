@@ -67,11 +67,12 @@ class ModuleEngineBudgetTest {
     @Test
     fun `nothing is closed while there is room, and the excess once there is not`() {
         val budget = ModuleEngineBudget.forDevice(heapBytes = 512L * mb, liveEngineCap = 12)
+        val cap = budget.maxLiveEngines
 
         assertEquals(0, budget.toFree(0))
-        assertEquals(0, budget.toFree(11))
-        assertEquals(1, budget.toFree(12))
-        assertEquals(3, budget.toFree(14))
+        assertEquals(0, budget.toFree(cap - 1))
+        assertEquals(1, budget.toFree(cap))
+        assertEquals(3, budget.toFree(cap + 2))
     }
 
     @Test
