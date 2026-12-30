@@ -552,7 +552,7 @@ private fun AudiobookHub(
             item(key = "audiobooks_page_title") {
                 BooksPageTitle(stringResource(R.string.audiobooks_title), large = true)
             }
-            item(key = "audiobook_entry") {
+            item(key = "audiobook_entry", contentType = "entry-card") {
                 EntryCard(
                     title = stringResource(R.string.audiobooks_title),
                     subtitle = stringResource(R.string.audiobooks_card_free),
@@ -564,7 +564,7 @@ private fun AudiobookHub(
             }
             // The door that adds a feed of his own, and the shelf of the ones already here. Both
             // sit on the hub with the books he is part way through, not behind the catalogue card.
-            item(key = "audiobook_add_feed") {
+            item(key = "audiobook_add_feed", contentType = "entry-card") {
                 EntryCard(
                     title = stringResource(R.string.feeds_add_card),
                     subtitle = stringResource(R.string.feeds_add_card_subtitle),
@@ -574,7 +574,7 @@ private fun AudiobookHub(
                 )
             }
             if (feeds.isNotEmpty()) {
-                item(key = "audiobook_feeds_shelf") {
+                item(key = "audiobook_feeds_shelf", contentType = "feed-shelf") {
                     Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3)) {
                         BooksSectionHeader(stringResource(R.string.feeds_yours))
                         LazyRow(
@@ -583,23 +583,31 @@ private fun AudiobookHub(
                         ) {
                             // Every feed is in the Library's own section as a row, so the
                             // shelf shows the app's thirteen and nothing is lost.
-                            items(feeds.take(SHELF_MAX_CARDS), key = { "feed:${it.id}" }) { feed ->
-                                FeedShelfCard(feed, FeedStore.unheard(feed)) { onOpenFeed(feed.id) }
+                            items(
+                                feeds.take(SHELF_MAX_CARDS),
+                                key = { "feed:${it.id}" },
+                                contentType = { _ -> "feed-card" },
+                            ) { feed ->
+                                FeedShelfCard(feed, FeedStore.unheard(feed), reduceMotion) { onOpenFeed(feed.id) }
                             }
                         }
                     }
                 }
             }
             if (recent.isNotEmpty()) {
-                item(key = "audiobook_continue") {
+                item(key = "audiobook_continue", contentType = "continue-shelf") {
                     Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3)) {
                         BooksSectionHeader(stringResource(R.string.audiobooks_continue))
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = BooksLayout.PageGutter),
                             horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
                         ) {
-                            items(recent, key = { "continue:${it.book.id}" }) { mark ->
-                                ContinueCard(mark, if (reduceMotion) Modifier else Modifier.animateItem()) {
+                            items(
+                                recent,
+                                key = { "continue:${it.book.id}" },
+                                contentType = { _ -> "continue-card" },
+                            ) { mark ->
+                                ContinueCard(mark, reduceMotion, if (reduceMotion) Modifier else Modifier.animateItem()) {
                                     onOpenBook(mark.book)
                                 }
                             }
@@ -608,13 +616,13 @@ private fun AudiobookHub(
                 }
             }
             if (history.rows.isNotEmpty()) {
-                item(key = "audiobook_history_title") {
+                item(key = "audiobook_history_title", contentType = "section-header") {
                     BooksSectionHeader(stringResource(R.string.audiobooks_history))
                 }
                 // What the record adds up to, above the rows it adds up: the books heard
                 // out and the time heard in them, counted from the build that started
                 // counting, and said so rather than left to read as all time.
-                item(key = "audiobook_history_totals") {
+                item(key = "audiobook_history_totals", contentType = "note") {
                     Text(
                         text = historyTotalsLine(totals),
                         style = MaterialTheme.typography.bodySmall,
@@ -622,15 +630,15 @@ private fun AudiobookHub(
                         modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
                     )
                 }
-                items(history.rows, key = { "history:${it.book.id}" }) { mark ->
-                    HistoryRow(mark, if (reduceMotion) Modifier else Modifier.animateItem()) {
+                items(history.rows, key = { "history:${it.book.id}" }, contentType = { _ -> "history-row" }) { mark ->
+                    HistoryRow(mark, reduceMotion, if (reduceMotion) Modifier else Modifier.animateItem()) {
                         onOpenBook(mark.book)
                     }
                 }
                 // A record long enough to be cut says it was cut, rather than
                 // ending at ten as if those were all the books there were.
                 if (history.capped) {
-                    item(key = "audiobook_history_capped") {
+                    item(key = "audiobook_history_capped", contentType = "note") {
                         Text(
                             text = stringResource(
                                 R.string.audiobooks_history_capped,
@@ -898,7 +906,7 @@ private fun AudiobookCatalogue(
                 item(key = "audiobooks_page_title") {
                 BooksPageTitle(stringResource(R.string.audiobooks_title))
             }
-            item(key = "audiobook_search") {
+            item(key = "audiobook_search", contentType = "search-field") {
                     BooksSearchField(
                         value = state.query,
                         onValueChange = { state.query = it },
@@ -914,21 +922,22 @@ private fun AudiobookCatalogue(
                 }
                 // Before anything is typed: what the country is listening to, and its books shelf.
                 if (term.isEmpty() && topShows.isNotEmpty()) {
-                    item(key = "podcast_top_shelf") {
-                        PodcastShelf(stringResource(R.string.podcasts_top), topShows) { openShow(it) }
+                    item(key = "podcast_top_shelf", contentType = "podcast-shelf") {
+                        PodcastShelf(stringResource(R.string.podcasts_top), topShows, reduceMotion) { openShow(it) }
                     }
                 }
                 if (term.isEmpty() && bookShows.isNotEmpty()) {
-                    item(key = "podcast_books_shelf") {
-                        PodcastShelf(stringResource(R.string.podcasts_books_shelf), bookShows) { openShow(it) }
+                    item(key = "podcast_books_shelf", contentType = "podcast-shelf") {
+                        PodcastShelf(stringResource(R.string.podcasts_books_shelf), bookShows, reduceMotion) { openShow(it) }
                     }
                 }
                 if (feedHits.isNotEmpty()) {
-                    items(feedHits, key = { "feedhit:${it.id}" }) { feed ->
+                    items(feedHits, key = { "feedhit:${it.id}" }, contentType = { _ -> "feed-row" }) { feed ->
                         FeedRow(
                             feed = feed,
                             unheard = FeedStore.unheard(feed),
                             source = stringResource(R.string.feeds_your_library),
+                            reduceMotion = reduceMotion,
                             modifier = Modifier.padding(horizontal = BooksLayout.PageGutter),
                         ) { onOpenFeed(feed.id) }
                     }
@@ -937,7 +946,7 @@ private fun AudiobookCatalogue(
                 // an episode is the way into a show the show search never named, and the books keep
                 // their own group at the end of the podcasts rather than being buried under them.
                 if (term.isNotEmpty() && shows.isNotEmpty()) {
-                    item(key = "podcast_shows_title") {
+                    item(key = "podcast_shows_title", contentType = "section-header") {
                         BooksSectionHeader(stringResource(R.string.podcasts_shows))
                     }
                     // The view button in the top bar shapes the shows as well as the books.
@@ -946,7 +955,11 @@ private fun AudiobookCatalogue(
                     // a control that looked broken. A show is the same kind of thing as a
                     // book here - a cover with a name under it - so it takes the same answer.
                     if (grid) {
-                        items(shows.chunked(gridColumns), key = { row -> "showgrid:${PodcastSearch.key(row.first())}" }) { row ->
+                        items(
+                            shows.chunked(gridColumns),
+                            key = { row -> "showgrid:${PodcastSearch.key(row.first())}" },
+                            contentType = { _ -> "show-grid-row" },
+                        ) { row ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -955,23 +968,23 @@ private fun AudiobookCatalogue(
                                 horizontalArrangement = Arrangement.spacedBy(BooksLayout.Space3),
                             ) {
                                 row.forEach { show ->
-                                    PodcastShelfCard(show, Modifier.weight(1f)) { openShow(show) }
+                                    PodcastShelfCard(show, reduceMotion, Modifier.weight(1f)) { openShow(show) }
                                 }
                                 repeat(gridColumns - row.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     } else {
-                        items(shows, key = { "show:${PodcastSearch.key(it)}" }) { show ->
-                            PodcastShowRow(show, if (reduceMotion) Modifier else Modifier.animateItem()) { openShow(show) }
+                        items(shows, key = { "show:${PodcastSearch.key(it)}" }, contentType = { _ -> "show-row" }) { show ->
+                            PodcastShowRow(show, reduceMotion, if (reduceMotion) Modifier else Modifier.animateItem()) { openShow(show) }
                         }
                     }
                 }
                 if (term.isNotEmpty() && episodes.isNotEmpty()) {
-                    item(key = "podcast_episodes_title") {
+                    item(key = "podcast_episodes_title", contentType = "section-header") {
                         BooksSectionHeader(stringResource(R.string.feeds_episodes))
                     }
-                    items(episodes, key = { "episode:${it.id}" }) { hit ->
-                        PodcastEpisodeRow(hit, if (reduceMotion) Modifier else Modifier.animateItem()) {
+                    items(episodes, key = { "episode:${it.id}" }, contentType = { _ -> "episode-row" }) { hit ->
+                        PodcastEpisodeRow(hit, reduceMotion, if (reduceMotion) Modifier else Modifier.animateItem()) {
                             // An episode belongs to a show, so the tap goes to that show: its own page
                             // when it is already his, and its preview when it is not. What it must not
                             // do is drop him in front of an empty address box - he picked an episode,
@@ -987,7 +1000,7 @@ private fun AudiobookCatalogue(
                         }
                     }
                 }
-                if (term.isNotEmpty() && podcastsFailed) item(key = "podcasts_failed") {
+                if (term.isNotEmpty() && podcastsFailed) item(key = "podcasts_failed", contentType = "status-card") {
                     BooksStatusCard(
                         title = stringResource(R.string.podcasts_partial_title),
                         message = stringResource(R.string.podcasts_partial_message),
@@ -998,16 +1011,16 @@ private fun AudiobookCatalogue(
                 }
                 // The books keep their heading only when there is a books group to head: a query that
                 // found shows and no books should not leave an empty "Results" hanging over nothing.
-                if (term.isEmpty() || books.isNotEmpty() || loading || failed) item(key = "audiobook_list_title") {
+                if (term.isEmpty() || books.isNotEmpty() || loading || failed) item(key = "audiobook_list_title", contentType = "section-header") {
                     BooksSectionHeader(
                         stringResource(if (term.isEmpty()) R.string.audiobooks_popular else R.string.audiobooks_results),
                     )
                 }
                 when {
-                    loading && books.isEmpty() -> item(key = "audiobooks_loading") {
+                    loading && books.isEmpty() -> item(key = "audiobooks_loading", contentType = "skeleton") {
                         BooksShelfPlaceholder(label = stringResource(R.string.audiobooks_search_hint))
                     }
-                    failed && books.isEmpty() -> item(key = "audiobooks_error") {
+                    failed && books.isEmpty() -> item(key = "audiobooks_error", contentType = "status-card") {
                         BooksStatusCard(
                             title = stringResource(R.string.audiobooks_error),
                             message = stringResource(R.string.audiobooks_empty),
@@ -1017,7 +1030,7 @@ private fun AudiobookCatalogue(
                         )
                     }
                     books.isEmpty() && feedHits.isEmpty() && shows.isEmpty() && episodes.isEmpty() &&
-                        !podcastsLoading && !podcastsFailed -> item(key = "audiobooks_empty") {
+                        !podcastsLoading && !podcastsFailed -> item(key = "audiobooks_empty", contentType = "status-card") {
                         BooksStatusCard(
                             title = stringResource(R.string.podcasts_empty),
                             message = stringResource(R.string.podcasts_search_hint),
@@ -1052,18 +1065,18 @@ private fun AudiobookCatalogue(
                                 val mark = bookmarks.firstOrNull { it.book.id == book.id }
                                 val chapters = AudiobookCache.books[book.id]?.chapters?.asMarks() ?: mark?.chapters.orEmpty()
                                 val place = mark?.let { audiobookCardPlace(it.fileName, it.positionMs, chapters) }
-                                BookCard(book, place, Modifier.weight(1f), label = catalogueLabel) { onOpenBook(book) }
+                                BookCard(book, place, reduceMotion, Modifier.weight(1f), label = catalogueLabel) { onOpenBook(book) }
                             }
                             // The last row of an odd count keeps its card's width.
                             repeat(gridColumns - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 } else {
-                    items(books, key = { "book:${it.id}" }) { book ->
-                        BookRow(book, if (reduceMotion) Modifier else Modifier.animateItem(), label = catalogueLabel) { onOpenBook(book) }
+                    items(books, key = { "book:${it.id}" }, contentType = { _ -> "book-row" }) { book ->
+                        BookRow(book, reduceMotion, if (reduceMotion) Modifier else Modifier.animateItem(), label = catalogueLabel) { onOpenBook(book) }
                     }
                 }
-                if (hasMore && books.isNotEmpty()) item(key = "audiobooks_more") {
+                if (hasMore && books.isNotEmpty()) item(key = "audiobooks_more", contentType = "more") {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         // Melo's: one button, its label saying it is loading, disabled until the page
                         // arrives - not a second dead button while the request is in flight.
@@ -1123,7 +1136,7 @@ private fun AudiobookCatalogue(
                         )
                     }
                 }
-                item(key = "audiobook_credit") {
+                item(key = "audiobook_credit", contentType = "note") {
                     Text(
                         stringResource(R.string.audiobooks_credit),
                         modifier = Modifier.padding(horizontal = BooksLayout.PageGutter, vertical = BooksLayout.Space2),
@@ -1200,9 +1213,9 @@ private fun AudiobookDetail(
         ) {
             val shown = book
             if (shown == null) {
-                if (loading) item(key = "book_loading") {
+                if (loading) item(key = "book_loading", contentType = "skeleton") {
                     BooksShelfPlaceholder(label = stringResource(R.string.audiobooks_title))
-                } else if (failed) item(key = "book_error") {
+                } else if (failed) item(key = "book_error", contentType = "status-card") {
                     BooksStatusCard(
                         title = stringResource(R.string.audiobooks_book_error),
                         message = stringResource(R.string.audiobooks_error),
@@ -1212,7 +1225,7 @@ private fun AudiobookDetail(
                 }
                 return@LazyColumn
             }
-            item(key = "book_header") {
+            item(key = "book_header", contentType = "book-header") {
                 // The book opens rather than snapping: the header fades up a
                 // little from below, once, when the page arrives.
                 var settled by remember(shown.id) { mutableStateOf(false) }
@@ -1234,6 +1247,7 @@ private fun AudiobookDetail(
                         url = LibriVox.coverOf(shown.id),
                         contentDescription = null,
                         shape = BooksLayout.ArtworkShape,
+                        reduceMotion = reduceMotion,
                         modifier = Modifier.size(BooksLayout.HeaderArtwork),
                     )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(BooksLayout.Space1)) {
@@ -1256,7 +1270,7 @@ private fun AudiobookDetail(
                     }
                 }
             }
-            item(key = "book_play") {
+            item(key = "book_play", contentType = "book-play") {
                 val resumeAt = bookmark?.let { mark -> shown.chapters.indexOfFirst { it.fileName == mark.fileName }.takeIf { it >= 0 } }
                 val chapters = remember(shown) { shown.tracksOf(summary) }
                 Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space2)) {
@@ -1303,7 +1317,7 @@ private fun AudiobookDetail(
                     }
                 }
             }
-            if (shown.description.isNotBlank()) item(key = "book_description") {
+            if (shown.description.isNotBlank()) item(key = "book_description", contentType = "about") {
                 Text(
                     shown.description,
                     style = MaterialTheme.typography.bodySmall,
@@ -1312,12 +1326,22 @@ private fun AudiobookDetail(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            item(key = "book_chapters_title") { BooksSectionHeader(stringResource(R.string.audiobooks_chapters)) }
-            items(shown.chapters.size, key = { shown.chapters[it].fileName }) { index ->
+            item(
+                key = "book_chapters_title",
+                contentType = "section-header",
+            ) {
+                BooksSectionHeader(stringResource(R.string.audiobooks_chapters))
+            }
+            items(
+                shown.chapters.size,
+                key = { shown.chapters[it].fileName },
+                contentType = { _ -> "chapter-row" },
+            ) { index ->
                 val chapter = shown.chapters[index]
                 val chapters = remember(shown) { shown.tracksOf(summary) }
                 ChapterRow(
                     number = index + 1,
+                    reduceMotion = reduceMotion,
                     title = chapter.title,
                     durationSec = chapter.durationSec,
                     playing = bookmark?.fileName == chapter.fileName,
@@ -1336,7 +1360,12 @@ private fun AudiobookDetail(
  * anything yet, and the only way to find a show whose name he does not already know.
  */
 @Composable
-private fun PodcastShelf(title: String, shows: List<PodcastShow>, onOpen: (PodcastShow) -> Unit) {
+private fun PodcastShelf(
+    title: String,
+    shows: List<PodcastShow>,
+    reduceMotion: Boolean,
+    onOpen: (PodcastShow) -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(BooksLayout.Space3)) {
         BooksSectionHeader(title)
         LazyRow(
@@ -1347,9 +1376,13 @@ private fun PodcastShelf(title: String, shows: List<PodcastShow>, onOpen: (Podca
             // the list rather than show it: a shelf is a fixed order, so its place is its key.
             // A chart row is a row of cards, so it stops at the app's ceiling; the
             // shows below it in the same chart rotate in as the chart moves.
-            items(minOf(shows.size, SHELF_MAX_CARDS), key = { index -> "shelf:$index" }) { index ->
+            items(
+                minOf(shows.size, SHELF_MAX_CARDS),
+                key = { index -> "shelf:$index" },
+                contentType = { _ -> "show-card" },
+            ) { index ->
                 val show = shows[index]
-                PodcastShelfCard(show, Modifier.width(BooksLayout.ContinueCardWidth)) { onOpen(show) }
+                PodcastShelfCard(show, reduceMotion, Modifier.width(BooksLayout.ContinueCardWidth)) { onOpen(show) }
             }
         }
     }
@@ -1357,7 +1390,12 @@ private fun PodcastShelf(title: String, shows: List<PodcastShow>, onOpen: (Podca
 
 /** One show on a shelf: its cover, its name and who makes it. */
 @Composable
-private fun PodcastShelfCard(show: PodcastShow, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun PodcastShelfCard(
+    show: PodcastShow,
+    reduceMotion: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     Column(
         modifier
             .clickable(role = Role.Button, onClick = onClick)
@@ -1368,6 +1406,7 @@ private fun PodcastShelfCard(show: PodcastShow, modifier: Modifier = Modifier, o
             url = show.coverUrl,
             contentDescription = null,
             shape = BooksLayout.CardShape,
+            reduceMotion = reduceMotion,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f),
@@ -1387,7 +1426,7 @@ private fun PodcastShelfCard(show: PodcastShow, modifier: Modifier = Modifier, o
 
 /** A show a search found: its cover, its name, who makes it and how much of it there is. */
 @Composable
-private fun PodcastShowRow(show: PodcastShow, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun PodcastShowRow(show: PodcastShow, reduceMotion: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
         modifier
             .fillMaxWidth()
@@ -1401,6 +1440,7 @@ private fun PodcastShowRow(show: PodcastShow, modifier: Modifier = Modifier, onC
             url = show.coverUrl,
             contentDescription = null,
             shape = BooksLayout.ArtworkShape,
+            reduceMotion = reduceMotion,
             modifier = Modifier.size(BooksLayout.RowArtwork),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1446,6 +1486,7 @@ private fun PodcastShowRow(show: PodcastShow, modifier: Modifier = Modifier, onC
 @Composable
 internal fun PodcastEpisodeRow(
     hit: PodcastEpisodeHit,
+    reduceMotion: Boolean,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
@@ -1462,6 +1503,7 @@ internal fun PodcastEpisodeRow(
             url = hit.coverUrl,
             contentDescription = null,
             shape = BooksLayout.ArtworkShape,
+            reduceMotion = reduceMotion,
             modifier = Modifier.size(BooksLayout.RowArtwork),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1499,6 +1541,7 @@ internal fun PodcastEpisodeRow(
 @Composable
 private fun BookRow(
     book: AudiobookSummary,
+    reduceMotion: Boolean,
     modifier: Modifier = Modifier,
     label: String? = null,
     onClick: () -> Unit,
@@ -1516,6 +1559,7 @@ private fun BookRow(
             url = LibriVox.coverOf(book.id),
             contentDescription = null,
             shape = BooksLayout.ArtworkShape,
+            reduceMotion = reduceMotion,
             modifier = Modifier.size(BooksLayout.RowArtwork),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -1542,7 +1586,12 @@ private fun BookRow(
 
 /** A book he is partway through, as Melo draws it in the shelf above the list. */
 @Composable
-private fun ContinueCard(mark: AudiobookBookmark, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun ContinueCard(
+    mark: AudiobookBookmark,
+    reduceMotion: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     // The chapters the page is holding for the book, or the ones the bookmark
     // kept: a cold start has nothing fetched yet and the card still says where
     // he is, the same two sources the history row reads.
@@ -1560,6 +1609,7 @@ private fun ContinueCard(mark: AudiobookBookmark, modifier: Modifier = Modifier,
             url = LibriVox.coverOf(mark.book.id),
             contentDescription = null,
             shape = BooksLayout.CardShape,
+            reduceMotion = reduceMotion,
             modifier = Modifier.fillMaxWidth().aspectRatio(1f),
             progress = place?.bar,
         )
@@ -1608,6 +1658,8 @@ private fun cardPlaceLine(place: AudiobookCardPlace): String? {
 @Composable
 private fun ChapterRow(
     number: Int,
+    /** The page's own reading of the reduce-animation setting, so a list of chapters asks once. */
+    reduceMotion: Boolean,
     title: String,
     durationSec: Int?,
     playing: Boolean,
@@ -1629,6 +1681,7 @@ private fun ChapterRow(
             url = coverUrl,
             contentDescription = null,
             shape = BooksLayout.ArtworkShape,
+            reduceMotion = reduceMotion,
             modifier = Modifier.size(BooksLayout.RowArtwork),
         )
         Text(
@@ -1739,13 +1792,13 @@ private fun BookCard(
     book: AudiobookSummary,
     /** Where he got to in this book, or null for one he has never opened. */
     place: AudiobookCardPlace?,
+    reduceMotion: Boolean,
     modifier: Modifier = Modifier,
     label: String? = null,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val placeLine = place?.let { cardPlaceLine(it) }
     val scale by animateFloatAsState(
         // The dip is a movement like any other: with the setting on, the card
@@ -1776,6 +1829,7 @@ private fun BookCard(
             // Flat, as Melo's cards are: the cover's own rim is what separates it
             // from the page, and a card lifting on a shadow is a second kind of
             // surface beside every other card in the app.
+            reduceMotion = reduceMotion,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f),
@@ -1831,7 +1885,12 @@ private fun BookCard(
  * beside it would only say 100%.
  */
 @Composable
-private fun HistoryRow(mark: AudiobookBookmark, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun HistoryRow(
+    mark: AudiobookBookmark,
+    reduceMotion: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     // The chapters the page is holding, or the ones the bookmark kept. On a cold
     // start nothing has been fetched yet, and the row still has to say which
     // chapter he is in and how far in.
@@ -1863,7 +1922,6 @@ private fun HistoryRow(mark: AudiobookBookmark, modifier: Modifier = Modifier, o
     // bookmark is written every few seconds while he listens: a line that
     // restarted from nothing on every tick would flicker under him. It fills
     // from wherever it already is to wherever he is now.
-    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val reached = remember(mark.book.id) { Animatable(0f) }
     LaunchedEffect(mark.book.id, place?.percent) {
         reached.animateTo(
@@ -1884,6 +1942,7 @@ private fun HistoryRow(mark: AudiobookBookmark, modifier: Modifier = Modifier, o
             url = LibriVox.coverOf(mark.book.id),
             contentDescription = null,
             shape = BooksLayout.ArtworkShape,
+            reduceMotion = reduceMotion,
             modifier = Modifier.size(BooksLayout.RowArtwork),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
