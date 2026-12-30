@@ -423,19 +423,27 @@ jobs:
           import sys
           import xml.etree.ElementTree as ET
 
+          # Prints the centre of the node whose label is the needle: an exact match first,
+          # a contained one after, so "Settings" finds the row and not a sentence about it.
           path, needle = sys.argv[1], sys.argv[2].strip().lower()
           try:
               root = ET.parse(path).getroot()
           except Exception:
               sys.exit(1)
+          nodes = []
           for node in root.iter('node'):
               label = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip().lower()
-              if needle and needle in label:
-                  match = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
-                  if match:
-                      left, top, right, bottom = (int(v) for v in match.groups())
-                      print((left + right) // 2, (top + bottom) // 2)
-                      break
+              match = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+              if not label or not match:
+                  continue
+              left, top, right, bottom = (int(v) for v in match.groups())
+              nodes.append((label, (left + right) // 2, (top + bottom) // 2))
+          for exact in (True, False):
+              for label, x, y in nodes:
+                  if (label == needle) if exact else (needle in label):
+                      print(x, y)
+                      sys.exit(0)
+          sys.exit(1)
           PY
           cat > "$RUNNER_TEMP/t/walk.sh" <<'SH'
           set -u
@@ -450,10 +458,15 @@ jobs:
             adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
             adb pull /sdcard/ui.xml "$OUT/ui/$1.xml" >/dev/null 2>&1 || true
           }
-          findnode() {
+          coords=""
+          locate() {
             dump "$2"
-            [ -s "$OUT/ui/$2.xml" ] && python3 "$FIND" "$OUT/ui/$2.xml" "$1" || true
+            coords=""
+            [ -s "$OUT/ui/$2.xml" ] || return 1
+            coords=$(python3 "$FIND" "$OUT/ui/$2.xml" "$1" 2>/dev/null)
+            [ -n "$coords" ]
           }
+          tapcoords() { set -- $coords; adb shell input tap "$1" "$2" >/dev/null 2>&1; sleep 3; }
 
           note "installing the release APK"
           if ! adb install -r -g apk/TUNE-13-release.apk; then
@@ -462,38 +475,65 @@ jobs:
           fi
           adb shell pm list packages | grep -i tune13 | tee "$OUT/packages.txt"
           adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
-          sleep 12
+          sleep 10
 
-          note "looking for Settings"
-          settings=""
+          # A new install opens two welcome pages first: a name, then the YouTube sign-in,
+          # which can be skipped. Neither has anything to do with the row, but the app
+          # cannot be walked without them.
+          note "getting past the first-run pages to the home screen"
+          reached=0
           i=0
-          while [ "$i" -lt 12 ]; do
-            settings=$(findnode "settings" "home-$i")
-            [ -n "$settings" ] && break
+          while [ "$i" -lt 24 ]; do
+            n="step-$(printf %02d "$i")"
+            if locate "what should we call you" "$n"; then
+              note "first run: the name page"
+              if locate "your name" "$n"; then tapcoords; fi
+              adb shell input text "Tune13" >/dev/null 2>&1
+              sleep 1
+              if locate "next" "$n"; then tapcoords; fi
+              sleep 4
+              i=$((i+1))
+              continue
+            fi
+            if locate "skip sign in" "$n"; then
+              note "first run: skipping the sign-in page"
+              tapcoords
+              sleep 6
+              i=$((i+1))
+              continue
+            fi
+            if locate "settings" "$n"; then
+              note "home: the Settings control is there"
+              shot "05-home"
+              tapcoords
+              sleep 4
+              reached=1
+              break
+            fi
             sleep 5
             i=$((i+1))
           done
-          if [ -z "$settings" ]; then
-            echo "the app's Settings control was not on the home screen, so the row is NOT TESTED" > "$OUT/FAILED.txt"
-            shot "00-home"
+
+          if [ "$reached" -ne 1 ]; then
+            echo "the app never reached a home screen with a Settings control, so the row is NOT TESTED" > "$OUT/FAILED.txt"
+            shot "00-not-home"
             exit 1
           fi
-          note "Settings at $settings"
-          set -- $settings
-          adb shell input tap "$1" "$2"
-          sleep 4
-          shot "10-settings-top"
 
+          shot "10-settings-top"
           note "scrolling Settings for the Wear OS row"
           wear=""
           i=0
           while [ "$i" -lt 14 ]; do
-            wear=$(findnode "wear os" "settings-$i")
-            [ -n "$wear" ] && break
+            if locate "wear os" "settings-$(printf %02d "$i")"; then
+              wear="$coords"
+              break
+            fi
             adb shell input swipe 540 1700 540 700 250 >/dev/null 2>&1
             sleep 2
             i=$((i+1))
           done
+
           if [ -z "$wear" ]; then
             echo "the Wear OS row was not in Settings on this release build" > "$OUT/FAILED.txt"
             shot "11-settings-end"
@@ -502,14 +542,19 @@ jobs:
           note "the row is at $wear"
           set -- $wear
           shot "12-wear-row"
-          adb shell input tap "$1" "$2"
+          adb shell input tap "$1" "$2" >/dev/null 2>&1
           sleep 4
           shot "13-wear-page"
           dump "wear-page"
+          empty=""
+          if locate "no watch connected" "wear-page"; then
+            empty="the page says \"No watch connected\""
+          fi
           {
             echo "the Wear OS row was present in the release build and was tapped"
             echo "row at: $*"
-            echo "screenshots: 10-settings-top.png, 12-wear-row.png, 13-wear-page.png"
+            if [ -n "$empty" ]; then echo "$empty"; else echo "the empty state did not read as expected; see ui/wear-page.xml"; fi
+            echo "screenshots: 05-home.png, 10-settings-top.png, 12-wear-row.png, 13-wear-page.png"
           } > "$OUT/OK.txt"
           SH
           chmod +x "$RUNNER_TEMP/t/walk.sh"
