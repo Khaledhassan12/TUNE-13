@@ -17,6 +17,17 @@ import { readConfig, type Config, type Env } from './config';
 type PartyEntry = { createdAtMs: number; members: number };
 type PresenceEntry = { lastMs: number; platform: string };
 
+/**
+ * How often the per-address table is swept.
+ *
+ * One window: a row whose window has passed is worth no more than an absent
+ * one, so nothing is lost by leaving it for up to a window. The Go limiter
+ * sweeps about once a second; here every DELETE is a row written on a billed
+ * object, so the sweep runs on the request path at most once a window, and the
+ * ceiling below is what bounds the table in between.
+ */
+const SWEEP_INTERVAL_MS = 60_000;
+
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 }
@@ -25,6 +36,7 @@ export class Service implements DurableObject {
   private ctx: DurableObjectState;
   private env: Env;
   private cfg: Config;
+  private lastSweepMs = 0;
 
   constructor(ctx: DurableObjectState, env: Env) {
     this.ctx = ctx;
@@ -33,13 +45,24 @@ export class Service implements DurableObject {
     // The per-address counters, in a table of their own rather than in the
     // key-value API, because a count has to be decided by one statement: see
     // allow(). Created here so every instance has it before the first request.
+    // window_ms is per row so the sweep can tell which rows are still inside
+    // their window without knowing which caller wrote them.
     ctx.storage.sql.exec(
       `CREATE TABLE IF NOT EXISTS rate_window (
          key TEXT PRIMARY KEY,
          started_ms INTEGER NOT NULL,
-         count INTEGER NOT NULL
+         count INTEGER NOT NULL,
+         window_ms INTEGER NOT NULL DEFAULT 60000
        )`,
     );
+    // A table created before window_ms existed. Every window in this object is
+    // one minute, so the default is the right answer for the rows already in it.
+    const columns = ctx.storage.sql
+      .exec<{ name: string }>(`SELECT name FROM pragma_table_info('rate_window')`)
+      .toArray();
+    if (!columns.some((column) => column.name === 'window_ms')) {
+      ctx.storage.sql.exec(`ALTER TABLE rate_window ADD COLUMN window_ms INTEGER NOT NULL DEFAULT 60000`);
+    }
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -117,27 +140,69 @@ export class Service implements DurableObject {
    * allowed against is the count that includes it. test/rate-limit-concurrent.mjs
    * holds this down: it fires three times each allowance at once from one
    * address and requires exactly the allowance to be answered.
+   *
+   * The same statement also holds the table to RATE_LIMIT_MAX_ENTRIES, because
+   * a row is only ever rewritten by the address that owns it: an address that
+   * asks once and never returns would otherwise leave its row behind for good
+   * and the table would grow with every address the object has ever seen. Two
+   * rules, both inside the one statement so neither can be raced:
+   *
+   * - A row whose window has passed is removed by [sweep], at most once a
+   *   window. That cannot change any decision: allow() resets such a row to a
+   *   count of one on the next request anyway, so the row is already worth
+   *   what an absent row is worth.
+   * - A key that is not in the table and would take it past the ceiling is
+   *   refused rather than added, and refused is what an address over its
+   *   allowance gets too: the same 429, because the address is asking for more
+   *   than the table can hold a place for. A key already in the table is
+   *   always served, so the ceiling never shortens somebody's live allowance.
+   *   The Go limiter answers the same way at its own maxKeys.
    */
   private async allow(key: string, windowMs: number, limit: number): Promise<boolean> {
     if (limit <= 0) return true;
     const now = nowMs();
-    const row = this.ctx.storage.sql
+    this.sweep(now);
+    // Zero or less means no ceiling, which is a ceiling no table can reach.
+    const cap = this.cfg.rateLimitMaxEntries > 0 ? this.cfg.rateLimitMaxEntries : Number.MAX_SAFE_INTEGER;
+    const rows = this.ctx.storage.sql
       .exec<{ count: number }>(
-        `INSERT INTO rate_window (key, started_ms, count) VALUES (?, ?, 1)
+        `INSERT INTO rate_window (key, started_ms, count, window_ms)
+         SELECT ?, ?, 1, ?
+         WHERE EXISTS (SELECT 1 FROM rate_window WHERE key = ?)
+            OR (SELECT COUNT(*) FROM rate_window WHERE ? - started_ms < window_ms) < ?
          ON CONFLICT(key) DO UPDATE SET
-           count = CASE WHEN ? - rate_window.started_ms >= ? THEN 1 ELSE rate_window.count + 1 END,
-           started_ms = CASE WHEN ? - rate_window.started_ms >= ? THEN ? ELSE rate_window.started_ms END
+           count = CASE WHEN ? - rate_window.started_ms >= rate_window.window_ms THEN 1 ELSE rate_window.count + 1 END,
+           started_ms = CASE WHEN ? - rate_window.started_ms >= rate_window.window_ms THEN ? ELSE rate_window.started_ms END
          RETURNING count`,
         key,
         now,
-        now,
         windowMs,
+        key,
         now,
-        windowMs,
+        cap,
+        now,
+        now,
         now,
       )
-      .one();
-    return row.count <= limit;
+      .toArray();
+    // No row came back: the table is at its ceiling and this address is not in
+    // it. Nothing was written, which is the point.
+    if (rows.length === 0) return false;
+    return rows[0].count <= limit;
+  }
+
+  /**
+   * Removes the rows whose window has passed, at most once a window.
+   *
+   * The condition is the same arithmetic allow() resets a row on, so a row is
+   * only ever removed once it would have been reset to one anyway. lastSweepMs
+   * lives on the instance: a fresh one sweeps on its first request, which is
+   * also the first moment it could have written a row.
+   */
+  private sweep(now: number): void {
+    if (this.lastSweepMs !== 0 && now - this.lastSweepMs < SWEEP_INTERVAL_MS) return;
+    this.lastSweepMs = now;
+    this.ctx.storage.sql.exec(`DELETE FROM rate_window WHERE ? - started_ms >= window_ms`, now);
   }
 
   // ---------------------------------------------------------- party bookkeeping --

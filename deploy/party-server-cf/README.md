@@ -181,6 +181,19 @@ PARTY_BASE_URL=http://127.0.0.1:8787 npm run test:rate-limit
 fresh address and requires exactly the allowance to be answered, which is what
 holds the counter's read and its write together (see `Service.allow`).
 
+`rate-window-table.mjs` checks the table those two leave behind, and starts and
+stops its own server because it reads the object's SQLite between phases: a row
+outlives its window until the next request sweeps it, a row still inside its
+window survives the sweep, the table never holds more live rows than
+`RATE_LIMIT_MAX_ENTRIES`, an address already in the table keeps its allowance
+while the table is full, the counter still cannot overshoot a simultaneous
+burst, and a table written before the sweep existed is upgraded with its counts
+intact. It needs no arguments:
+
+```bash
+node test/rate-window-table.mjs
+```
+
 A real transcript, from that command (trimmed to the interesting frames):
 
 ```
@@ -293,8 +306,14 @@ self-healing, the nearest-copy index resolution, and the AutoPlay de-duplication
    ones younger than the 12 hour ceiling. A room that dies early keeps its slot
    until then. At the default of 50 it will never matter for a handful of
    friends.
-6. **`JAM_RATE_LIMIT_MAX_ENTRIES` is not enforced.** Limiter rows expire with
-   their window; the table is not capped at 10,000 entries.
+6. **`JAM_RATE_LIMIT_MAX_ENTRIES` is enforced, and the table is swept.** A row
+   whose window has passed is removed, at most once a window, on the request
+   path; rows still inside their window are never removed. At the ceiling, an
+   address that would need a new row is refused with the same 429 an address
+   over its allowance gets, and an address already in the table keeps its
+   allowance. Go sweeps about once a second because its table is in memory;
+   here every delete is a row written on a billed object, so the sweep is a
+   window apart and the ceiling bounds the table in between.
 7. **`JAM_CONNECTION_IDLE_MS` is not enforced.** The runtime closes dead sockets
    itself and the object hibernates rather than counting idle time.
 8. **`report` frames are accepted and ignored, with no drift log line.** The Go
@@ -344,6 +363,7 @@ src/codes.ts          six character codes and charitable normalisation
 src/clock.ts          the monotonic clock
 src/invite.ts         the invite landing page
 test/two-client.mjs   the two-client proof above
+test/rate-window-table.mjs  the limiter's table: sweep, ceiling, and the counter
 switch/switch-server.sh  point the app here, or put it back
 ```
 
