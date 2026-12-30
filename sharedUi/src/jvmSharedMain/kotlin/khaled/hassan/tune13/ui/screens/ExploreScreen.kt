@@ -110,7 +110,11 @@ fun ExploreScreen(
                         val rows = state.data.flatMap(MoodGenreSection::items)
                             .distinctBy { it.browseId to it.params }
                             .chunked(columns)
-                        items(rows, key = { row -> row.first().let { "${it.browseId}|${it.params}" } }) { row ->
+                        items(
+                            rows,
+                            key = { row -> row.first().let { "${it.browseId}|${it.params}" } },
+                            contentType = { _ -> "mood-genre-row" },
+                        ) { row ->
                             MoodGenreRow(row = row, columns = columns, onCategoryClick = onCategoryClick)
                         }
                     }
@@ -336,7 +340,7 @@ fun MoodGenrePlaylistsScreen(
             is UiState.Error -> item {
                 MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
             }
-            is UiState.Success -> items(state.data, key = { it.title }) { shelf ->
+            is UiState.Success -> items(state.data, key = { it.title }, contentType = { _ -> "shelf" }) { shelf ->
                 Shelf(shelf = shelf, onItemClick = onItemClick)
             }
         }

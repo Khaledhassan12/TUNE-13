@@ -137,7 +137,7 @@ fun LazyListScope.songListSkeleton(
     circular: Boolean = false,
     alpha: Float = 1f,
 ) {
-    items(count, key = { "$keyPrefix:$it" }) { index ->
+    items(count, key = { "$keyPrefix:$it" }, contentType = { _ -> "song-skeleton" }) { index ->
         Box(Modifier.graphicsLayer { this.alpha = alpha }) {
             SongRowSkeleton(index = index, circular = circular)
         }
@@ -146,7 +146,7 @@ fun LazyListScope.songListSkeleton(
 
 /** Reserved at the top of Play while Recents loads. */
 fun LazyListScope.recentlyPlayedSkeleton() {
-    item(key = "skeleton:recently-played") {
+    item(key = "skeleton:recently-played", contentType = "recents-skeleton") {
         Column(Modifier.padding(bottom = 26.dp)) {
             RecentsHeaderSkeleton()
             BoxWithConstraints {
@@ -198,7 +198,7 @@ fun ShelfSkeleton(index: Int = 0, cardWidth: Dp = SHELF_CARD_WIDTH, cardCorner: 
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             userScrollEnabled = false,
         ) {
-            items(3) { card ->
+            items(3, contentType = { _ -> "card-skeleton" }) { card ->
                 Column(Modifier.width(cardWidth)) {
                     ShimmerBox(
                         modifier = Modifier.width(cardWidth).aspectRatio(1f),
@@ -216,14 +216,14 @@ fun ShelfSkeleton(index: Int = 0, cardWidth: Dp = SHELF_CARD_WIDTH, cardCorner: 
 
 /** Home and Explore while the first page of shelves is still loading. */
 fun LazyListScope.feedSkeleton(shelves: Int = 3) {
-    items(shelves, key = { "skeleton:shelf:$it" }) { index ->
+    items(shelves, key = { "skeleton:shelf:$it" }, contentType = { _ -> "shelf-skeleton" }) { index ->
         ShelfSkeleton(index = index)
     }
 }
 
 /** Appended to the feed while a further page of shelves is on its way. */
 fun LazyListScope.feedMoreSkeleton() {
-    item(key = "skeleton:more") { ShelfSkeleton() }
+    item(key = "skeleton:more", contentType = "shelf-skeleton") { ShelfSkeleton() }
 }
 
 /**
@@ -239,7 +239,7 @@ fun ReplayCardRowSkeleton(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         userScrollEnabled = false,
     ) {
-        items(2) {
+        items(2, contentType = { _ -> "replay-card-skeleton" }) {
             ShimmerBox(
                 modifier = Modifier.width(300.dp).aspectRatio(1.586f),
                 shape = RoundedCornerShape(20.dp),
@@ -250,8 +250,8 @@ fun ReplayCardRowSkeleton(modifier: Modifier = Modifier) {
 
 /** The signed-in library: saved collections, then the run of liked tracks. */
 fun LazyListScope.librarySkeleton() {
-    item(key = "skeleton:library:shelf") { ShelfSkeleton() }
-    item(key = "skeleton:library:header") { SectionHeaderSkeleton(index = 1) }
+    item(key = "skeleton:library:shelf", contentType = "shelf-skeleton") { ShelfSkeleton() }
+    item(key = "skeleton:library:header", contentType = "header-skeleton") { SectionHeaderSkeleton(index = 1) }
     songListSkeleton(count = 7, keyPrefix = "skeleton:library:song")
 }
 
@@ -280,13 +280,13 @@ private fun DetailActionsSkeleton(isArtist: Boolean) {
  */
 fun LazyListScope.detailSkeleton(isArtist: Boolean) {
     if (isArtist) {
-        item(key = "skeleton:detail:actions") {
+        item(key = "skeleton:detail:actions", contentType = "actions-skeleton") {
             Column(Modifier.graphicsLayer { alpha = 0.4f }) {
                 DetailActionsSkeleton(isArtist = true)
                 Spacer(Modifier.height(22.dp))
             }
         }
-        item(key = "skeleton:detail:top") {
+        item(key = "skeleton:detail:top", contentType = "top-skeleton") {
             Column(Modifier.graphicsLayer { alpha = 0.4f }) {
                 SectionHeaderSkeleton()
                 // Top songs page four at a time — see [trackColumnWidth] for how
@@ -307,14 +307,14 @@ fun LazyListScope.detailSkeleton(isArtist: Boolean) {
                 }
             }
         }
-        item(key = "skeleton:detail:sections") {
+        item(key = "skeleton:detail:sections", contentType = "sections-skeleton") {
             Box(Modifier.graphicsLayer { alpha = 0.4f }) {
                 ShelfSkeleton(index = 2, cardCorner = 10.dp)
             }
         }
         return
     }
-    item(key = "skeleton:detail:actions") {
+    item(key = "skeleton:detail:actions", contentType = "actions-skeleton") {
         Column(Modifier.graphicsLayer { alpha = 0.4f }) {
             DetailActionsSkeleton(isArtist = false)
             Spacer(Modifier.height(20.dp))

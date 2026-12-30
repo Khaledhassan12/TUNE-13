@@ -446,6 +446,11 @@ fun BooksArtwork(
     url: String?,
     contentDescription: String?,
     shape: Shape,
+    /**
+     * The page's own reading of the reduce-animation setting, so a shelf of
+     * covers asks for it once rather than once per cover.
+     */
+    reduceMotion: Boolean,
     modifier: Modifier = Modifier,
     /**
      * How far into the book he is, drawn as a hairline along the cover's bottom
@@ -455,7 +460,6 @@ fun BooksArtwork(
     progress: Float? = null,
 ) {
     var arrived by remember(url) { mutableStateOf(false) }
-    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val reveal by animateFloatAsState(
         targetValue = if (arrived || reduceMotion) 1f else 0f,
         animationSpec = if (reduceMotion) snap() else tween(240),
@@ -470,7 +474,7 @@ fun BooksArtwork(
         // before a reduce-motion reveal snaps to one, which would otherwise leave
         // the cover's place empty and its still square unreachable.
         if (url != null && (!arrived || reveal < 1f)) {
-            CoverPlaceholder(Modifier.matchParentSize())
+            CoverPlaceholder(reduceMotion, Modifier.matchParentSize())
         }
         AsyncImage(
             model = url,
@@ -536,8 +540,7 @@ private val CoverProgressRim = 1.dp
  * and with the app's reduce-animation setting on it holds still instead.
  */
 @Composable
-private fun CoverPlaceholder(modifier: Modifier = Modifier) {
-    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+private fun CoverPlaceholder(reduceMotion: Boolean, modifier: Modifier = Modifier) {
     if (reduceMotion) {
         Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.4f)))
         return
