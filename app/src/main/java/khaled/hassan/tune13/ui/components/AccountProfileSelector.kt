@@ -132,7 +132,7 @@ fun AccountProfileSelector(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(20.dp, 12.dp, 20.dp, 4.dp))
                 }
-                items(account.profiles.size) { index ->
+                items(account.profiles.size, contentType = { _ -> "profile-row" }) { index ->
                     val profile = account.profiles[index]
                     ProfileRow(profile, account.accountId == activeAccountId && profile.profileId == activeProfileId,
                         managing, { onSelect(account, profile); onDismiss() }, { onRemoveAccount(account) })
