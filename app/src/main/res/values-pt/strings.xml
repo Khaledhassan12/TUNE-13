@@ -464,6 +464,7 @@
     <string name="start_sleep_timer">Iniciar temporizador</string>
     <string name="sources_no_lossless">Nenhuma fonte habilitada pode fornecer áudio lossless. Adicione um módulo personalizado para tocar arquivos lossless sem transcodificação.</string>
     <string name="sources_order_footer">Se uma fonte não tiver a faixa, o TUNE 13 tenta a próxima. Fontes acima do YouTube podem substituí-lo quando encontram uma versão melhor.</string>
+    <string name="store_unavailable">Não foi possível abrir os dados guardados desta vez. As alterações feitas aqui não serão mantidas depois de fechar a aplicação.</string>
     <string name="sources_order_header">Fontes, tentadas nesta ordem</string>
     <string name="sources_quality_capped">Esta conexão está definida abaixo de Alta qualidade, então os fluxos são transcodificados. Downloads não são afetados.</string>
     <string name="jiosaavn_mismatch_warning">Pode encontrar a versão errada de uma música. Ative por sua conta e risco.</string>

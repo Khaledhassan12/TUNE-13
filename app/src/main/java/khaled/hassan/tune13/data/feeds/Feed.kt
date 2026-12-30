@@ -193,15 +193,28 @@ object FeedStore {
     private val mutableExpanded = MutableStateFlow(true)
 
     /**
+     * Whether this launch could not open the library's own store.
+     *
+     * False until [init] has tried. [init] raises it while it opens the store and lowers it once
+     * the store is open, so true means the open threw. The Library reads it to say so where the
+     * podcasts would be: an empty list and an unopened store look identical on screen, and only
+     * one of them is a listener with no subscriptions. A subscription taken on such a launch is
+     * gone at the next one, because [publish] skips the write when the store is not open.
+     */
+    val storeUnavailable = MutableStateFlow(false)
+
+    /**
      * Called once from the application, before any screen asks. Every reader below works from
      * what this loaded, so a source resolving a queued episode needs no Context of its own.
      */
     fun init(context: Context) {
+        storeUnavailable.value = true
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val loaded = prefs.getString(KEY, null)?.let { runCatching { decode(it) }.getOrNull() } ?: FeedLibrary()
         mutableLibrary.value = loaded
         mutableFeeds.value = loaded.feeds
         mutableExpanded.value = prefs.getBoolean(KEY_EXPANDED, true)
+        storeUnavailable.value = false
     }
 
     /** Subscribed feeds, most recently fetched first. */

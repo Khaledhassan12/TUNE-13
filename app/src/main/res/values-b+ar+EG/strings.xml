@@ -771,6 +771,7 @@
     <string name="sleep_timer_fade_out_subtitle">بيوطّي الصوت تدريجيًا في آخر 30 ثانية</string>
     <string name="sources_no_lossless">مفيش مصدر مفعّل يقدر يوفّر صوت بدون فقدان. أضف إضافة لتشغيل ملفات بجودتها الأصلية من غير تحويل.</string>
     <string name="sources_order_footer">لو المصدر مش لاقي الأغنية أو مش متاح، TUNE 13 بيجرّب اللي بعده. المصادر اللي فوق YouTube ممكن تستبدل التسجيل لو رجّعت نتيجة أحسن.</string>
+    <string name="store_unavailable">تعذّر فتح البيانات المحفوظة هذه المرة. التغييرات التي تُجرى هنا لن تُحفظ بعد إغلاق التطبيق.</string>
     <string name="sources_order_header">المصادر بالترتيب ده</string>
     <string name="sources_quality_capped">الاتصال ده محدد على جودة أقل من العالية، فالبث بيتحوّل عشان يناسب الحد ده. التنزيلات مش بتتأثر.</string>
     <string name="jiosaavn_mismatch_warning">ممكن يختار نسخة غلط من الأغنية. فعّله على مسؤوليتك.</string>

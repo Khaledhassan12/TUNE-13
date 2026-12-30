@@ -44,7 +44,15 @@
     "REQUEST_MAX_BYTES": "16384",
     "WEBSOCKET_MAX_BYTES": "16384",
     "CONNECTION_IDLE_MS": "900000",
-    "ALLOWED_ORIGINS": "",
+    // Empty here would mean "no browser origin", not "any": isAllowedOrigin
+    // matches the list exactly, so a preflighted request and every browser
+    // presence ping are refused when nothing is listed. These two are the
+    // origins the web player runs on, the same pair the Go deployment lists
+    // (backend/deploy/tune13-jam.service): the Pages site that serves /app/,
+    // and its Vite dev server. The apps send no Origin at all and are
+    // unaffected either way, which is why an empty list never showed up as a
+    // broken phone.
+    "ALLOWED_ORIGINS": "https://khaledhassan12.github.io,http://localhost:5173",
     "PRESENCE_INTERVAL_SEC": "300",
     "PRESENCE_GRACE_SEC": "90",
     "PRESENCE_MAX_ENTRIES": "200000",

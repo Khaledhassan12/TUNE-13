@@ -164,8 +164,22 @@ npx wrangler dev --port 8787 \
 node test/two-client.mjs http://127.0.0.1:8787
 ```
 
-The two `--var`s exist only to make the proof quick and to let the browser
-handshake be exercised with an Origin. Neither is needed in production.
+The `STATE_HEARTBEAT_MS` override only makes the proof quick. The
+`ALLOWED_ORIGINS` one replaces the configured list with the test's own origin so
+the browser handshake can be exercised; the file's own value is the pair the web
+player actually runs on, and neither override is needed in production.
+
+The per-address limits have their own two scripts, and they want a server whose
+state has just been cleared (`rm -rf .wrangler/state`):
+
+```bash
+PARTY_BASE_URL=http://127.0.0.1:8787 npm run test:rate-limit
+```
+
+`rate-limit.mjs` walks the join and preview allowances one request at a time.
+`rate-limit-concurrent.mjs` fires three times each allowance at once from a
+fresh address and requires exactly the allowance to be answered, which is what
+holds the counter's read and its write together (see `Service.allow`).
 
 A real transcript, from that command (trimmed to the interesting frames):
 

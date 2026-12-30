@@ -14,10 +14,14 @@
  *   npx wrangler dev --port 8787
  *   node test/rate-limit.mjs http://127.0.0.1:8787
  *
+ * `npm run test:rate-limit` runs this and rate-limit-concurrent.mjs one after
+ * the other; both read the server from PARTY_BASE_URL when no argument is given,
+ * so `PARTY_BASE_URL=http://127.0.0.1:8787 npm run test:rate-limit` drives both.
+ *
  * The allowances are the ones in config.ts; set JOIN_RATE_PER_MINUTE /
  * PREVIEW_RATE_PER_MINUTE on the server if you change them here.
  */
-const BASE = (process.argv[2] || 'http://127.0.0.1:8787').replace(/\/$/, '');
+const BASE = (process.argv[2] || process.env.PARTY_BASE_URL || 'http://127.0.0.1:8787').replace(/\/$/, '');
 
 // The defaults in config.ts. A run against a server started with different
 // knobs should pass them on the command line: node test/rate-limit.mjs <base> <join> <preview>
@@ -30,10 +34,10 @@ function check(name, ok, detail) {
   console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}${detail === undefined ? '' : `\n          ${detail}`}`);
 }
 
-async function post(path, body) {
+async function post(path, body, ip) {
   const res = await fetch(`${BASE}${path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...(ip ? { 'CF-Connecting-IP': ip } : {}) },
     body: JSON.stringify(body),
   });
   const text = await res.text();
@@ -42,8 +46,8 @@ async function post(path, body) {
   return { status: res.status, json, text };
 }
 
-async function get(path) {
-  const res = await fetch(`${BASE}${path}`);
+async function get(path, ip) {
+  const res = await fetch(`${BASE}${path}`, { headers: ip ? { 'CF-Connecting-IP': ip } : {} });
   const text = await res.text();
   let json = null;
   try { json = JSON.parse(text); } catch { /* non-JSON body */ }
@@ -53,6 +57,18 @@ async function get(path) {
 function identity(name) {
   const suffix = Math.random().toString(16).slice(2, 10);
   return { userId: `user-${suffix}`, deviceId: `dev-${suffix}`, displayName: name };
+}
+
+/**
+ * An address of this run's own, from the range reserved for documentation.
+ *
+ * Cloudflare sets CF-Connecting-IP itself, so this is a local-server trick:
+ * `wrangler dev` passes the header through, which lets a run start from a clean
+ * allowance without clearing the server's state first. Every request in a walk
+ * has to share it, or the walk is measuring several addresses.
+ */
+function address() {
+  return `198.51.100.${Math.floor(Math.random() * 254) + 1}`;
 }
 
 async function firstRefusal(path, limit, attempt) {
@@ -70,7 +86,7 @@ async function main() {
   const health = await get('/healthz');
   check('GET /healthz -> 200 {ok:true}', health.status === 200 && health.json?.ok === true, JSON.stringify(health.json));
 
-  const created = await post('/api/parties', identity('Host'));
+  const created = await post('/api/parties', identity('Host'), address());
   check('a party exists to try the codes against', created.status === 201 && typeof created.json?.code === 'string',
     `status=${created.status}`);
   const code = created.json?.code;
@@ -80,8 +96,9 @@ async function main() {
   }
 
   console.log('\n[1] Joining');
+  const joinAddress = address();
   const join = await firstRefusal(`/api/parties/${code}/join`, JOIN_LIMIT,
-    (path, i) => post(path, identity(`Guest-${i}`)));
+    (path, i) => post(path, identity(`Guest-${i}`), joinAddress));
   check(`the first ${JOIN_LIMIT} joins from one address are answered`,
     join.at === JOIN_LIMIT + 1 || join.at === 0,
     `refused at attempt ${join.at || 'never'}`);
@@ -90,7 +107,9 @@ async function main() {
     join.res ? `${join.res.status} ${join.res.text.trim()}` : 'never refused');
 
   console.log('\n[2] Previewing');
-  const preview = await firstRefusal(`/api/parties/${code}/preview`, PREVIEW_LIMIT, (path) => get(path));
+  const previewAddress = address();
+  const preview = await firstRefusal(`/api/parties/${code}/preview`, PREVIEW_LIMIT,
+    (path) => get(path, previewAddress));
   check(`the first ${PREVIEW_LIMIT} previews from one address are answered`,
     preview.at === PREVIEW_LIMIT + 1 || preview.at === 0,
     `refused at attempt ${preview.at || 'never'}`);
@@ -101,7 +120,7 @@ async function main() {
   console.log('\n[3] The two counters are separate');
   check('the preview allowance is the smaller one',
     PREVIEW_LIMIT < JOIN_LIMIT, `join ${JOIN_LIMIT}, preview ${PREVIEW_LIMIT}`);
-  const joinAfterPreviews = await post(`/api/parties/${code}/join`, identity('Guest-after'));
+  const joinAfterPreviews = await post(`/api/parties/${code}/join`, identity('Guest-after'), joinAddress);
   check('spending the preview allowance does not change what a join is told',
     joinAfterPreviews.status === 429 && joinAfterPreviews.json?.error === 'join_rate_limited',
     `${joinAfterPreviews.status} ${joinAfterPreviews.text.trim()}`);

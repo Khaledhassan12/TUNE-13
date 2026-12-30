@@ -147,6 +147,19 @@ object SourceRegistry {
     val configs = MutableStateFlow<List<SourceConfig>>(emptyList())
 
     /**
+     * Whether this launch could not open the store behind [configs].
+     *
+     * False until [init] has tried, because nothing has failed yet: a test, a
+     * preview, or a process that never ran [init] has no evidence either way.
+     * [init] raises it while it is opening the store and lowers it once the
+     * store is open, so reading true means exactly that the open threw. The
+     * sources screen says so when it does, which is the honest version of what
+     * [publish] already does quietly: it skips the write when the store is not
+     * open, so an addon added on such a launch is gone at the next one.
+     */
+    val storeUnavailable = MutableStateFlow(false)
+
+    /**
      * Built instances, keyed by config id, rebuilt whenever [configs] changes.
      *
      * Held rather than constructed per call so that a source with any warmed
@@ -156,6 +169,12 @@ object SourceRegistry {
     private var instances: Map<String, MusicSource> = emptyMap()
 
     fun init(context: Context) {
+        // Published before the store is opened, because none of the built-in
+        // kinds needs it. A store that cannot open then costs the listener the
+        // sources they added themselves, not YouTube, which needs no
+        // configuration and is the only source a fresh install has.
+        publish(builtInsWithoutStore(), persist = false)
+        storeUnavailable.value = true
         // Same repair and degradation as AuthStore; see EncryptedPrefs.
         prefs = EncryptedPrefs.open(context, "tune13_sources", "tune13_sources_plain")
 
@@ -174,7 +193,17 @@ object SourceRegistry {
                 .putBoolean(KEY_JIOSAAVN_OPT_IN_V1, true)
                 .apply()
         }
+        storeUnavailable.value = false
     }
+
+    /**
+     * The built-in sources with nothing stored behind them.
+     *
+     * What [init] publishes before it opens the store: the same seeding a fresh
+     * install gets, which is YouTube on and JioSaavn off.
+     */
+    internal fun builtInsWithoutStore(): List<SourceConfig> =
+        sourcesForInit(emptyList(), forceJioSaavnOff = true)
 
     /**
      * Built-in seeding and one-time source migrations, kept pure for tests.

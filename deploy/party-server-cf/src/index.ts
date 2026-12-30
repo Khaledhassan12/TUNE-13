@@ -26,6 +26,35 @@ function jsonError(status: number, code: string, message: string): Response {
   return json(status, { error: code, message });
 }
 
+/**
+ * Set on the response of a request that the per-address gate allowed without
+ * having asked the counter, because the counter object could not be reached.
+ * Absent means the counter answered, so its absence is meaningful too.
+ *
+ * This is the trace the fail-open in [allowedToTry] leaves for the caller: the
+ * listener's app ignores a header it does not know, a script watching its own
+ * responses sees the limit it thought it was spending was not being counted,
+ * and a check that expects the limiter to be doing its job can fail on it.
+ */
+const COUNTER_HEADER = 'x-tune13-counter';
+const COUNTER_UNREACHABLE = 'unreachable';
+
+/**
+ * [res] with [headers] set, whether or not [res]'s own headers can be changed.
+ *
+ * A response that came back from a Durable Object has immutable headers, so
+ * setting one on it throws and the request answers 500 instead. Every party
+ * response this Worker passes on is one of those, which is why the copy is made
+ * here rather than at each call site. An upgrade is left alone: it cannot be
+ * copied, and it has no headers to add.
+ */
+function withHeaders(res: Response, headers: Record<string, string>): Response {
+  if (res.status === 101) return res;
+  const copy = new Response(res.body, res);
+  for (const [name, value] of Object.entries(headers)) copy.headers.set(name, value);
+  return copy;
+}
+
 function partyStub(env: Env, code: string): DurableObjectStub {
   return env.PARTY_ROOM.get(env.PARTY_ROOM.idFromName(code));
 }
@@ -38,6 +67,14 @@ function serviceStub(env: Env): DurableObjectStub {
  * Every call to the service object is best-effort. A bookkeeper that is
  * unreachable must not stop a party being created on a server whose whole job
  * is to be there when the other one is not.
+ *
+ * Null means the object could not be reached or answered with an error, and
+ * what that costs is left to each caller, because the answers differ: the join
+ * and preview gate allows the request (see [allowedToTry], which says why and
+ * what it lets through), the party totals answer zero, and a presence ping is
+ * given the interval it expects. It is logged rather than dropped, so a
+ * bookkeeper that has been down for an hour shows in the Worker's logs instead
+ * of only in the counters that quietly stopped counting.
  */
 async function serviceCall<T>(env: Env, path: string, body: unknown): Promise<T | null> {
   try {
@@ -46,12 +83,25 @@ async function serviceCall<T>(env: Env, path: string, body: unknown): Promise<T 
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.warn(`[service] ${path} answered ${res.status}; its caller decides what that costs`);
+      return null;
+    }
     return (await res.json()) as T;
-  } catch {
+  } catch (error) {
+    console.warn(`[service] ${path} unreachable: ${String(error)}`);
     return null;
   }
 }
+
+/**
+ * A gate's answer, and whether the counter was actually there to give it.
+ *
+ * The second half is not decoration: a gate that answered without the counter
+ * has allowed something it did not count, and the response says so through
+ * [COUNTER_HEADER]. Without it, a fail-open leaves no trace anywhere.
+ */
+type GateAnswer = { allow: boolean; counterReached: boolean };
 
 /**
  * The per-address gate on joining and on previewing a party.
@@ -60,11 +110,60 @@ async function serviceCall<T>(env: Env, path: string, body: unknown): Promise<T 
  * be reached the request is allowed rather than refused, because a party server
  * that stops accepting joins because its counter is down is worse than one that
  * is briefly over its own soft limits.
+ *
+ * That is a deliberate decision, taken by the project owner (Khaled Hassan) on
+ * 30 December 2026 while reviewing 1.21.3, and it is written out here so it
+ * cannot drift into a default nobody decided. It fails open, and it must not
+ * fail silently. The five things that decision carries:
+ *
+ * 1. Why open rather than closed. The failure mode is the counter Durable
+ *    Object not answering: evicted and slow to start, a bad deploy of this
+ *    Worker, or a Cloudflare incident on that object. Fail-closed would turn
+ *    that into "nobody can join or preview a party", on the server whose whole
+ *    purpose is to keep working when the other one does not. A backup that
+ *    refuses joins because its bookkeeper is down is not a backup.
+ * 2. What that window costs. While the counter is unreachable, joins and
+ *    previews from any address are unlimited, so a script guessing six-character
+ *    codes is answered as fast as the room will answer: a preview is one request
+ *    per guess and needs no token. The window lasts exactly as long as the
+ *    outage. Against 31^6 (about 887 million) codes, an hour of a few hundred
+ *    guesses a second is a fraction of a percent of the space, so the exposure
+ *    is a slowdown of the guessing barrier, not a key to it. Creates also lose
+ *    the per-address ceiling and the service-wide party ceiling, since both live
+ *    in the same object.
+ * 3. How it is observed. Three signals, none of them a guess: this function's
+ *    own `console.warn` (kept by the Worker's observability setting, visible in
+ *    `wrangler tail`), the `x-tune13-counter: unreachable` header on every
+ *    response the gate allowed without the counter, and `GET /healthz`, which
+ *    now pings the counter and answers `counter: "unreachable"` while it is
+ *    down. Before this, the answer was "none": the `catch` returned null and
+ *    nothing anywhere recorded that the limiter had stopped counting.
+ * 4. What still holds. No per-address limit at all, so say it plainly: nothing
+ *    in this Worker limits how fast one address can try codes during the window.
+ *    What is left is the room's own rules, which are enforced inside each party
+ *    and do not depend on the counter: the five-member ceiling, the control and
+ *    frame rate limits per socket, and the fact that a join needs a real code
+ *    and a device slot while a preview only reveals a party that exists. Party
+ *    codes stay random over the full alphabet, which is what makes the guessing
+ *    cost what it is.
+ * 5. Owner and date: Khaled Hassan, 30 December 2026, on review of 1.21.3. This
+ *    is his decision to revisit, not a maintenance detail: changing it to
+ *    fail-closed is a product decision about which failure the server should
+ *    prefer, and it should not be made by whoever is next in this file.
  */
-async function allowedToTry(env: Env, path: string, request: Request): Promise<boolean> {
+async function allowedToTry(env: Env, path: string, request: Request): Promise<GateAnswer> {
   const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
   const gate = await serviceCall<{ allow: boolean }>(env, path, { ip });
-  return gate === null || gate.allow;
+  if (gate === null) {
+    // The counter is down. Allow, for the reasons above, and mark the response.
+    return { allow: true, counterReached: false };
+  }
+  return { allow: gate.allow, counterReached: true };
+}
+
+/** The gate's answer, marked on the response when the counter was not there. */
+function markCounterUnreached(gate: GateAnswer, res: Response): Response {
+  return gate.counterReached ? res : withHeaders(res, { [COUNTER_HEADER]: COUNTER_UNREACHABLE });
 }
 
 async function serviceGet<T>(env: Env, path: string): Promise<T | null> {
@@ -105,10 +204,8 @@ export default {
       return new Response(null, { status: 204, headers: cors });
     }
 
-    const withCors = (res: Response): Response => {
-      for (const [k, v] of Object.entries(cors)) res.headers.set(k, v);
-      return res;
-    };
+    const withCors = (res: Response): Response =>
+      Object.keys(cors).length === 0 ? res : withHeaders(res, cors);
 
     // ---- routes that never touch a room -----------------------------------
     if (method === 'GET' && (path === '/' || path === '')) {
@@ -122,7 +219,20 @@ export default {
     }
 
     if (method === 'GET' && path === '/healthz') {
-      return withCors(json(200, { ok: true, serverMs: nowMs() }));
+      // The counter object is this Worker's one dependency, and the one whose
+      // absence changes what it enforces (see [allowedToTry]). Reported here,
+      // not enforced: the answer stays 200 while the counter is down, because
+      // the server is still serving parties, and a monitor that took it out of
+      // rotation for this would be removing the backup exactly when it is
+      // needed. What a monitor should alert on is this field.
+      const counter = await serviceGet<{ ok: boolean }>(env, '/__ping');
+      return withCors(
+        json(200, {
+          ok: true,
+          serverMs: nowMs(),
+          counter: counter === null ? COUNTER_UNREACHABLE : 'ok',
+        }),
+      );
     }
 
     if (method === 'GET' && path === '/api/time') {
@@ -195,7 +305,9 @@ export default {
           }),
         );
         if (res.status === 409 && res.headers.get('x-party-taken') === '1') continue;
-        return withCors(res);
+        // A create the gate allowed without the counter is marked like a join.
+        const marked = gate === null ? withHeaders(res, { [COUNTER_HEADER]: COUNTER_UNREACHABLE }) : res;
+        return withCors(marked);
       }
       return withCors(jsonError(503, 'code_exhausted', 'Could not allocate a party code.'));
     }
@@ -203,12 +315,11 @@ export default {
     // ---- everything else belongs to one room ------------------------------
     const joinMatch = path.match(/^\/api\/parties\/([^/]+)\/join$/);
     if (method === 'POST' && joinMatch) {
-      if (!(await allowedToTry(env, '/__join-check', request))) {
-        return withCors(
-          jsonError(429, 'join_rate_limited', 'Too many joins from this address. Please try again shortly.'),
-        );
-      }
-      return withCors(await partyStub(env, normalise(joinMatch[1])).fetch(request));
+      const gate = await allowedToTry(env, '/__join-check', request);
+      const answered = gate.allow
+        ? await partyStub(env, normalise(joinMatch[1])).fetch(request)
+        : jsonError(429, 'join_rate_limited', 'Too many joins from this address. Please try again shortly.');
+      return withCors(markCounterUnreached(gate, answered));
     }
 
     const leaveMatch = path.match(/^\/api\/parties\/([^/]+)\/leave$/);
@@ -218,12 +329,15 @@ export default {
 
     const previewMatch = path.match(/^\/api\/parties\/([^/]+)\/preview$/);
     if (method === 'GET' && previewMatch) {
-      if (!(await allowedToTry(env, '/__preview-check', request))) {
-        return withCors(
-          jsonError(429, 'preview_rate_limited', 'Too many party lookups from this address. Please try again shortly.'),
-        );
-      }
-      return withCors(await partyStub(env, normalise(previewMatch[1])).fetch(request));
+      const gate = await allowedToTry(env, '/__preview-check', request);
+      const answered = gate.allow
+        ? await partyStub(env, normalise(previewMatch[1])).fetch(request)
+        : jsonError(
+            429,
+            'preview_rate_limited',
+            'Too many party lookups from this address. Please try again shortly.',
+          );
+      return withCors(markCounterUnreached(gate, answered));
     }
 
     const getMatch = path.match(/^\/api\/parties\/([^/]+)$/);

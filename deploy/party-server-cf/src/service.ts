@@ -14,7 +14,6 @@
 import { nowMs } from './clock';
 import { readConfig, type Config, type Env } from './config';
 
-type RateEntry = { startedMs: number; count: number };
 type PartyEntry = { createdAtMs: number; members: number };
 type PresenceEntry = { lastMs: number; platform: string };
 
@@ -31,11 +30,26 @@ export class Service implements DurableObject {
     this.ctx = ctx;
     this.env = env;
     this.cfg = readConfig(env);
+    // The per-address counters, in a table of their own rather than in the
+    // key-value API, because a count has to be decided by one statement: see
+    // allow(). Created here so every instance has it before the first request.
+    ctx.storage.sql.exec(
+      `CREATE TABLE IF NOT EXISTS rate_window (
+         key TEXT PRIMARY KEY,
+         started_ms INTEGER NOT NULL,
+         count INTEGER NOT NULL
+       )`,
+    );
   }
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     switch (url.pathname) {
+      // What /healthz asks to find out whether this object is there at all.
+      // Deliberately touches no storage: a health check should not be the
+      // reason the counters are read.
+      case '/__ping':
+        return json({ ok: true });
       case '/__create-check':
         return this.createCheck(request);
       case '/__join-check':
@@ -87,18 +101,43 @@ export class Service implements DurableObject {
     return json({ allow: await this.allow(`${prefix}${ip}`, 60_000, limit) });
   }
 
-  /** Sliding-window counter in one row per key, as ipRateLimiter does. */
+  /**
+   * Sliding-window counter in one row per key, as ipRateLimiter does.
+   *
+   * One SQL statement, on purpose. This used to read the row, decide, and then
+   * write the count back, which is two storage operations with a decision
+   * between them; Durable Objects are single-threaded but a request can still
+   * be interleaved at an await, and a burst of eight simultaneous joins was
+   * measured spending one count between them. That is a limiter that lets
+   * through however many requests happen to arrive together, which is exactly
+   * the shape of an attack it is meant to stop.
+   *
+   * Here the window reset, the increment and the value the caller is judged on
+   * all happen inside SQLite in the same statement, so the count a request is
+   * allowed against is the count that includes it. test/rate-limit-concurrent.mjs
+   * holds this down: it fires three times each allowance at once from one
+   * address and requires exactly the allowance to be answered.
+   */
   private async allow(key: string, windowMs: number, limit: number): Promise<boolean> {
     if (limit <= 0) return true;
     const now = nowMs();
-    const entry = await this.ctx.storage.get<RateEntry>(key);
-    if (!entry || now - entry.startedMs >= windowMs) {
-      await this.ctx.storage.put(key, { startedMs: now, count: 1 } satisfies RateEntry);
-      return true;
-    }
-    if (entry.count >= limit) return false;
-    await this.ctx.storage.put(key, { startedMs: entry.startedMs, count: entry.count + 1 } satisfies RateEntry);
-    return true;
+    const row = this.ctx.storage.sql
+      .exec<{ count: number }>(
+        `INSERT INTO rate_window (key, started_ms, count) VALUES (?, ?, 1)
+         ON CONFLICT(key) DO UPDATE SET
+           count = CASE WHEN ? - rate_window.started_ms >= ? THEN 1 ELSE rate_window.count + 1 END,
+           started_ms = CASE WHEN ? - rate_window.started_ms >= ? THEN ? ELSE rate_window.started_ms END
+         RETURNING count`,
+        key,
+        now,
+        now,
+        windowMs,
+        now,
+        windowMs,
+        now,
+      )
+      .one();
+    return row.count <= limit;
   }
 
   // ---------------------------------------------------------- party bookkeeping --

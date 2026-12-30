@@ -8,7 +8,7 @@
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
     "test": "node test/two-client.mjs",
-    "test:rate-limit": "node test/rate-limit.mjs"
+    "test:rate-limit": "node test/rate-limit.mjs && node test/rate-limit-concurrent.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20250109.0",
