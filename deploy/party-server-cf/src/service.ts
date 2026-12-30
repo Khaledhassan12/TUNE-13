@@ -79,6 +79,8 @@ export class Service implements DurableObject {
         return this.rateCheck(request, 'jl:', this.cfg.joinRatePerMinute);
       case '/__preview-check':
         return this.rateCheck(request, 'pl:', this.cfg.previewRatePerMinute);
+      case '/__invite-check':
+        return this.rateCheck(request, 'il:', this.cfg.inviteRatePerMinute);
       case '/__party':
         return this.noteParty(request);
       case '/__presence':

@@ -90,6 +90,12 @@ var (
 	CreateRatePerMinute  = getInt("JAM_CREATE_RATE_PER_MINUTE", 2)
 	JoinRatePerMinute    = getInt("JAM_JOIN_RATE_PER_MINUTE", 20)
 	PreviewRatePerMinute = getInt("JAM_PREVIEW_RATE_PER_MINUTE", 12)
+	// The invite landing page asks the preview's question and shows the song too,
+	// so it carries a bucket of the same shape. Twenty rather than twelve
+	// because this is the page a shared link actually opens: a person opens it
+	// once, but several people in one house or behind one carrier address open
+	// the same link from one address, and a real invite must not be refused.
+	InviteRatePerMinute = getInt("JAM_INVITE_RATE_PER_MINUTE", 20)
 	RateLimitMaxEntries  = getInt("JAM_RATE_LIMIT_MAX_ENTRIES", 10000)
 	RequestMaxBytes      = int64(getInt("JAM_REQUEST_MAX_BYTES", 16*1024))
 	WebSocketMaxBytes    = int64(getInt("JAM_WEBSOCKET_MAX_BYTES", 16*1024))

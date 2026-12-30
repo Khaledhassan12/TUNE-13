@@ -267,7 +267,7 @@ Every route and every frame in `backend/README.md`, against this port:
 | `POST /api/presence` | yes | same validation and Origin rule |
 | `GET /api/stats/live` | yes | |
 | `GET /api/stats/live/badge.svg` | yes | same geometry |
-| `GET /invite/{code}` | yes | same page, same intent/deep links |
+| `GET /invite/{code}` | yes | same page, same intent/deep links, plus a per-address limit (difference 9) |
 | `GET /ws/parties/{code}` | yes | header token and subprotocol token, Origin gate |
 
 Client to server: `ping`, `sync`, `syncQueue`, `report`, and `control` with all
@@ -319,6 +319,13 @@ self-healing, the nearest-copy index resolution, and the AutoPlay de-duplication
 8. **`report` frames are accepted and ignored, with no drift log line.** The Go
    server logs drift over 1500ms. The behaviour that matters, never averaging a
    party towards a straggler, is identical.
+9. **The invite page is rate limited, and its misses are cached for a minute.**
+   `GET /invite/{code}` answers whether a code exists, how many are in the party
+   and what is playing, which is the preview's question plus the song, so it
+   carries the same kind of per-address bucket (`INVITE_RATE_PER_MINUTE`, 20 a
+   minute, its own bucket so it cannot spend a preview's allowance) and a 60
+   second cache in front of its not-found answers. The Go server has neither;
+   the door is there too, and it is reported rather than changed here.
 
 Nothing the app can observe differs. The app reads `welcome`, `pong`, `state`,
 `queue`, `members`, `error`, `bye`, `activity` and the REST bodies; every field

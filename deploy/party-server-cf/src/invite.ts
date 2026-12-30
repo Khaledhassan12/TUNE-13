@@ -90,3 +90,22 @@ export function renderInvite(page: InvitePage): string {
 export function normaliseInviteCode(raw: string): string {
   return normalise(raw);
 }
+
+/**
+ * The page an address gets when it has spent its invite allowance.
+ *
+ * Deliberately says nothing about the code it asked for: whether that code
+ * exists is exactly what the limit is there to stop an uninvited caller
+ * learning cheaply.
+ */
+export function renderInviteRateLimited(): string {
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tune 13 Listen Together - Too many invite lookups</title><style>${STYLE}</style></head>
+<body><div class="container">
+  <div class="badge"><span class="badge-dot offline"></span><span>Slow Down</span></div>
+  <h1>Too many invite lookups</h1>
+  <p class="subtitle">This address opened a lot of invite links in the last minute. Wait a minute, then open the link again.</p>
+  <p class="footer-note">If a friend sent you this invite, the link itself is fine.</p>
+</div></body></html>`;
+}
