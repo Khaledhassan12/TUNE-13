@@ -16,6 +16,9 @@ Four steps. The first one you do once, ever.
 
 ## 1. Deploy it (first time only, about 4 minutes)
 
+Production deploys for `tune13-party` run through Cloudflare Workers Builds from
+this directory on pushes to `main`.
+
 You need a Cloudflare account and Node.js. The free account takes **no card**.
 
 ```bash
