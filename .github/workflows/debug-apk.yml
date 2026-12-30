@@ -423,9 +423,19 @@ jobs:
           import sys
           import xml.etree.ElementTree as ET
 
-          # Prints the centre of the node whose label is the needle: an exact match first,
-          # a contained one after, so "Settings" finds the row and not a sentence about it.
-          path, needle = sys.argv[1], sys.argv[2].strip().lower()
+          # Prints the centre of a node, addressed three ways:
+          #   =Settings        its label is exactly this
+          #   class:edittext   its class contains this
+          #   Settings         its label is exactly this first, then contains it, so the
+          #                    row is found rather than a sentence that mentions it.
+          path, needle = sys.argv[1], sys.argv[2].strip()
+          mode = 'label'
+          if needle.lower().startswith('class:'):
+              mode, needle = 'class', needle[6:].strip().lower()
+          elif needle.startswith('='):
+              mode, needle = 'exact', needle[1:].strip().lower()
+          else:
+              needle = needle.lower()
           try:
               root = ET.parse(path).getroot()
           except Exception:
@@ -433,16 +443,20 @@ jobs:
           nodes = []
           for node in root.iter('node'):
               label = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip().lower()
+              klass = (node.get('class') or '').lower()
               match = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
-              if not label or not match:
+              if not match:
                   continue
               left, top, right, bottom = (int(v) for v in match.groups())
-              nodes.append((label, (left + right) // 2, (top + bottom) // 2))
-          for exact in (True, False):
-              for label, x, y in nodes:
-                  if (label == needle) if exact else (needle in label):
-                      print(x, y)
-                      sys.exit(0)
+              nodes.append((label, klass, (left + right) // 2, (top + bottom) // 2))
+          for label, klass, x, y in nodes:
+              if mode == 'class' and needle in klass:
+                  print(x, y); sys.exit(0)
+              if mode == 'exact' and label == needle:
+                  print(x, y); sys.exit(0)
+          for label, klass, x, y in nodes:
+              if mode == 'label' and needle in label:
+                  print(x, y); sys.exit(0)
           sys.exit(1)
           PY
           cat > "$RUNNER_TEMP/t/walk.sh" <<'SH'
@@ -458,6 +472,7 @@ jobs:
             adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
             adb pull /sdcard/ui.xml "$OUT/ui/$1.xml" >/dev/null 2>&1 || true
           }
+          labels() { grep -oE 'text="[^"]{1,50}"' "$OUT/ui/$1.xml" 2>/dev/null | sed 's/text=//' | tr '\n' ' '; }
           coords=""
           locate() {
             dump "$2"
@@ -467,6 +482,16 @@ jobs:
             [ -n "$coords" ]
           }
           tapcoords() { set -- $coords; adb shell input tap "$1" "$2" >/dev/null 2>&1; sleep 3; }
+          forward() {
+            for label in "next" "continue" "skip" "get started" "done" "allow" "not now"; do
+              if locate "$label" "$1"; then
+                note "tapping \"$label\""
+                tapcoords
+                return 0
+              fi
+            done
+            return 1
+          }
 
           note "installing the release APK"
           if ! adb install -r -g apk/TUNE-13-release.apk; then
@@ -477,40 +502,44 @@ jobs:
           adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
           sleep 10
 
-          # A new install opens two welcome pages first: a name, then the YouTube sign-in,
-          # which can be skipped. Neither has anything to do with the row, but the app
-          # cannot be walked without them.
-          note "getting past the first-run pages to the home screen"
+          # A new install opens two welcome pages before the app: a name, then the YouTube
+          # sign-in, which can be skipped. The row lives behind both.
+          note "walking to the home screen"
           reached=0
           i=0
-          while [ "$i" -lt 24 ]; do
+          while [ "$i" -lt 20 ]; do
             n="step-$(printf %02d "$i")"
+            dump "$n"
+            echo "$n: $(labels "$n")" >> "$OUT/walk.log"
             if locate "what should we call you" "$n"; then
-              note "first run: the name page"
-              if locate "your name" "$n"; then tapcoords; fi
-              adb shell input text "Tune13" >/dev/null 2>&1
-              sleep 1
-              if locate "next" "$n"; then tapcoords; fi
-              sleep 4
+              note "the first-run name page"
+              if locate "class:edittext" "$n"; then
+                tapcoords
+                adb shell input text "Tune13" >/dev/null 2>&1
+                sleep 2
+              fi
+              if locate "=next" "$n"; then tapcoords; else forward "$n" || true; fi
+              sleep 5
               i=$((i+1))
               continue
             fi
             if locate "skip sign in" "$n"; then
-              note "first run: skipping the sign-in page"
+              note "the sign-in page: skipping it"
               tapcoords
               sleep 6
               i=$((i+1))
               continue
             fi
-            if locate "settings" "$n"; then
+            if locate "=Settings" "$n"; then
               note "home: the Settings control is there"
               shot "05-home"
               tapcoords
-              sleep 4
+              sleep 5
               reached=1
               break
             fi
-            sleep 5
+            if [ "$i" -gt 2 ]; then forward "$n" || true; fi
+            sleep 4
             i=$((i+1))
           done
 
@@ -524,12 +553,14 @@ jobs:
           note "scrolling Settings for the Wear OS row"
           wear=""
           i=0
-          while [ "$i" -lt 14 ]; do
-            if locate "wear os" "settings-$(printf %02d "$i")"; then
+          while [ "$i" -lt 16 ]; do
+            n="settings-$(printf %02d "$i")"
+            if locate "wear os" "$n"; then
               wear="$coords"
               break
             fi
-            adb shell input swipe 540 1700 540 700 250 >/dev/null 2>&1
+            echo "$n: $(labels "$n")" >> "$OUT/walk.log"
+            adb shell input swipe 540 1700 540 800 250 >/dev/null 2>&1
             sleep 2
             i=$((i+1))
           done
@@ -543,9 +574,10 @@ jobs:
           set -- $wear
           shot "12-wear-row"
           adb shell input tap "$1" "$2" >/dev/null 2>&1
-          sleep 4
+          sleep 5
           shot "13-wear-page"
           dump "wear-page"
+          echo "wear-page: $(labels wear-page)" >> "$OUT/walk.log"
           empty=""
           if locate "no watch connected" "wear-page"; then
             empty="the page says \"No watch connected\""
