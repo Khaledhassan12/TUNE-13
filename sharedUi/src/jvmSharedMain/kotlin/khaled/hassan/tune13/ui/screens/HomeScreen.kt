@@ -297,7 +297,7 @@ fun HomeScreen(
                 }
             }
             if (onChipSelect != null && chips.isNotEmpty()) {
-                item(key = "home-chips") {
+                item(key = "home-chips", contentType = "chips") {
                     HomeChipRow(chips, selectedChip, onChipSelect)
                 }
             }
@@ -313,7 +313,7 @@ fun HomeScreen(
                 homeLayout.isVisible(HomeLayout.TOP_PICKS)
             ) {
                 when {
-                    !topPicks.isNullOrEmpty() -> item(key = "top-picks") {
+                    !topPicks.isNullOrEmpty() -> item(key = "top-picks", contentType = "top-picks") {
                         TopPicksShelf(
                             picks = topPicks,
                             listenerName = listenerName,
@@ -366,7 +366,7 @@ fun HomeScreen(
                     val tailError = loadMoreError
                     val retry = onRetryLoadMore
                     if (tailError != null && retry != null) {
-                        item(key = "home-more-error") { FeedRetryRow(tailError, retry) }
+                        item(key = "home-more-error", contentType = "retry-row") { FeedRetryRow(tailError, retry) }
                     }
                 }
             }
@@ -413,7 +413,7 @@ private fun HomeChipRow(
         contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
         horizontalArrangement = Arrangement.spacedBy(CHIP_SPACING),
     ) {
-        items(chips) { chip ->
+        items(chips, contentType = { _ -> "chip" }) { chip ->
             HomeChipItem(
                 title = chip.title,
                 selected = chip == selected,
@@ -512,7 +512,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeRows(
     layout.arrange(natural).withSpeedDialLeading(speedDialKey, layout).forEach { section ->
         when (section.key) {
             HomeLayout.TOP_PICKS -> when {
-                !topPicks.isNullOrEmpty() -> item(key = "top-picks") {
+                !topPicks.isNullOrEmpty() -> item(key = "top-picks", contentType = "top-picks") {
                     TopPicksShelf(
                         picks = topPicks,
                         listenerName = listenerName,
@@ -522,11 +522,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeRows(
                 }
                 topPicks == null && topPicksLoading -> topPicksSkeleton()
             }
-            HomeLayout.FIND_YOUR_MOOD -> item(key = "find-your-mood") {
+            HomeLayout.FIND_YOUR_MOOD -> item(key = "find-your-mood", contentType = "find-your-mood") {
                 FindYourMoodShelf(onMoodClick!!, onMoodsShowAll, moodSeed)
             }
             else -> shelfByKey[section.key]?.let { shelf ->
-                item(key = section.key) {
+                item(key = section.key, contentType = "shelf") {
                     val openItem: (ShelfItem) -> Unit = { item -> onItemClick(item, shelf.title) }
                     if (section.key == speedDialKey) {
                         val title = stringResource(Res.string.speed_dial)
@@ -598,7 +598,7 @@ private fun RecentShelf(
                 contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(shelf.items.chunked(RECENT_TRACKS_PER_COLUMN)) { column ->
+                items(shelf.items.chunked(RECENT_TRACKS_PER_COLUMN), contentType = { _ -> "track-column" }) { column ->
                     Column(Modifier.width(columnWidth)) {
                         column.forEach { item ->
                             RecentTrackRow(
@@ -1126,11 +1126,14 @@ internal fun Shelf(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            leadingCard?.let { card -> item(key = "leading") { card() } }
+            leadingCard?.let { card -> item(key = "leading", contentType = "leading-card") { card() } }
             // A row of cards stops at the app's ceiling of thirteen. What the feed put past
             // that comes round again as the feed refreshes, and every card's own page is
             // still one tap away.
-            itemsIndexed(shelf.items.take(SHELF_MAX_CARDS)) { index, item ->
+            itemsIndexed(
+                shelf.items.take(SHELF_MAX_CARDS),
+                contentType = { _, _ -> if (shelf.layout == ShelfLayout.VIDEO) "video-card" else "shelf-card" },
+            ) { index, item ->
                 if (shelf.layout == ShelfLayout.VIDEO) {
                     VideoShelfCard(
                         item = item,
