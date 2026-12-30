@@ -38,11 +38,13 @@ internal data class ModuleEngineBudget(
          * The narrowest an interpreter is allowed to get.
          *
          * A module keeps its own parsed index, a request body or two and the
-         * answer it is building. Squeezing below this would fail work that runs
-         * comfortably today, which is a worse trade than a smaller total on a
-         * phone that small.
+         * answer it is building, and it has always been allowed 64MB. This is
+         * deliberately generous — half of that — so that no module which works
+         * today starts failing: the total and the call gate are what bound the
+         * device, and a per-engine figure small enough to break a working
+         * module would trade one problem for a worse one.
          */
-        const val MIN_PER_ENGINE_BYTES = 16L * 1024 * 1024
+        const val MIN_PER_ENGINE_BYTES = 32L * 1024 * 1024
 
         /**
          * Half the app's heap, held between these two so neither end is absurd.
@@ -56,9 +58,12 @@ internal data class ModuleEngineBudget(
         private const val MAX_TOTAL_BYTES = 768L * 1024 * 1024
 
         /**
-         * [liveEngineCap] is the module cap, so a whole index still fits
-         * resident at once - the reason that number is what it is. Everything
-         * else follows from it and the device.
+         * [liveEngineCap] is the module cap, so a whole index fits resident at
+         * once - the reason that number is what it is. Where the device cannot
+         * afford that many engines at the per-engine floor, the count follows
+         * the budget down instead: a module that loses its interpreter is
+         * rebuilt from the JS [ModuleManager] already holds, which costs an
+         * evaluation and not a download.
          */
         fun forDevice(
             heapBytes: Long = Runtime.getRuntime().maxMemory(),
@@ -70,14 +75,15 @@ internal data class ModuleEngineBudget(
             // interpreter may ever be allowed" stays one number in one place.
             val perEngine = (total / liveEngineCap)
                 .coerceIn(MIN_PER_ENGINE_BYTES, ModuleSandboxPolicy.MEMORY_LIMIT_BYTES)
+            val engines = (total / perEngine).toInt().coerceIn(1, liveEngineCap)
             return ModuleEngineBudget(
                 perEngineBytes = perEngine,
-                maxLiveEngines = liveEngineCap,
+                maxLiveEngines = engines,
                 // Equal to the engine count on purpose: a call that cannot get
                 // an interpreter has to be able to wait for one of its own to
                 // come back, and that only finishes if the callers holding them
                 // are not themselves waiting at this gate.
-                maxConcurrentCalls = liveEngineCap,
+                maxConcurrentCalls = engines,
             )
         }
     }
