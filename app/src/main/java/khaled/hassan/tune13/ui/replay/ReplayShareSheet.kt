@@ -243,9 +243,9 @@ internal fun ShareAction(
             .clip(RoundedCornerShape(14.dp))
             .background(
                 if (plainFill != null && !accent) {
-                    background.copy(alpha = background.alpha * if (enabled) 1f else 0.4f)
+                    background.copy(alpha = background.alpha * if (enabled) 1f else 0.38f)
                 } else {
-                    background.copy(alpha = if (enabled) 1f else 0.4f)
+                    background.copy(alpha = if (enabled) 1f else 0.38f)
                 },
             )
             .clickable(enabled = enabled, onClick = onClick)

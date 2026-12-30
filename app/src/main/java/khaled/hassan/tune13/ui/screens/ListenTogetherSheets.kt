@@ -37,7 +37,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -178,32 +180,7 @@ internal fun GlowingAvatar(
                     shape = CircleShape,
                 ),
         )
-        if (url != null) {
-            AsyncImage(
-                model = url,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(size)
-                    .clip(CircleShape)
-                    .border(2.dp, Color.White.copy(alpha = 0.12f), CircleShape),
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .size(size)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .border(2.dp, Color.White.copy(alpha = 0.12f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Rounded.Person,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(size * 0.45f),
-                )
-            }
-        }
+        PartyFace(url = url, size = size)
     }
 }
 
@@ -1152,3 +1129,42 @@ private fun JamTapTrouble.actionRes(): Int = when (this) {
 /** @see ListenTogether.myAvatarUrl */
 @Composable
 internal fun rememberMyAvatar(): String? = ListenTogether.myAvatarUrl()
+
+/**
+ * The party's picture, or the default avatar when there is none to show: no
+ * photo on the account, not signed in, or a URL that cannot be fetched
+ * because the phone is offline. An empty circle reads as a missing person,
+ * which is the one thing this screen must not say when the only problem is
+ * the network — so a failed load falls back to the same avatar as no URL.
+ */
+@Composable
+private fun PartyFace(url: String?, size: Dp) {
+    var failed by remember(url) { mutableStateOf(false) }
+    if (url != null && !failed) {
+        AsyncImage(
+            model = url,
+            contentDescription = null,
+            onError = { failed = true },
+            modifier = Modifier
+                .size(size)
+                .clip(CircleShape)
+                .border(2.dp, Color.White.copy(alpha = 0.12f), CircleShape),
+        )
+    } else {
+        Box(
+            modifier = Modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(2.dp, Color.White.copy(alpha = 0.12f), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Rounded.Person,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(size * 0.45f),
+            )
+        }
+    }
+}

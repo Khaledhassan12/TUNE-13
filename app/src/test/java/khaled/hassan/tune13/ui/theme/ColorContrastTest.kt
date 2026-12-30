@@ -39,6 +39,17 @@ class ColorContrastTest {
     private val controlMinimum = 3.0
 
     /**
+     * What the segmented control's pill is held to against its own track.
+     *
+     * Below the 3:1 a shape normally wants, deliberately: the pill is upstream's
+     * (white on light, #636366 on dark) and the user asked for it by name. The
+     * reading is carried by the label on the pill, which stays at [textMinimum];
+     * this floor exists so a pill that fades into the track again - the 1.06:1
+     * the control once shipped - still fails the build.
+     */
+    private val pillAgainstTrackMinimum = 1.1
+
+    /**
      * Roles that are deliberately below the thresholds above, named, with the reason.
      *
      * `outline` only. It is the app's design as shipped in every release before this
@@ -107,8 +118,25 @@ class ColorContrastTest {
             DarkColors.surface,
         )
         assertRole("dark", "segmented label (unselected)", SegmentedControlPalette.trackLabelDark, track, textMinimum)
-        assertRole("dark", "segmented label (selected)", DarkColors.onSecondary, DarkColors.secondary, textMinimum)
-        assertRole("dark", "segmented pill against its track", DarkColors.secondary, track, controlMinimum)
+        assertRole(
+            "dark",
+            "segmented label (selected)",
+            SegmentedControlPalette.pillLabelDark,
+            SegmentedControlPalette.darkPill,
+            textMinimum,
+        )
+        // The pill is upstream's own, and it is deliberately the quieter of the
+        // two signals rather than 3:1 against the track: #636366 reads 2.84:1
+        // over the page and 2.13:1 over a card. The label above is what makes
+        // the selection readable; the floor here only catches a pill that has
+        // gone invisible again. See PillSegmentedControl.
+        assertRole(
+            "dark",
+            "segmented pill against its track",
+            SegmentedControlPalette.darkPill,
+            track,
+            pillAgainstTrackMinimum,
+        )
     }
 
     // ---- Light theme --------------------------------------------------------
@@ -166,16 +194,20 @@ class ColorContrastTest {
         assertRole(
             "light",
             "segmented label (selected)",
-            SegmentedControlPalette.trackLabelDark,
+            SegmentedControlPalette.pillLabelLight,
             SegmentedControlPalette.lightPill,
             textMinimum,
         )
+        // White on the light track is 1.22:1 over the page and 1.28:1 over a
+        // card: upstream's pill, kept because the design is theirs and the user
+        // chose it. The black label on it reads 21:1, so the selection is never
+        // a guess; the floor below only catches a pill that has gone invisible.
         assertRole(
             "light",
             "segmented pill against its track",
             SegmentedControlPalette.lightPill,
             track,
-            controlMinimum,
+            pillAgainstTrackMinimum,
         )
     }
 

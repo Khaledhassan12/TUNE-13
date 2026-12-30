@@ -108,6 +108,15 @@ class ContrastGuardTest {
 
         private const val AA_TEXT = 4.5
 
+        /**
+         * The segmented pill against its own track. Below 3:1 on purpose: the
+         * pill is upstream's (white on light, #636366 on dark) and the user chose
+         * it over our contrast pass. The label on the pill still has to clear
+         * [AA_TEXT]; this floor is only here so a pill that fades back into the
+         * track - the 1.06:1 the control once shipped - fails the build.
+         */
+        private const val PILL_AGAINST_TRACK = 1.1
+
         /** The number of role pairs the palette test resolves. Raise it when [pairs] grows. */
         private const val EXPECTED_PAIRS = 36
 
@@ -289,6 +298,9 @@ class ContrastGuardTest {
         val darkLabel = asColour(expression("trackLabelDark"))
         val lightLabel = asColour(expression("trackLabelLight"))
         val lightPill = asColour(expression("lightPill"))
+        val darkPill = asColour(expression("darkPill"))
+        val pillLabelLight = asColour(expression("pillLabelLight"))
+        val pillLabelDark = asColour(expression("pillLabelDark"))
 
         val dark = scheme("DarkColors")
         val light = scheme("LightColors")
@@ -305,16 +317,22 @@ class ContrastGuardTest {
         val checks = listOf(
             Triple("dark: an unselected label on the track over the page", contrast(darkLabel, darkTrackPage), AA_TEXT),
             Triple("dark: an unselected label on the track over a card", contrast(darkLabel, darkTrackCard), AA_TEXT),
-            Triple("dark: the selected label on the pill", contrast(role(dark, "onSecondary"), role(dark, "secondary")), AA_TEXT),
-            Triple("dark: the pill against the track over the page", contrast(role(dark, "secondary"), darkTrackPage), 3.0),
-            Triple("dark: the pill against the track over a card", contrast(role(dark, "secondary"), darkTrackCard), 3.0),
+            Triple("dark: the selected label on the pill", contrast(pillLabelDark, darkPill), AA_TEXT),
+            // The pill is upstream's and sits below 3:1 against its track by
+            // design - 2.84:1 over the page, 2.13:1 over a card. The label above
+            // is what makes the selection readable; this floor only catches a
+            // pill that has gone invisible.
+            Triple("dark: the pill against the track over the page", contrast(darkPill, darkTrackPage), PILL_AGAINST_TRACK),
+            Triple("dark: the pill against the track over a card", contrast(darkPill, darkTrackCard), PILL_AGAINST_TRACK),
             Triple("light: an unselected label on the track over the page", contrast(lightLabel, lightTrackPage), AA_TEXT),
             Triple("light: an unselected label on the track over a card", contrast(lightLabel, lightTrackCard), AA_TEXT),
-            // On light the pill is its own opaque grey, and its label is the same
-            // white the dark side uses on the track.
-            Triple("light: the selected label on the pill", contrast(darkLabel, lightPill), AA_TEXT),
-            Triple("light: the pill against the track over the page", contrast(lightPill, lightTrackPage), 3.0),
-            Triple("light: the pill against the track over a card", contrast(lightPill, lightTrackCard), 3.0),
+            // On light the pill is white and its label is black: 21:1, the
+            // strongest pairing in the control. The pill against the track is
+            // 1.15:1 over the page and 1.22:1 over a card, upstream's own
+            // design, kept by his instruction.
+            Triple("light: the selected label on the pill", contrast(pillLabelLight, lightPill), AA_TEXT),
+            Triple("light: the pill against the track over the page", contrast(lightPill, lightTrackPage), PILL_AGAINST_TRACK),
+            Triple("light: the pill against the track over a card", contrast(lightPill, lightTrackCard), PILL_AGAINST_TRACK),
         )
         val failures = checks.filter { it.second < it.third }.map {
             "%s is %.2f:1, under %.1f:1".format(it.first, it.second, it.third)

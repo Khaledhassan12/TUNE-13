@@ -332,7 +332,7 @@ internal fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) 
         modifier = Modifier
             .fillMaxWidth()
             .height(50.dp)
-            .alpha(if (enabled) 1f else 0.35f)
+            .alpha(if (enabled) 1f else 0.38f)
             .clip(RoundedCornerShape(25.dp))
             .background(MaterialTheme.colorScheme.primary)
             .clickable(enabled = enabled, onClick = onClick),

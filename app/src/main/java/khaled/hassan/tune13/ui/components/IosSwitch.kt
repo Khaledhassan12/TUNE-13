@@ -100,7 +100,7 @@ fun IosSwitch(
 
     Box(
         modifier = modifier
-            .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
+            .graphicsLayer { alpha = if (enabled) 1f else 0.38f }
             .then(
                 if (onCheckedChange != null) {
                     Modifier.minimumInteractiveComponentSize().toggleable(
