@@ -1769,6 +1769,11 @@ class PlaybackService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
 
+        // First, so a start that follows a process the phone killed is the one that says so:
+        // this is where the previous session's missing end is found. See [PlaybackStopRecord].
+        PlaybackStopRecord.install(this)
+        PlaybackStopRecord.started()
+
         if (khaled.hassan.tune13.data.innertube.Innertube.identity == null) {
             khaled.hassan.tune13.data.innertube.Innertube.cookie = khaled.hassan.tune13.auth.AuthStore(this).cookie
         }
@@ -9753,6 +9758,9 @@ class PlaybackService : MediaLibraryService() {
                 AppSettings.resonanceApiKey.value,
             )
 
+    /** Whether this service is ending because the task was swiped away with the stop switch on. */
+    private var stoppedByTaskRemoval = false
+
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
         mediaSession
 
@@ -9778,12 +9786,23 @@ class PlaybackService : MediaLibraryService() {
             eachPlayer { it.stop() }
             // Swiping the app away is somebody ending the music, not the phone killing it.
             PlaybackRecovery.notePlaying(false)
+            stoppedByTaskRemoval = true
             stopSelf()
         }
     }
 
 
     override fun onDestroy() {
+        // Why this service is going away, before anything it reads is torn down. The one case
+        // that leaves no line here is the process being taken, and the record works that out
+        // from the start that never got closed.
+        PlaybackStopRecord.ended(
+            when {
+                stoppedByTaskRemoval -> "the app was swiped away with the stop switch on"
+                player?.playWhenReady == true -> "the service ended while music was playing"
+                else -> "the service ended while nothing was playing"
+            },
+        )
         runCatching { unregisterReceiver(carConnectionReceiver) }
         runCatching { unregisterReceiver(screenStateReceiver) }
         crossfade?.cancelAutoMixVisual()
