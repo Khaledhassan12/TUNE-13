@@ -31,6 +31,14 @@ var (
 	store    = party.NewPartyStore()
 	hubInst  = hub.NewHub()
 	createLimiter = newIPRateLimiter(time.Minute, config.CreateRatePerMinute, config.RateLimitMaxEntries)
+	// Joining is the endpoint a code-guessing script hits. A six-character code
+	// over 31 symbols is 887 million combinations, which is only a barrier if
+	// trying them costs something; twenty a minute leaves a household behind one
+	// address — five members, a retry or two each — untouched.
+	joinLimiter = newIPRateLimiter(time.Minute, config.JoinRatePerMinute, config.RateLimitMaxEntries)
+	// Previews answer with no token at all and are the cheapest way to ask
+	// whether a code exists, so they get less room than a join.
+	previewLimiter = newIPRateLimiter(time.Minute, config.PreviewRatePerMinute, config.RateLimitMaxEntries)
 	presenceTracker = presence.NewTracker(
 		time.Duration(config.PresenceIntervalSec+config.PresenceGraceSec)*time.Second,
 		config.PresenceMaxEntries,
@@ -447,6 +455,10 @@ func handleCreateParty(w http.ResponseWriter, r *http.Request) {
 }
 
 func handleJoinParty(w http.ResponseWriter, r *http.Request) {
+	if !joinLimiter.Allow(clientIP(r)) {
+		jsonError(w, http.StatusTooManyRequests, "join_rate_limited", "Too many joins from this address. Please try again shortly.")
+		return
+	}
 	code := r.PathValue("code")
 	var req protocol.JoinRequest
 	if !decodeJSONBody(w, r, &req) {
@@ -505,9 +517,16 @@ func handleJoinParty(w http.ResponseWriter, r *http.Request) {
 // can join. What it does not disclose is what the party is playing, its queue,
 // member or user ids, or anything that would let a caller act on the party.
 //
-// Not rate-limited beyond the service-wide limits: it takes no locks it does
-// not release, allocates a short slice, and creates nothing.
+// Cheap — it takes no locks it does not release, allocates a short slice and
+// creates nothing — but not free: it answers "does this code exist, and who is
+// in it" to anyone who asks, without a token. That makes it the quietest way to
+// walk the code space, so it carries its own per-address limit, tighter than
+// the join's because a person opening an invite link asks a handful of times.
 func handlePreviewParty(w http.ResponseWriter, r *http.Request) {
+	if !previewLimiter.Allow(clientIP(r)) {
+		jsonError(w, http.StatusTooManyRequests, "preview_rate_limited", "Too many party lookups from this address. Please try again shortly.")
+		return
+	}
 	code := r.PathValue("code")
 	p, err := store.Get(code)
 	if err != nil {

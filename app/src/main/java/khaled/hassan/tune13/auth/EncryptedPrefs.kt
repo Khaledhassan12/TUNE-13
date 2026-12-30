@@ -14,13 +14,14 @@ import khaled.hassan.tune13.data.DebugLog as Log
  * Keystore key, and the Keystore key never leaves the device. Anything that
  * restores the file without the key (auto-backup, a device transfer) leaves a
  * keyset nothing can unwrap: every open fails with keymint's
- * `VERIFICATION_FAILED`, measured on-device on every launch, and the old
- * fallback then kept credentials in plain prefs forever. The file's contents
+ * `VERIFICATION_FAILED`, measured on-device on every launch. The file's contents
  * are unreadable either way, so it is deleted and recreated, and whatever the
  * plain fallback collected meanwhile is moved back in.
  *
- * A Keystore that can't be used at all, which a handful of OEM builds ship,
- * still degrades to the plain file rather than failing launch.
+ * [open] still degrades to the plain file for stores that are not credentials,
+ * which is what its callers want; [openSecure] never does, and a caller holding
+ * a credential decides for itself what to do without one (see
+ * [SecretStore][khaled.hassan.tune13.auth.SecretStore]).
  */
 internal object EncryptedPrefs {
 
@@ -40,28 +41,43 @@ internal object EncryptedPrefs {
      * Encrypted-only store for secrets that must never have a plaintext
      * fallback. Returns null when the Keystore/keyset cannot initialize or
      * read; callers must fail closed rather than write a plaintext copy.
+     *
+     * A keyset that no longer matches the device's Keystore is still recreated
+     * first: that is a repair of a file nothing can read, not a fallback.
      */
     fun openSecure(context: Context, name: String): SharedPreferences? =
-        runCatching { create(context.applicationContext, name) }.getOrNull()
+        resolveStrict(context.applicationContext, name)
 
-    private fun resolve(context: Context, name: String, plainName: String): SharedPreferences {
-        val encrypted = try {
+    /**
+     * The encrypted file, or null when this device's Keystore cannot be used.
+     * Never a plaintext file: what a caller does with null is its own policy.
+     */
+    private fun resolveStrict(context: Context, name: String): SharedPreferences? {
+        return try {
             create(context, name)
         } catch (e: Throwable) {
             val staleKeyset = isUnverifiable(e) &&
                 context.getSharedPreferences(name, Context.MODE_PRIVATE).contains(KEYSET_ENTRY)
             if (!staleKeyset) {
-                Log.w(TAG, "EncryptedSharedPreferences unavailable for $name, falling back: ${describe(e)}")
-                return context.getSharedPreferences(plainName, Context.MODE_PRIVATE)
+                Log.w(TAG, "EncryptedSharedPreferences unavailable for $name: ${describe(e)}")
+                return null
             }
             Log.w(TAG, "$name's keyset no longer matches this device's Keystore (${describe(e)}); recreating it")
             context.deleteSharedPreferences(name)
             try {
                 create(context, name)
             } catch (retry: Throwable) {
-                Log.w(TAG, "$name could not be recreated, falling back: ${describe(retry)}")
-                return context.getSharedPreferences(plainName, Context.MODE_PRIVATE)
+                Log.w(TAG, "$name could not be recreated: ${describe(retry)}")
+                null
             }
+        }
+    }
+
+    private fun resolve(context: Context, name: String, plainName: String): SharedPreferences {
+        val encrypted = resolveStrict(context, name)
+        if (encrypted == null) {
+            Log.w(TAG, "falling back to $plainName")
+            return context.getSharedPreferences(plainName, Context.MODE_PRIVATE)
         }
         moveIn(context, plainName, encrypted, name)
         return encrypted
@@ -85,7 +101,7 @@ internal object EncryptedPrefs {
      * every value reads back from the encrypted store, so a failure part-way
      * leaves it as the source of truth and the next launch tries again.
      */
-    private fun moveIn(context: Context, plainName: String, encrypted: SharedPreferences, name: String) {
+    internal fun moveIn(context: Context, plainName: String, encrypted: SharedPreferences, name: String) {
         val entries = context.getSharedPreferences(plainName, Context.MODE_PRIVATE).all
         if (entries.isEmpty()) return
         val edit = encrypted.edit()
