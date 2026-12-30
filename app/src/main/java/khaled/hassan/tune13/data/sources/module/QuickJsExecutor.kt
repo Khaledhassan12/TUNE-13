@@ -176,10 +176,11 @@ internal object QuickJsExecutor {
     /**
      * The one limit on how many module calls run at a time.
      *
-     * As wide as the budget is, so a whole index is still answered at once —
-     * what a search has always done — and no wider. A caller waiting here holds
-     * no interpreter, which is what leaves eviction something to close and what
-     * makes [MAX_MODULES] a cap rather than a preference.
+     * As wide as the budget is, so a whole index is answered at once wherever
+     * the phone can hold that many engines — what a search has always done —
+     * and no wider. A caller waiting here holds no interpreter, which is what
+     * leaves eviction something to close and what makes [MAX_MODULES] a cap
+     * rather than a preference.
      */
     private val engineGate = Semaphore(budget.maxConcurrentCalls)
 
