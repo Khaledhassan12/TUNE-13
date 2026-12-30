@@ -251,7 +251,7 @@ fun PlaylistPickerSheet(
                             modifier = Modifier.weight(1f),
                             contentPadding = WindowInsets.navigationBars.asPaddingValues(),
                         ) {
-                            items(shown, key = { it.playlistId }) { playlist ->
+                            items(shown, key = { it.playlistId }, contentType = { _ -> "playlist-row" }) { playlist ->
                                 val ticked = playlist.playlistId in selected
                                 PlaylistRow(
                                     playlist = playlist,
