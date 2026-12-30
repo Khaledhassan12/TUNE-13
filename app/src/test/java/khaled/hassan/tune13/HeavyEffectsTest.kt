@@ -94,6 +94,23 @@ class HeavyEffectsTest {
     }
 
     /**
+     * The order a rotation actually happens in: the new activity starts before the old one
+     * stops. The new window's watching must survive the old one's stop, or a phone that has been
+     * rotated once is never measured again.
+     */
+    @Test
+    fun theOldWindowStoppingDoesNotEndTheNewOnesWatching() {
+        val first = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val second = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+
+        HeavyEffects.watch(first)
+        HeavyEffects.watch(second)
+
+        assertFalse("the activity that was replaced may not stop the counting", HeavyEffects.mayStop(first))
+        assertTrue("the window on screen may", HeavyEffects.mayStop(second))
+    }
+
+    /**
      * The second defect: `watch` took the first activity it was given and ignored every one
      * after it, so after a rotation nobody counted the frames of the window on screen.
      */
