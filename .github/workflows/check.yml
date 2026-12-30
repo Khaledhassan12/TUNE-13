@@ -49,8 +49,11 @@ jobs:
       - name: Shared UI tests
         run: ./gradlew :sharedUi:jvmTest
 
+      # One variant, like the app's own tests: `test` would compile the whole
+      # phone source set four times (dev/prod x debug/release) to run the same
+      # two TV tests, and the gate is meant to be quick.
       - name: TV tests
-        run: ./gradlew :tv:test
+        run: ./gradlew :tv:testDevDebugUnitTest
 
       # Fails on new errors only; app/lint-baseline.xml carries the backlog that
       # predates this step.
