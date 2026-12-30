@@ -17,7 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 50
+          fetch-depth: 0
+          filter: blob:none
 
       - name: Compare the change with the commit it came from
         env:
@@ -63,8 +64,17 @@ jobs:
                   git("fetch", "--no-tags", "--depth=50", "origin", rev)
 
           mb = git("merge-base", base, head)
-          if mb.returncode == 0 and mb.stdout.strip():
-              base = mb.stdout.strip()
+          if mb.returncode != 0 or not mb.stdout.strip():
+              print("No common ancestor between %s and %s in this checkout; only checking that the "
+                    "change is not empty." % (base[:10], head[:10]))
+              before = tree(base)
+              after = tree(head)
+              if before == after:
+                  print("FAIL: This change lands nothing: the tree is identical to %s." % base[:10])
+                  sys.exit(1)
+              print("Change is not empty; deeper comparison skipped.")
+              sys.exit(0)
+          base = mb.stdout.strip()
 
           before = tree(base)
           after = tree(head)
