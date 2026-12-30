@@ -449,7 +449,9 @@ dependencies {
     implementation("io.ktor:ktor-server-websockets:3.5.2")
 
     // ---- YouTube stream extraction: live-benchmarked client catalog + cipher tiers ----
-    implementation("com.github.MetrolistGroup.innertubex:innertubex-android:v0.13.2")
+    // Same version as the phone app: one YouTube client, so a fix that lands
+    // there is not missing on the TV.
+    implementation("com.github.MetrolistGroup.innertubex:innertubex-android:v0.14.0")
 
     // ---- Stream resolution: NewPipe solves YouTube's signature + `n` throttling ----
     // Pinned to v0.26.3, not the newer v0.26.4: v0.26.4's player-JS parser fails with
@@ -476,7 +478,10 @@ dependencies {
     implementation("nl.dionsegijn:konfetti-compose:2.2.0")
 
     // ---- Auth/session storage ----
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    // Not dead weight: this module compiles the phone sources (see sourceSets,
+    // ../app/src/main/java), and auth/EncryptedPrefs.kt imports the library, so
+    // the TV compile needs it on its classpath. Kept at the phone app's version.
+    implementation("androidx.security:security-crypto:1.1.0")
 
     // ---- JS module execution: QuickJS VM for style source plugins ----
     // Held at InnerTubeX's version; the same VM runs QuickJsExecutor's module sources.

@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # On demand, so the gate can be run against a branch before it is proposed.
+  workflow_dispatch:
 
 concurrency:
   group: check-${{ github.workflow }}-${{ github.ref }}
@@ -41,6 +43,30 @@ jobs:
 
       - name: Shared tests
         run: ./gradlew :shared:jvmTest
+
+      # The two modules that ship but had no gate of their own. Both are plain
+      # JVM tests: no emulator, no device.
+      - name: Shared UI tests
+        run: ./gradlew :sharedUi:jvmTest
+
+      - name: TV tests
+        run: ./gradlew :tv:test
+
+      # Fails on new errors only; app/lint-baseline.xml carries the backlog that
+      # predates this step.
+      - name: Android lint
+        run: ./gradlew :app:lintDevDebug
+
+      - name: Upload lint results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-results
+          path: |
+            app/build/reports/lint-results-devDebug.html
+            app/build/reports/lint-results-devDebug.txt
+            app/lint-baseline.xml
+          if-no-files-found: warn
 
       - name: Upload the right-to-left render
         if: always()

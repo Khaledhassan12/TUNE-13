@@ -16,7 +16,7 @@ import org.junit.Test
  * segment or overstates a duration fails the same quiet way, so the numbers
  * below are checked against a real Tidal manifest rather than a made-up one.
  */
-class OfflineDashTest {
+class OfflineDashManifestTest {
 
     private companion object {
         /**
