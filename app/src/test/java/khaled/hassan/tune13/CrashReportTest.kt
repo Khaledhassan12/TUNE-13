@@ -81,4 +81,57 @@ class CrashReportTest {
         assertEquals(null, CrashReport.fromJson(JSONObject().toString()))
         assertEquals(null, CrashReport.fromJson("not json"))
     }
+
+    @Test
+    fun `an authorization header and its token never survive`() {
+        val dirty = "java.io.IOException: 401 from the api\n" +
+            "Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U\n" +
+            "\tat khaled.hassan.tune13.data.Http.get(Http.kt:88)"
+        val clean = CrashScrubber.scrub(dirty)
+        assertFalse("token leaked: $clean", clean.contains("eyJhbGciOiJIUzI1NiJ9"))
+        assertTrue("the reason was lost: $clean", clean.contains("401"))
+        assertTrue("the frame was lost: $clean", clean.contains("Http.kt:88"))
+    }
+
+    @Test
+    fun `a token with only its scheme in front of it never survives`() {
+        val clean = CrashScrubber.scrub("java.io.IOException: sent with Bearer abcdef1234567890 to the api")
+        assertFalse("token leaked: $clean", clean.contains("abcdef1234567890"))
+        assertTrue("the reason was lost: $clean", clean.contains("java.io.IOException"))
+    }
+
+    @Test
+    fun `cookies never survive`() {
+        val dirty = "java.lang.IllegalStateException: rejected\nCookie: SID=abc123def456; HSID=ghi789jkl012"
+        val clean = CrashScrubber.scrub(dirty)
+        assertFalse("cookie leaked: $clean", clean.contains("abc123def456"))
+        assertFalse("cookie leaked: $clean", clean.contains("ghi789jkl012"))
+        assertTrue("the reason was lost: $clean", clean.contains("rejected"))
+    }
+
+    @Test
+    fun `a token in a query parameter loses its value and keeps its name`() {
+        val dirty = "java.io.IOException: GET https://api.example.com/v1/items?access_token=ya29.a0AfH6SMBx&page=2"
+        val clean = CrashScrubber.scrub(dirty)
+        assertFalse("token leaked: $clean", clean.contains("ya29.a0AfH6SMBx"))
+        assertTrue("the parameter was lost: $clean", clean.contains("access_token=[redacted]"))
+        assertTrue("the rest of the query was lost: $clean", clean.contains("page=2"))
+    }
+
+    @Test
+    fun `api keys of a known shape never survive`() {
+        val dirty = "java.lang.IllegalStateException: rejected for AKIAIOSFODNN7EXAMPLE and " +
+            "AIzaSyD-1234567890abcdefghijklmnopqrstu and ghp_1234567890abcdefghijklmnopqrstuvwxyz"
+        val clean = CrashScrubber.scrub(dirty)
+        assertFalse("aws key leaked: $clean", clean.contains("AKIAIOSFODNN7EXAMPLE"))
+        assertFalse("google key leaked: $clean", clean.contains("AIzaSyD-1234567890abcdefghijklmnopqrstu"))
+        assertFalse("github token leaked: $clean", clean.contains("ghp_1234567890abcdefghijklmnopqrstuvwxyz"))
+        assertTrue("the reason was lost: $clean", clean.contains("rejected"))
+    }
+
+    @Test
+    fun `credentials carried in a url never survive`() {
+        val clean = CrashScrubber.scrub("java.io.IOException: refused https://khaled:hunter2@localhost:8080/feed")
+        assertFalse("password leaked: $clean", clean.contains("hunter2"))
+    }
 }
