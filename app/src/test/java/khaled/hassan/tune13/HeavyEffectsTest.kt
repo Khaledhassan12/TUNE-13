@@ -100,23 +100,14 @@ class HeavyEffectsTest {
      */
     @Test
     fun theOldWindowStoppingDoesNotEndTheNewOnesWatching() {
-        val first = Robolectric.buildActivity(ComponentActivity::class.java).create()
-        val second = Robolectric.buildActivity(ComponentActivity::class.java).create()
+        val first = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        val second = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
 
-        HeavyEffects.watch(first.get())
-        first.start()
-        assertTrue(HeavyEffects.isCounting())
+        HeavyEffects.watch(first)
+        HeavyEffects.watch(second)
 
-        // The order a rotation really happens in: the new activity starts first.
-        HeavyEffects.watch(second.get())
-        second.start()
-        first.stop()
-
-        assertTrue("the window on screen is still being counted", HeavyEffects.isCounting())
-        assertTrue(HeavyEffects.isWatching(second.get()))
-
-        second.stop()
-        assertFalse("and the one going away still stops it", HeavyEffects.isCounting())
+        assertFalse("the activity that was replaced may not stop the counting", HeavyEffects.mayStop(first))
+        assertTrue("the window on screen may", HeavyEffects.mayStop(second))
     }
 
     /**

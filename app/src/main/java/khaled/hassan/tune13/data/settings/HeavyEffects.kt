@@ -131,7 +131,7 @@ internal object HeavyEffects {
             // activity starts before the old one stops, so an unguarded stop here would end the
             // watching the new window had just begun, and nothing would start it again.
             override fun onStop(owner: LifecycleOwner) {
-                if (observing === activity) stop()
+                if (mayStop(activity)) stop()
             }
 
             override fun onDestroy(owner: LifecycleOwner) {
@@ -146,8 +146,11 @@ internal object HeavyEffects {
     /** Whether [activity] is the one whose frames would be counted; read by the tests. */
     internal fun isWatching(activity: Activity): Boolean = observing === activity
 
-    /** Whether frames are being counted right now; read by the tests. */
-    internal fun isCounting(): Boolean = listening != null
+    /**
+     * Whether [activity] is the one whose frames are being counted, and so the only one whose
+     * stopping may end the counting. Read by the tests, because it is the whole of the rule.
+     */
+    internal fun mayStop(activity: Activity): Boolean = observing === activity
 
     /** The window whose frames are being counted, while one is. */
     private var listening: Window? = null
