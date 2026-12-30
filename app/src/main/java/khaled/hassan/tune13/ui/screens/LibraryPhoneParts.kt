@@ -162,7 +162,23 @@ fun libraryLinks(): List<LibraryLink> {
 @Composable
 fun libraryPodcasts(onOpen: (ShelfItem) -> Unit) {
     val feeds by FeedStore.feeds().collectAsStateWithLifecycle()
-    if (feeds.isEmpty()) return
+    val storeUnavailable by FeedStore.storeUnavailable.collectAsStateWithLifecycle()
+    // An empty list and a library that could not be opened look the same on
+    // screen, and only one of them is a listener with no podcasts. So the
+    // section stays away when there is nothing to show, except on the launch
+    // where the store did not open, which says so in place of the shelf.
+    if (feeds.isEmpty() && !storeUnavailable) return
+    if (feeds.isEmpty() && storeUnavailable) {
+        Column(Modifier.padding(top = 4.dp, bottom = 22.dp)) {
+            Text(
+                text = stringResource(R.string.store_unavailable),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = PAGE_GUTTER),
+            )
+        }
+        return
+    }
     val expanded by FeedStore.libraryExpanded().collectAsStateWithLifecycle()
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     // The caret turns rather than being swapped for a second glyph, so the tap reads as the

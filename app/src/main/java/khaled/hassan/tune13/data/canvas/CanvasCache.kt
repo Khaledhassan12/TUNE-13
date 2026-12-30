@@ -7,6 +7,7 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
+import khaled.hassan.tune13.data.TrackLog
 import java.io.File
 
 /**
@@ -33,14 +34,26 @@ import java.io.File
 @UnstableApi
 object CanvasCache {
 
+    private const val TAG = "Tune 13"
+
     /**
-     * Small on purpose — a clip is a few seconds of video, not a song, and
+     * Small on purpose, a clip is a few seconds of video, not a song, and
      * this only needs to outlive one player screen's worth of looping, not
      * a library. [SimpleCache]'s own evictor reclaims the rest.
      */
     private const val CACHE_LIMIT_BYTES = 150L * 1024 * 1024
 
-    private lateinit var cache: SimpleCache
+    /**
+     * Null until [init] has opened it, and left null when [init] could not.
+     *
+     * It was `lateinit` and [dataSourceFactory] read it straight, so a launch
+     * whose start-up step failed threw `UninitializedPropertyAccessException`
+     * from inside the player's own construction, on every track with a clip.
+     * The cache is a saving, not a requirement: a clip that cannot be cached
+     * is a clip fetched again on every loop, which is what the app did before
+     * this class existed.
+     */
+    private var cache: SimpleCache? = null
 
     /** Opened once per process, alongside [khaled.hassan.tune13.playback.AudioCache.init]. */
     fun init(context: Context) {
@@ -53,14 +66,23 @@ object CanvasCache {
 
     /**
      * [upstream] wrapped so a clip already on disk never touches the
-     * network again — see the class doc for why that is the whole point.
+     * network again, see the class doc for why that is the whole point.
      * A cache write that fails (full disk, evicted mid-write) drops back to
      * plain streaming rather than surfacing as a playback error, the same
      * choice [khaled.hassan.tune13.playback.AudioCache] makes for audio.
+     *
+     * A cache that never opened is the same case, taken further: the clip
+     * streams uncached and the listener still sees it, where a bare read of
+     * the field used to take the player down with it.
      */
-    fun dataSourceFactory(upstream: DataSource.Factory): DataSource.Factory =
-        CacheDataSource.Factory()
-            .setCache(cache)
+    fun dataSourceFactory(upstream: DataSource.Factory): DataSource.Factory {
+        val open = cache ?: run {
+            TrackLog.w(TAG, "canvas cache is not open; clips stream uncached and re-fetch on every loop")
+            return upstream
+        }
+        return CacheDataSource.Factory()
+            .setCache(open)
             .setUpstreamDataSourceFactory(upstream)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+    }
 }

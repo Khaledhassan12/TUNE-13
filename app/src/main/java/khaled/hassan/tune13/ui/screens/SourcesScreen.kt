@@ -132,6 +132,10 @@ fun SourcesScreen(
 ) {
     val context = LocalContext.current
     val configs by SourceRegistry.configs.collectAsStateWithLifecycle()
+    // A launch whose source store could not be opened: the rows below are the
+    // built-in ones and anything the listener adds is not written, which the
+    // group's footer says rather than leaving them to find out at the next start.
+    val storeUnavailable by SourceRegistry.storeUnavailable.collectAsStateWithLifecycle()
     val wifiQuality by AppSettings.audioQualityWifi.collectAsStateWithLifecycle()
     val cellularQuality by AppSettings.audioQualityCellular.collectAsStateWithLifecycle()
     val metered by AppSettings.meteredConnection.collectAsStateWithLifecycle()
@@ -214,6 +218,10 @@ fun SourcesScreen(
         SettingsGroup(
             header = stringResource(R.string.sources_order_header),
             footer = buildString {
+                if (storeUnavailable) {
+                    append(stringResource(R.string.store_unavailable))
+                    append("\n\n")
+                }
                 append(stringResource(R.string.sources_order_footer))
                 if (cappedByQuality) {
                     append("\n\n")

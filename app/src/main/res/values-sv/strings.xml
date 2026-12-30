@@ -672,6 +672,7 @@
     <string name="start_sleep_timer">Starta timer</string>
     <string name="sources_no_lossless">Ingen aktiverad källa kan tillhandahålla förlustfritt ljud. Lägg till ett tillägg för att spela förlustfria filer utan omkodning.</string>
     <string name="sources_order_footer">Om en källa saknar ett spår eller inte kan nås försöker TUNE 13 med nästa. Källor ovanför YouTube kan ersätta dess inspelning när de returnerar en bättre version.</string>
+    <string name="store_unavailable">Sparade data kunde inte öppnas den här gången. Ändringar här sparas inte när appen stängs.</string>
     <string name="sources_order_header">Källor, testade i den här ordningen</string>
     <string name="sources_quality_capped">Den här anslutningen är inställd under Hög kvalitet, så strömmar omkodas för att passa den gränsen. Nedladdningar påverkas inte.</string>
     <string name="jiosaavn_mismatch_warning">Kan matcha fel version av en låt. Aktivera på egen risk.</string>
