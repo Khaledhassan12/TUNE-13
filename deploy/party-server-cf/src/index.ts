@@ -8,7 +8,7 @@
 import { nowMs } from './clock';
 import { CODE_LENGTH, newCode, normalise } from './codes';
 import { isAllowedOrigin, readConfig, type Config, type Env } from './config';
-import { renderInvite } from './invite';
+import { renderInvite, renderInviteRateLimited } from './invite';
 
 export { PartyRoom } from './party-room';
 export { Service } from './service';
@@ -38,6 +38,15 @@ function jsonError(status: number, code: string, message: string): Response {
  */
 const COUNTER_HEADER = 'x-tune13-counter';
 const COUNTER_UNREACHABLE = 'unreachable';
+
+/**
+ * Set on a "party not found" page that was answered from [inviteMisses]
+ * instead of by asking the room again.
+ *
+ * Same reason as [COUNTER_HEADER]: a cache is only worth having if a check can
+ * tell a cached answer from a fresh one. Absent means the room was asked.
+ */
+const INVITE_CACHE_HEADER = 'x-tune13-invite-cache';
 
 /**
  * [res] with [headers] set, whether or not [res]'s own headers can be changed.
@@ -272,7 +281,7 @@ export default {
     }
 
     if (method === 'GET' && path.startsWith('/invite/')) {
-      return withCors(await handleInvite(path.slice('/invite/'.length), url.origin, env, cfg));
+      return withCors(await handleInvite(path.slice('/invite/'.length), url.origin, env, cfg, request));
     }
 
     // ---- create: the Worker picks the code, the room accepts it -----------
@@ -429,7 +438,63 @@ function badgeSvg(online: number): string {
  */
 type InviteInfo = { exists: boolean; memberCount: number; songTitle: string; songArtist: string };
 
-async function handleInvite(rawCode: string, origin: string, env: Env, cfg: Config): Promise<Response> {
+/**
+ * How long a "no party behind this code" answer is reused, and how many of them
+ * are kept.
+ *
+ * The invite page is the cheapest door onto the code space: no token, no device
+ * slot, one request per guess. Once it is rate limited, the next thing a script
+ * does is spend its allowance on the same code over and over, and every one of
+ * those misses would otherwise be a request to a Durable Object that bills for
+ * being asked. So the answer is kept for a minute.
+ *
+ * A minute is short enough to be harmless in the other direction: a code is six
+ * random characters out of 887 million, so a code created in the minute after
+ * somebody happened to probe it is a collision nobody will hit in practice, and
+ * if it did happen the page would only be wrong for the rest of that minute.
+ *
+ * Bounded on purpose. A map keyed by something a stranger chooses and never
+ * emptied is the growth problem the limiter table already has; this one drops
+ * expired entries when it is full and then the oldest, so it cannot grow past
+ * its cap.
+ */
+const INVITE_MISS_TTL_MS = 60_000;
+const INVITE_MISS_MAX_ENTRIES = 1_000;
+const inviteMisses = new Map<string, number>();
+
+function inviteMissCached(code: string, now: number): boolean {
+  const until = inviteMisses.get(code);
+  if (until === undefined) return false;
+  if (until <= now) {
+    inviteMisses.delete(code);
+    return false;
+  }
+  return true;
+}
+
+function rememberInviteMiss(code: string, now: number): void {
+  if (inviteMisses.size >= INVITE_MISS_MAX_ENTRIES) {
+    for (const [key, until] of inviteMisses) {
+      if (until <= now) inviteMisses.delete(key);
+    }
+    // Still full of live entries: drop the oldest, which Map hands back in
+    // insertion order, so the map never grows past its cap.
+    while (inviteMisses.size >= INVITE_MISS_MAX_ENTRIES) {
+      const oldest = inviteMisses.keys().next();
+      if (oldest.done) break;
+      inviteMisses.delete(oldest.value);
+    }
+  }
+  inviteMisses.set(code, now + INVITE_MISS_TTL_MS);
+}
+
+async function handleInvite(
+  rawCode: string,
+  origin: string,
+  env: Env,
+  cfg: Config,
+  request: Request,
+): Promise<Response> {
   void cfg;
   const code = normalise(rawCode);
   const html = { 'content-type': 'text/html; charset=utf-8' };
@@ -438,6 +503,37 @@ async function handleInvite(rawCode: string, origin: string, env: Env, cfg: Conf
     return new Response(
       renderInvite({ code: rawCode, origin, active: false, memberCount: 0, songTitle: '', songArtist: '' }),
       { status: 400, headers: html },
+    );
+  }
+
+  // The invite page asks the preview's question and answers more of it: whether
+  // the code exists, how many are in the party, and the title and artist of what
+  // is playing. It answered all of that with no counter at all, which is the
+  // guessing barrier the note on [allowedToTry] assumes somebody has to pay for.
+  // Same gate as the preview, its own bucket, so opening an invite and previewing
+  // a party cannot spend each other's allowance.
+  const gate = await allowedToTry(env, '/__invite-check', request);
+  if (!gate.allow) {
+    return markCounterUnreached(
+      gate,
+      new Response(renderInviteRateLimited(), {
+        status: 429,
+        headers: { ...html, 'retry-after': '60' },
+      }),
+    );
+  }
+
+  const now = nowMs();
+  if (inviteMissCached(code, now)) {
+    return markCounterUnreached(
+      gate,
+      withHeaders(
+        new Response(
+          renderInvite({ code, origin, active: false, memberCount: 0, songTitle: '', songArtist: '' }),
+          { status: 404, headers: html },
+        ),
+        { [INVITE_CACHE_HEADER]: 'hit' },
+      ),
     );
   }
 
@@ -450,21 +546,31 @@ async function handleInvite(rawCode: string, origin: string, env: Env, cfg: Conf
   }
 
   if (!info || !info.exists) {
-    return new Response(renderInvite({ code, origin, active: false, memberCount: 0, songTitle: '', songArtist: '' }), {
-      status: 404,
-      headers: html,
-    });
+    // Cached only when the room answered. A room that could not be reached is an
+    // outage, not an absent party, and turning one into a minute of "this party
+    // does not exist" would tell a real guest the wrong thing.
+    if (info !== null) rememberInviteMiss(code, now);
+    return markCounterUnreached(
+      gate,
+      new Response(renderInvite({ code, origin, active: false, memberCount: 0, songTitle: '', songArtist: '' }), {
+        status: 404,
+        headers: html,
+      }),
+    );
   }
 
-  return new Response(
-    renderInvite({
-      code,
-      origin,
-      active: true,
-      memberCount: info.memberCount,
-      songTitle: info.songTitle,
-      songArtist: info.songArtist,
-    }),
-    { status: 200, headers: html },
+  return markCounterUnreached(
+    gate,
+    new Response(
+      renderInvite({
+        code,
+        origin,
+        active: true,
+        memberCount: info.memberCount,
+        songTitle: info.songTitle,
+        songArtist: info.songArtist,
+      }),
+      { status: 200, headers: html },
+    ),
   );
 }

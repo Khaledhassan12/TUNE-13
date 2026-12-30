@@ -40,6 +40,11 @@
     // the ones a six-character code is guessed through.
     "JOIN_RATE_PER_MINUTE": "20",
     "PREVIEW_RATE_PER_MINUTE": "12",
+    // The invite landing page answers the preview's question and carries the
+    // song too, so it gets a bucket of its own, the same shape. 20 rather than
+    // 12 because this is the page a shared link opens: several people in one
+    // house or behind one carrier NAT open the same link from one address.
+    "INVITE_RATE_PER_MINUTE": "20",
     "RATE_LIMIT_MAX_ENTRIES": "10000",
     "REQUEST_MAX_BYTES": "16384",
     "WEBSOCKET_MAX_BYTES": "16384",

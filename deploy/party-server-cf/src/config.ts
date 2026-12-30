@@ -20,6 +20,7 @@ export interface Env {
   CREATE_RATE_PER_MINUTE?: string;
   JOIN_RATE_PER_MINUTE?: string;
   PREVIEW_RATE_PER_MINUTE?: string;
+  INVITE_RATE_PER_MINUTE?: string;
   RATE_LIMIT_MAX_ENTRIES?: string;
   REQUEST_MAX_BYTES?: string;
   WEBSOCKET_MAX_BYTES?: string;
@@ -47,6 +48,7 @@ export type Config = {
   createRatePerMinute: number;
   joinRatePerMinute: number;
   previewRatePerMinute: number;
+  inviteRatePerMinute: number;
   rateLimitMaxEntries: number;
   requestMaxBytes: number;
   websocketMaxBytes: number;
@@ -102,6 +104,13 @@ export function readConfig(env: Env): Config {
     // drive, since it needs no token and no device slot, so it gets less room.
     joinRatePerMinute: num(e, 'JOIN_RATE_PER_MINUTE', 20),
     previewRatePerMinute: num(e, 'PREVIEW_RATE_PER_MINUTE', 12),
+    // The third way to ask whether a code exists: the invite landing page. It
+    // answers the preview's question and adds the song, so it belongs behind a
+    // counter of the same shape. 20 rather than the preview's 12 because this
+    // is the page a shared link actually opens: a person opens it once, but
+    // several people in one house or behind one carrier NAT open the same link
+    // from one address, and a real invite must not be refused.
+    inviteRatePerMinute: num(e, 'INVITE_RATE_PER_MINUTE', 20),
     rateLimitMaxEntries: num(e, 'RATE_LIMIT_MAX_ENTRIES', 10000),
     requestMaxBytes: num(e, 'REQUEST_MAX_BYTES', 16 * 1024),
     websocketMaxBytes: num(e, 'WEBSOCKET_MAX_BYTES', 16 * 1024),
