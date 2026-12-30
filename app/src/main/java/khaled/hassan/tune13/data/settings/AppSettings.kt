@@ -1,5 +1,6 @@
 package khaled.hassan.tune13.data.settings
 
+import khaled.hassan.tune13.data.crash.CrashReporter
 import khaled.hassan.tune13.data.webdav.update
 import khaled.hassan.tune13.ui.components.VideoThumbnails
 import khaled.hassan.tune13.data.model.HomeLayout
@@ -2246,12 +2247,15 @@ object AppSettings {
     }
 
     /**
-     * The switch itself; the reporter reads [crashReportsOn] on every use, so
-     * there is nothing to hand over here beyond the value above.
+     * The switch itself. The reporter reads [crashReportsOn] on every use, so
+     * there is nothing to hand over here beyond the value above - except when
+     * the answer is no, which also empties the folder of reports waiting to be
+     * sent. Off means off, not "off from now on".
      */
     fun setCrashReports(value: Boolean) {
         crashReports.value = value
         prefs.edit().putBoolean(KEY_CRASH_REPORTS, value).apply()
+        if (!value) CrashReporter.discardPending()
     }
 
     fun setReduceAnimation(value: Boolean) {

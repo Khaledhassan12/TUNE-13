@@ -55,6 +55,9 @@ object CrashReporter {
      */
     @Volatile private var switch = CrashSwitch { false }
 
+    /** The context [install] was given, so the folder can be cleared without one. */
+    @Volatile private var application: Context? = null
+
     /** Where the user is, so a report can say which screen they were on. */
     fun screen(name: String) {
         screen = name
@@ -78,6 +81,7 @@ object CrashReporter {
         installed = true
         switch = CrashSwitch(enabled)
         val app = context.applicationContext
+        application = app
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             runCatching { record(app, throwable) }
@@ -87,6 +91,18 @@ object CrashReporter {
 
     /** Whether a report may be written or sent right now. */
     private fun isEnabled(): Boolean = switch.on()
+
+    /**
+     * Throws away what is waiting, for when the listener turns reports off.
+     *
+     * Off has to mean off: a folder of reports left sitting there while the
+     * listener believes reporting is disabled is the one thing the switch is
+     * meant to prevent.
+     */
+    fun discardPending() {
+        val context = application ?: return
+        io.execute { PendingReports.discard(pendingFolder(context)) }
+    }
 
     private fun record(context: Context, throwable: Throwable) {
         if (!isEnabled()) return
@@ -129,6 +145,9 @@ object CrashReporter {
         PendingReports.prune(folder)
         val files = folder.listFiles()?.sortedBy { it.name } ?: return
         for (file in files) {
+            // The switch can flip while this runs, and a report written before
+            // that is no longer something the listener wants sent.
+            if (!isEnabled()) return
             val body = runCatching { file.readText() }.getOrNull() ?: continue
             // A stored report is re-validated on the way out: what is on disk is
             // not trusted to be what the server is allowed to see.

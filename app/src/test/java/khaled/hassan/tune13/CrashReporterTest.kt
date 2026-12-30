@@ -82,4 +82,13 @@ class CrashReporterTest {
     fun `a folder that does not exist is not an error`() {
         PendingReports.prune(File(folder.root, "missing"))
     }
+
+    @Test
+    fun `turning the switch off throws away what is waiting`() {
+        val dir = folder.newFolder("crash-reports")
+        File(dir, "4000.json").writeText("{}")
+        File(dir, "4001.json").writeText("{}")
+        PendingReports.discard(dir)
+        assertFalse("the folder survived the switch", dir.exists())
+    }
 }

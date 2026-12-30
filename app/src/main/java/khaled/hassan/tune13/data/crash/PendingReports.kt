@@ -36,4 +36,9 @@ internal object PendingReports {
             }
         }
     }
+
+    /** Removes the folder and everything waiting in it. */
+    fun discard(folder: File) {
+        folder.deleteRecursively()
+    }
 }
