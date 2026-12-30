@@ -74,11 +74,11 @@ import khaled.hassan.tune13.ui.replay.HeadlineRun
 import khaled.hassan.tune13.ui.replay.ReplayRow
 import khaled.hassan.tune13.ui.replay.albumRows
 import khaled.hassan.tune13.ui.replay.artistRows
+import khaled.hassan.tune13.ui.replay.dayOf
 import khaled.hassan.tune13.ui.replay.formatDay
 import khaled.hassan.tune13.ui.replay.formatHour
 import khaled.hassan.tune13.ui.replay.grouped
 import khaled.hassan.tune13.ui.replay.songRows
-import java.time.LocalDate
 import java.time.format.TextStyle as DateTextStyle
 import kotlin.math.PI
 import kotlin.math.cos
@@ -458,8 +458,12 @@ private fun YearGrid(year: ReplayYear, busiest: String, accent: Color, reveal: L
             }
         }
     }
+    // The day is read the way the line above it reads it, so a key written in
+    // the phone's own digits still finds its square. Parsing the raw string
+    // gave up on those keys and left the busiest day unmarked on exactly the
+    // summaries the date line had just been fixed for.
     val target = remember(busiest) {
-        runCatching { LocalDate.parse(busiest) }.getOrNull()?.let { it.monthValue - 1 to it.dayOfMonth - 1 }
+        dayOf(busiest)?.let { it.monthValue - 1 to it.dayOfMonth - 1 }
     }
     val monthLabels = remember {
         java.time.Month.entries.map { it.getDisplayName(DateTextStyle.NARROW, java.util.Locale.getDefault()) }
