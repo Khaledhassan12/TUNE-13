@@ -304,18 +304,14 @@ private fun TonePad(
 ) {
     val haptics = rememberHaptics()
     val dotColor = MaterialTheme.colorScheme.onSurfaceVariant
-    // The grid is the only thing saying where the tone sits, so on dark it
-    // carries its weight: at 0.3 of onSurfaceVariant it measured 1.6:1 on the
-    // card and read as an empty square. Light keeps the softer dots.
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    // Same dark-theme problem as [BandFader]: the puck was painted the
-    // page's black and sat on a #1C1C1E card, so it vanished along with
-    // the shadow rings drawn under it.
-    val puckColor = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
-        MaterialTheme.colorScheme.onSurface
-    } else {
-        MaterialTheme.colorScheme.background
-    }
+    // The grid is the only thing saying where the tone sits, so the row and
+    // column through dead centre are drawn up: 0.55 of onSurfaceVariant on
+    // axis against 0.30 off it. Upstream's ratio, kept in both themes so the
+    // pad reads the same shape wherever it is drawn.
+    // The page's own colour, as upstream draws it: the puck reads as a hole
+    // cut out of the card, and the shadow rings under it are what say it is
+    // a control rather than a gap.
+    val puckColor = MaterialTheme.colorScheme.background
     val shadowColor = Color.Black.copy(alpha = 0.16f)
     val steps = EqLayout.TONE_STEPS
 
@@ -394,13 +390,7 @@ private fun TonePad(
                 // detent does on a balance slider.
                 val onAxis = column == steps || row == steps
                 drawCircle(
-                    color = dotColor.copy(
-                        alpha = if (dark) {
-                            if (onAxis) 0.85f else 0.6f
-                        } else {
-                            if (onAxis) 0.55f else 0.3f
-                        },
-                    ),
+                    color = dotColor.copy(alpha = if (onAxis) 0.55f else 0.3f),
                     radius = dotRadius,
                     center = Offset(
                         inset + usableWidth * column / columns,
@@ -910,7 +900,12 @@ private val PUCK_RADIUS = 19.dp
 private val DOT_RADIUS = 2.5.dp
 private val FADER_HEIGHT = 150.dp
 /** How far the equalizer's controls dim while it is off. See [EqualizerScreen]. */
-private const val OFF_DIM_ALPHA = 0.7f
+/**
+ * How far the panel is pulled back while the equalizer is off. Upstream's own
+ * ratio, 0.38: off has to read as off at a glance, while everything on the
+ * panel stays legible enough to read and to reach.
+ */
+private const val OFF_DIM_ALPHA = 0.38f
 
 private val FADER_WIDTH = 34.dp
 private val TRACK_WIDTH = 5.dp

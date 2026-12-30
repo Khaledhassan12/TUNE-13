@@ -407,7 +407,7 @@ fun BooksTextButton(
             .heightIn(min = BooksLayout.ControlSize)
             .clip(BooksLayout.PillShape)
             .clickable(enabled = enabled, onClick = onClick)
-            .alpha(if (enabled) 1f else 0.5f)
+            .alpha(if (enabled) 1f else 0.38f)
             .padding(horizontal = BooksLayout.Space4),
         contentAlignment = Alignment.Center,
     ) {

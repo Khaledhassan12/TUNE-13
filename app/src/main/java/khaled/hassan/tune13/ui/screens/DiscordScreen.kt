@@ -680,7 +680,7 @@ private fun PresenceButton(label: String, enabled: Boolean, onClick: () -> Unit)
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = if (enabled) 1f else 0.5f),
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = if (enabled) 1f else 0.38f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

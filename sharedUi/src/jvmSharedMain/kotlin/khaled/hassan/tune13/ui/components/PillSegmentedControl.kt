@@ -78,22 +78,23 @@ fun PillSegmentedControl(
     val trackColor = SegmentedControlPalette.trackFill.copy(
         alpha = if (light) SegmentedControlPalette.lightTrackAlpha else SegmentedControlPalette.darkTrackAlpha,
     )
-    // The selected segment is the theme's secondary in both themes. Upstream
-    // paints it #636366 on dark and white on light, and neither clears the 3:1
-    // a shape needs against the track it sits on - 2.52:1 on dark, 1.22:1 on
-    // light - so the selection was hard to find in both, not only in light.
-    // secondary is the app's own mid grey: #8E8E93 dark and #6E6E73 light, which
-    // read 4.62:1 and 4.14:1 against the same tracks over the page and 3.91:1
-    // and 3.97:1 over a card, with onSecondary as the label on them at 6.44:1
-    // and 5.07:1.
-    val pillColor = MaterialTheme.colorScheme.secondary
+    // Upstream's pill, as it draws it: white on light and #636366 on dark. The
+    // pill is the selection, so it is painted rather than tinted, and it is
+    // deliberately lighter than the track rather than more contrasted: white on
+    // the light track measures 1.22:1 over the page and 1.28:1 over a card,
+    // #636366 on dark 2.84:1 and 2.13:1. That is below the 3:1 a shape is
+    // normally held to, and it is the trade the design makes - the label on the
+    // pill carries the reading (21:1 light, 5.99:1 dark) and the pill is the
+    // quieter of the two signals. Kept as upstream has it, by his instruction.
+    val pillColor = if (light) SegmentedControlPalette.lightPill else SegmentedControlPalette.darkPill
     // Only the selected segment's label sits on the pill, so only it takes the
     // pill's own label colour. The other labels sit on the track, where
     // onSecondary is black on a mid grey - 2.2:1 over a card - which would have
     // made every unselected option in the app the thing you cannot read. They
     // keep the track's own label colour: 11.5:1 on dark, 15.3:1 on light.
     val trackLabelColor = if (light) SegmentedControlPalette.trackLabelLight else SegmentedControlPalette.trackLabelDark
-    val selectedLabelColor = MaterialTheme.colorScheme.onSecondary
+    val selectedLabelColor =
+        if (light) SegmentedControlPalette.pillLabelLight else SegmentedControlPalette.pillLabelDark
     // The row's start is its right edge in RTL, so every start offset below is
     // measured from there and the first option lands on the right.
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -256,15 +257,8 @@ private val PillShape = SquirclePillShape()
 
 /**
  * Apple's tertiary fill, at the alphas upstream uses: a quarter on dark, an
- * eighth on light. The pill is what carries the selection and it is the theme's
- * own secondary, which clears 3:1 against this track in both themes, so the
- * track itself can stay upstream's.
- */
-
-/**
- * The light theme's `secondary`, #6E6E73, repeated here so a JVM test can
- * measure the pill without composing a theme. The composable reads the role
- * itself; if that role ever moves, this line has to move with it.
+ * eighth on light. Both the track and the pill are upstream's own values, so a
+ * JVM test can measure the pair without composing a theme.
  */
 
 /** An unselected label, sitting on the track rather than on the pill. */
@@ -294,8 +288,13 @@ object SegmentedControlPalette {
     const val darkTrackAlpha = 0.24f
     const val lightTrackAlpha = 0.12f
 
-    /** The selected pill on light, i.e. the light theme's secondary. */
-    val lightPill = Color(0xFF6E6E73)
+    /** The selected pill: white on light, #636366 on dark, as upstream paints it. */
+    val lightPill = Color.White
+    val darkPill = Color(0xFF636366)
+
+    /** The label on the pill: black on the white pill, white on the grey one. */
+    val pillLabelLight = Color.Black
+    val pillLabelDark = Color.White
 
     /** The label on the track, i.e. every unselected segment. */
     val trackLabelLight = Color.Black

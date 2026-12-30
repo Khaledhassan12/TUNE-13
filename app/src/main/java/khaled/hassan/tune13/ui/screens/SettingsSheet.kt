@@ -3640,7 +3640,7 @@ internal fun SettingsRow(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
-            .alpha(if (enabled) 1f else 0.45f)
+            .alpha(if (enabled) 1f else 0.38f)
             .heightIn(min = 52.dp)
             .padding(horizontal = ROW_INSET, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -3765,7 +3765,7 @@ internal fun SettingsSubRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
-            .alpha(if (enabled) 1f else 0.45f)
+            .alpha(if (enabled) 1f else 0.38f)
             .padding(
                 start = ROW_INSET + indent,
                 end = ROW_INSET,
@@ -3860,7 +3860,7 @@ internal fun SliderRow(
     Column(
         Modifier
             .padding(start = ROW_INSET, end = ROW_INSET, top = 12.dp, bottom = 4.dp)
-            .alpha(if (enabled) 1f else 0.45f),
+            .alpha(if (enabled) 1f else 0.38f),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(

@@ -3444,6 +3444,7 @@ private fun Tune13App(
                                 onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
                                 onAppLanguage = { showAppLanguage = true },
                                 onEditSignatureApi = { editingSignatureApi = true },
+                                onEditProxy = { showProxyEditor = true },
                                 onOpenKhaLedHassan = { navigator.push(AppRoute.KhaLedHassan) },
                                 onCheckUpdates = {
                                     scope.launch {
