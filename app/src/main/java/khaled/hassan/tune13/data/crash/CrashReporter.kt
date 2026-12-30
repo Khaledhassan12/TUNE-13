@@ -48,7 +48,15 @@ object CrashReporter {
 
     @Volatile private var screen: String? = null
     @Volatile private var installed = false
-    @Volatile private var enabled = true
+
+    /**
+     * Whether reports are on, asked at every use. See [CrashSwitch] for why it
+     * is a question and not a value.
+     */
+    @Volatile private var switch = CrashSwitch { false }
+
+    /** The context [install] was given, so the folder can be cleared without one. */
+    @Volatile private var application: Context? = null
 
     /** Where the user is, so a report can say which screen they were on. */
     fun screen(name: String) {
@@ -63,27 +71,41 @@ object CrashReporter {
     /**
      * Takes over uncaught exceptions. The previous handler still runs, so the
      * app dies exactly as it would have without this.
+     *
+     * Nothing is sent from here: this runs before the saved settings have been
+     * read, so a flush now would go out before anyone could know the switch is
+     * off. The app calls [sendPending] once that answer is in hand.
      */
     fun install(context: Context, enabled: () -> Boolean) {
         if (installed) return
         installed = true
-        this.enabled = enabled()
+        switch = CrashSwitch(enabled)
         val app = context.applicationContext
+        application = app
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             runCatching { record(app, throwable) }
             previous?.uncaughtException(thread, throwable)
         }
-        io.execute { flush(app) }
     }
 
-    /** Called by the settings switch: turning it off stops both writing and sending. */
-    fun setEnabled(value: Boolean) {
-        enabled = value
+    /** Whether a report may be written or sent right now. */
+    private fun isEnabled(): Boolean = switch.on()
+
+    /**
+     * Throws away what is waiting, for when the listener turns reports off.
+     *
+     * Off has to mean off: a folder of reports left sitting there while the
+     * listener believes reporting is disabled is the one thing the switch is
+     * meant to prevent.
+     */
+    fun discardPending() {
+        val context = application ?: return
+        io.execute { PendingReports.discard(pendingFolder(context)) }
     }
 
     private fun record(context: Context, throwable: Throwable) {
-        if (!enabled) return
+        if (!isEnabled()) return
         val report = CrashReport(
             stack = stackOf(throwable),
             breadcrumbs = breadcrumbs.snapshot(),
@@ -95,22 +117,37 @@ object CrashReporter {
             locale = Locale.getDefault().toLanguageTag(),
             occurredAt = Instant.now().toString(),
         )
-        pendingFolder(context).mkdirs()
-        val file = File(pendingFolder(context), "${System.currentTimeMillis()}.json")
+        val folder = pendingFolder(context)
+        folder.mkdirs()
+        val file = File(folder, "${System.currentTimeMillis()}.json")
         file.writeText(report.toJson().toString())
+        // A crash loop writes one file per crash with nobody to read them until
+        // the next start, so the folder is kept inside its budget here too.
+        PendingReports.prune(folder)
     }
 
-    /** Sends whatever is waiting, oldest first, and deletes what was accepted. */
+    /**
+     * Sends whatever is waiting, oldest first, and deletes what was accepted.
+     *
+     * Called by the app once the saved settings are loaded, which is the first
+     * moment the switch can answer for the listener.
+     */
     fun sendPending(context: Context) {
         val app = context.applicationContext
         io.execute { flush(app) }
     }
 
     private fun flush(context: Context) {
-        if (!enabled) return
+        if (!isEnabled()) return
         val folder = pendingFolder(context)
+        // Before sending, so a folder left by an older build - or by a session
+        // that never had a network - is brought inside the budget first.
+        PendingReports.prune(folder)
         val files = folder.listFiles()?.sortedBy { it.name } ?: return
         for (file in files) {
+            // The switch can flip while this runs, and a report written before
+            // that is no longer something the listener wants sent.
+            if (!isEnabled()) return
             val body = runCatching { file.readText() }.getOrNull() ?: continue
             // A stored report is re-validated on the way out: what is on disk is
             // not trusted to be what the server is allowed to see.

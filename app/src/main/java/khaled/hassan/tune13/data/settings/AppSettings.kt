@@ -1,5 +1,6 @@
 package khaled.hassan.tune13.data.settings
 
+import khaled.hassan.tune13.data.crash.CrashReporter
 import khaled.hassan.tune13.data.webdav.update
 import khaled.hassan.tune13.ui.components.VideoThumbnails
 import khaled.hassan.tune13.data.model.HomeLayout
@@ -245,6 +246,15 @@ object AppSettings {
      * running process, and the phone is where it is changed.
      */
     private var systemAnimationsOff = false
+
+    /**
+     * Whether [crashReports] has been read off disk yet, set by [readAll].
+     *
+     * Volatile because the crash reporter asks it from its own thread, and
+     * because the answer is what tells that thread the value it can see is the
+     * listener's rather than the default.
+     */
+    @Volatile private var crashReportsRead = false
 
     /** Home's layout is a list of rows, so it is stored as JSON rather than prefs of its own. */
     private val homeLayoutJson = Json { ignoreUnknownKeys = true }
@@ -662,6 +672,16 @@ object AppSettings {
      * off stops the writing as well as the sending.
      */
     val crashReports = MutableStateFlow(true)
+
+    /**
+     * The switch above as [khaled.hassan.tune13.data.crash.CrashReporter] asks
+     * it, and only once the saved answer has been read.
+     *
+     * The reporter is installed before [init] has read the preferences, so
+     * asking any earlier answers with the default above - on - for a listener
+     * who turned reports off. Until the answer is known, this says no.
+     */
+    val crashReportsOn: Boolean get() = crashReportsRead && crashReports.value
 
     /**
      * The moving colour backdrop: the mesh behind the player and Home drifting
@@ -1549,6 +1569,7 @@ object AppSettings {
         val systemStill = !prefs.getBoolean(KEY_MOTION_CHOSEN, false) && systemAnimationsOff
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false) || systemStill
         crashReports.value = prefs.getBoolean(KEY_CRASH_REPORTS, true)
+        crashReportsRead = true
         liveBackground.value = prefs.getBoolean(KEY_LIVE_BACKGROUND, true) && !systemStill
         // Absent is not "off": it is "nobody has answered yet", and until they
         // do the calendar is the answer. Once answered, it is theirs all year.
@@ -2225,9 +2246,16 @@ object AppSettings {
         prefs.edit().putString(KEY_APP_FONT, value.name).apply()
     }
 
+    /**
+     * The switch itself. The reporter reads [crashReportsOn] on every use, so
+     * there is nothing to hand over here beyond the value above - except when
+     * the answer is no, which also empties the folder of reports waiting to be
+     * sent. Off means off, not "off from now on".
+     */
     fun setCrashReports(value: Boolean) {
         crashReports.value = value
         prefs.edit().putBoolean(KEY_CRASH_REPORTS, value).apply()
+        if (!value) CrashReporter.discardPending()
     }
 
     fun setReduceAnimation(value: Boolean) {

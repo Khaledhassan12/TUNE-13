@@ -35,15 +35,49 @@ internal object CrashFields {
  * The patterns that must never survive into a report.
  *
  * A stack trace is the one field that carries text the app did not write: an
- * exception message can quote a file path or an address straight out of a
- * failed request. The frames themselves are ours and are kept.
+ * exception message can quote a file path, an address, or the header of the
+ * request that failed. The frames themselves are ours and are kept.
+ *
+ * The order matters. A header goes before the bare scheme inside it, a query
+ * parameter before the path it hangs off, and both before the address and path
+ * rules, which are wide enough to swallow the rest of a URL.
  */
 internal object CrashScrubber {
     private val email = Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}""")
     private val filePath = Regex("""(?:file|content|smb|webdav)://\S+""")
     private val absolutePath = Regex("""/(?:[\w.-]+/)+[\w.-]*""")
 
+    /** A whole header line: `Authorization: Bearer …`, `Cookie: …`. */
+    private val header = Regex(
+        """(?i)\b(authorization|proxy-authorization|cookie|set-cookie|x-api-key|x-auth-token)\s*:[^\r\n]*""",
+    )
+
+    /** The same value when only the scheme and what it carried were quoted. */
+    private val scheme = Regex("""(?i)\b(bearer|basic|digest)\s+[A-Za-z0-9._~+/=-]{8,}""")
+
+    /** `?access_token=…`, `&key=…`: the value goes, the name stays readable. */
+    private val queryValue = Regex(
+        """(?i)([?&;](?:access_?token|refresh_?token|id_?token|auth_?token|token|api_?key|apikey|key|secret|client_?secret|password|passwd|pwd|auth|signature|sig|code|x-amz-[a-z-]+|x-goog-[a-z-]+)=)[^&\s"']+""",
+    )
+
+    /** Keys and tokens with a shape of their own, wherever they sit in the text. */
+    private val apiKey = Regex(
+        """\b(?:AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abposr]-[A-Za-z0-9-]{10,}|sk_(?:live|test)_[A-Za-z0-9]{10,}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,})""",
+    )
+
+    /** A key pasted whole: the body between the markers is the secret. */
+    private val privateKey = Regex("""-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----""")
+
+    /** Credentials carried in a URL: `https://user:pass@host`. */
+    private val urlCredentials = Regex("""([A-Za-z][A-Za-z0-9+.-]*://)[^/\s:@]+:[^/\s@]+@""")
+
     fun scrub(text: String): String = text
+        .replace(privateKey, "[key]")
+        .replace(header, "\$1: [redacted]")
+        .replace(scheme, "\$1 [redacted]")
+        .replace(queryValue, "\$1[redacted]")
+        .replace(apiKey, "[key]")
+        .replace(urlCredentials, "\$1[credentials]@")
         .replace(email, "[address]")
         .replace(filePath, "[path]")
         .replace(absolutePath, "[path]")

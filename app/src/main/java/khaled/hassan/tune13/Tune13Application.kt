@@ -85,8 +85,10 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
         AppIcon.migrateLegacy(this)
         // Before anything else can fail: a crash during start-up is the one we
         // most need to hear about, and the handler has to be in place first.
+        // The switch is read live, so the handler is safe to install before the
+        // saved settings are: it stays quiet until they say otherwise.
         khaled.hassan.tune13.data.crash.CrashReporter.install(this) {
-            AppSettings.crashReports.value
+            AppSettings.crashReportsOn
         }
         // The player is drawn by the shared UI module; this is what it reads
         // underneath — settings, the Canvas decoder, outputs, the party.
@@ -175,6 +177,9 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
             CoroutineScope(Dispatchers.IO).launch { Innertube.ensureSessionScope() }
         }
         AppSettings.init(this, authStore)
+        // Only now is the crash-report switch the listener's rather than the
+        // default, so this is the first moment a stored report may be sent.
+        khaled.hassan.tune13.data.crash.CrashReporter.sendPending(this)
         // Before the service can be created: whether the last process was playing when it
         // stopped, which is what the next launch resumes from. See [PlaybackRecovery].
         khaled.hassan.tune13.playback.PlaybackRecovery.install(this)
