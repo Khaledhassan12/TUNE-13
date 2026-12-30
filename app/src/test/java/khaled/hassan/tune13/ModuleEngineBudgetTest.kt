@@ -20,20 +20,29 @@ class ModuleEngineBudgetTest {
     private val mb = 1024L * 1024L
 
     @Test
-    fun `a small phone still gets a workable share for each of a whole index`() {
+    fun `a small phone trades engine count for a share no module can trip over`() {
         val budget = ModuleEngineBudget.forDevice(heapBytes = 192L * mb, liveEngineCap = 12)
 
-        // Twelve, so a full index is still resident at once: that is why the
-        // module cap is twelve in the first place.
-        assertEquals(12, budget.maxLiveEngines)
+        // The per-engine floor wins over the module count: six engines of the
+        // generous minimum, rather than twelve squeezed ones that a module
+        // working today could fail on.
         assertEquals(ModuleEngineBudget.MIN_PER_ENGINE_BYTES, budget.perEngineBytes)
+        assertEquals(6, budget.maxLiveEngines)
         assertEquals(192L * mb, budget.totalBytes)
+    }
+
+    @Test
+    fun `a whole index stays resident wherever the phone can afford it`() {
+        val budget = ModuleEngineBudget.forDevice(heapBytes = 4096L * mb, liveEngineCap = 12)
+
+        assertEquals(12, budget.maxLiveEngines)
+        assertEquals(ModuleSandboxPolicy.MEMORY_LIMIT_BYTES, budget.perEngineBytes)
     }
 
     @Test
     fun `a bigger phone may spend more, up to the sandbox's own ceiling`() {
         val mid = ModuleEngineBudget.forDevice(heapBytes = 1024L * mb, liveEngineCap = 12)
-        assertTrue(mid.perEngineBytes > ModuleEngineBudget.MIN_PER_ENGINE_BYTES)
+        assertTrue(mid.perEngineBytes >= ModuleEngineBudget.MIN_PER_ENGINE_BYTES)
         assertTrue(mid.perEngineBytes <= ModuleSandboxPolicy.MEMORY_LIMIT_BYTES)
         assertTrue(mid.totalBytes <= 768L * mb)
 
