@@ -39,6 +39,7 @@
     <string name="sign_out">ログアウト</string>
     <string name="signed_in">ログイン済み</string>
     <string name="not_signed_in">未ログイン</string>
+    <string name="secrets_not_persisted">This phone can\'t keep sign-ins encrypted, so they last until you close the app.</string>
     <string name="retry">再試行</string>
     <string name="shuffle">シャッフル</string>
     <string name="more">その他</string>

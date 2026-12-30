@@ -33,6 +33,7 @@
     <string name="sign_out">تسجيل الخروج</string>
     <string name="signed_in">تم تسجيل الدخول</string>
     <string name="not_signed_in">مش مسجل دخول</string>
+    <string name="secrets_not_persisted">This phone can\'t keep sign-ins encrypted, so they last until you close the app.</string>
     <string name="retry">جرّب تاني</string>
     <string name="shuffle">تشغيل عشوائي</string>
     <string name="more">أكتر</string>

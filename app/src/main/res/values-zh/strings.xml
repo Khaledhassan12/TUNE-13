@@ -39,6 +39,7 @@
     <string name="sign_out">退出登录</string>
     <string name="signed_in">已登录</string>
     <string name="not_signed_in">未登录</string>
+    <string name="secrets_not_persisted">This phone can\'t keep sign-ins encrypted, so they last until you close the app.</string>
     <string name="retry">重试</string>
     <string name="shuffle">随机播放</string>
     <string name="more">更多</string>
