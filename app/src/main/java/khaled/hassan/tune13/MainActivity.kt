@@ -3720,7 +3720,13 @@ private fun Tune13App(
                             )
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
                             TAB_HOME -> {
+                                // The Christmas decoration, if the season or the
+                                // switch says so; the page decides for itself
+                                // whether the snow may move, since that is the
+                                // same pair of switches it already answers to.
+                                val holidayOn by AppSettings.holidayEffects.collectAsStateWithLifecycle()
                                 HomeScreen(
+                                    santaCap = holidayOn,
                                     state = if (selectedHomeChip != null) visibleHomeChipFeed else visibleHomeState,
                                     listState = homeListState,
                                     currentSong = player.song,
