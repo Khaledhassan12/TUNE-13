@@ -507,10 +507,10 @@ jobs:
           note "walking to the home screen"
           reached=0
           i=0
-          while [ "$i" -lt 20 ]; do
+          while [ "$i" -lt 14 ]; do
             n="step-$(printf %02d "$i")"
             dump "$n"
-            echo "$n: $(labels "$n")" >> "$OUT/walk.log"
+            echo "$n: $(labels "$n") $(grep -oE 'content-desc="[^"]{1,30}"' "$OUT/ui/$n.xml" 2>/dev/null | sed 's/content-desc=//' | tr '\n' ' ')" >> "$OUT/walk.log"
             if locate "what should we call you" "$n"; then
               note "the first-run name page"
               if locate "class:edittext" "$n"; then
@@ -519,24 +519,44 @@ jobs:
                 sleep 2
               fi
               if locate "=next" "$n"; then tapcoords; else forward "$n" || true; fi
-              sleep 5
+              sleep 4
               i=$((i+1))
               continue
             fi
             if locate "skip sign in" "$n"; then
               note "the sign-in page: skipping it"
               tapcoords
-              sleep 6
+              sleep 5
               i=$((i+1))
               continue
             fi
-            if locate "=Settings" "$n"; then
-              note "home: the Settings control is there"
+            # The home screen has no Settings row of its own: it is behind the account
+            # button in the top right. So on the home screen, open that first.
+            if locate "=Home" "$n" || locate "=Search" "$n"; then
+              note "home screen"
               shot "05-home"
-              tapcoords
-              sleep 5
-              reached=1
-              break
+              if locate "=Settings" "$n"; then
+                tapcoords
+                sleep 5
+                reached=1
+                break
+              fi
+              if locate "switch account" "$n"; then
+                note "opening the account menu for Settings"
+                tapcoords
+                sleep 4
+                if locate "settings" "account-menu"; then
+                  echo "account-menu: $(labels account-menu)" >> "$OUT/walk.log"
+                  tapcoords
+                  sleep 5
+                  reached=1
+                  break
+                fi
+                shot "06-account-menu"
+                echo "account-menu: $(labels account-menu) $(grep -oE 'content-desc=\"[^\"]{1,30}\"' "$OUT/ui/account-menu.xml" 2>/dev/null | tr '\n' ' ')" >> "$OUT/walk.log"
+              fi
+              i=$((i+1))
+              continue
             fi
             if [ "$i" -gt 2 ]; then forward "$n" || true; fi
             sleep 4
@@ -544,7 +564,7 @@ jobs:
           done
 
           if [ "$reached" -ne 1 ]; then
-            echo "the app never reached a home screen with a Settings control, so the row is NOT TESTED" > "$OUT/FAILED.txt"
+            echo "the app never reached a Settings screen, so the row is NOT TESTED" > "$OUT/FAILED.txt"
             shot "00-not-home"
             exit 1
           fi
@@ -553,7 +573,7 @@ jobs:
           note "scrolling Settings for the Wear OS row"
           wear=""
           i=0
-          while [ "$i" -lt 16 ]; do
+          while [ "$i" -lt 12 ]; do
             n="settings-$(printf %02d "$i")"
             if locate "wear os" "$n"; then
               wear="$coords"
