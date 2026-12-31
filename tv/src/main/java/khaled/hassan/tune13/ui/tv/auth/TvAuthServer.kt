@@ -36,7 +36,13 @@ object TvAuthServer {
     private const val TAG = "TvAuthServer"
     private const val DEFAULT_PORT = 8765
 
+    private const val CONTENT_SECURITY_POLICY =
+        "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
+            "img-src https:; connect-src 'self'; form-action 'self'; base-uri 'none'; " +
+            "frame-ancestors 'none'"
+
     private var serverSocket: ServerSocket? = null
+    private var session: TvPairingSession? = null
     private val isRunning = AtomicBoolean(false)
     private val scope = CoroutineScope(Dispatchers.IO)
 
@@ -75,9 +81,10 @@ object TvAuthServer {
         return null
     }
 
+    /** Serves a fresh pairing session and returns the address to show for it. */
     suspend fun start(
         onCookieReceived: ((String) -> Unit)? = null,
-    ): Pair<Int, String>? = withContext(Dispatchers.IO) {
+    ): String? = withContext(Dispatchers.IO) {
         stop()
 
         val ip = getLocalIpAddress() ?: return@withContext null
@@ -89,20 +96,21 @@ object TvAuthServer {
             }
             serverSocket = socket
             isRunning.set(true)
-            val port = socket.localPort
+            val pairing = TvPairingSession("$ip:${socket.localPort}")
+            session = pairing
 
             Thread {
                 while (isRunning.get() && !socket.isClosed) {
                     try {
                         val client = socket.accept()
-                        handleClient(client, onCookieReceived)
+                        handleClient(client, pairing, onCookieReceived)
                     } catch (e: Exception) {
                         if (!isRunning.get()) break
                     }
                 }
             }.start()
 
-            Pair(port, ip)
+            pairing.url
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start TV server", e)
             null
@@ -111,13 +119,20 @@ object TvAuthServer {
 
     fun stop() {
         isRunning.set(false)
+        // Requests already accepted are refused too.
+        session?.claim()
+        session = null
         try {
             serverSocket?.close()
         } catch (_: Exception) {}
         serverSocket = null
     }
 
-    private fun handleClient(client: Socket, onCookieReceived: ((String) -> Unit)?) {
+    private fun handleClient(
+        client: Socket,
+        pairing: TvPairingSession,
+        onCookieReceived: ((String) -> Unit)?,
+    ) {
         Thread {
             try {
                 val reader = BufferedReader(InputStreamReader(client.getInputStream()))
@@ -127,15 +142,34 @@ object TvAuthServer {
                 val parts = requestLine.split(" ")
                 val method = parts.getOrNull(0) ?: "GET"
                 val rawPath = parts.getOrNull(1) ?: "/"
-                val path = rawPath.substringBefore("?")
+                val requestPath = rawPath.substringBefore("?")
                 val query = if (rawPath.contains("?")) rawPath.substringAfter("?") else ""
 
                 var contentLength = 0
+                var host: String? = null
+                var origin: String? = null
                 var line: String?
                 while (reader.readLine().also { line = it } != null) {
                     if (line.isNullOrBlank()) break
                     if (line!!.startsWith("Content-Length:", ignoreCase = true)) {
                         contentLength = line!!.substringAfter(":").trim().toIntOrNull() ?: 0
+                    } else if (line!!.startsWith("Host:", ignoreCase = true)) {
+                        host = line!!.substringAfter(":").trim()
+                    } else if (line!!.startsWith("Origin:", ignoreCase = true)) {
+                        origin = line!!.substringAfter(":").trim()
+                    }
+                }
+
+                // Decided before the body is read, so a stranger can't make us buffer one.
+                val path = when (val admission = pairing.admit(method, requestPath, host, origin)) {
+                    is TvPairingSession.Admission.Route -> admission.path
+                    is TvPairingSession.Admission.Redirect -> {
+                        sendResponse(writer, "303 See Other", "text/plain", "", "Location: ${admission.location}")
+                        return@Thread
+                    }
+                    is TvPairingSession.Admission.Refused -> {
+                        sendResponse(writer, admission.status, "text/plain", "")
+                        return@Thread
                     }
                 }
 
@@ -230,11 +264,16 @@ object TvAuthServer {
                     }
 
                     // 5. Auth Cookie Submission
-                    path == "/submit" && method == "POST" -> {
+                    path == "/submit" -> {
                         val cookieValue = parseCookieFromBody(requestBody)
                         if (!cookieValue.isNullOrBlank()) {
-                            onCookieReceived?.invoke(cookieValue)
-                            sendHtmlResponse(writer, getSuccessHtml())
+                            // Of two submissions arriving together, only one signs in.
+                            if (pairing.claim()) {
+                                onCookieReceived?.invoke(cookieValue)
+                                sendHtmlResponse(writer, getSuccessHtml())
+                            } else {
+                                sendResponse(writer, "403 Forbidden", "text/plain", "")
+                            }
                         } else {
                             sendHtmlResponse(writer, getAuthHtml(error = "No cookie detected. Please follow the instructions."))
                         }
@@ -246,9 +285,11 @@ object TvAuthServer {
                     }
 
                     // 7. Default Landing & Auth Page (/)
-                    else -> {
+                    path == "/" -> {
                         sendHtmlResponse(writer, getAuthHtml())
                     }
+
+                    else -> sendResponse(writer, "404 Not Found", "text/plain", "")
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Client error in TvAuthServer", e)
@@ -259,21 +300,32 @@ object TvAuthServer {
     }
 
     private fun sendJsonResponse(writer: PrintWriter, json: String) {
-        writer.print("HTTP/1.1 200 OK\r\n")
-        writer.print("Content-Type: application/json; charset=utf-8\r\n")
-        writer.print("Access-Control-Allow-Origin: *\r\n")
-        writer.print("Content-Length: ${json.toByteArray().size}\r\n")
-        writer.print("\r\n")
-        writer.print(json)
-        writer.flush()
+        sendResponse(writer, "200 OK", "application/json", json)
     }
 
     private fun sendHtmlResponse(writer: PrintWriter, html: String) {
-        writer.print("HTTP/1.1 200 OK\r\n")
-        writer.print("Content-Type: text/html; charset=utf-8\r\n")
-        writer.print("Content-Length: ${html.toByteArray().size}\r\n")
+        sendResponse(writer, "200 OK", "text/html", html)
+    }
+
+    private fun sendResponse(
+        writer: PrintWriter,
+        status: String,
+        type: String,
+        body: String,
+        extraHeader: String? = null,
+    ) {
+        writer.print("HTTP/1.1 $status\r\n")
+        writer.print("Content-Type: $type; charset=utf-8\r\n")
+        writer.print("Content-Length: ${body.toByteArray().size}\r\n")
+        // "same-origin", not "no-referrer": the latter makes the sign-in form
+        // post `Origin: null`, which the session would refuse.
+        writer.print("Referrer-Policy: same-origin\r\n")
+        writer.print("X-Content-Type-Options: nosniff\r\n")
+        writer.print("Content-Security-Policy: $CONTENT_SECURITY_POLICY\r\n")
+        writer.print("Cache-Control: no-store\r\n")
+        if (extraHeader != null) writer.print("$extraHeader\r\n")
         writer.print("\r\n")
-        writer.print(html)
+        writer.print(body)
         writer.flush()
     }
 
@@ -416,7 +468,7 @@ function fmtTime(ms) {
   return m + ":" + (r < 10 ? "0" : "") + r;
 }
 function updateStatus() {
-  fetch('/api/status').then(r => r.json()).then(data => {
+  fetch('api/status').then(r => r.json()).then(data => {
     document.getElementById('trackTitle').innerText = data.title || "No Song Playing";
     document.getElementById('trackArtist').innerText = data.artist || "TUNE 13 TV";
     let art = document.getElementById('trackArt');
@@ -431,7 +483,7 @@ function updateStatus() {
   }).catch(() => {});
 }
 function sendAction(act, extra = '') {
-  fetch('/api/action?action=' + act + extra, { method: 'POST' });
+  fetch('api/action?action=' + act + extra, { method: 'POST' });
   setTimeout(updateStatus, 150);
 }
 function handleSeek(e) {
@@ -443,7 +495,7 @@ function handleSeek(e) {
 function searchMusic() {
   let q = document.getElementById('sQuery').value;
   if (!q) return;
-  fetch('/api/search?q=' + encodeURIComponent(q)).then(r => r.json()).then(items => {
+  fetch('api/search?q=' + encodeURIComponent(q)).then(r => r.json()).then(items => {
     let container = document.getElementById('sResults');
     container.innerHTML = '';
     items.forEach(item => {
@@ -451,7 +503,7 @@ function searchMusic() {
       div.className = 'result-item';
       div.innerHTML = '<img class="result-thumb" src="' + (item.thumbnailUrl || '') + '" /><div class="result-text"><div class="result-title">' + item.title + '</div><div class="result-sub">' + item.subtitle + '</div></div>';
       div.onclick = () => {
-        fetch('/api/play?videoId=' + encodeURIComponent(item.videoId) + '&title=' + encodeURIComponent(item.title) + '&artist=' + encodeURIComponent(item.subtitle) + '&thumbnailUrl=' + encodeURIComponent(item.thumbnailUrl), { method: 'POST' });
+        fetch('api/play?videoId=' + encodeURIComponent(item.videoId) + '&title=' + encodeURIComponent(item.title) + '&artist=' + encodeURIComponent(item.subtitle) + '&thumbnailUrl=' + encodeURIComponent(item.thumbnailUrl), { method: 'POST' });
         container.innerHTML = '<div style="padding:10px;text-align:center;color:#00E5FF;">Playing ' + item.title + ' on TV!</div>';
       };
       container.appendChild(div);
@@ -508,7 +560,7 @@ textarea { width: 100%; height: 90px; background: rgba(0,0,0,0.5); border: 1px s
   <h2 style="font-size: 17px; font-weight: bold; margin-bottom: 8px;">Direct Session Submission</h2>
   <p style="font-size: 13px; color: #AAA; line-height: 1.4;">Paste your YouTube Music session cookie / headers to immediately log in on TV:</p>
   ${if (error != null) "<div style='color:#FF375F;font-size:13px;margin-top:8px;'>$error</div>" else ""}
-  <form action="/submit" method="POST">
+  <form action="submit" method="POST">
     <textarea name="cookie" placeholder="Paste SAPISID / Session Cookie here..."></textarea>
     <button type="submit" class="btn-primary">Connect Account to TV</button>
   </form>
@@ -527,15 +579,13 @@ textarea { width: 100%; height: 90px; background: rgba(0,0,0,0.5); border: 1px s
 <style>
 body { background: #08080B; color: #FFF; font-family: -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; text-align: center; }
 .card { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 24px; padding: 32px; max-width: 380px; }
-.btn { display: inline-block; background: #FA2D48; color: #FFF; padding: 12px 24px; border-radius: 14px; text-decoration: none; font-weight: bold; margin-top: 18px; }
 </style>
 </head>
 <body>
 <div class="card">
   <div style="font-size: 48px; margin-bottom: 12px;">✅</div>
-  <h1 style="font-size: 22px; font-weight: bold; margin-bottom: 8px;">Paired Successfully!</h1>
-  <p style="font-size: 14px; color: #AAA;">Your TUNE 13 TV is now connected. You can now use the mobile remote to control playback.</p>
-  <a href="/remote" class="btn">📱 Open TV Remote</a>
+  <h1 style="font-size: 22px; font-weight: bold; margin-bottom: 8px;">Sent to your TV</h1>
+  <p style="font-size: 14px; color: #AAA;">Check the TV. If it shows a new code, the sign-in did not work: scan it and try again.</p>
 </div>
 </body>
 </html>

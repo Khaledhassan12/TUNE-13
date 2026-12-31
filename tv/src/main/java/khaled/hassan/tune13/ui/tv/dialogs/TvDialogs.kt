@@ -49,7 +49,6 @@ import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -88,7 +87,9 @@ import khaled.hassan.tune13.data.lyrics.LyricsSource
 import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.data.settings.TvPinThrottle
 import khaled.hassan.tune13.data.settings.TvSettings
+import khaled.hassan.tune13.ui.tv.auth.TvPairingSession
 import kotlin.math.ceil
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import khaled.hassan.tune13.ui.MainViewModel
 import khaled.hassan.tune13.ui.configureTvSignInWebView
@@ -114,6 +115,7 @@ import khaled.hassan.tune13.ui.tv.theme.TvGlass
 import khaled.hassan.tune13.ui.tv.theme.TvType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -204,7 +206,11 @@ fun TvAccountDialog(
                 onClick = backFromSignIn,
             )
         }
-        AccountDialogMode.SignInPhone -> TvPhoneSignIn(viewModel = viewModel, onBack = backFromSignIn)
+        AccountDialogMode.SignInPhone -> TvPhoneSignIn(
+            viewModel = viewModel,
+            onBack = backFromSignIn,
+            onSignedIn = onDismiss,
+        )
         AccountDialogMode.SignInTv -> TvGoogleSignIn(
             viewModel = viewModel,
             onBack = backFromSignIn,
@@ -1027,16 +1033,27 @@ private fun TvPinDialog(
 
 /** A code for the phone to open; the TV serves a page there that takes the session. */
 @Composable
-private fun TvPhoneSignIn(viewModel: MainViewModel, onBack: () -> Unit) {
+private fun TvPhoneSignIn(viewModel: MainViewModel, onBack: () -> Unit, onSignedIn: () -> Unit) {
     var url by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    DisposableEffect(Unit) {
-        scope.launch {
-            TvAuthServer.start { cookie ->
-                scope.launch(Dispatchers.Main) { viewModel.onSignedIn(cookie) }
-            }?.let { (port, ip) -> url = "http://$ip:$port/" }
+    LaunchedEffect(Unit) {
+        val rejected = Channel<Unit>(Channel.CONFLATED)
+        try {
+            while (true) {
+                url = TvAuthServer.start { cookie ->
+                    scope.launch(Dispatchers.Main) {
+                        viewModel.onSignedIn(cookie) { success ->
+                            if (success) onSignedIn() else rejected.trySend(Unit)
+                        }
+                    }
+                }
+                // A new code once this one is too old, or was spent on a cookie that failed.
+                withTimeoutOrNull(TvPairingSession.LIFETIME_MS) { rejected.receive() }
+                url = null
+            }
+        } finally {
+            TvAuthServer.stop()
         }
-        onDispose { TvAuthServer.stop() }
     }
 
     TvDialog(title = "Sign In with Your Phone", width = 576.dp, onDismissRequest = onBack) {
