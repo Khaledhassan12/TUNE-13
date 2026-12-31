@@ -58,7 +58,7 @@ object CrashReporter {
     private const val STOP_LOOKBACK = 8
 
     /** The intake. One endpoint, ours, and nothing else sees the report. */
-    private const val ENDPOINT = "https://tune13-crash.khaledhassan12.workers.dev/crash"
+    private const val ENDPOINT = "https://tune13-crash-intake.khaledhassan12.workers.dev/crash"
 
     private val io = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "crash-reports").apply { isDaemon = true }
