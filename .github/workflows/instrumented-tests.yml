@@ -6,21 +6,45 @@ name: Instrumented tests
 # or anything else that only a device can answer for.
 on:
   workflow_dispatch:
+    inputs:
+      test_class:
+        description: One test class to run (empty runs the whole suite)
+        default: ""
+      api_level:
+        description: System image API level
+        default: "34"
 
 permissions:
   contents: read
 
 concurrency:
   group: instrumented-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   instrumented:
     name: app/src/androidTest on an emulator
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+
+      # Without this the runner cannot open /dev/kvm, the emulator falls back to
+      # software emulation, and it refuses to start at all:
+      #   ERROR | Software CPU emulation (-accel off) is not supported.
+      - name: Give the runner user access to /dev/kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo "kvm is usable by $(id -un)"
+          else
+            echo "::error::/dev/kvm exists but the runner user cannot use it, so the emulator cannot accelerate"
+            exit 1
+          fi
 
       # 21 for the same reason as the check workflow: innertubex-android ships
       # class files at 65.0, which a 17 JVM refuses to load.
@@ -46,15 +70,55 @@ jobs:
       - name: Run the instrumented suite
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ inputs.api_level }}
           target: google_apis
           arch: x86_64
           profile: pixel_5
           ram-size: 3072M
           cores: 2
           disable-animations: true
-          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full
-          script: ./gradlew :app:connectedDevDebugAndroidTest
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full -gpu swiftshader_indirect
+          script: |
+            CLASS="${{ inputs.test_class }}"
+            if [ -n "$CLASS" ]; then
+              echo "Running only $CLASS"
+              ./gradlew :app:connectedDevDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class="$CLASS"
+            else
+              ./gradlew :app:connectedDevDebugAndroidTest
+            fi
+
+      # A run that executed nothing must not look like a pass. A skipped test is
+      # not a pass either: on this image a missing WebView provider skips a whole
+      # class, and that is a fact about the image worth saying out loud.
+      - name: Say what actually ran
+        if: always()
+        run: |
+          files=$(find app/build/outputs/androidTest-results -name 'TEST-*.xml' 2>/dev/null || true)
+          if [ -z "$files" ]; then
+            echo "::error::No test result XML was written, so no test ran. Do not read a green run here as a pass."
+            exit 1
+          fi
+          tests=$(grep -h -o 'tests="[0-9]*"' $files | tr -dc '0-9\n' | awk '{s+=$1} END{print s+0}')
+          failures=$(grep -h -o 'failures="[0-9]*"' $files | tr -dc '0-9\n' | awk '{s+=$1} END{print s+0}')
+          skipped=$(grep -h -o 'skipped="[0-9]*"' $files | tr -dc '0-9\n' | awk '{s+=$1} END{print s+0}')
+          echo "tests=$tests failures=$failures skipped=$skipped"
+          for f in $files; do
+            echo "--- $f"
+            grep -o 'testsuite[^>]*' "$f" | head -1
+            grep -o '<testcase name="[^"]*"' "$f" | sed 's/<testcase name="/  case: /;s/"$//'
+          done
+          if [ "$tests" -eq 0 ]; then
+            echo "::error::No tests ran at all."
+            exit 1
+          fi
+          if [ "$failures" -ne 0 ]; then
+            echo "::error::$failures of $tests tests failed."
+            exit 1
+          fi
+          if [ "$skipped" -ne 0 ]; then
+            echo "::warning::$skipped of $tests tests were skipped - a skip is not a pass."
+          fi
 
       - name: Keep the results
         if: always()
