@@ -1,0 +1,160 @@
+name: Audio latency
+
+# How long a play request takes to become sound, on a device, for a file on the
+# phone and for a stream over the network.
+#
+# Dispatch only, like the instrumented suite: an emulator boot plus an R8 build
+# costs minutes, and this is run when a change touches playback, not on every
+# push. The workflow also runs on a push to its own branch, so a measurement
+# can be started by committing the thing to be measured.
+#
+# What the number is worth: an emulator is not a phone. The direction of a
+# change and the size of it are readable; the absolute figure is not what
+# Khaled's phone does. Run it on a phone before quoting it as the app's speed.
+on:
+  workflow_dispatch:
+    inputs:
+      api_level:
+        description: System image API level
+        default: "34"
+  push:
+    branches:
+      - perf/tap-to-audio
+
+permissions:
+  contents: read
+
+# A measurement must not be killed by the next dispatch.
+concurrency:
+  group: audio-latency-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    name: Play request to first audio frame
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      # The runner image has /dev/kvm; the runner user cannot open it, which is
+      # why the emulator falls back to software emulation and refuses to start.
+      - name: Give the runner user access to /dev/kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Write local.properties
+        run: |
+          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
+          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
+          echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
+          echo "ADDON_AUTH_SERVER=${{ secrets.ADDON_AUTH_SERVER }}" >> local.properties
+
+      - run: chmod +x gradlew
+
+      - name: Free the disk the emulator and the build need
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc 2>/dev/null || true
+          df -h /
+
+      # 30 seconds of a 128 kbit/s AAC tone: long enough that the loader cannot
+      # finish inside the measurement, small enough to arrive over a throttled
+      # socket the way a stream does.
+      #
+      # +faststart is load-bearing, not tidiness. Without it ffmpeg writes the
+      # MP4 index at the end of the file, and the player has to fetch the tail
+      # before it can decode anything: two extra round trips that measured as
+      # 642ms on a streamed start when the app was not responsible for either.
+      # Every stream the app really plays carries its index first.
+      - name: Make the audio the test plays
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          ffmpeg -hide_banner -loglevel error -y \
+            -f lavfi -i "sine=frequency=440:duration=30:sample_rate=44100" \
+            -c:a aac -b:a 128k -movflags +faststart t13-audio-sample.m4a
+          ls -l t13-audio-sample.m4a
+
+      - name: Run the measurement
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api_level || 34 }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 3072M
+          cores: 2
+          disable-animations: true
+          emulator-boot-timeout: 900
+          # Deliberately not -no-audio: the number is about audio reaching the
+          # output device, and a guest with no audio device measures something
+          # else.
+          emulator-options: -no-window -no-snapshot -no-boot-anim -camera-back none -camera-front none -gpu swiftshader_indirect
+          # One command per line, with no continuations and nothing carried in
+          # a shell variable: this action runs each line as its own
+          # `/usr/bin/sh -c`, so a backslash-joined command arrives truncated
+          # and a variable set on one line is gone on the next.
+          # One command per line, with no continuations and nothing carried in
+          # a shell variable: this action runs each line as its own
+          # `/usr/bin/sh -c`, so a backslash-joined command arrives truncated
+          # and a variable set on one line is gone on the next.
+          #
+          # The variant is devDebug because that is the only one the app module
+          # gives an instrumented test: Android's test build type defaults to
+          # debug, and the benchmark build type belongs to the benchmark module
+          # (self-instrumenting), not to app/src/androidTest. A debug build is
+          # slower than the release Khaled installs, so read these as a
+          # direction and a size, not as the phone's number.
+          #
+          # A failed gradle line prints its own errors as annotations, because
+          # the job log needs a session to read and the annotations do not.
+          # One line: the script itself does the orchestration and reports
+          # every failure as an annotation, because this action runs each line
+          # of `script:` as its own `/usr/bin/sh -c` and a job log needs a
+          # session to read.
+          #
+          # The variant is devDebug because that is the only one the app module
+          # gives an instrumented test: Android's test build type defaults to
+          # debug, and the benchmark build type belongs to the benchmark module
+          # (self-instrumenting), not to app/src/androidTest. A debug build is
+          # slower than the release Khaled installs, so read these as a
+          # direction and a size, not as the phone's number.
+          script: |
+            bash benchmark/tools/run_audio_latency.sh
+
+      - name: Read the numbers out of the result file
+        if: always()
+        run: |
+          if [ -f audio-latency.json ]; then
+            python3 benchmark/tools/print_audio_latency.py audio-latency.json
+          else
+            python3 benchmark/tools/print_audio_latency.py --logcat logcat.txt
+          fi
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audio-latency
+          path: |
+            audio-latency.json
+            logcat.txt
+            serve_audio.log
+            gradle.log
+            app/build/reports/androidTests/**
+            app/build/outputs/androidTest-results/**
+          if-no-files-found: warn
