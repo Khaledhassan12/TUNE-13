@@ -46,6 +46,9 @@ private val SPOTIFY_WEB_HOSTS = setOf("open.spotify.com", "accounts.spotify.com"
  */
 private val SPOTIFY_WEB_ORIGINS: Set<String> = SPOTIFY_WEB_HOSTS.mapTo(LinkedHashSet()) { "https://$it" }
 
+/** The name the hooked page posts to. */
+internal const val SPOTIFY_TOKEN_BRIDGE = "Tune13SpotifyTokenBridge"
+
 /**
  * Whether [url] is one of Spotify's own player pages, over TLS, on the default
  * port. The scheme is part of the check on purpose: a plain-http page is one
@@ -63,6 +66,33 @@ internal fun isAllowedSpotifyWebUrl(url: String?): Boolean {
 }
 
 /**
+ * Installs the object the hooked page posts a minted token to.
+ *
+ * Deliberately not addJavascriptInterface: that hands a Java object to every
+ * frame the WebView loads, under one fixed global name. This one exists only in
+ * frames whose origin is in [SPOTIFY_WEB_ORIGINS], and only the main frame's
+ * messages are delivered, which is the frame the hook is injected into.
+ *
+ * Returns false when this WebView is too old to have an origin-scoped channel
+ * at all. Callers must treat that as "no token", never as "install something
+ * weaker": the point of the check is that there is no wider door to fall back
+ * to.
+ */
+internal fun WebView.installSpotifyTokenBridge(
+    onPayload: (payload: String?, sourceOrigin: String?) -> Unit,
+): Boolean {
+    if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return false
+    WebViewCompat.addWebMessageListener(
+        this,
+        SPOTIFY_TOKEN_BRIDGE,
+        SPOTIFY_WEB_ORIGINS,
+    ) { _, message, sourceOrigin, isMainFrame, _ ->
+        if (isMainFrame) onPayload(message.data, sourceOrigin?.toString())
+    }
+    return true
+}
+
+/**
  * The bearer token behind Spotify's own web player, minted from the
  * listener's session cookie ([AppSettings.spotifySpdcToken]) rather than an
  * app credential — there is no public API for a track's Canvas, so this walks
@@ -75,7 +105,6 @@ internal fun isAllowedSpotifyWebUrl(url: String?): Boolean {
 object SpotifyToken {
 
     private const val TAG = "SpotifyToken"
-    private const val BRIDGE_NAME = "Tune13SpotifyTokenBridge"
     private const val HARVEST_TIMEOUT_MS = 20_000L
     private const val DEFAULT_TOKEN_LIFETIME_MS = 3_600_000L
 
@@ -93,7 +122,7 @@ object SpotifyToken {
     @Volatile private var clientTokenExpiresAtMs = 0L
 
     private data class SessionInfo(val clientVersion: String, val deviceId: String)
-    private data class HarvestedToken(val token: String, val expiresAt: Long, val clientId: String?)
+    internal data class HarvestedToken(val token: String, val expiresAt: Long, val clientId: String?)
 
     fun init(context: Context) {
         appContext = context.applicationContext
@@ -165,16 +194,6 @@ object SpotifyToken {
      */
     @SuppressLint("SetJavaScriptEnabled")
     private suspend fun harvestViaWebView(context: Context, cookie: String): HarvestedToken? {
-        // The origin-scoped channel is the whole guard here: the object it
-        // injects does not exist on any page outside [SPOTIFY_WEB_ORIGINS], and
-        // the framework drops a message that comes from anywhere else. A
-        // WebView too old to have it gets no token at all, rather than an
-        // interface any page in it could reach.
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-            Log.w(TAG, "this WebView has no origin-scoped message channel; skipping the harvest")
-            return null
-        }
-
         val deferred = CompletableDeferred<HarvestedToken?>()
 
         val cookieManager = CookieManager.getInstance().apply {
@@ -196,7 +215,7 @@ object SpotifyToken {
 
         var webView: WebView? = null
         return try {
-            webView = WebView(context).apply {
+            val view = WebView(context).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.userAgentString = CANVAS_UA
@@ -211,20 +230,6 @@ object SpotifyToken {
                 settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                 cookieManager.setAcceptThirdPartyCookies(this, true)
                 webChromeClient = QuietWebChromeClient()
-
-                // Deliberately not addJavascriptInterface: that hands a Java
-                // object to every frame the WebView loads, under one fixed
-                // global name. This one is injected only into frames whose
-                // origin is in [SPOTIFY_WEB_ORIGINS], and only the main frame's
-                // messages are read, which is the frame the hook is injected
-                // into.
-                WebViewCompat.addWebMessageListener(
-                    this,
-                    BRIDGE_NAME,
-                    SPOTIFY_WEB_ORIGINS,
-                ) { _, message, sourceOrigin, isMainFrame, _ ->
-                    if (isMainFrame) acceptPayload(message.data, sourceOrigin?.toString(), deferred)
-                }
 
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
@@ -242,8 +247,16 @@ object SpotifyToken {
                         view.evaluateJavascript(HOOK_SCRIPT, null)
                     }
                 }
-                loadUrl("https://open.spotify.com/")
             }
+            webView = view
+            val bridged = view.installSpotifyTokenBridge { payload, origin ->
+                acceptPayload(payload, origin, deferred)
+            }
+            if (!bridged) {
+                Log.w(TAG, "this WebView has no origin-scoped message channel; skipping the harvest")
+                return null
+            }
+            view.loadUrl("https://open.spotify.com/")
 
             withTimeoutOrNull(HARVEST_TIMEOUT_MS) { deferred.await() }
         } catch (e: Exception) {
@@ -270,23 +283,31 @@ object SpotifyToken {
         sourceOrigin: String?,
         deferred: CompletableDeferred<HarvestedToken?>,
     ) {
-        if (payload.isNullOrBlank() || deferred.isCompleted) return
+        if (deferred.isCompleted) return
         if (!isAllowedSpotifyWebUrl(sourceOrigin)) return
-        runCatching {
-            val root = json.parseToJsonElement(payload).jsonObject
-            val token = root["accessToken"]?.jsonPrimitive?.contentOrNull
-            val anonymous = root["isAnonymous"]?.jsonPrimitive?.contentOrNull
-                ?.toBooleanStrictOrNull() ?: false
-            // The player also mints an anonymous token before the cookie
-            // takes effect; that one can't read canvases, so keep waiting
-            // for the logged-in one.
-            if (token.isNullOrBlank() || anonymous) return
-            val expiresAt = root["accessTokenExpirationTimestampMs"]?.jsonPrimitive?.contentOrNull
-                ?.toLongOrNull()?.takeIf { it > System.currentTimeMillis() }
-                ?: (System.currentTimeMillis() + DEFAULT_TOKEN_LIFETIME_MS)
-            val clientId = root["clientId"]?.jsonPrimitive?.contentOrNull
-            deferred.complete(HarvestedToken(token, expiresAt, clientId))
-        }
+        deferred.complete(parseHarvestedToken(payload) ?: return)
+    }
+
+    /**
+     * One `/api/token` response body into a token, or null when it carries
+     * nothing usable.
+     *
+     * The player also mints an anonymous token before the cookie takes effect;
+     * that one can't read canvases, so it is turned down here and the harvest
+     * keeps waiting for the logged-in one.
+     */
+    internal fun parseHarvestedToken(payload: String?, nowMs: Long = System.currentTimeMillis()): HarvestedToken? {
+        if (payload.isNullOrBlank()) return null
+        val root = runCatching { json.parseToJsonElement(payload).jsonObject }.getOrNull() ?: return null
+        val token = root["accessToken"]?.jsonPrimitive?.contentOrNull
+        val anonymous = root["isAnonymous"]?.jsonPrimitive?.contentOrNull
+            ?.toBooleanStrictOrNull() ?: false
+        if (token.isNullOrBlank() || anonymous) return null
+        val expiresAt = root["accessTokenExpirationTimestampMs"]?.jsonPrimitive?.contentOrNull
+            ?.toLongOrNull()?.takeIf { it > nowMs }
+            ?: (nowMs + DEFAULT_TOKEN_LIFETIME_MS)
+        val clientId = root["clientId"]?.jsonPrimitive?.contentOrNull
+        return HarvestedToken(token, expiresAt, clientId)
     }
 
     private val HOOK_SCRIPT = """
@@ -295,7 +316,7 @@ object SpotifyToken {
           window.__tune13TokenHook = true;
           var report = function (body) {
             try {
-              var bridge = window.$BRIDGE_NAME;
+              var bridge = window.$SPOTIFY_TOKEN_BRIDGE;
               if (bridge && typeof bridge.postMessage === 'function') bridge.postMessage(String(body));
             } catch (e) {}
           };
