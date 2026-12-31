@@ -66,8 +66,11 @@ function check(name, ok, detail) {
 }
 
 /** A documentation-reserved address, so this run's counters are its own. */
+// This script's own slice of 198.51.100.0/24: `npm run test:rate-limit` runs
+// all three scripts against one server, and the create ceiling is per address,
+// so two scripts drawing from one pool can refuse each other a party.
 function address() {
-  return `198.51.100.${Math.floor(Math.random() * 254) + 1}`;
+  return `198.51.100.${85 + Math.floor(Math.random() * 84)}`;
 }
 
 function identity(name) {

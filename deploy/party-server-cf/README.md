@@ -1,12 +1,27 @@
 # The party server, ready to switch on
 
-A Cloudflare Worker that speaks TUNE-13's Listen Together protocol exactly, so
-the day the upstream server stops working the app can be pointed here and carry
-on. The Go server in `backend/` is the contract; this is a port of it, not a
-redesign.
+A Cloudflare Worker that speaks TUNE-13's Listen Together protocol exactly. The
+Go server in `backend/` is the contract; this is a port of it, not a redesign.
 
-Nothing in the app references this directory. It has never been deployed.
-Upstream keeps serving everybody until you say otherwise.
+It is deployed and live: **https://tune13-party.khaledhassan12.workers.dev**.
+That address is the app's built-in default party server (`app/build.gradle.kts`),
+so a build with no `LISTEN_TOGETHER_SERVER` override talks to this Worker.
+Production deploys run through Cloudflare Workers Builds from this directory on
+every push to `main`.
+
+What it answers right now:
+
+```bash
+curl https://tune13-party.khaledhassan12.workers.dev/healthz
+# {"ok":true,"serverMs":1798...,"counter":"ok"}
+
+curl https://tune13-party.khaledhassan12.workers.dev/api/time
+# {"serverMs":1798...}
+```
+
+`counter` is the service object the per-address limits depend on: `ok` means it
+answered, `unreachable` means parties are still being served but nothing is
+counting code guesses (see `src/index.ts`).
 
 ---
 
@@ -14,12 +29,16 @@ Upstream keeps serving everybody until you say otherwise.
 
 Four steps. The first one you do once, ever.
 
-## 1. Deploy it (first time only, about 4 minutes)
+## 1. How it deploys
 
-Production deploys for `tune13-party` run through Cloudflare Workers Builds from
-this directory on pushes to `main`.
+Production is the `tune13-party` Worker, built by Cloudflare Workers Builds from
+this directory on every push to `main`. Nothing to run by hand: merge to `main`
+and Workers Builds installs, builds and deploys it. The build's settings live in
+the Cloudflare dashboard (Workers and Pages, `tune13-party`, Settings, Build),
+not in this repository.
 
-You need a Cloudflare account and Node.js. The free account takes **no card**.
+A fork, or a deploy from your own machine, is the same three commands. You need
+a Cloudflare account and Node.js; the free account takes **no card**.
 
 ```bash
 cd deploy/party-server-cf
@@ -38,7 +57,9 @@ That address is the whole result. Write it down or copy it.
 
 ## 2. Point the app at it (one value, one place)
 
-The value is `LISTEN_TOGETHER_SERVER`. Two ways, both one action:
+The value is `LISTEN_TOGETHER_SERVER`. Leave it unset and the build uses the
+built-in default, which is the production Worker above; set it only to point a
+device or a build somewhere else. Two ways, both one action:
 
 **a. No rebuild, on the phone in front of you.** Open Tune 13, go to Listen
 Together, tap the **Party server** card, paste the address, save. That device is
@@ -151,6 +172,11 @@ receives is printed. 42 checks, all passing:
 [10] two parties a minute per address, then 429 create_rate_limited
 ```
 
+CI runs all of it. The `Party server · Worker` job in
+`.github/workflows/check.yml` runs `npm run typecheck` and then `test/ci.sh`,
+which is these commands: one server per suite, on its own port and its own
+persistence directory, with the same two overrides below.
+
 To reproduce it yourself:
 
 ```bash
@@ -223,18 +249,20 @@ A real transcript, from that command (trimmed to the interesting frames):
 
 Read this before trusting it on a busy Friday night.
 
-1. **It has never run on Cloudflare.** Everything above ran under
-   `wrangler dev`, which is the same runtime but on one machine, in one
-   process, with no network between the Worker and the Durable Object.
+1. **Nothing in this file was run against production.** Everything above ran
+   under `wrangler dev`, which is the same runtime but on one machine, in one
+   process, with no network between the Worker and the Durable Object. The
+   deployed Worker answering `/healthz` and `/api/time` (see the top of this
+   file) is the whole of what has been checked on Cloudflare itself.
 2. **Hibernation was never exercised.** Locally the object is never evicted, so
    the storage round trip that restores a room after hibernation (constructor,
    `storage.get`, re-arm the alarm) has never actually run. The code path is
    there and it typechecks; it is not proof.
-3. **The app has never talked to it.** No APK was built and no phone connected.
-   The wire format was checked field by field against `backend/party/party.go`
-   and against the app's own `PartyModels.kt`, and the test above proves the
-   frames exist and carry the right values, but only the app can prove the app.
-   The first real test is step 3 of the day: create a party on a phone, join
+3. **No proof here ran the app against it.** The address is the app's built-in
+   default, the wire format was checked field by field against
+   `backend/party/party.go` and against the app's own `PartyModels.kt`, and the
+   test above proves the frames exist and carry the right values, but only the
+   app can prove the app. Step 3 is that test: create a party on a phone, join
    from a second one, play something.
 4. **CPU time on the edge is unmeasured.** The free plan allows 10ms of CPU per
    invocation. A frame handler is a JSON parse and a few object updates, which

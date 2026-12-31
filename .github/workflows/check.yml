@@ -103,3 +103,48 @@ jobs:
       - run: go build ./...
       - run: go vet ./...
       - run: go test ./...
+
+  # The party server the app actually talks to. Android and Go passing says
+  # nothing about it: it is TypeScript on Workers, and its own scripts in
+  # deploy/party-server-cf/package.json were the only place it was ever run.
+  # test/ci.sh starts a server for each suite, on its own port and its own
+  # persistence directory, because the create ceiling is two parties a minute
+  # per address and outlives a restart.
+  worker:
+    name: Party server · Worker
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deploy/party-server-cf
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: deploy/party-server-cf/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # tsc --noEmit: the Worker is TypeScript and nothing else checks it.
+      - name: Typecheck
+        run: npm run typecheck
+
+      # npm test, test:rate-limit and test:rate-window, each against a server
+      # this script starts and stops. STATE_HEARTBEAT_MS is overridden for the
+      # two-client proof (the test waits 12s for a beat that is 15s by
+      # default), and ALLOWED_ORIGINS so the browser handshake is exercised.
+      # Both overrides are the ones the README documents.
+      - name: Worker tests
+        run: bash test/ci.sh
+        timeout-minutes: 20
+
+      - name: Upload the server log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: worker-test-logs
+          path: deploy/party-server-cf/.wrangler/ci-*.log
+          if-no-files-found: warn

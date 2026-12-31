@@ -64,9 +64,21 @@ function identity(name) {
   return { userId: `user-${suffix}`, deviceId: `dev-${suffix}`, displayName: name };
 }
 
-/** An address of this run's own, from the range reserved for documentation. */
+/**
+ * An address of this run's own, from the range reserved for documentation:
+ * the invite page and its cache, 198.51.100.169-253.
+ *
+ * The slice is this script's alone because `npm run test:rate-limit` runs the
+ * three scripts one after another against one server, and the create ceiling
+ * (two parties a minute) is per address and survives a restart. Two scripts
+ * drawing from the same pool occasionally landed on the same address and one
+ * of them was refused a party it had every right to create.
+ */
+// This script's own slice of 198.51.100.0/24: `npm run test:rate-limit` runs
+// all three scripts against one server, and the create ceiling is per address,
+// so two scripts drawing from one pool can refuse each other a party.
 function address() {
-  return `198.51.100.${Math.floor(Math.random() * 254) + 1}`;
+  return `198.51.100.${169 + Math.floor(Math.random() * 85)}`;
 }
 
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTUVWXYZ';
