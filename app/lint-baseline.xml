@@ -1039,17 +1039,6 @@
     </issue>
 
     <issue
-        id="FlowOperatorInvokedInComposition"
-        message="Flow operator functions should not be invoked within composition"
-        errorLine1="            outputs.map { it.copy(isActive = false) }"
-        errorLine2="                    ~~~">
-        <location
-            file="src/main/java/khaled/hassan/tune13/ui/player/AndroidPlayerHost.kt"
-            line="193"
-            column="21"/>
-    </issue>
-
-    <issue
         id="LocalContextResourcesRead"
         message="Reading Resources using LocalContext.current.resources"
         errorLine1="                    val message = context.resources.getQuantityString("
