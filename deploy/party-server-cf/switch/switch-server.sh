@@ -49,7 +49,18 @@ PRESENCE="$ROOT/shared/src/jvmSharedMain/kotlin/khaled/hassan/tune13/data/presen
 BUILTIN_FALLBACK="https://tune13-party.khaledhassan12.workers.dev"
 BUILTIN_PRESENCE="https://tune13-party.khaledhassan12.workers.dev/api/presence"
 
+# Set by any write that could not be made, so a mode that half worked exits
+# non-zero instead of printing advice that assumes it finished.
+SWITCH_FAILED=0
+
 usage() { sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+
+finish() {
+  if [ "$SWITCH_FAILED" -ne 0 ]; then
+    echo "One or more of the writes above did not take; see the messages." >&2
+    exit 1
+  fi
+}
 
 require_url() {
   case "$1" in
@@ -80,15 +91,43 @@ set_local_props() {
   fi
 }
 
-# set_gradle_fallback FILE VALUE : the `?: "https://..."` default in a gradle file.
+# The built-in fallback in a gradle file, in either shape the two modules write
+# it: tv keeps it as `?: "https://..."` in a chain of `?:` fallbacks, and the
+# phone writes it inside `ifEmpty { "https://..." }` on a line of its own.
+#
+# Both shapes have to be matched. They were not, and this script then reported
+# a change it had not made: --bake edited only the TV file, and --revert only
+# looked like it worked because the phone file already held the value it was
+# restoring. A revert that half works is worse than none, so the reader and the
+# writer below share one pattern and the writer fails loudly on a file it could
+# not match.
+FALLBACK_LINE_RE='^([[:space:]]*)(\?: )?"https?://[^"]*"[[:space:]]*$'
+
+gradle_fallback() {
+  grep -E "$FALLBACK_LINE_RE" "$1" | head -1 | sed -E 's/.*"(https?:\/\/[^"]*)".*/\1/'
+}
+
+# set_gradle_fallback FILE VALUE : replace that line, keeping its indentation.
 set_gradle_fallback() {
   local file="$1" value="$2"
   [ -f "$file" ] || { echo "missing $file" >&2; exit 1; }
   local current
-  current="$(grep -E '^[[:space:]]*\?: "https?://[^"]*"[[:space:]]*$' "$file" | head -1 | sed -E 's/.*"(https?:\/\/[^"]*)".*/\1/')"
+  current="$(gradle_fallback "$file")"
+  if [ -z "$current" ]; then
+    echo "$file: no built-in fallback line found, nothing changed" >&2
+    SWITCH_FAILED=1
+    return 1
+  fi
   echo "$(basename "$(dirname "$file")")/$(basename "$file"): fallback $current  ->  $value"
-  sed -i.bak-switch -E "s#^([[:space:]]*\?: )\"https?://[^\"]*\"[[:space:]]*\$#\1\"$value\"#" "$file"
+  sed -i.bak-switch -E "s#^([[:space:]]*)(\?: )?\"https?://[^\"]*\"[[:space:]]*\$#\1\2\"$value\"#" "$file"
   rm -f "$file.bak-switch"
+  local written
+  written="$(gradle_fallback "$file")"
+  if [ "$written" != "$value" ]; then
+    echo "$file: the write did not take (still $written)" >&2
+    SWITCH_FAILED=1
+    return 1
+  fi
 }
 
 set_presence() {
@@ -110,10 +149,11 @@ status() {
   else
     echo "(not set)"
   fi
-  printf '  2. app/build.gradle.kts        '
-  grep -E '^[[:space:]]*\?: "https?://[^"]*"[[:space:]]*$' "$APP_GRADLE" | head -1 | sed -E 's/.*"(https?:\/\/[^"]*)".*/\1/'
-  printf '     tv/build.gradle.kts         '
-  grep -E '^[[:space:]]*\?: "https?://[^"]*"[[:space:]]*$' "$TV_GRADLE" | head -1 | sed -E 's/.*"(https?:\/\/[^"]*)".*/\1/'
+  local app_fallback tv_fallback
+  app_fallback="$(gradle_fallback "$APP_GRADLE")"
+  tv_fallback="$(gradle_fallback "$TV_GRADLE")"
+  printf '  2. app/build.gradle.kts        %s\n' "${app_fallback:-(no fallback line found)}"
+  printf '     tv/build.gradle.kts         %s\n' "${tv_fallback:-(no fallback line found)}"
   printf '  3. Presence.kt ENDPOINT        '
   grep -E 'const val ENDPOINT = "https?://[^"]*"' "$PRESENCE" | sed -E 's/.*"(https?:\/\/[^"]*)".*/\1/'
   echo '  4. GitHub Actions secret       LISTEN_TOGETHER_SERVER (not readable from here:'
@@ -129,29 +169,33 @@ case "$MODE" in
   --app)
     [ $# -ge 2 ] || usage; require_url "$2"; set_local_props "$2"
     echo
-    echo "Done. Build as usual (or just type the same address in the app's Party server field)." ;;
+    echo "Done. Build as usual (or just type the same address in the app's Party server field)."
+    finish ;;
   --bake)
     [ $# -ge 2 ] || usage; require_url "$2"
     set_local_props "$2"
     set_gradle_fallback "$APP_GRADLE" "$2"
     set_gradle_fallback "$TV_GRADLE" "$2"
     echo
-    echo "These two are app files. 'git diff' shows the change; commit it or discard it." ;;
+    echo "These two are app files. 'git diff' shows the change; commit it or discard it."
+    finish ;;
   --presence)
     [ $# -ge 2 ] || usage; require_url "$2"; set_presence "$2"
     echo
-    echo "Presence.kt is an app file. 'git diff' shows the change." ;;
+    echo "Presence.kt is an app file. 'git diff' shows the change."
+    finish ;;
   --revert)
     set_local_props ""
     awk '
       /^LISTEN_TOGETHER_SERVER=$/ { next }
       { print }
     ' "$LOCAL_PROPS" > "$LOCAL_PROPS.tmp" && mv "$LOCAL_PROPS.tmp" "$LOCAL_PROPS"
-    sed -i.bak-switch -E "s#^([[:space:]]*\?: )\"https?://[^\"]*\"[[:space:]]*\$#\1\"$BUILTIN_FALLBACK\"#" "$APP_GRADLE" "$TV_GRADLE"
-    rm -f "$APP_GRADLE.bak-switch" "$TV_GRADLE.bak-switch"
+    set_gradle_fallback "$APP_GRADLE" "$BUILTIN_FALLBACK"
+    set_gradle_fallback "$TV_GRADLE" "$BUILTIN_FALLBACK"
     sed -i.bak-switch -E "s#const val ENDPOINT = \"https?://[^\"]*\"#const val ENDPOINT = \"$BUILTIN_PRESENCE\"#" "$PRESENCE"
     rm -f "$PRESENCE.bak-switch"
     echo "Put back: local.properties cleared, both gradle fallbacks and Presence.kt restored."
-    echo "Nothing to commit: 'git status' should show no change under app/, tv/ or shared/." ;;
+    echo "Nothing to commit: 'git status' should show no change under app/, tv/ or shared/."
+    finish ;;
   *) usage ;;
 esac
