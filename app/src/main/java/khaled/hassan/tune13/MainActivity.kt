@@ -300,6 +300,7 @@ import khaled.hassan.tune13.ui.components.SongActionsMenu
 import khaled.hassan.tune13.ui.components.HeldContextMenu
 import khaled.hassan.tune13.ui.components.HeldItem
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
 import khaled.hassan.tune13.playback.QualityUpgrade
 import khaled.hassan.tune13.playback.rememberMediaController
 import khaled.hassan.tune13.playback.rememberPlayerState
@@ -1330,7 +1331,10 @@ private fun Tune13App(
                 live.play()
                 PlaybackKilledNotice.asking = PlaybackRecovery.takeNotice()
             }
-            ResumeOnOpen.Decision.RANDOM_PICK -> live.sendCustomAction(ACTION_START_LUCK_PICK, Bundle.EMPTY)
+            ResumeOnOpen.Decision.RANDOM_PICK -> live.sendCustomCommand(
+                SessionCommand(ACTION_START_LUCK_PICK, Bundle.EMPTY),
+                Bundle.EMPTY,
+            )
             ResumeOnOpen.Decision.NOTHING -> Unit
         }
     }
