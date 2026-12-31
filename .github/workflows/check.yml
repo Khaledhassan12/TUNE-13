@@ -61,9 +61,12 @@ jobs:
       # One variant, as before: `test` would compile the whole phone source set
       # four times (dev/prod x debug/release) to run the same two TV tests, and
       # the gate is meant to be quick.
+      #
+      # Through gradle-429-retry.sh because a Maven Central rate limit is not
+      # this branch's fault and is not something Gradle retries: see the script.
       - name: Tests
         run: >-
-          ./gradlew --continue
+          bash .github/scripts/gradle-429-retry.sh --continue
           testDevDebugUnitTest
           :shared:jvmTest
           :sharedUi:jvmTest
@@ -106,12 +109,15 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      # The same Gradle User Home the tests job saves, restored here but never
-      # written back: two jobs saving one cache key would race for it, and what
-      # they need from it, the resolved dependencies, is identical.
+      # The Gradle User Home cache is keyed per job: the key carries the job's
+      # own id, `...|android-lint[<build files>]-<...>` beside
+      # `...|android-tests[<build files>]-<...>`. So this job never saw the tests
+      # job's entry, and read-only it never built one of its own; the fallback
+      # handed it the Debug APK's entry, which has no unit-test dependencies in
+      # it at all. It saves its own entry now: there is no shared key to race the
+      # tests job over, and after one green run its cache holds what lint
+      # resolves, including the Robolectric jar it kept fetching from Maven.
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: true
 
       - name: Write local.properties
         run: |
@@ -124,8 +130,15 @@ jobs:
 
       # Fails on new errors only; app/lint-baseline.xml carries the backlog that
       # predates this step.
+      #
+      # `:app:lintDevDebug` resolves :app:devDebugUnitTestRuntimeClasspath, so it
+      # needs org.robolectric:nativeruntime-dist-compat from Maven Central. When
+      # this job's cache entry lacks that jar, that one fetch is what stood
+      # between a green branch and a red one on 31 Dec. Through the retrying
+      # wrapper for that reason alone; every other failure still fails on the
+      # first attempt.
       - name: Android lint
-        run: ./gradlew :app:lintDevDebug
+        run: bash .github/scripts/gradle-429-retry.sh :app:lintDevDebug
 
       - name: Upload lint results
         if: always()
