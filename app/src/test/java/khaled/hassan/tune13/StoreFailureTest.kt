@@ -49,7 +49,9 @@ class StoreFailureTest {
     fun `the sources are published before the store is opened`() {
         val source = read("data/sources/SourceRegistry.kt")
         val seeded = source.indexOf("publish(builtInsWithoutStore()")
-        val opened = source.indexOf("EncryptedPrefs.open(")
+        // The store it opens is SecretStore since the addon credentials moved
+        // onto it; the order this test is about is the same either way.
+        val opened = source.indexOf("SecretStore.open(")
 
         assertTrue("SourceRegistry.init no longer seeds the built-in sources", seeded >= 0)
         assertTrue("SourceRegistry.init no longer opens its store", opened >= 0)

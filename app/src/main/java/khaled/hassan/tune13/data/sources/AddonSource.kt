@@ -12,6 +12,7 @@ import khaled.hassan.tune13.data.sources.addon.AddonNotFound
 import khaled.hassan.tune13.data.sources.addon.AddonStream
 import khaled.hassan.tune13.data.sources.addon.AddonTrack
 import khaled.hassan.tune13.data.sources.addon.AddonUnavailable
+import khaled.hassan.tune13.data.sources.addon.redactPathTokens
 import khaled.hassan.tune13.playback.StreamContainer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -398,7 +399,7 @@ class AddonSource(
         if (ModuleSource.malformed(url)) {
             TrackLog.w(
                 TAG,
-                "${config.displayName}: malformed URL for $trackId; skipping it — ${url.take(120)}",
+                "${config.displayName}: malformed URL for $trackId; skipping it — ${redactPathTokens(url).take(120)}",
             )
             return null
         }
