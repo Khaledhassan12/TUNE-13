@@ -18,7 +18,11 @@ plugins {
  * feels; the phone is the judge of that.
  */
 android {
-    namespace = "khaled.hassan.tune13.benchmark"
+    // The app's benchmark build installs as khaled.hassan.tune13.benchmark, so
+    // this module's own APK cannot use that package: installing it over the app
+    // is rejected as a version downgrade (this APK is version code 0, the app's
+    // is 98). The Kotlin package of the tests is unchanged.
+    namespace = "khaled.hassan.tune13.benchmarktests"
     compileSdk = 36
 
     defaultConfig {
