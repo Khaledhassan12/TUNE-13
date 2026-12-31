@@ -1871,6 +1871,12 @@
     <string name="auto_play_on_bluetooth_connection">Bluetooth bağlanınca otomatik oynat</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">Bluetooth kulaklık veya hoparlör bağlandığında çalmayı sürdürür; kendin duraklattıysan sürdürmez</string>
+    <string name="resume_on_open">Uygulama açılınca çalmaya başla</string>
+    <string name="resume_on_open_subtitle">Açılır ve sen çal tuşuna basmadan kendi kendine çalmaya başlar.</string>
+    <string name="last_song_on_open">Son şarkıyla başla</string>
+    <string name="last_song_on_open_subtitle">Son şarkıyı bıraktığın yerden sürdürür.</string>
+    <string name="last_song_on_open_random">Dinlediklerinden rastgele bir şey çalar.</string>
+    <string name="last_song_on_open_locked">“Uygulama açılınca çalmaya başla” açık olmalı.</string>
     <string name="connect_track_not_portable">Bu parça %1$s cihazında çalınamıyor</string>
     <string name="connect_now_playing_here">%1$s cihazından burada çalınıyor</string>
     <string name="connect_pair_title">%1$s ile eşleştirilsin mi?</string>

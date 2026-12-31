@@ -1889,6 +1889,12 @@
     <string name="auto_play_on_bluetooth_connection">Bluetooth接続時に自動再生</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">Bluetoothのヘッドホンやスピーカーが接続されたら再生を再開します（自分で一時停止した場合を除く）</string>
+    <string name="resume_on_open">アプリを開いたら再生を開始</string>
+    <string name="resume_on_open_subtitle">開くと自動で再生が始まります。再生ボタンを押す必要はありません。</string>
+    <string name="last_song_on_open">前回の曲から始める</string>
+    <string name="last_song_on_open_subtitle">前回止めた曲をその位置から再生します。</string>
+    <string name="last_song_on_open_random">これまで聴いた曲からランダムに再生します。</string>
+    <string name="last_song_on_open_locked">「アプリを開いたら再生を開始」をオンにする必要があります。</string>
     <string name="connect_track_not_portable">この曲は%1$sで再生できません</string>
     <string name="connect_now_playing_here">%1$sからここで再生中</string>
     <string name="connect_pair_title">%1$sとペア設定しますか？</string>

@@ -1886,6 +1886,12 @@
     <string name="auto_play_on_bluetooth_connection">Reproducir al conectar Bluetooth</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">Reanuda la reproducción cuando se conectan auriculares o un altavoz Bluetooth, salvo que la hayas pausado tú</string>
+    <string name="resume_on_open">Empezar a reproducir al abrir la app</string>
+    <string name="resume_on_open_subtitle">Se abre y empieza a sonar solo, sin que pulses reproducir.</string>
+    <string name="last_song_on_open">Empezar con la última canción</string>
+    <string name="last_song_on_open_subtitle">Retoma la última canción donde la dejaste.</string>
+    <string name="last_song_on_open_random">Reproduce algo al azar de lo que has escuchado.</string>
+    <string name="last_song_on_open_locked">Necesita que “Empezar a reproducir al abrir la app” esté activado.</string>
     <string name="connect_track_not_portable">Esta canción no se puede reproducir en %1$s</string>
     <string name="connect_now_playing_here">Reproduciendo aquí, desde %1$s</string>
     <string name="connect_pair_title">¿Vincular con %1$s?</string>

@@ -144,6 +144,7 @@ import khaled.hassan.tune13.data.stats.ListeningRecorder
 import khaled.hassan.tune13.data.innertube.PlayerClient
 import khaled.hassan.tune13.data.innertube.StreamResolver
 import khaled.hassan.tune13.data.model.LikeStatus
+import khaled.hassan.tune13.data.luck.LuckSignals
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.data.model.isUnresolvedSpotify
 import khaled.hassan.tune13.data.remote.RemoteArtworkStore
@@ -302,6 +303,9 @@ const val EXTRA_QUEUE_MOVE_MEDIA = "tune13.queueMove.media"
  * history. Takes the same index/entry/media extras as [ACTION_QUEUE_MOVE_TO_USER].
  */
 const val ACTION_QUEUE_REPLAY_HISTORY = "khaled.hassan.tune13.action.QUEUE_REPLAY_HISTORY"
+
+/** Starts one song out of the listener's history — see [startRandomPick]. */
+const val ACTION_START_LUCK_PICK = "khaled.hassan.tune13.action.START_LUCK_PICK"
 
 /** A full first page for an explicitly requested station. */
 private const val INITIAL_STATION_TRACKS = 24
@@ -2367,8 +2371,13 @@ class PlaybackService : MediaLibraryService() {
             } else {
                 restoreLastQueue(exoPlayer)
             }
-        } else {
+        } else if (AppSettings.lastSongOnOpen.value) {
             restoreBoundedQueueOrLast(exoPlayer)
+        } else {
+            // "Start with the last song" is off: the app opens empty. The party stash above
+            // stays untouched, because a queue stashed by a party is that party's, not the
+            // last song's.
+            false
         }
         if (restored) {
             publishWidgetState()
@@ -10989,6 +10998,7 @@ class PlaybackService : MediaLibraryService() {
                 }
                 ACTION_START_BOUNDED_CONTEXT -> startBoundedContext(args)
                 ACTION_CLEAR_BOUNDED_CONTEXT -> clearBoundedContext()
+                ACTION_START_LUCK_PICK -> startRandomPick()
                 ACTION_TOGGLE_AUTOPLAY -> toggleAutoplayFromNotification()
                 ACTION_TOGGLE_SHUFFLE -> toggleShuffleFromSession()
                 ACTION_START_STATION -> startStationFromSession()
@@ -11468,6 +11478,14 @@ class PlaybackService : MediaLibraryService() {
             controller: MediaSession.ControllerInfo,
             isForPlayback: Boolean,
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = scope.future(Dispatchers.IO) {
+            // "Start with the last song" is off: the system's play button starts nothing at
+            // all. The downloads and local-library fallbacks below answer "something to play"
+            // for a headset with no queue; with this off, a different song in the last one's
+            // place is exactly what the switch says not to do.
+            if (!AppSettings.lastSongOnOpen.value) {
+                return@future MediaSession.MediaItemsWithStartPosition(ImmutableList.of(), 0, 0L)
+            }
+
             // 1. If player currently holds items in its queue, resume from it.
             // On Main: ExoPlayer throws when read off its own thread, which
             // failed this whole callback before any fallback below could run.
@@ -12376,8 +12394,51 @@ class PlaybackService : MediaLibraryService() {
 
     private var partyLeaveArmedUntil = 0L
 
-    private fun resumeItem(): MediaItem? = LastPlayed.load()?.let {
-        it.songs[it.index].toMediaItem().buildUpon().setMediaId(MEDIA_RESUME_ID).build()
+    /**
+     * The resume the car and the system assistant are offered, and the only place [LastPlayed]
+     * is read for one.
+     *
+     * Off with "start with the last song" off: nothing is offered in its place. The car's resume
+     * row then has no song to resume, rather than a different one standing in for it.
+     */
+    private fun resumeItem(): MediaItem? =
+        if (!AppSettings.lastSongOnOpen.value) {
+            null
+        } else {
+            LastPlayed.load()?.let {
+                it.songs[it.index].toMediaItem().buildUpon().setMediaId(MEDIA_RESUME_ID).build()
+            }
+        }
+
+    /**
+     * Starts one song out of the listener's own history: what opening the app does with
+     * "start with the last song" off.
+     *
+     * The draw is the luck card's own picker — see [RandomPick] — so a history weighs the same
+     * way it does on Home. Nothing starts when there is no song history to draw from, when a
+     * party has the controls, or when something is already queued by the time this lands: it
+     * only ever fills an empty player, and there is no one to report a failure to.
+     */
+    private fun startRandomPick() {
+        scope.launch {
+            val active = player ?: return@launch
+            if (active.mediaItemCount > 0) return@launch
+            if (ListenTogether.state.value.inParty) return@launch
+            val library = LuckSignals.library(this@PlaybackService, nowPlayingId = null)
+            val pick = RandomPick.choose(library, seed = Random.nextInt()) ?: return@launch
+            active.setMediaItems(
+                listOf(
+                    Song(
+                        videoId = pick.id,
+                        title = pick.title,
+                        artist = pick.subtitle,
+                        thumbnailUrl = pick.artworkUrl,
+                    ).toMediaItem(),
+                ),
+            )
+            active.prepare()
+            active.play()
+        }
     }
 
     /**

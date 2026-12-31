@@ -1828,6 +1828,12 @@
     <string name="auto_play_on_bluetooth_connection">Tự động phát khi kết nối Bluetooth</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">Tiếp tục phát khi tai nghe hoặc loa Bluetooth kết nối, trừ khi bạn tự tạm dừng</string>
+    <string name="resume_on_open">Bắt đầu phát khi mở ứng dụng</string>
+    <string name="resume_on_open_subtitle">Mở lên là tự phát, không cần bạn bấm phát.</string>
+    <string name="last_song_on_open">Bắt đầu bằng bài hát cuối</string>
+    <string name="last_song_on_open_subtitle">Tiếp tục bài hát cuối đúng chỗ bạn dừng.</string>
+    <string name="last_song_on_open_random">Phát ngẫu nhiên một bài trong những gì bạn đã nghe.</string>
+    <string name="last_song_on_open_locked">Cần bật “Bắt đầu phát khi mở ứng dụng”.</string>
     <string name="connect_track_not_portable">Không thể phát bài này trên %1$s</string>
     <string name="connect_now_playing_here">Đang phát tại đây, từ %1$s</string>
     <string name="connect_pair_title">Ghép đôi với %1$s?</string>

@@ -1950,6 +1950,12 @@
     <string name="auto_play_on_bluetooth_connection">הפעלה אוטומטית בחיבור Bluetooth</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">ממשיך את הניגון כשאוזניות או רמקול Bluetooth מתחברים, אלא אם השהית אותו בעצמך</string>
+    <string name="resume_on_open">התחל לנגן כשהאפליקציה נפתחת</string>
+    <string name="resume_on_open_subtitle">נפתח ומתחיל לנגן לבד, בלי שתלחץ נגן.</string>
+    <string name="last_song_on_open">להתחיל בשיר האחרון</string>
+    <string name="last_song_on_open_subtitle">ממשיך את השיר האחרון מהמקום שבו הפסקת.</string>
+    <string name="last_song_on_open_random">מנגן משהו אקראי מתוך מה שהאזנת לו.</string>
+    <string name="last_song_on_open_locked">דורש ש„התחל לנגן כשהאפליקציה נפתחת” יהיה דלוק.</string>
     <string name="connect_track_not_portable">לא ניתן לנגן את הרצועה הזו ב-%1$s</string>
     <string name="connect_now_playing_here">מתנגן כאן, מ-%1$s</string>
     <string name="connect_pair_title">לשייך עם %1$s?</string>

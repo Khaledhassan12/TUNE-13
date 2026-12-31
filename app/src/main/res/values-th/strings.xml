@@ -1894,6 +1894,12 @@
     <string name="auto_play_on_bluetooth_connection">เล่นอัตโนมัติเมื่อเชื่อมต่อบลูทูธ</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">เล่นต่อเมื่อหูฟังหรือลำโพงบลูทูธเชื่อมต่อ เว้นแต่คุณหยุดชั่วคราวเอง</string>
+    <string name="resume_on_open">เริ่มเล่นเมื่อเปิดแอป</string>
+    <string name="resume_on_open_subtitle">เปิดขึ้นมาแล้วเล่นเองโดยไม่ต้องกดเล่น</string>
+    <string name="last_song_on_open">เริ่มด้วยเพลงล่าสุด</string>
+    <string name="last_song_on_open_subtitle">เล่นเพลงล่าสุดต่อจากจุดที่คุณหยุดไว้</string>
+    <string name="last_song_on_open_random">เล่นเพลงสุ่มจากที่คุณเคยฟัง</string>
+    <string name="last_song_on_open_locked">ต้องเปิด “เริ่มเล่นเมื่อเปิดแอป” ก่อน</string>
     <string name="connect_track_not_portable">เล่นเพลงนี้บน %1$s ไม่ได้</string>
     <string name="connect_now_playing_here">กำลังเล่นที่นี่ จาก %1$s</string>
     <string name="connect_pair_title">จับคู่กับ %1$s ไหม</string>

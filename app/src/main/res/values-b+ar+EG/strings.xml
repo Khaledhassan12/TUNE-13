@@ -1668,6 +1668,12 @@
     <string name="auto_party_leave_confirm">دوس تاني عشان تخرج</string>
     <string name="auto_play_on_bluetooth_connection">تشغيل تلقائي عند اتصال البلوتوث</string>
     <string name="auto_play_on_bluetooth_connection_subtitle">بيرجّع التشغيل لما سماعة البلوتوث أو السبيكر يتوصل، إلا لو إنت اللي وقّفت التشغيل</string>
+    <string name="resume_on_open">بدء التشغيل عند فتح التطبيق</string>
+    <string name="resume_on_open_subtitle">أول ما تفتح التطبيق، يبدأ التشغيل لوحده من غير ما تدوس.</string>
+    <string name="last_song_on_open">ابدأ بآخر أغنية</string>
+    <string name="last_song_on_open_subtitle">يشغّل آخر أغنية كنت بتسمعها من المكان اللي وقفت عنده.</string>
+    <string name="last_song_on_open_random">يشغّل أغنية عشوائية من اللي سمعته قبل كده.</string>
+    <string name="last_song_on_open_locked">محتاج «بدء التشغيل عند فتح التطبيق» يكون شغّال.</string>
     <string name="connect_track_not_portable">الأغنية دي مش بتشتغل على %1$s</string>
     <string name="connect_now_playing_here">بيشتغل هنا، من %1$s</string>
     <string name="connect_pair_title">نربط مع %1$s؟</string>
