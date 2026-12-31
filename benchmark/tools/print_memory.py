@@ -33,9 +33,12 @@ def parse(lines: list[str]) -> list[dict[str, object]]:
     rows = []
     for line in lines:
         line = line.strip()
-        if not line.startswith("MEMORY|"):
+        # logcat wraps the row in its own prefix (`I/ModelMemory( 6292): ...`), so the row
+        # starts wherever MEMORY| does rather than at the beginning of the line.
+        marker = line.find("MEMORY|")
+        if marker < 0:
             continue
-        parts = line.split("|")
+        parts = line[marker:].split("|")
         if len(parts) < 7:
             continue
         rows.append(

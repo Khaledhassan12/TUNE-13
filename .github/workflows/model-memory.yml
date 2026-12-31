@@ -94,7 +94,7 @@ jobs:
             set +e
             ./gradlew :app:connectedDevDebugAndroidTest --no-configuration-cache -Pandroid.testInstrumentationRunnerArguments.class=khaled.hassan.tune13.ModelMemoryTest
             rc=$?
-            adb logcat -d -v brief | grep 'ModelMemory' | sed 's/.*ModelMemory: //' > model-memory.txt
+            adb logcat -d -v brief | grep 'ModelMemory' > model-memory.txt
             cat model-memory.txt
             exit $rc
 
