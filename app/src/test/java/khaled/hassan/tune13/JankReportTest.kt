@@ -38,6 +38,10 @@ class JankReportTest {
 
         assertEquals("unknown", payload.getString("deviceClass"))
         assertEquals(-1, payload.getInt("freeMemoryMb"))
-        assertEquals(0, payload.getJSONArray("breadcrumbs").length())
+        // Not the breadcrumbs: that ring belongs to the reporter, which every
+        // test in this JVM shares, so its contents depend on the run order. These
+        // two are this report's own and cannot be anything but unknown.
+        assertEquals(false, payload.getBoolean("foreground"))
+        assertEquals(-1L, payload.getLong("sessionAgeMs"))
     }
 }
