@@ -2262,7 +2262,7 @@
     <string name="maximum_performance_subtitle">Odczytuje ten telefon raz i ustawia aplikację na najszybsze i najbardziej stabilne odtwarzanie, na jakie ją stać</string>
     <string name="maximum_performance_reverted">Wyłączone. Wszystko, co zmieniło, wróciło do poprzedniego stanu.</string>
     <string name="max_perf_reason_capable">Twoje urządzenie radzi sobie z %1$s, nie potrzebuje Maksymalnej wydajności.</string>
-    <string name="max_perf_note_applied">Zmieniono %1$d z ustawień dla tego telefonu</string>
+    <string name="max_perf_note_applied">%1$d ustawień jest dopasowanych do tego telefonu</string>
     <string name="max_perf_note_nothing">Ten telefon już wszystko obsługuje. Nic nie trzeba było zmieniać.</string>
     <string name="max_perf_note_unknown">Ten telefon nie odpowiedział, więc zmieniono tylko ustawienia bezpieczne na każdym telefonie.</string>
     <string name="max_perf_note_memory">Procesor jest mocny, ale ogranicza go pamięć, więc ciężkie efekty są wyłączone.</string>

@@ -2153,7 +2153,7 @@
     <string name="maximum_performance_subtitle">读取一次这台手机，把应用调到它能给的最快、最稳的播放状态</string>
     <string name="maximum_performance_reverted">已关闭。它改过的设置都恢复原样了。</string>
     <string name="max_perf_reason_capable">你的设备带得动 %1$s，不需要最高性能。</string>
-    <string name="max_perf_note_applied">已按这台手机更改了 %1$d 项设置</string>
+    <string name="max_perf_note_applied">已按这台手机调好 %1$d 项设置</string>
     <string name="max_perf_note_nothing">这台手机本来就带得动全部。没有需要更改的地方。</string>
     <string name="max_perf_note_unknown">这台手机没有回应，所以只改了在任何手机上都不会出问题的设置。</string>
     <string name="max_perf_note_memory">处理器很强，但内存是瓶颈，所以关掉了重的效果。</string>

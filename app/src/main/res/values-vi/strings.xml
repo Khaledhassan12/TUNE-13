@@ -2093,7 +2093,7 @@
     <string name="maximum_performance_subtitle">Đọc máy này một lần và chỉnh ứng dụng để phát nhanh và ổn định nhất có thể</string>
     <string name="maximum_performance_reverted">Đã tắt. Mọi thứ nó đổi đều trở lại như cũ.</string>
     <string name="max_perf_reason_capable">Máy của bạn chạy %1$s thoải mái, không cần Hiệu năng tối đa.</string>
-    <string name="max_perf_note_applied">Đã đổi %1$d mục cài đặt cho hợp với máy này</string>
+    <string name="max_perf_note_applied">%1$d mục cài đặt đang được chỉnh cho máy này</string>
     <string name="max_perf_note_nothing">Máy này vốn đã chạy được mọi thứ. Không cần đổi gì cả.</string>
     <string name="max_perf_note_unknown">Máy này không trả lời, nên chỉ đổi những cài đặt an toàn trên mọi máy.</string>
     <string name="max_perf_note_memory">Chip mạnh nhưng bộ nhớ là giới hạn, nên các hiệu ứng nặng đã tắt.</string>

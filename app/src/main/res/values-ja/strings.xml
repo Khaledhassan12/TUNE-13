@@ -2154,7 +2154,7 @@
     <string name="maximum_performance_subtitle">この端末を一度読み取り、できるだけ速く安定した再生になるようアプリを設定します</string>
     <string name="maximum_performance_reverted">オフ。変更した設定はすべて元に戻りました。</string>
     <string name="max_perf_reason_capable">この端末は%1$sを十分に動かせます。最大パフォーマンスは必要ありません。</string>
-    <string name="max_perf_note_applied">この端末に合わせて%1$d件の設定を変更しました</string>
+    <string name="max_perf_note_applied">この端末に合わせて%1$d件の設定が適用されています</string>
     <string name="max_perf_note_nothing">この端末はすでにすべて動かせます。変更する必要はありませんでした。</string>
     <string name="max_perf_note_unknown">この端末は応答しなかったため、どの端末でも安全な設定だけを変更しました。</string>
     <string name="max_perf_note_memory">プロセッサは強力ですがメモリが上限なので、重い効果はオフにしました。</string>

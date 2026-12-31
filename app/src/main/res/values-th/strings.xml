@@ -2159,7 +2159,7 @@
     <string name="maximum_performance_subtitle">อ่านข้อมูลโทรศัพท์นี้ครั้งเดียว แล้วปรับแอปให้เล่นได้เร็วและเสถียรที่สุดเท่าที่ทำได้</string>
     <string name="maximum_performance_reverted">ปิดแล้ว ทุกอย่างที่เปลี่ยนไว้กลับไปเหมือนเดิม</string>
     <string name="max_perf_reason_capable">อุปกรณ์ของคุณไหวกับ %1$s ไม่จำเป็นต้องใช้ประสิทธิภาพสูงสุด</string>
-    <string name="max_perf_note_applied">เปลี่ยนการตั้งค่า %1$d รายการให้เข้ากับโทรศัพท์นี้</string>
+    <string name="max_perf_note_applied">ตั้งค่า %1$d รายการให้เข้ากับโทรศัพท์นี้ไว้แล้ว</string>
     <string name="max_perf_note_nothing">โทรศัพท์นี้ไหวกับทุกอย่างอยู่แล้ว ไม่มีอะไรต้องเปลี่ยน</string>
     <string name="max_perf_note_unknown">โทรศัพท์นี้ไม่ตอบสนอง จึงเปลี่ยนเฉพาะการตั้งค่าที่ปลอดภัยกับทุกเครื่อง</string>
     <string name="max_perf_note_memory">ซีพียูแรง แต่หน่วยความจำคือขีดจำกัด จึงปิดเอฟเฟกต์หนักไว้</string>

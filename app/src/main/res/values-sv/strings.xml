@@ -1966,7 +1966,7 @@
     <string name="maximum_performance_subtitle">Läser den här telefonen en gång och ställer in appen för snabbast och stabilast möjliga uppspelning</string>
     <string name="maximum_performance_reverted">Av. Allt den ändrade är tillbaka som det var.</string>
     <string name="max_perf_reason_capable">Din enhet klarar %1$s, den behöver inte Maximal prestanda.</string>
-    <string name="max_perf_note_applied">%1$d av inställningarna ändrades för den här telefonen</string>
+    <string name="max_perf_note_applied">%1$d inställningar är inställda för den här telefonen</string>
     <string name="max_perf_note_nothing">Den här telefonen klarar redan allt. Inget behövde ändras.</string>
     <string name="max_perf_note_unknown">Telefonen svarade inte, så bara inställningar som är säkra på alla telefoner ändrades.</string>
     <string name="max_perf_note_memory">Processorn är stark men minnet är gränsen, så tunga effekter är av.</string>

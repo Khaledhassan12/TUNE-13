@@ -2156,7 +2156,7 @@
     <string name="maximum_performance_subtitle">Lee este teléfono una vez y ajusta la app para la reproducción más rápida y estable que puede dar</string>
     <string name="maximum_performance_reverted">Desactivado. Todo lo que cambió vuelve a estar como estaba.</string>
     <string name="max_perf_reason_capable">Tu dispositivo aguanta %1$s, no necesita Máximo rendimiento.</string>
-    <string name="max_perf_note_applied">Se cambiaron %1$d de los ajustes para este teléfono</string>
+    <string name="max_perf_note_applied">%1$d ajustes están puestos para este teléfono</string>
     <string name="max_perf_note_nothing">Este teléfono ya aguanta todo. No hubo que cambiar nada.</string>
     <string name="max_perf_note_unknown">Este teléfono no respondió, así que solo se cambiaron los ajustes seguros en cualquier teléfono.</string>
     <string name="max_perf_note_memory">El procesador es potente pero la memoria es el límite, así que los efectos pesados están desactivados.</string>

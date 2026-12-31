@@ -2051,15 +2051,15 @@
 
     <!-- Maximum Performance: the switch, the line under it, and the mark on every row it sets. -->
     <string name="maximum_performance">Maximum Performance</string>
-    <string name="maximum_performance_subtitle">Reads this phone once and sets the app up for the fastest, steadiest playback it can give</string>
-    <string name="maximum_performance_reverted">Off. Everything it changed is back the way it was.</string>
-    <string name="max_perf_reason_capable">Your device handles %1$s, it does not need Maximum Performance.</string>
-    <string name="max_perf_note_applied">%1$d of the settings changed to fit this phone</string>
+    <string name="maximum_performance_subtitle">Reads this phone once and sets the app up to run as fast and as steadily as it can</string>
+    <string name="maximum_performance_reverted">Off. Anything it changed is back the way it was.</string>
+    <string name="max_perf_reason_capable">Your device handles %1$s. It does not need Maximum Performance.</string>
+    <string name="max_perf_note_applied">%1$d settings are tuned to this phone.</string>
     <string name="max_perf_note_nothing">This phone already carries everything. Nothing needed changing.</string>
     <string name="max_perf_note_unknown">This phone did not answer, so only the settings safe on any phone were changed.</string>
     <string name="max_perf_note_memory">The processor is strong, the memory is the limit, so the heavy effects are off.</string>
     <string name="max_perf_note_battery">Battery saver is on, so the refresh rate was left where it was.</string>
     <string name="max_perf_note_hot">The phone was hot, so the refresh rate was left where it was.</string>
-    <string name="max_perf_note_storage">Little space left. That does not slow the drawing, so nothing was cut for it.</string>
+    <string name="max_perf_note_storage">Little space left. That does not make the app slower, so nothing was cut for it.</string>
     <string name="max_perf_owner">Set by Maximum Performance</string>
 </resources>

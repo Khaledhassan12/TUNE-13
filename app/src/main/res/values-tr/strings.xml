@@ -2141,7 +2141,7 @@
     <string name="maximum_performance_subtitle">Bu telefonu bir kez okur ve uygulamayı verebileceği en hızlı, en kararlı oynatıma ayarlar</string>
     <string name="maximum_performance_reverted">Kapalı. Değiştirdiği her şey eski hâline döndü.</string>
     <string name="max_perf_reason_capable">Cihazın %1$s uygulamasını rahatça kaldırıyor, Maksimum Performans\'a ihtiyacı yok.</string>
-    <string name="max_perf_note_applied">Bu telefona uyması için %1$d ayar değiştirildi</string>
+    <string name="max_perf_note_applied">%1$d ayar bu telefona göre ayarlı</string>
     <string name="max_perf_note_nothing">Bu telefon zaten her şeyi kaldırıyor. Değiştirilmesi gereken bir şey yoktu.</string>
     <string name="max_perf_note_unknown">Bu telefon yanıt vermedi, bu yüzden yalnızca her telefonda güvenli olan ayarlar değiştirildi.</string>
     <string name="max_perf_note_memory">İşlemci güçlü ama sınır bellek, bu yüzden ağır efektler kapalı.</string>

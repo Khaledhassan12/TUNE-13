@@ -2225,7 +2225,7 @@
     <string name="maximum_performance_subtitle">קורא את הטלפון הזה פעם אחת ומכוון את האפליקציה להשמעה המהירה והיציבה ביותר שהיא יכולה לתת</string>
     <string name="maximum_performance_reverted">כבוי. כל מה ששינה חזר לכפי שהיה.</string>
     <string name="max_perf_reason_capable">המכשיר שלך מריץ את %1$s, הוא לא צריך ביצועים מרביים.</string>
-    <string name="max_perf_note_applied">שונו %1$d מההגדרות כדי להתאים לטלפון הזה</string>
+    <string name="max_perf_note_applied">%1$d הגדרות מכוונות לטלפון הזה</string>
     <string name="max_perf_note_nothing">הטלפון הזה כבר מריץ הכול. לא היה צריך לשנות דבר.</string>
     <string name="max_perf_note_unknown">הטלפון לא ענה, לכן שונו רק ההגדרות הבטוחות בכל טלפון.</string>
     <string name="max_perf_note_memory">המעבד חזק אבל הזיכרון הוא הגבול, לכן האפקטים הכבדים כבויים.</string>

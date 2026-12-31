@@ -82,7 +82,7 @@ class MaximumPerformanceRowTest {
         ))
 
         compose
-            .onNodeWithText("6 of the settings changed", substring = true)
+            .onNodeWithText("6 settings are tuned", substring = true)
             .assertIsDisplayed()
     }
 

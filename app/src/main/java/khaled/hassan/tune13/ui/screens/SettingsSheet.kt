@@ -2222,14 +2222,22 @@ fun SettingsScreen(
             }
             val highPerformanceModeTitle = stringResource(R.string.high_performance_mode)
             row(highPerformanceModeTitle, "frame rate", "refresh rate", "hz", "battery", "smooth") {
+                // On a phone the profile fits, this row and the rate under it are the
+                // whole of what Maximum Performance does, so they are the two that
+                // most need to say who set them.
+                val highPerformanceLine = if (highPerformanceMode) {
+                    stringResource(R.string.high_performance_active, selectedPerformanceRefreshRate)
+                } else {
+                    stringResource(R.string.high_performance_subtitle)
+                }
                 SettingsRow(
                     icon = SfIcons.Performance,
                     title = highPerformanceModeTitle,
-                    subtitle = if (highPerformanceMode) {
-                        stringResource(R.string.high_performance_active, selectedPerformanceRefreshRate)
-                    } else {
-                        stringResource(R.string.high_performance_subtitle)
-                    },
+                    subtitle = highPerformanceLine,
+                    subtitleContent = performanceSubtitle(
+                        highPerformanceLine,
+                        setByPerformance = MaximumPerformance.owns(MaximumPerformanceRules.Key.HIGH_PERFORMANCE),
+                    ),
                     trailing = {
                         IosSwitch(
                             checked = highPerformanceMode,
@@ -2254,10 +2262,15 @@ fun SettingsScreen(
             if (highPerformanceMode) {
                 val refreshRateTitle = stringResource(R.string.refresh_rate)
                 row(refreshRateTitle, "hz", "frame rate") {
+                    val refreshRateLine = stringResource(R.string.refresh_rate_subtitle)
                     SettingsRow(
                         icon = SfIcons.FrameRate,
                         title = refreshRateTitle,
-                        subtitle = stringResource(R.string.refresh_rate_subtitle),
+                        subtitle = refreshRateLine,
+                        subtitleContent = performanceSubtitle(
+                            refreshRateLine,
+                            setByPerformance = MaximumPerformance.owns(MaximumPerformanceRules.Key.REFRESH_RATE),
+                        ),
                     )
                     SegmentedControl(
                         options = supportedRefreshRates.map { "$it Hz" },

@@ -2190,7 +2190,7 @@
     <string name="maximum_performance_subtitle">Lit ce téléphone une fois et règle l\'app pour la lecture la plus rapide et la plus stable possible</string>
     <string name="maximum_performance_reverted">Désactivé. Tout ce qui a été modifié est revenu comme avant.</string>
     <string name="max_perf_reason_capable">Votre appareil supporte %1$s, il n\'a pas besoin des Performances maximales.</string>
-    <string name="max_perf_note_applied">%1$d des réglages ont été modifiés pour ce téléphone</string>
+    <string name="max_perf_note_applied">%1$d réglages sont adaptés à ce téléphone</string>
     <string name="max_perf_note_nothing">Ce téléphone supporte déjà tout. Rien n\'a eu besoin d\'être changé.</string>
     <string name="max_perf_note_unknown">Ce téléphone n\'a pas répondu : seuls les réglages sans risque sur n\'importe quel téléphone ont été modifiés.</string>
     <string name="max_perf_note_memory">Le processeur est puissant mais la mémoire est la limite, donc les effets lourds sont désactivés.</string>

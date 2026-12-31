@@ -2184,7 +2184,7 @@
     <string name="maximum_performance_subtitle">Liest dieses Telefon einmal aus und stellt die App auf die schnellste, stabilste Wiedergabe ein, die es kann</string>
     <string name="maximum_performance_reverted">Aus. Alles, was geändert wurde, ist wieder wie vorher.</string>
     <string name="max_perf_reason_capable">Dein Gerät schafft %1$s, es braucht keine Maximale Leistung.</string>
-    <string name="max_perf_note_applied">%1$d der Einstellungen wurden für dieses Telefon geändert</string>
+    <string name="max_perf_note_applied">%1$d Einstellungen sind auf dieses Telefon eingestellt</string>
     <string name="max_perf_note_nothing">Dieses Telefon schafft schon alles. Es musste nichts geändert werden.</string>
     <string name="max_perf_note_unknown">Dieses Telefon hat nicht geantwortet, daher wurden nur die auf jedem Telefon sicheren Einstellungen geändert.</string>
     <string name="max_perf_note_memory">Der Prozessor ist stark, der Speicher ist die Grenze, daher sind die schweren Effekte aus.</string>

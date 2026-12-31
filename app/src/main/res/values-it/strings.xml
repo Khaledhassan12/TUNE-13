@@ -2123,7 +2123,7 @@
     <string name="maximum_performance_subtitle">Legge questo telefono una volta e imposta l\'app per la riproduzione più veloce e stabile che può dare</string>
     <string name="maximum_performance_reverted">Disattivato. Tutto ciò che ha cambiato è tornato com\'era.</string>
     <string name="max_perf_reason_capable">Il tuo dispositivo regge %1$s, non serve Prestazioni massime.</string>
-    <string name="max_perf_note_applied">%1$d delle impostazioni sono state cambiate per questo telefono</string>
+    <string name="max_perf_note_applied">%1$d impostazioni sono impostate per questo telefono</string>
     <string name="max_perf_note_nothing">Questo telefono regge già tutto. Non c\'è stato bisogno di cambiare nulla.</string>
     <string name="max_perf_note_unknown">Questo telefono non ha risposto, quindi sono state cambiate solo le impostazioni sicure su qualsiasi telefono.</string>
     <string name="max_perf_note_memory">Il processore è potente ma la memoria è il limite, quindi gli effetti pesanti sono spenti.</string>
