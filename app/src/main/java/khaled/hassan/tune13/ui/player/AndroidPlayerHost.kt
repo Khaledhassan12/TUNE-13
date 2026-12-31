@@ -190,7 +190,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         // playing, so none of them is lit; the Cast, watch, PC or network
         // speaker row is.
         return if (cast.casting || watch.active || pc != null || dlna.active) {
-            outputs.map { it.copy(isActive = false) }
+            outputs.withNothingActive()
         } else {
             outputs
         }
@@ -479,6 +479,18 @@ private class MusicStreamVolume(private val context: Context) : SystemVolume {
         _level.value = read()
     }
 }
+
+/**
+ * The same rows with nothing lit, for the time a receiver or another device is
+ * the speaker: no output of this phone is the one playing then.
+ *
+ * A function rather than a `map` in the composable above because the receiver is
+ * a List and lint's FlowOperatorInvokedInComposition reads a bare `map {` inside
+ * composition as a Flow operator, whatever the type says. Naming it says what it
+ * is for either way.
+ */
+private fun List<AudioOutputDevice>.withNothingActive(): List<AudioOutputDevice> =
+    map { it.copy(isActive = false) }
 
 private class BackdropPlayerFrost(private val backdrop: SnapshotBackdrop) : PlayerFrost {
     @Composable

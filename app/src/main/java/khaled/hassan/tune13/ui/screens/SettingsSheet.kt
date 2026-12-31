@@ -136,6 +136,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import khaled.hassan.tune13.ui.haptics.HapticsSettings
 import androidx.compose.ui.text.font.FontWeight
@@ -262,6 +263,7 @@ fun SettingsScreen(
     onCheckUpdates: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val contextResources = LocalResources.current
 
     val wifiQuality by AppSettings.audioQualityWifi.collectAsStateWithLifecycle()
     val cellularQuality by AppSettings.audioQualityCellular.collectAsStateWithLifecycle()
@@ -458,10 +460,10 @@ fun SettingsScreen(
         backupScope.launch {
             exportStatus = Backup.exportTo(context, target).fold(
                 onSuccess = { months ->
-                    context.getString(R.string.export_succeeded, context.countOfMonths(months))
+                    contextResources.getString(R.string.export_succeeded, context.countOfMonths(months))
                 },
                 onFailure = {
-                    context.getString(R.string.export_failed, it.message ?: context.getString(R.string.unknown_error))
+                    contextResources.getString(R.string.export_failed, it.message ?: contextResources.getString(R.string.unknown_error))
                 },
             )
         }
@@ -473,10 +475,10 @@ fun SettingsScreen(
         backupScope.launch {
             importStatus = Backup.importFrom(context, source).fold(
                 onSuccess = {
-                    context.getString(R.string.import_succeeded, context.countOfMonths(it.months), it.from)
+                    contextResources.getString(R.string.import_succeeded, context.countOfMonths(it.months), it.from)
                 },
                 onFailure = {
-                    context.getString(R.string.import_failed, it.message ?: context.getString(R.string.unknown_error))
+                    contextResources.getString(R.string.import_failed, it.message ?: contextResources.getString(R.string.unknown_error))
                 },
             )
         }
@@ -2329,6 +2331,7 @@ fun SettingsScreen(
             // so plainly when there is nothing in it yet rather than opening nothing.
             val playbackRecordTitle = stringResource(R.string.playback_record)
             val playbackRecordContext = LocalContext.current
+            val playbackRecordContextResources = LocalResources.current
             row(playbackRecordTitle, "record", "log", "background", "stopped", "playback") {
                 SettingsRow(
                     icon = SfIcons.Notes,
@@ -2339,14 +2342,14 @@ fun SettingsScreen(
                         if (share == null) {
                             Toast.makeText(
                                 playbackRecordContext,
-                                playbackRecordContext.getString(R.string.playback_record_empty),
+                                playbackRecordContextResources.getString(R.string.playback_record_empty),
                                 Toast.LENGTH_SHORT,
                             ).show()
                         } else {
                             playbackRecordContext.startActivity(
                                 Intent.createChooser(
                                     share,
-                                    playbackRecordContext.getString(R.string.playback_record),
+                                    playbackRecordContextResources.getString(R.string.playback_record),
                                 ),
                             )
                         }
@@ -2456,7 +2459,7 @@ fun SettingsScreen(
                         val loader = SingletonImageLoader.get(context)
                         loader.memoryCache?.clear()
                         loader.diskCache?.clear()
-                        Toast.makeText(context, context.getString(R.string.image_cache_cleared), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, contextResources.getString(R.string.image_cache_cleared), Toast.LENGTH_SHORT).show()
                     },
                 )
             }
@@ -2980,7 +2983,7 @@ fun SettingsScreen(
                 TextButton(onClick = {
                     confirmResetSettings = false
                     AppSettings.resetSettings()
-                    Toast.makeText(context, context.getString(R.string.reset_settings_done), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, contextResources.getString(R.string.reset_settings_done), Toast.LENGTH_SHORT).show()
                 }) {
                     Text(stringResource(R.string.reset_settings_action))
                 }
@@ -3003,7 +3006,7 @@ fun SettingsScreen(
                 TextButton(onClick = {
                     confirmClearSongCache = false
                     AudioCache.clear {
-                        Toast.makeText(context, context.getString(R.string.song_cache_cleared), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, contextResources.getString(R.string.song_cache_cleared), Toast.LENGTH_SHORT).show()
                     }
                 }) {
                     Text(stringResource(R.string.clear))

@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import khaled.hassan.tune13.R
 import khaled.hassan.tune13.data.OfflinePlaylists
 import khaled.hassan.tune13.data.model.Song
@@ -29,6 +30,7 @@ fun QueuePlaylistPicker(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val contextResources = LocalResources.current
     val selected = remember { songs.toList() }
     val device = remember { selected.isNotEmpty() && selected.all(::usesDevicePlaylist) }
     val compatible = remember { if (device) selected else selected.filterNot(::usesDevicePlaylist) }
@@ -45,9 +47,9 @@ fun QueuePlaylistPicker(
     val complete: (Int, Int, Int) -> Unit = { added, alreadyThere, failed ->
         if (!finished) {
             finished = true
-            val base = context.getString(R.string.queue_playlist_added, added, selected.size)
+            val base = contextResources.getString(R.string.queue_playlist_added, added, selected.size)
             onNotice(
-                if (incompatible == 0 && alreadyThere == 0 && failed == 0) base else context.getString(
+                if (incompatible == 0 && alreadyThere == 0 && failed == 0) base else contextResources.getString(
                     R.string.queue_playlist_partial, base, incompatible, alreadyThere, failed,
                 ),
             )

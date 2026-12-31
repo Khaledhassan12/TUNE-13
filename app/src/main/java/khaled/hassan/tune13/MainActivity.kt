@@ -415,6 +415,7 @@ import khaled.hassan.tune13.ui.screens.LocalFolderTab
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalResources
 import khaled.hassan.tune13.ui.screens.localizedLabel
 import khaled.hassan.tune13.data.LocalGroups
 import khaled.hassan.tune13.data.OfflinePlaylists
@@ -667,6 +668,7 @@ private fun Tune13App(
     viewModel: MainViewModel = viewModel(),
 ) {
     val context = LocalContext.current
+    val contextResources = LocalResources.current
     val clipboard = LocalClipboardManager.current
     // The overlay stack's state, values and body live in AppOverlays.kt — see [AppOverlays].
     val overlayFlags = remember { OverlayFlags() }
@@ -1399,6 +1401,7 @@ private fun Tune13App(
     val shuffleEnabled by QueueShuffle.enabled.collectAsStateWithLifecycle()
     // For the version switch's "there is no other version" notice.
     val versionContext = LocalContext.current
+    val versionContextResources = LocalResources.current
     // Tracks whose other cut a switch looked for and didn't find: their menu
     // row reads "not found" from then on instead of offering it again.
     val missingVersions = remember { mutableStateListOf<String>() }
@@ -1624,7 +1627,7 @@ private fun Tune13App(
             val summary = khaled.hassan.tune13.data.webdav.WebDavUploads.upload(context, songs)
             if (summary.total > 0) {
                 showQueueNotice(
-                    context.getString(
+                    contextResources.getString(
                         R.string.webdav_upload_summary,
                         summary.uploaded,
                         summary.skipped,
@@ -1675,7 +1678,7 @@ private fun Tune13App(
                 TrackLog.w("Player", "audio switch found no distinct official song", song.videoId)
                 // The switch is always offered now, so say when there was nothing to switch to.
                 if (song.videoId !in missingVersions) missingVersions += song.videoId
-                if (stillCurrent) showQueueNotice(versionContext.getString(R.string.no_audio_version))
+                if (stillCurrent) showQueueNotice(versionContextResources.getString(R.string.no_audio_version))
                 if (stillCurrent && resumeAfterResolution) c.play()
                 return
             }
@@ -1746,7 +1749,7 @@ private fun Tune13App(
             if (video == null || video.videoId == song.videoId) {
                 TrackLog.w("Player", "video switch found no distinct video", song.videoId)
                 if (song.videoId !in missingVersions) missingVersions += song.videoId
-                if (stillCurrent) showQueueNotice(versionContext.getString(R.string.no_video_version))
+                if (stillCurrent) showQueueNotice(versionContextResources.getString(R.string.no_video_version))
                 if (stillCurrent && resumeAfterResolution) c.play()
                 return
             }
@@ -1862,7 +1865,7 @@ private fun Tune13App(
         playFrom(
             chapters,
             start,
-            QueueSource(context.getString(R.string.audiobooks_title), PlaybackSourceType.BROWSE),
+            QueueSource(contextResources.getString(R.string.audiobooks_title), PlaybackSourceType.BROWSE),
         )
         if (positionMs <= 0L) return
         scope.launch {
@@ -2019,7 +2022,7 @@ private fun Tune13App(
                 activeController.commitRadioQueue()
                 Toast.makeText(
                     context,
-                    context.getString(R.string.radio_started, song.title),
+                    contextResources.getString(R.string.radio_started, song.title),
                     Toast.LENGTH_SHORT,
                 ).show()
             }
@@ -2090,7 +2093,7 @@ private fun Tune13App(
                 if (ListenTogether.state.value.inParty) {
                     val upcoming = (it.mediaItemCount - (it.currentMediaItemIndex + 1)).coerceAtLeast(0)
                     if (upcoming >= 25) {
-                        showQueueNotice(context.getString(R.string.party_queue_full, 25))
+                        showQueueNotice(contextResources.getString(R.string.party_queue_full, 25))
                         return@launch
                     }
                 }
@@ -2109,7 +2112,7 @@ private fun Tune13App(
                     playbackSourceId = current?.playbackSourceId,
                 ).asQueueEntry(QueueTier.USER_QUEUE)
                 it.addMediaItem(at, queued.toMediaItem())
-                showQueueNotice(context.getString(R.string.song_added_to_queue))
+                showQueueNotice(contextResources.getString(R.string.song_added_to_queue))
             }
         }
     }
@@ -2120,7 +2123,7 @@ private fun Tune13App(
                 if (ListenTogether.state.value.inParty) {
                     val upcoming = (it.mediaItemCount - (it.currentMediaItemIndex + 1)).coerceAtLeast(0)
                     if (upcoming >= 25) {
-                        showQueueNotice(context.getString(R.string.party_queue_full, 25))
+                        showQueueNotice(contextResources.getString(R.string.party_queue_full, 25))
                         return@launch
                     }
                 }
@@ -2139,7 +2142,7 @@ private fun Tune13App(
                     playbackSourceId = current?.playbackSourceId,
                 ).asQueueEntry(QueueTier.USER_QUEUE)
                 it.addMediaItem(at, queued.toMediaItem())
-                showQueueNotice(context.getString(R.string.song_will_play_next))
+                showQueueNotice(contextResources.getString(R.string.song_will_play_next))
             }
         }
     }
@@ -2172,7 +2175,7 @@ private fun Tune13App(
         artwork: String? = null,
     ) {
         if (browseId != null) {
-            val credit = subtitle ?: context.getString(
+            val credit = subtitle ?: contextResources.getString(
                 if (type == BrowseType.ARTIST) R.string.artist else R.string.album,
             )
             viewModel.openDetail(browseId, name, credit, artwork, type)
@@ -2192,7 +2195,7 @@ private fun Tune13App(
             if (hit == null) {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.couldnt_find, name),
+                    contextResources.getString(R.string.couldnt_find, name),
                     Toast.LENGTH_SHORT,
                 ).show()
             } else {
@@ -2236,7 +2239,7 @@ private fun Tune13App(
                         val upcoming = (c.mediaItemCount - (c.currentMediaItemIndex + 1)).coerceAtLeast(0)
                         val slotsLeft = (25 - upcoming).coerceAtLeast(0)
                         if (slotsLeft <= 0) {
-                            showQueueNotice(context.getString(R.string.party_queue_full, 25))
+                            showQueueNotice(contextResources.getString(R.string.party_queue_full, 25))
                             return@launch
                         }
                         songs.take(slotsLeft)
@@ -2300,7 +2303,7 @@ private fun Tune13App(
                 if (song == null) {
                     Toast.makeText(
                         context,
-                        context.getString(R.string.couldnt_open_link),
+                        contextResources.getString(R.string.couldnt_open_link),
                         Toast.LENGTH_SHORT,
                     ).show()
                 } else {
@@ -2457,12 +2460,12 @@ private fun Tune13App(
         when {
             target.songs.isNotEmpty() -> stamp(target.songs)
             target.browseId == null ->
-                Toast.makeText(context, context.getString(R.string.no_tracks_here), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, contextResources.getString(R.string.no_tracks_here), Toast.LENGTH_SHORT).show()
             else -> viewModel.collectSongs(target.browseId, target.thumbnailUrl) { result ->
                 result.fold(
                     onSuccess = stamp,
                     onFailure = {
-                        val message = it.message ?: context.getString(R.string.couldnt_load_tracks)
+                        val message = it.message ?: contextResources.getString(R.string.couldnt_load_tracks)
                         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
                     },
                 )
@@ -2503,7 +2506,7 @@ private fun Tune13App(
             // The one case where refusing is fatal: below API 29 there is no
             // other way to reach the Music folder.
             else -> Toast
-                .makeText(context, context.getString(R.string.storage_required_save), Toast.LENGTH_SHORT)
+                .makeText(context, contextResources.getString(R.string.storage_required_save), Toast.LENGTH_SHORT)
                 .show()
         }
     }
@@ -2532,7 +2535,7 @@ private fun Tune13App(
             viewModel.reloadLocalDetail("local:downloads")
             viewModel.loadLibrarySongs()
         } else {
-            Toast.makeText(context, context.getString(R.string.storage_required_read), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, contextResources.getString(R.string.storage_required_read), Toast.LENGTH_SHORT).show()
         }
     }
     val mediaPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -2714,12 +2717,12 @@ private fun Tune13App(
                 // long message. So this one is said whatever the count.
                 blocked -> Toast.makeText(
                     context,
-                    context.getString(R.string.wifi_only_download_refusal),
+                    contextResources.getString(R.string.wifi_only_download_refusal),
                     Toast.LENGTH_LONG,
                 ).show()
                 requested.size > 1 -> {
                     val message = if (songs.isEmpty()) {
-                        context.getString(R.string.already_downloaded)
+                        contextResources.getString(R.string.already_downloaded)
                     } else {
                         context.resources.getQuantityString(
                             R.plurals.downloading_song_count,
@@ -3300,7 +3303,7 @@ private fun Tune13App(
                                     viewModel.openDetail(
                                         browseId = SPOTIFY_PAGE_PREFIX + playlist.id,
                                         title = playlist.name,
-                                        subtitle = playlist.owner ?: context.getString(R.string.spotify),
+                                        subtitle = playlist.owner ?: contextResources.getString(R.string.spotify),
                                         thumbnailUrl = playlist.imageUrl,
                                         type = BrowseType.PLAYLIST,
                                     )
@@ -3719,7 +3722,7 @@ private fun Tune13App(
                                                 viewModel.reorderPlaylist(reordering, original, reordered) { saved ->
                                                     reorderSaving = false
                                                     showQueueNotice(
-                                                        context.getString(
+                                                        contextResources.getString(
                                                             if (saved) R.string.playlist_reordered else R.string.reorder_failed,
                                                         ),
                                                     )
@@ -4044,13 +4047,13 @@ private fun Tune13App(
                                         index,
                                         if (searchSource == SearchSource.ADDONS) {
                                             QueueSource(
-                                                context.getString(R.string.search_source_addons),
+                                                contextResources.getString(R.string.search_source_addons),
                                                 PlaybackSourceType.BROWSE,
                                                 "addons:search",
                                             )
                                         } else {
                                             QueueSource(
-                                                context.getString(R.string.local_music),
+                                                contextResources.getString(R.string.local_music),
                                                 PlaybackSourceType.BROWSE,
                                                 "local:all",
                                             )
@@ -5440,6 +5443,7 @@ internal fun ArtistPickerHost(
 @Composable
 private fun LastfmSignInHost(hazeState: HazeState, onClose: () -> Unit) {
     val context = LocalContext.current
+    val contextResources = LocalResources.current
     // Last.fm's web sign-in: a token, the person approves it on
     // last.fm, and the token is traded for a session. Password sign-in
     // (auth.getMobileSession) needs Pro on the key's owner since
@@ -5452,7 +5456,7 @@ private fun LastfmSignInHost(hazeState: HazeState, onClose: () -> Unit) {
     fun openLastfmPage(token: String) {
         runCatching {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(LastFM.getAuthUrl(token))))
-        }.onFailure { lastfmError = it.message ?: context.getString(R.string.login_failed) }
+        }.onFailure { lastfmError = it.message ?: contextResources.getString(R.string.login_failed) }
     }
     LastfmLoginAlert(
         hazeState = hazeState,
@@ -5471,7 +5475,7 @@ private fun LastfmSignInHost(hazeState: HazeState, onClose: () -> Unit) {
                     )
                     LastFM.getToken().getOrThrow().token
                 }.getOrElse { e ->
-                    lastfmError = e.message ?: context.getString(R.string.login_failed)
+                    lastfmError = e.message ?: contextResources.getString(R.string.login_failed)
                     lastfmStarting = false
                     return@launch
                 }
@@ -5489,9 +5493,9 @@ private fun LastfmSignInHost(hazeState: HazeState, onClose: () -> Unit) {
                         lastfmToken = null
                         lastfmError =
                             if ((e as? LastFM.LastFmException)?.code == LastFM.ERROR_TOKEN_EXPIRED) {
-                                context.getString(R.string.lastfm_sign_in_expired)
+                                contextResources.getString(R.string.lastfm_sign_in_expired)
                             } else {
-                                e.message ?: context.getString(R.string.login_failed)
+                                e.message ?: contextResources.getString(R.string.login_failed)
                             }
                     }
             }
