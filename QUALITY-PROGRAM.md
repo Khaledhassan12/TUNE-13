@@ -110,8 +110,54 @@ A slice that cannot show all four is not done, whatever the diff looks like.
 
 ## Phase 3 - Security
 
-**Not started.** First step is a written threat list, then fixes in order of
-reach.
+**Started 31 Dec: the public surface of the two Workers, reviewed and fixed.**
+
+The two Workers are the only part of this product a stranger can reach without
+installing anything, so they were reviewed first: every route read in source,
+then probed live. `tune13-crash-intake` came out clean (write-only intake with a
+nine-field allow-list, hashed addresses, token-gated reads that fail closed when
+the secret is unset, 64KB body cap, 10 a minute per address, 30-day retention).
+`tune13-party` had two holes, both fixed in #120.
+
+### Before and after
+
+| | Before | After |
+| --- | --- | --- |
+| A member's `avatarUrl` and a track's `thumbnailUrl` | Any string, handed to every other member's phone and loaded as an image | https only, on a host that serves artwork for a catalogue this app plays from; anything else dropped |
+| The invite page's headers | No Referrer-Policy, no CSP | `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, CSP allowing the page's own script by hash and nothing else |
+| The limiter's row key | The client address, in the clear | Eight bytes of SHA-256, the same shape the crash intake uses |
+
+What the first one cost: anyone with a party code (which is everyone in the
+party) could set their avatar to `http://10.0.0.5:8080/x.png` and every other
+member's device would fetch it, which tells them each member's public address
+and probes their home network from their own phone. A party code is a shared
+secret, not a trust boundary.
+
+What the second one cost: the invite page's URL is the party code and its one
+outbound link is to github.com, so every invite a person opened sent the code to
+GitHub in a Referer header.
+
+### Evidence
+
+- `deploy/party-server-cf/test/party-surface.mjs`, new: **21/21 pass**, and
+  **14 of the same 21 fail** against the tree without the fix. The legitimate
+  artwork and avatar URLs are asserted to survive, so a fix that dropped every
+  image would not pass.
+- `test/rate-window-table.mjs` 26/26, `test:rate-limit` 8/8 + 7/7 + 14/14, two
+  clients 42/42, `tsc --noEmit` clean.
+- `SAFE: 19b4a0a -> origin/fix/party-surface, every file verified against the
+  remote tree.` (#120, draft, not merged.)
+
+### What remains in this phase
+
+- The four security slices already running: the canvas bridge, add-on auth, the
+  Drive backup scope, and data at rest.
+- Retirement, not a fix: the old `tune13-crash` Worker stays as it is until
+  1.22.0 has been out long enough that older versions stop reporting to it.
+- Not a finding, and left alone: the party server's per-address gate fails open
+  when its counter object is unreachable. That is Khaled's decision of 30 Dec,
+  written out in `deploy/party-server-cf/src/index.ts` with what the window
+  costs and how it is observed.
 
 ---
 
