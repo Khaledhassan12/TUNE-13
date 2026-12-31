@@ -107,6 +107,9 @@ internal const val KIND_CRASH = "crash"
 /** A screen that stuttered rather than a process that died. */
 internal const val KIND_JANK = "jank"
 
+/** A store that failed while the app was starting, without crashing it. */
+internal const val KIND_STARTUP = "startup"
+
 /** One crash, ready to be written or sent. */
 internal data class CrashReport(
     val stack: String,

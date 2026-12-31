@@ -262,6 +262,40 @@ object CrashReporter {
     }.getOrNull()
 
     /**
+     * A startup step that failed without crashing the app.
+     *
+     * Held rather than written, because this runs before the saved settings have
+     * been read: writing now would be a report from somebody who may have turned
+     * reports off. [sendPending] writes them once the switch can answer.
+     */
+    internal fun startupFailure(step: String, error: Throwable) {
+        StartupFailures.add(step, stackOf(error))
+    }
+
+    /**
+     * Writes the held startup failures, one report each.
+     *
+     * The step's name is the first line and its stack follows, so the report says
+     * which store broke before it says why. The switch is asked here, once: off
+     * leaves the buffer alone rather than throwing it away, because a report that
+     * was never written is not one the listener has refused to send.
+     */
+    private fun writeStartupFailures(context: Context) {
+        if (!isEnabled()) return
+        val waiting = StartupFailures.takeAll()
+        if (waiting.isEmpty()) return
+        val folder = pendingFolder(context)
+        folder.mkdirs()
+        waiting.forEachIndexed { index, entry ->
+            runCatching {
+                File(folder, System.currentTimeMillis().toString() + "-" + index + "-startup.json")
+                    .writeText(report(context, entry, kind = KIND_STARTUP).toJson().toString())
+            }
+        }
+        PendingReports.prune(folder)
+    }
+
+    /**
      * One jank report, from the frame sampler.
      *
      * Written and sent exactly like a crash, so jank needs no path of its own. A
@@ -311,9 +345,11 @@ object CrashReporter {
             // would reach the default handler and take the app down from inside
             // the crash reporter itself.
             runCatching {
-                // The stops that never reached the handler are read first: they
-                // are written into the same folder, so the flush that follows
-                // sends them with everything else.
+                // Everything that was waiting for the switch to answer goes first:
+                // the startup failures that were held, then the stops Android
+                // recorded. All of them land in the same folder, so the flush that
+                // follows sends them with everything else.
+                writeStartupFailures(app)
                 recordStops(app)
                 flush(app)
             }
