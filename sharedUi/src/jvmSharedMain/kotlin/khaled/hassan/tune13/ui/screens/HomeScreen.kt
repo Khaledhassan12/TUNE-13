@@ -86,6 +86,10 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Storage
 import khaled.hassan.tune13.ui.icons.Tune13Icons
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.SingletonImageLoader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import khaled.hassan.tune13.data.model.CARD_ART_PX
 import khaled.hassan.tune13.data.model.HomeShelf
 import khaled.hassan.tune13.data.model.ROW_ART_PX
@@ -108,6 +112,9 @@ import khaled.hassan.tune13.ui.components.RowMoreButton
 import khaled.hassan.tune13.ui.components.PullToRefresh
 import khaled.hassan.tune13.ui.components.SHELF_CARD_WIDTH
 import khaled.hassan.tune13.ui.components.SHELF_MAX_CARDS
+import khaled.hassan.tune13.ui.components.prefetchCovers
+import khaled.hassan.tune13.ui.components.shelfCoverRequests
+import khaled.hassan.tune13.ui.components.shelvesToWarm
 import khaled.hassan.tune13.ui.components.VideoThumbnails
 import khaled.hassan.tune13.ui.components.SearchPlayingBars
 import khaled.hassan.tune13.ui.components.SignInBanner
@@ -437,6 +444,20 @@ fun HomeScreen(
                 (layout.visibleItemsInfo.lastOrNull()?.index ?: -1) to layout.totalItemsCount
             }.collect { (lastVisible, total) ->
                 if (!loadingMore && total > 0 && lastVisible >= total - 3) loadMore()
+            }
+        }
+    }
+
+    // The head of the feed is what the first scroll goes through, and a card
+    // that has to start its own fetch the moment it is composed is a frame the
+    // scroll waits on. The covers are asked for as soon as the feed lands, off
+    // the main thread, so the cards find them already in the cache.
+    if (state is UiState.Success) {
+        val context = LocalPlatformContext.current
+        LaunchedEffect(state) {
+            val covers = shelfCoverRequests(shelvesToWarm(state.data))
+            withContext(Dispatchers.IO) {
+                prefetchCovers(context, SingletonImageLoader.get(context), covers)
             }
         }
     }

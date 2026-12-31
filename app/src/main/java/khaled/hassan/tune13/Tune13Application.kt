@@ -1,6 +1,8 @@
 package khaled.hassan.tune13
 
+import android.app.ActivityManager
 import android.app.Application
+import android.content.Context
 import androidx.annotation.OptIn
 import androidx.compose.ui.ComposeUiFlags
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -401,13 +403,13 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
             }
             .memoryCache {
                 MemoryCache.Builder()
-                    .maxSizePercent(context, 0.20)
+                    .maxSizePercent(context, imageCacheHeapShare(context))
                     .build()
             }
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(100L * 1024 * 1024)
+                    .maxSizeBytes(imageCacheDiskBytes(context))
                     .build()
             }
             // Covers arriving with a hard cut read as the list flickering as
@@ -415,6 +417,44 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
             .crossfade(200)
             .allowHardware(!emulatedGpu)
             .build()
+
+    /**
+     * How much of the heap the covers may hold, by the device's own memory
+     * class rather than by one number for every phone.
+     *
+     * A fifth of the heap is the right answer on a small phone and a timid one
+     * on a large phone. Where the system has handed the app 128MB, a fifth is
+     * 25MB and every byte past it is memory the system takes back and then
+     * kills the app in the background for — the worst thing that can happen to
+     * a listener who left the app to answer a call. So a low-memory device
+     * keeps Coil's 20%, and only a device with room holds more of the feed.
+     */
+    private fun imageCacheHeapShare(context: PlatformContext): Double {
+        val memoryClass = (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
+            ?.memoryClass ?: return 0.20
+        return when {
+            memoryClass >= 512 -> 0.30
+            memoryClass >= 256 -> 0.25
+            else -> 0.20
+        }
+    }
+
+    /**
+     * How much disk the covers may hold.
+     *
+     * Coil's own default is 2% of free space, which on a phone with a few
+     * gigabytes left is a couple of screens of covers and gone by the next
+     * launch — the opposite of what a cache is for, since a cover is worth
+     * having tomorrow. A fifth of what is free, at least 64MB, at most 512MB,
+     * and never more than half of what is actually free, so a phone that is
+     * nearly full is not pushed over the edge by its own artwork. This is a
+     * ceiling, not a reservation: nothing is written until a cover is fetched.
+     */
+    private fun imageCacheDiskBytes(context: PlatformContext): Long {
+        val free = context.cacheDir.usableSpace
+        val share = (free / 5).coerceAtLeast(64L * 1024 * 1024)
+        return minOf(share, 512L * 1024 * 1024, free / 2)
+    }
 
     /**
      * Whether graphics here go through an emulator's GL translator rather than
