@@ -60,6 +60,43 @@ Measured between 1.21.7 (main at `018e38c`) and this branch.
   (the jank rule), `JankReportTest` (the jank payload), `StartupFailuresTest`
   (the startup buffer).
 
+### The TV pairing server, found by the on-disk audit (#123)
+
+`tv/.../TvAuthServer.kt` serves a page on the local network that takes a pasted
+YouTube session, and the same server drives playback, reads what is playing,
+searches with the TV's own signed-in account, and plays any video it is told to.
+It had no pairing step at all, so anyone on the same Wi-Fi could do all of it:
+plant their own session on the TV, or take over the music.
+
+Fixed by giving it the pairing step the flow was missing. The TV shows six
+digits, the QR code carries them, and every route requires them: the code
+exchanges for a cookie, a wrong code is refused, and ten wrong ones stop the TV
+pairing at all until a person opens the sign-in screen again.
+
+What it costs a user: one line of text on the sign-in screen, and typing six
+digits if they open the address by hand instead of scanning. Scanning is
+unchanged.
+
+### One known-false check, so nobody chases it again
+
+Every non-main branch carries a red **"Workers Builds: tune13-party"**, and it
+is not the branch's code. Cloudflare's GitHub app creates a non-production
+trigger per branch that runs `npx wrangler preview` with `root_directory: "/"`,
+so wrangler starts at the repository root, where there is no wrangler config at
+all - the two deploy configs live in `deploy/`, and that command never looks
+there. The config it does read is the one Cloudflare synthesises for the build
+from the worker's own settings, and that one has no `previews` block.
+
+Checked rather than assumed: a clean clone of a branch, `CI=1 npx wrangler
+preview` at its root, gets past configuration and fails only on a fake API
+token. So a `previews` block in the repository cannot fix it, and #118 (which
+added one to both deploy configs) was closed rather than merged.
+
+What would fix it is a Cloudflare-side change - turning off non-production
+branch builds, or setting their build command - which is not worth doing. The
+check is known-false on non-main branches, and a gate report that lists it says
+so. Main's own build deploys and succeeds.
+
 ### What remains in this phase
 
 Not code. The first real reports, once 1.22.0 ships, and the ranked fault list
@@ -91,6 +128,24 @@ the change is already written and waiting as a PR.
    the slowest tests, split or cache, and show the job's duration before and
    after with the same test count.
 
+### The rule about numbers, and what the emulator route can carry
+
+A slice is done when three things are true: its change is in, its tests prove the
+behaviour, and its measurement is either taken on something that can resolve it
+or said plainly to be below the route's noise floor. A number nobody can trust is
+worse than no number, because it invites a decision.
+
+The device route (#117) is CI-only instrumentation: a free runner, KVM, an
+emulator that boots in about 30 s, and real frame durations from
+`FrameTimingMetric` once the printer reads `sampledMetrics`. But two runs of the
+identical branch came out **19.5% apart at P50 and 33% at P90**, so it resolves
+nothing under roughly 20%. It is a smoke and gross-regression instrument, not a
+before/after instrument.
+
+So no perf slice's completion depends on it producing its number. What it does
+give is the proof that the emulator config works, which the slices' own tests
+now use, and a tripwire for a regression big enough to see through the noise.
+
 ### What every worker hands back
 
 In this order, and a slice is not finished until all four exist:
@@ -110,8 +165,54 @@ A slice that cannot show all four is not done, whatever the diff looks like.
 
 ## Phase 3 - Security
 
-**Not started.** First step is a written threat list, then fixes in order of
-reach.
+**Started 31 Dec: the public surface of the two Workers, reviewed and fixed.**
+
+The two Workers are the only part of this product a stranger can reach without
+installing anything, so they were reviewed first: every route read in source,
+then probed live. `tune13-crash-intake` came out clean (write-only intake with a
+nine-field allow-list, hashed addresses, token-gated reads that fail closed when
+the secret is unset, 64KB body cap, 10 a minute per address, 30-day retention).
+`tune13-party` had two holes, both fixed in #120.
+
+### Before and after
+
+| | Before | After |
+| --- | --- | --- |
+| A member's `avatarUrl` and a track's `thumbnailUrl` | Any string, handed to every other member's phone and loaded as an image | https only, on a host that serves artwork for a catalogue this app plays from; anything else dropped |
+| The invite page's headers | No Referrer-Policy, no CSP | `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, CSP allowing the page's own script by hash and nothing else |
+| The limiter's row key | The client address, in the clear | Eight bytes of SHA-256, the same shape the crash intake uses |
+
+What the first one cost: anyone with a party code (which is everyone in the
+party) could set their avatar to `http://10.0.0.5:8080/x.png` and every other
+member's device would fetch it, which tells them each member's public address
+and probes their home network from their own phone. A party code is a shared
+secret, not a trust boundary.
+
+What the second one cost: the invite page's URL is the party code and its one
+outbound link is to github.com, so every invite a person opened sent the code to
+GitHub in a Referer header.
+
+### Evidence
+
+- `deploy/party-server-cf/test/party-surface.mjs`, new: **21/21 pass**, and
+  **14 of the same 21 fail** against the tree without the fix. The legitimate
+  artwork and avatar URLs are asserted to survive, so a fix that dropped every
+  image would not pass.
+- `test/rate-window-table.mjs` 26/26, `test:rate-limit` 8/8 + 7/7 + 14/14, two
+  clients 42/42, `tsc --noEmit` clean.
+- `SAFE: 19b4a0a -> origin/fix/party-surface, every file verified against the
+  remote tree.` (#120, draft, not merged.)
+
+### What remains in this phase
+
+- The four security slices already running: the canvas bridge, add-on auth, the
+  Drive backup scope, and data at rest.
+- Retirement, not a fix: the old `tune13-crash` Worker stays as it is until
+  1.22.0 has been out long enough that older versions stop reporting to it.
+- Not a finding, and left alone: the party server's per-address gate fails open
+  when its counter object is unreachable. That is Khaled's decision of 30 Dec,
+  written out in `deploy/party-server-cf/src/index.ts` with what the window
+  costs and how it is observed.
 
 ---
 

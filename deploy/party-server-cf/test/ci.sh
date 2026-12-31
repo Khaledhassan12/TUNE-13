@@ -6,6 +6,8 @@
 #   npm run test:rate-limit   the per-address allowances, one at a time and in a
 #                             burst, plus the invite page's own bucket
 #   npm run test:rate-window  the limiter's table: sweep, ceiling, counter
+#   npm run test:surface      what a member can make other members' phones do,
+#                             and what the invite page tells the site it links to
 #
 # The first two talk to a server over HTTP and WebSockets, so this script starts
 # one for each of them, on its own port and its own persistence directory, and
@@ -107,6 +109,11 @@ stop_server
 # 3. The limiter's table. It starts its own server and reads its SQLite between
 #    phases, so it takes no address and no state from here.
 run "test:rate-window" npm run test:rate-window
+
+# 4. The public surface: a member's artwork URLs, the invite page's headers and
+#    what the limiter keeps. It also starts and stops its own server, because it
+#    reads the object's SQLite with the server stopped.
+run "test:surface" npm run test:surface
 
 echo
 if [ "${FAILURES}" -ne 0 ]; then

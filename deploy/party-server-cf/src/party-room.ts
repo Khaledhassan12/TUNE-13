@@ -6,6 +6,7 @@
  * the room intact, and the WebSockets are hibernatable, so an idle room costs
  * nothing between frames.
  */
+import { safeArtworkUrl } from './artwork-hosts';
 import { nowMs } from './clock';
 import { normalise } from './codes';
 import { isAllowedOrigin, readConfig, type Config, type Env } from './config';
@@ -621,7 +622,9 @@ export class PartyRoom implements DurableObject {
           };
         }
         m.displayName = req.displayName;
-        m.avatarUrl = req.avatarUrl ?? null;
+        // Same rule as a track's artwork: a member brings a URL that every
+        // other member's phone will fetch, so only one the server trusts is kept.
+        m.avatarUrl = safeArtworkUrl(req.avatarUrl) ?? null;
         m.userId = req.userId;
         m.lastSeenMs = now;
         this.touchedAtMs = now;
@@ -643,7 +646,7 @@ export class PartyRoom implements DurableObject {
       userId: req.userId,
       deviceId: req.deviceId,
       displayName: req.displayName,
-      avatarUrl: req.avatarUrl ?? null,
+      avatarUrl: safeArtworkUrl(req.avatarUrl) ?? null,
       token: randomHex(24),
       isHost: this.members.size === 0,
       connected: false,

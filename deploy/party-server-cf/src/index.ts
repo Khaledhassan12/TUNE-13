@@ -8,7 +8,7 @@
 import { nowMs } from './clock';
 import { CODE_LENGTH, newCode, normalise } from './codes';
 import { isAllowedOrigin, readConfig, type Config, type Env } from './config';
-import { renderInvite, renderInviteRateLimited } from './invite';
+import { INVITE_SCRIPT, renderInvite, renderInviteRateLimited } from './invite';
 
 export { PartyRoom } from './party-room';
 export { Service } from './service';
@@ -488,6 +488,40 @@ function rememberInviteMiss(code: string, now: number): void {
   inviteMisses.set(code, now + INVITE_MISS_TTL_MS);
 }
 
+/**
+ * The headers every invite page carries, whatever its status.
+ *
+ * Two of them are the point. The page's own URL is the party code, and its one
+ * outbound link is to github.com, so without a Referrer-Policy every invite a
+ * person opened handed that code to GitHub in a Referer header - to a third
+ * party, for a page that never needed to tell anyone where it came from.
+ * `no-referrer` stops that.
+ *
+ * The CSP is what lets the page keep its one inline script and still allow
+ * nothing else: the script is a static string (see INVITE_SCRIPT), so its hash
+ * is computed from that string here rather than pasted in, and it cannot drift
+ * away from what the page actually contains. `default-src 'none'` then means no
+ * image, no font, no connection and no frame the page did not declare, which
+ * matters on a page whose content includes a song title a stranger chose.
+ */
+async function inviteHeaders(): Promise<Record<string, string>> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(INVITE_SCRIPT));
+  const hash = btoa(String.fromCharCode(...new Uint8Array(digest)));
+  return {
+    'content-type': 'text/html; charset=utf-8',
+    'referrer-policy': 'no-referrer',
+    'x-content-type-options': 'nosniff',
+    'content-security-policy': [
+      "default-src 'none'",
+      `script-src 'sha256-${hash}'`,
+      "style-src 'unsafe-inline'",
+      "base-uri 'none'",
+      "form-action 'none'",
+      "frame-ancestors 'none'",
+    ].join('; '),
+  };
+}
+
 async function handleInvite(
   rawCode: string,
   origin: string,
@@ -497,7 +531,7 @@ async function handleInvite(
 ): Promise<Response> {
   void cfg;
   const code = normalise(rawCode);
-  const html = { 'content-type': 'text/html; charset=utf-8' };
+  const html = await inviteHeaders();
 
   if (code.length !== CODE_LENGTH) {
     return new Response(

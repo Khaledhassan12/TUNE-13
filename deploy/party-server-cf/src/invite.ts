@@ -23,6 +23,31 @@ export type InvitePage = {
   songArtist: string;
 };
 
+/**
+ * The page's one script, kept whole and static so the page can be served under
+ * a Content-Security-Policy that allows this script and nothing else.
+ *
+ * It used to carry the two URLs as interpolated variables, which made the text
+ * of the script different for every invite - and a CSP hash has to match the
+ * exact bytes. It now reads them from the link it launches, which is where a
+ * browser would get them from anyway, so the script is the same on every page
+ * and its hash is computed from this one string (see inviteHeaders in index.ts).
+ *
+ * Nothing here is user-controlled: the href and the data-deeplink attribute are
+ * built from the party code and this server's own origin, and both are escaped
+ * into the markup.
+ */
+export const INVITE_SCRIPT = `
+    var button = document.getElementById('joinBtn');
+    var intentUri = button.getAttribute('href');
+    var deepLink = button.getAttribute('data-deeplink');
+    function launch() {
+      if (/Android/i.test(navigator.userAgent)) { window.location.href = intentUri; }
+      else { window.location.href = deepLink; }
+    }
+    setTimeout(launch, 100);
+  `;
+
 const STYLE = `
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { background-color: #0b0b0e; color: #f3f3f7; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
@@ -72,18 +97,10 @@ export function renderInvite(page: InvitePage): string {
   <h1>Join the Music Party</h1>
   <p class="subtitle">Opening Tune 13 to sync playback in real time.</p>
   <div class="code-box"><div class="code-label">Party Code</div><div class="code-val">${code}</div>${nowPlaying}</div>
-  <a id="joinBtn" href="${escapeHtml(intentUri)}" class="btn">Join Party in Tune 13</a>
+  <a id="joinBtn" href="${escapeHtml(intentUri)}" data-deeplink="${escapeHtml(deepLink)}" class="btn">Join Party in Tune 13</a>
   <p class="footer-note">Didn't open automatically? Tap the button above.<br>
   Don't have Tune 13 yet? <a href="https://github.com/Khaledhassan12/TUNE-13/releases" target="_blank" rel="noopener">Download it here</a>.</p>
-  <script>
-    var intentUri = ${JSON.stringify(intentUri)};
-    var deepLink = ${JSON.stringify(deepLink)};
-    function launch() {
-      if (/Android/i.test(navigator.userAgent)) { window.location.href = intentUri; }
-      else { window.location.href = deepLink; }
-    }
-    setTimeout(launch, 100);
-  </script>
+  <script>${INVITE_SCRIPT}</script>
 </div></body></html>`;
 }
 

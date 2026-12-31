@@ -7,6 +7,7 @@
  * answers "where should I be right now" locally from its own measured offset.
  * Nothing here broadcasts "play now".
  */
+import { safeArtworkUrl } from './artwork-hosts';
 import { nowMs } from './clock';
 import type { Config } from './config';
 import type { Track } from './protocol';
@@ -66,9 +67,13 @@ export function trackFromWire(raw: unknown): Track | null {
 
   const track: Track = { videoId, title, artist, fromAutoplay: r.fromAutoplay === true };
 
-  if (typeof r.thumbnailUrl === 'string' && r.thumbnailUrl !== '') {
-    track.thumbnailUrl = r.thumbnailUrl.length > 1000 ? r.thumbnailUrl.slice(0, 1000) : r.thumbnailUrl;
-  }
+  // Artwork is the one field a member can put a URL in that other members'
+  // phones then fetch, so it is the one field the server does not take on
+  // trust: [safeArtworkUrl] keeps it only on a host that serves artwork for a
+  // catalogue this app plays from. Dropped here, the clients fall back to the
+  // thumbnail the videoId implies (RemoteArtwork.kt:36).
+  const artwork = safeArtworkUrl(r.thumbnailUrl);
+  if (artwork !== undefined) track.thumbnailUrl = artwork;
   if (typeof r.durationMs === 'number' && r.durationMs > 0) {
     track.durationMs = Math.trunc(r.durationMs);
   }

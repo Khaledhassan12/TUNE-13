@@ -11,6 +11,7 @@
  * because its bookkeeper is down is worse than one that is briefly over its
  * own soft limits.
  */
+import { hashAddress } from './address';
 import { nowMs } from './clock';
 import { readConfig, type Config, type Env } from './config';
 
@@ -102,7 +103,7 @@ export class Service implements DurableObject {
 
     // Same order as the Go handler: the per-IP ceiling first, then the
     // service-wide room ceiling.
-    const allowed = await this.allow(`rl:${ip}`, 60_000, this.cfg.createRatePerMinute);
+    const allowed = await this.allow(`rl:${await hashAddress(ip)}`, 60_000, this.cfg.createRatePerMinute);
     if (!allowed) return json({ allow: false, reason: 'rate' });
 
     if (this.cfg.maxParties > 0) {
@@ -123,7 +124,9 @@ export class Service implements DurableObject {
   private async rateCheck(request: Request, prefix: string, limit: number): Promise<Response> {
     const body = (await request.json()) as { ip?: string };
     const ip = typeof body.ip === 'string' && body.ip !== '' ? body.ip : 'unknown';
-    return json({ allow: await this.allow(`${prefix}${ip}`, 60_000, limit) });
+    // The row is keyed by a hash of the address, so the table can count a
+    // flood without keeping who was in it: see src/address.ts.
+    return json({ allow: await this.allow(`${prefix}${await hashAddress(ip)}`, 60_000, limit) });
   }
 
   /**
@@ -247,7 +250,7 @@ export class Service implements DurableObject {
     const platform = typeof body.platform === 'string' ? body.platform : '';
     const ip = typeof body.ip === 'string' && body.ip !== '' ? body.ip : 'unknown';
 
-    const allowed = await this.allow(`prl:${ip}`, 60_000, this.cfg.presencePingsPerMinute);
+    const allowed = await this.allow(`prl:${await hashAddress(ip)}`, 60_000, this.cfg.presencePingsPerMinute);
     if (!allowed) return json({ error: 'rate_limited' }, 429);
 
     if (body.open === true) {
