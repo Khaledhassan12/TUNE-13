@@ -142,6 +142,9 @@
     <string name="update_up_to_date_body">TUNE 13 %1$s — самая новая версия.</string>
     <string name="update_check_failed_title">Не удалось проверить</string>
     <string name="update_check_failed_body">Проверьте подключение и попробуйте снова.</string>
+    <string name="update_check_refused_rate_limited">GitHub сейчас ограничивает проверку обновлений. Попробуйте снова через несколько минут.</string>
+    <string name="update_check_refused_server">GitHub отклонил проверку обновлений. Попробуйте снова через несколько минут.</string>
+    <string name="update_check_unreadable">Не удалось прочитать ответ GitHub. Попробуйте снова через несколько минут.</string>
     <string name="update_download_failed_network">Загрузка остановилась из-за обрыва связи. Проверьте подключение и нажмите «Повторить».</string>
     <string name="update_download_failed_server">Загрузка сейчас недоступна. Попробуйте снова через несколько минут.</string>
     <string name="update_download_failed_storage">Не хватает свободного места для обновления. Освободите место и нажмите «Повторить».</string>

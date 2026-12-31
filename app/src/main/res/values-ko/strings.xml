@@ -166,6 +166,9 @@
     <string name="update_up_to_date_body">TUNE 13 %1$s이 최신 버전입니다.</string>
     <string name="update_check_failed_title">확인하지 못했습니다</string>
     <string name="update_check_failed_body">인터넷 연결을 확인하고 다시 시도하세요.</string>
+    <string name="update_check_refused_rate_limited">GitHub이 지금 업데이트 확인을 제한하고 있습니다. 몇 분 후에 다시 시도하세요.</string>
+    <string name="update_check_refused_server">GitHub이 업데이트 확인을 거부했습니다. 몇 분 후에 다시 시도하세요.</string>
+    <string name="update_check_unreadable">GitHub의 응답을 읽을 수 없습니다. 몇 분 후에 다시 시도하세요.</string>
     <string name="update_download_failed_network">연결이 끊겨 다운로드가 멈췄습니다. 연결을 확인하고 다시 시도를 누르세요.</string>
     <string name="update_download_failed_server">지금은 다운로드할 수 없습니다. 몇 분 뒤에 다시 시도하세요.</string>
     <string name="update_download_failed_storage">업데이트를 저장할 공간이 부족합니다. 공간을 비우고 다시 시도를 누르세요.</string>

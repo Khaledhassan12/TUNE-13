@@ -131,6 +131,9 @@
     <string name="update_up_to_date_body">TUNE 13 %1$s เป็นเวอร์ชันล่าสุด</string>
     <string name="update_check_failed_title">ตรวจไม่ได้</string>
     <string name="update_check_failed_body">ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+    <string name="update_check_refused_rate_limited">GitHub กำลังจำกัดการตรวจสอบอัปเดตอยู่ในขณะนี้ ลองอีกครั้งในอีกสักครู่</string>
+    <string name="update_check_refused_server">GitHub ปฏิเสธการตรวจสอบอัปเดต ลองอีกครั้งในอีกสักครู่</string>
+    <string name="update_check_unreadable">อ่านการตอบกลับจาก GitHub ไม่ได้ ลองอีกครั้งในอีกสักครู่</string>
     <string name="update_download_failed_network">การดาวน์โหลดหยุดเพราะการเชื่อมต่อหลุด ตรวจสอบการเชื่อมต่อแล้วแตะลองอีกครั้ง</string>
     <string name="update_download_failed_server">ตอนนี้ดาวน์โหลดไม่ได้ ลองอีกครั้งในอีกสักครู่</string>
     <string name="update_download_failed_storage">พื้นที่ว่างไม่พอสำหรับบันทึกการอัปเดต เพิ่มพื้นที่ว่างแล้วแตะลองอีกครั้ง</string>

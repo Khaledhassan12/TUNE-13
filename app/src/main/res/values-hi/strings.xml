@@ -132,6 +132,9 @@
     <string name="update_up_to_date_body">TUNE 13 %1$s सबसे नया वर्शन है।</string>
     <string name="update_check_failed_title">जाँच नहीं हो सकी</string>
     <string name="update_check_failed_body">इंटरनेट चालू है या नहीं देखें और फिर कोशिश करें।</string>
+    <string name="update_check_refused_rate_limited">GitHub अभी अपडेट जाँच की सीमा लगा रहा है। कुछ मिनट बाद फिर कोशिश करें।</string>
+    <string name="update_check_refused_server">GitHub ने अपडेट जाँच अस्वीकार कर दी। कुछ मिनट बाद फिर कोशिश करें।</string>
+    <string name="update_check_unreadable">GitHub का जवाब पढ़ा नहीं जा सका। कुछ मिनट बाद फिर कोशिश करें।</string>
     <string name="update_download_failed_network">कनेक्शन टूटने से डाउनलोड रुक गया। कनेक्शन देखें और फिर कोशिश करें पर टैप करें।</string>
     <string name="update_download_failed_server">डाउनलोड अभी उपलब्ध नहीं है। कुछ मिनट बाद फिर कोशिश करें।</string>
     <string name="update_download_failed_storage">अपडेट सहेजने के लिए जगह कम है। थोड़ी जगह खाली करें और फिर कोशिश करें पर टैप करें।</string>
