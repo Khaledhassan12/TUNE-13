@@ -41,6 +41,20 @@
          record that arrives anyway be recognised as someone else's. -->
     <exclude domain="sharedpref" path="tune13_downloads.xml" />
     <exclude domain="sharedpref" path="tune13_download_identity.xml" />
+    <!-- What was searched for, which podcasts are subscribed to (a private
+         feed URL is a credential for that feed), and listens a scrobbler has
+         not accepted yet. None of it is what a backup exists to restore onto a
+         new phone - settings and the listening record are - and a search
+         history in somebody's Google backup is a surprise nobody asked for.
+         The histories have their own file since 1.22.0 (see SearchHistory); the
+         keys an older build left in tune13_settings are moved out on first
+         start. -->
+    <exclude domain="sharedpref" path="tune13_search_history.xml" />
+    <exclude domain="sharedpref" path="tune13_feeds.xml" />
+    <exclude domain="sharedpref" path="tune13_scrobble_outbox.xml" />
+    <!-- Crash reports have already been sent to the intake; a restore must not
+         send them again. -->
+    <exclude domain="file" path="crash-reports/" />
     <!-- Other devices' listening and what this one last uploaded: Drive sync's, and re-fetched from Drive. -->
     <exclude domain="file" path="listening-peers/" />
     <exclude domain="file" path="listening-synced/" />

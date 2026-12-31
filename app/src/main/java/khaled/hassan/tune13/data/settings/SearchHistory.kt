@@ -21,11 +21,24 @@ import khaled.hassan.tune13.data.model.withCorrectedType
  *
  * Stored as JSON rather than a delimited string: a query can contain any
  * character, separators included.
+ *
+ * It has a preference file of its own ([PREFS]) rather than a corner of the
+ * settings file, because the settings file is in Android's Auto Backup and
+ * these two lists are not settings: what somebody typed into the search box is
+ * theirs, and restoring it onto another phone — or copying it into their Google
+ * backup — is a surprise nobody asked for. The copy an older build left in the
+ * settings file is moved out on the first start; see [migrate].
  */
 object SearchHistory {
 
     /** Deep enough to be useful, shallow enough that the list stays scannable. */
     private const val MAX_ENTRIES = 20
+
+    /** This history's own file, excluded from backups in both rules files. */
+    internal const val PREFS = "tune13_search_history"
+
+    /** Where builds before 1.22.0 kept the same two lists. Read once, then emptied. */
+    internal const val LEGACY_PREFS = "tune13_settings"
 
     private lateinit var prefs: SharedPreferences
     private val json = Json
@@ -62,16 +75,42 @@ object SearchHistory {
     }
 
     fun init(context: Context) {
-        prefs = context.getSharedPreferences("tune13_settings", Context.MODE_PRIVATE)
+        val app = context.applicationContext
+        prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        migrate(app.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE), prefs)
         reload()
+    }
+
+    /**
+     * Takes the two lists out of the settings file.
+     *
+     * The settings file is backed up, so a build that kept them there copied
+     * every search to the listener's Google backup and brought them back on a
+     * restore. This runs on every start rather than once behind a flag: a
+     * restore from an older backup puts the keys back, and the next start has
+     * to take them out again.
+     *
+     * A value already in the new file wins — it is the one written since — and
+     * the old keys are removed only once the new file has them, so a failed
+     * write leaves the history where it was instead of losing it.
+     */
+    internal fun migrate(legacy: SharedPreferences, target: SharedPreferences) {
+        val stale = HISTORY_KEYS.filter { legacy.contains(it) }
+        if (stale.isEmpty()) return
+        val copy = stale.mapNotNull { key -> legacy.getString(key, null)?.let { key to it } }
+        val edit = target.edit()
+        copy.forEach { (key, value) -> if (!target.contains(key)) edit.putString(key, value) }
+        if (!edit.commit()) return
+        if (copy.any { (key, _) -> !target.contains(key) }) return
+        legacy.edit().apply { stale.forEach { remove(it) } }.apply()
     }
 
     /**
      * Re-reads the list off disk.
      *
-     * This shares its preference file with [AppSettings], so an import replaces
-     * what is stored here without ever calling [record] — and the flow above
-     * would otherwise go on serving the list the old device had.
+     * A restore or a sync can replace the file under the flow above without
+     * ever calling [record], and the flow would otherwise go on serving the
+     * list the old device had.
      */
     fun reload() {
         if (!this::prefs.isInitialized) return
@@ -106,4 +145,7 @@ object SearchHistory {
 
     internal const val KEY_HISTORY = "search_history"
     internal const val KEY_ADDON_HISTORY = "addon_search_history"
+
+    /** Both lists, in one place: the migration and the reset keep name the same pair. */
+    internal val HISTORY_KEYS = listOf(KEY_HISTORY, KEY_ADDON_HISTORY)
 }

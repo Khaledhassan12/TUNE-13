@@ -8,6 +8,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import khaled.hassan.tune13.auth.clearSpotifyWebSession
 import khaled.hassan.tune13.data.DebugLog as Log
 import khaled.hassan.tune13.data.Http
 import khaled.hassan.tune13.data.settings.AppSettings
@@ -208,6 +209,12 @@ object SpotifyToken {
                 webView?.stopLoading()
                 webView?.destroy()
             }
+            // The harvest is over, so the account's cookie goes with it: `sp_dc`
+            // is a long-lived Spotify session, it belongs in the encrypted store
+            // it came from ([AppSettings.spotifySpdcToken]), and the WebView's
+            // jar keeps what it is given in a plain SQLite file. Every harvest
+            // sets it again, so nothing is lost by taking it back out.
+            runCatching { clearSpotifyWebSession() }
         }
     }
 
