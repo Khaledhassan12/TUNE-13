@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,15 +17,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.io.File
-import javax.imageio.ImageIO
 import androidx.compose.ui.unit.dp
 import khaled.hassan.tune13.ui.components.TabKeepAlive
 import org.junit.Assert.assertEquals
@@ -140,30 +137,39 @@ class TabKeepAliveTest {
     @Test
     fun `a tab that is not on screen is not drawn`() {
         var selected by mutableIntStateOf(0)
-        // The clock is driven by hand here, the way the render tests drive it:
-        // the picture is taken at a frame this test asked for, not at whichever
-        // frame the clock happened to be on.
+        // What each tab drew, counted in the draw phase itself. A draw pass is
+        // asked for by taking a picture, the way every render test here does.
+        val draws = mutableMapOf<Int, Int>()
         compose.mainClock.autoAdvance = false
         compose.setContent {
             TabKeepAlive(selected = selected, keepAlive = 3) { tab ->
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .background(if (tab == 0) Color.Red else Color.Blue),
+                        .drawBehind { draws[tab] = (draws[tab] ?: 0) + 1 },
                 )
             }
         }
         compose.mainClock.advanceTimeBy(1_000)
+        draw("tab-0-shown")
+        val homeDraws = draws[0] ?: 0
+        assertTrue("the tab on screen drew nothing at all", homeDraws > 0)
+
         compose.runOnUiThread { selected = 1 }
         compose.mainClock.advanceTimeBy(1_000)
-        val shot = File("build/outputs/tab-keep-alive/hidden-tab.png").apply { parentFile?.mkdirs() }
-        compose.onRoot().captureRoboImage(shot.path)
-        val image = ImageIO.read(shot)
+        draw("tab-1-shown")
+        assertTrue("the tab that came on screen drew nothing at all", (draws[1] ?: 0) > 0)
         assertEquals(
-            "the tab that is no longer selected is still drawing over the one that is",
-            Color.Blue.toArgb(),
-            image.getRGB(image.width / 2, image.height / 2),
+            "the tab that is no longer selected is still drawing under the one that is",
+            homeDraws,
+            draws[0] ?: 0,
         )
+    }
+
+    /** A draw pass, and a picture of it, the way the render tests take one. */
+    private fun draw(name: String) {
+        val shot = File("build/outputs/tab-keep-alive/$name.png").apply { parentFile?.mkdirs() }
+        compose.onRoot().captureRoboImage(shot.path)
     }
 
     @Test
