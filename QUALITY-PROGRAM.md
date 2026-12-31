@@ -128,6 +128,24 @@ the change is already written and waiting as a PR.
    the slowest tests, split or cache, and show the job's duration before and
    after with the same test count.
 
+### The rule about numbers, and what the emulator route can carry
+
+A slice is done when three things are true: its change is in, its tests prove the
+behaviour, and its measurement is either taken on something that can resolve it
+or said plainly to be below the route's noise floor. A number nobody can trust is
+worse than no number, because it invites a decision.
+
+The device route (#117) is CI-only instrumentation: a free runner, KVM, an
+emulator that boots in about 30 s, and real frame durations from
+`FrameTimingMetric` once the printer reads `sampledMetrics`. But two runs of the
+identical branch came out **19.5% apart at P50 and 33% at P90**, so it resolves
+nothing under roughly 20%. It is a smoke and gross-regression instrument, not a
+before/after instrument.
+
+So no perf slice's completion depends on it producing its number. What it does
+give is the proof that the emulator config works, which the slices' own tests
+now use, and a tripwire for a regression big enough to see through the noise.
+
 ### What every worker hands back
 
 In this order, and a slice is not finished until all four exist:
