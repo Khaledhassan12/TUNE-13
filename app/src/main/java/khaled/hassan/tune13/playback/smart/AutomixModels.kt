@@ -124,6 +124,16 @@ object AutomixModels {
     private val _state = MutableStateFlow<State>(State.Missing)
     val state: StateFlow<State> = _state.asStateFlow()
 
+    /**
+     * The stem model on its own. It is the one model Karaoke cannot run the four parts without,
+     * and the one this app used to fetch only from inside a song, so Settings offers it here.
+     */
+    private val _stemsState = MutableStateFlow<State>(State.Missing)
+    val stemsState: StateFlow<State> = _stemsState.asStateFlow()
+
+    /** The stem model's size, for the row that offers it. */
+    val stemsBytes: Long get() = STEMS.bytes
+
     private const val TAG = "AutomixModels"
 
     /** After a failed fetch, how long an analysis pass waits before trying again on its own. */
@@ -145,6 +155,7 @@ object AutomixModels {
             filesDir = context.applicationContext.filesDir
         }
         if (wanted().all(::isPresent)) _state.value = State.Ready
+        _stemsState.value = if (isPresent(STEMS)) State.Ready else State.Missing
         scope.launch {
             AppSettings.smartFadeEnabled.collect { on ->
                 // Switching Automix on is the user asking for it now, so a
@@ -170,6 +181,13 @@ object AutomixModels {
 
     /** Settings' Download / Retry: fetch whatever is missing now, whether or not Automix is on. */
     fun download() = request(wanted(), force = true)
+
+    /**
+     * Settings' Download for the Karaoke model alone: the stems, and nothing else. Asked for
+     * with force, so a recent failure does not hold it back, and never started on its own -
+     * only the row and the confirmation that says what it costs call this.
+     */
+    fun downloadStems() = request(listOf(STEMS), force = true)
 
     /** Whether [model] is on disk, without asking for it as [path] does. */
     fun isReady(model: Model): Boolean = isPresent(model)
@@ -201,6 +219,7 @@ object AutomixModels {
             deleteFiles(EVERY)
             failedAt = 0L
             _state.value = State.Missing
+            _stemsState.value = State.Missing
         }
         Log.i(TAG, "Automix and Karaoke models deleted")
         return true
@@ -218,6 +237,7 @@ object AutomixModels {
     /** The state for what is on disk now, with nothing fetching. */
     private fun settle() {
         _state.value = if (wanted().all(::isPresent)) State.Ready else State.Missing
+        _stemsState.value = if (isPresent(STEMS)) State.Ready else State.Missing
     }
 
     private fun fileFor(model: Model): File? = filesDir?.let { File(it, model.fileName) }
@@ -246,12 +266,22 @@ object AutomixModels {
     private fun fetchMissing(models: List<Model>) {
         val missing = models.filterNot(::isPresent)
         val total = missing.sumOf { it.bytes }.toFloat()
+        val withStems = missing.any { it == STEMS }
+        // A fetch of the stem model alone must not make the models row say it is downloading
+        // the other two: it counts its own progress on its own row.
+        val withAutomix = missing.any { it != STEMS }
         var done = 0L
-        _state.value = State.Downloading(0f)
+        if (withAutomix) _state.value = State.Downloading(0f)
+        if (withStems) _stemsState.value = State.Downloading(0f)
         try {
             for (model in missing) {
                 fetch(model) { read ->
-                    _state.value = State.Downloading(((done + read) / total).coerceIn(0f, 1f))
+                    if (withAutomix) {
+                        _state.value = State.Downloading(((done + read) / total).coerceIn(0f, 1f))
+                    }
+                    if (model == STEMS) {
+                        _stemsState.value = State.Downloading((read.toFloat() / model.bytes).coerceIn(0f, 1f))
+                    }
                 }
                 done += model.bytes
             }
@@ -261,7 +291,8 @@ object AutomixModels {
         } catch (e: Exception) {
             Log.w(TAG, "Model download failed", e)
             synchronized(lock) { failedAt = SystemClock.elapsedRealtime() }
-            _state.value = State.Failed
+            if (withAutomix) _state.value = State.Failed
+            if (withStems) _stemsState.value = State.Failed
         }
     }
 

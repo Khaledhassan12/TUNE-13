@@ -724,6 +724,11 @@
     <string name="karaoke_force_title">ใช้ทั้งสี่ส่วนหรือไม่?</string>
     <string name="karaoke_force_warning">คาราโอเกะใช้หน่วยความจำราว 0.85 GB ระหว่างประมวลผลสี่ส่วน และเครื่องจะร้อน นี่ไม่ใช่เครื่องเสีย เครื่องแค่แรงไม่พอสำหรับสี่ส่วน ถ้าหน่วยความจำน้อย Android อาจปิดแอป ถ้าตามไม่ทัน คาราโอเกะจะกลับไปใช้เสียงร้องเอง</string>
     <string name="karaoke_force_action">ใช้ต่อไป</string>
+    <string name="karaoke_model">โมเดลคาราโอเกะ</string>
+    <string name="karaoke_model_downloading">กำลังดาวน์โหลดโมเดลคาราโอเกะ (%1$d MB)… %2$d%%</string>
+    <string name="karaoke_force_row_on">สี่แทร็กกำลังทำงาน หากโทรศัพท์นี้ยังตามไม่ทัน คาราโอเกะจะลบโมเดลและกลับไปใช้เสียงร้อง</string>
+    <string name="karaoke_force_model_cost">สี่แทร็กต้องใช้โมเดล 27 MB ที่ยังไม่มีในโทรศัพท์นี้ จะดาวน์โหลดเมื่อคุณดำเนินการต่อ</string>
+    <string name="karaoke_force_model_risky">โทรศัพท์นี้ถูกวัดว่าช้าเกินไปสำหรับสี่แทร็ก โมเดล 27 MB จะดาวน์โหลดเมื่อคุณดำเนินการต่อ และคาราโอเกะจะลบมันอีกครั้งหากยังช้าอยู่</string>
     <string name="karaoke_setting_vocals_only">ไมค์ในเนื้อเพลงช่วยเพิ่มหรือลดเสียงร้อง กลอง เบส และเครื่องดนตรีต้องใช้โทรศัพท์ที่เร็วกว่านี้</string>
     <string name="karaoke_reason_low_ram">Android ระบุว่าโทรศัพท์เครื่องนี้มีหน่วยความจำต่ำ</string>
     <string name="karaoke_reason_memory">หน่วยความจำ: %1$s GB (ต้องการ %2$d GB)</string>

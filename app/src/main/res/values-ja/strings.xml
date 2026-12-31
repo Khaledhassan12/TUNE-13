@@ -689,6 +689,11 @@
     <string name="karaoke_force_title">4パートをそのまま使いますか？</string>
     <string name="karaoke_force_warning">4パートの処理中は約0.85 GBのメモリを使い、端末は熱くなります。これはお使いの端末の不具合ではありません。4パートには力が足りないだけです。メモリが少ないとAndroidがアプリを終了することがあります。追いつけない場合はボーカルに自動で戻ります。</string>
     <string name="karaoke_force_action">そのまま使う</string>
+    <string name="karaoke_model">カラオケモデル</string>
+    <string name="karaoke_model_downloading">カラオケモデルをダウンロード中（%1$d MB）… %2$d%%</string>
+    <string name="karaoke_force_row_on">4パートで再生中です。この端末が追いつけない場合は、カラオケがモデルを削除してボーカルに戻します</string>
+    <string name="karaoke_force_model_cost">4パートにはこの端末にない27 MBのモデルが必要です。続行するとダウンロードします。</string>
+    <string name="karaoke_force_model_risky">この端末は4パートには遅すぎると測定されました。続行すると27 MBのモデルをダウンロードし、それでも遅ければカラオケが削除します。</string>
     <string name="karaoke_setting_vocals_only">歌詞のマイクでボーカルの音量を上げ下げできます。ドラム、ベース、楽器にはより高速な端末が必要です</string>
     <string name="karaoke_reason_low_ram">Android がこの端末を低メモリ端末と判定しています</string>
     <string name="karaoke_reason_memory">メモリ：%1$s GB（%2$d GB 必要）</string>

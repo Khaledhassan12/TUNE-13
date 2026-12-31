@@ -1540,7 +1540,7 @@ object AppSettings {
         equalizerPreset.value = EqualizerPreset.matching(equalizerBands.value)
         playbackSpeed.value = prefs.getFloat(KEY_SPEED, 1.0f)
         karaokeMix.value = khaled.hassan.tune13.ui.player.KaraokeMix(
-            vocals = prefs.getFloat(KEY_KARAOKE_LEVEL, 0.2f).coerceIn(0f, 1f),
+            vocals = prefs.getFloat(KEY_KARAOKE_LEVEL, 0.5f).coerceIn(0f, 1f),
             drums = prefs.getFloat(KEY_KARAOKE_DRUMS, 1f).coerceIn(0f, 1f),
             bass = prefs.getFloat(KEY_KARAOKE_BASS, 1f).coerceIn(0f, 1f),
             other = prefs.getFloat(KEY_KARAOKE_OTHER, 1f).coerceIn(0f, 1f),
@@ -3342,7 +3342,9 @@ object AppSettings {
     private const val KEY_EQ_BALANCE = "equalizer_balance"
     private const val KEY_EQ_BANDS = "equalizer_bands"
     private const val KEY_SPEED = "playback_speed"
-    private const val KEY_KARAOKE_LEVEL = "karaoke_vocal_level"
+    // _v2: the first key shipped 0.2 as its default, low enough that the singer was a strain
+    // to hear. A new key gives every phone the new default once; the next slider move sticks.
+    private const val KEY_KARAOKE_LEVEL = "karaoke_vocal_level_v2"
     private const val KEY_KARAOKE_DRUMS = "karaoke_drums_level"
     private const val KEY_KARAOKE_BASS = "karaoke_bass_level"
     private const val KEY_KARAOKE_OTHER = "karaoke_other_level"

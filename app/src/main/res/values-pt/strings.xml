@@ -661,6 +661,11 @@
     <string name="karaoke_force_title">Usar as quatro partes mesmo assim?</string>
     <string name="karaoke_force_warning">O Karaokê precisa de cerca de 0,85 GB de memória para as quatro partes, e o celular vai esquentar. Não é um defeito no seu celular: ele só não é forte o bastante para as quatro partes. Com pouca memória, o Android pode fechar o app. Se não der conta, o Karaokê volta sozinho para a voz.</string>
     <string name="karaoke_force_action">Usar mesmo assim</string>
+    <string name="karaoke_model">Modelo de karaoke</string>
+    <string name="karaoke_model_downloading">A transferir o modelo de karaoke (%1$d MB)… %2$d%%</string>
+    <string name="karaoke_force_row_on">As quatro faixas estão a correr. Se este telemóvel continuar sem acompanhar, o Karaoke remove o modelo e volta à voz</string>
+    <string name="karaoke_force_model_cost">As quatro faixas precisam de um modelo de 27 MB que ainda não está neste telemóvel. É transferido quando continuares.</string>
+    <string name="karaoke_force_model_risky">Este telemóvel foi medido como demasiado lento para as quatro faixas. O modelo de 27 MB é transferido quando continuares, e o Karaoke remove-o outra vez se continuar lento.</string>
     <string name="karaoke_setting_vocals_only">Um microfone na letra aumenta ou diminui a voz. Bateria, baixo e instrumentos precisam de um celular mais rápido</string>
     <string name="karaoke_reason_low_ram">O Android marca este celular como de pouca memória</string>
     <string name="karaoke_reason_memory">Memória: %1$s GB (precisa de %2$d GB)</string>

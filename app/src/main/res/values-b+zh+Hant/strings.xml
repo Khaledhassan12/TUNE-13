@@ -688,6 +688,11 @@
     <string name="karaoke_force_title">仍然使用四個部分？</string>
     <string name="karaoke_force_warning">處理四個部分時約需 0.85 GB 記憶體，手機會發熱。這不是手機故障，只是它不夠強，跑不動四個部分。記憶體不足時 Android 可能關閉應用程式。跟不上時會自動回到只用歌聲。</string>
     <string name="karaoke_force_action">仍然使用</string>
+    <string name="karaoke_model">卡拉OK模型</string>
+    <string name="karaoke_model_downloading">正在下載卡拉OK模型（%1$d MB）… %2$d%%</string>
+    <string name="karaoke_force_row_on">四個部分正在執行。如果這台手機仍然跟不上，卡拉OK會刪除模型並回到人聲</string>
+    <string name="karaoke_force_model_cost">四個部分需要這台手機上沒有的27 MB模型。繼續後會下載。</string>
+    <string name="karaoke_force_model_risky">這台手機測得對四個部分來說太慢。繼續後會下載27 MB模型，如果仍然太慢，卡拉OK會再次刪除它。</string>
     <string name="karaoke_setting_vocals_only">歌詞中的麥克風可調高或調低人聲。鼓、貝斯和樂器需要更快的手機</string>
     <string name="karaoke_reason_low_ram">Android 將這支手機標示為記憶體不足</string>
     <string name="karaoke_reason_memory">記憶體：%1$s GB（需要 %2$d GB）</string>

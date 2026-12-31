@@ -733,6 +733,11 @@
     <string name="karaoke_force_title">Всё равно включить четыре части?</string>
     <string name="karaoke_force_warning">Для четырёх частей караоке нужно около 0,85 ГБ памяти, и телефон будет нагреваться. Это не неисправность телефона: он просто недостаточно мощный для четырёх частей. При нехватке памяти Android может закрыть приложение. Если не успевает, караоке само вернётся к вокалу.</string>
     <string name="karaoke_force_action">Всё равно включить</string>
+    <string name="karaoke_model">Модель караоке</string>
+    <string name="karaoke_model_downloading">Загрузка модели караоке (%1$d МБ)… %2$d%%</string>
+    <string name="karaoke_force_row_on">Четыре дорожки работают. Если телефон всё ещё не успевает, караоке удалит модель и вернётся к вокалу</string>
+    <string name="karaoke_force_model_cost">Для четырёх дорожек нужна модель на 27 МБ, которой нет на этом телефоне. Она загрузится, когда вы продолжите.</string>
+    <string name="karaoke_force_model_risky">Этот телефон был измерен как слишком медленный для четырёх дорожек. Модель на 27 МБ загрузится, когда вы продолжите, и караоке удалит её снова, если он всё ещё медленный.</string>
     <string name="karaoke_setting_vocals_only">Микрофон в тексте песни делает вокал громче или тише. Для ударных, баса и инструментов нужен более быстрый телефон</string>
     <string name="karaoke_reason_low_ram">Android считает этот телефон устройством с малым объёмом памяти</string>
     <string name="karaoke_reason_memory">Память: %1$s ГБ (нужно %2$d ГБ)</string>

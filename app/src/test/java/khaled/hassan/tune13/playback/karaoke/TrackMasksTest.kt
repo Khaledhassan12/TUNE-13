@@ -75,6 +75,40 @@ class TrackMasksTest {
     }
 
     @Test
+    fun `a readable track reaches its mask and stays started through a gap between windows`() {
+        // The vocals-only path on a phone that keeps up: two NotYets while the song's own bytes
+        // arrive, then the first mask. This is the state the player reads as "preparing", and the
+        // one it must leave - the guard for the feature working, not for the new failure states.
+        var asked = 0
+        val masks = TrackMasks { index ->
+            asked++
+            if (asked <= 2) TrackMasks.Result.NotYet else TrackMasks.Result.Ready(window(index))
+        }
+        assertFalse("nothing asked yet", masks.started)
+        masks.step()
+        masks.step()
+        assertFalse("no window worked out yet", masks.started)
+        assertTrue("the third ask answers", masks.step())
+        assertTrue("the first mask makes the track a started one", masks.started)
+        assertTrue(masks.ready)
+
+        // The playhead moves past what the thread has worked out: not ready for that moment, but
+        // still a started track, which is what keeps the label off the screen mid-song.
+        masks.playheadAt(STEP_SECONDS * 12)
+        assertFalse(masks.ready)
+        assertTrue("a gap must not make the track start again", masks.started)
+    }
+
+    @Test
+    fun `a track that never gets a mask never starts`() {
+        val masks = TrackMasks { TrackMasks.Result.NotYet }
+        repeat(10) { masks.step() }
+        assertFalse(masks.started)
+        assertFalse(masks.ready)
+        assertFalse("waiting is not failing", masks.failed)
+    }
+
+    @Test
     fun `follows a window's real start and maps bins across sample rates`() {
         // The decoder landed 0.5 s early; frame 0 is at 0.5 s of track time. Stem 0, channel 0.
         val cells = cells().also { m ->

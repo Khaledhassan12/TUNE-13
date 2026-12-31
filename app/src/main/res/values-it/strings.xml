@@ -758,6 +758,11 @@
     <string name="karaoke_force_title">Usare comunque le quattro parti?</string>
     <string name="karaoke_force_warning">Karaoke richiede circa 0,85 GB di memoria per le quattro parti e il telefono si scalderà. Non è un guasto del tuo telefono: è solo non abbastanza potente per le quattro parti. Con poca memoria, Android può chiudere l\'app. Se non riesce a stare al passo, Karaoke torna da solo alla voce.</string>
     <string name="karaoke_force_action">Usale comunque</string>
+    <string name="karaoke_model">Modello karaoke</string>
+    <string name="karaoke_model_downloading">Download del modello karaoke (%1$d MB)… %2$d%%</string>
+    <string name="karaoke_force_row_on">Le quattro tracce sono attive. Se questo telefono non riesce ancora a stare al passo, Karaoke rimuove il modello e torna alla voce</string>
+    <string name="karaoke_force_model_cost">Le quattro tracce richiedono un modello da 27 MB che non è su questo telefono. Si scarica quando continui.</string>
+    <string name="karaoke_force_model_risky">Questo telefono è stato misurato troppo lento per le quattro tracce. Il modello da 27 MB si scarica quando continui, e Karaoke lo rimuove se è ancora troppo lento.</string>
     <string name="karaoke_setting_vocals_only">Un microfono nel testo alza o abbassa la voce. Batteria, basso e strumenti richiedono un telefono più veloce</string>
     <string name="karaoke_reason_low_ram">Android considera questo telefono a memoria ridotta</string>
     <string name="karaoke_reason_memory">Memoria: %1$s GB (servono %2$d GB)</string>

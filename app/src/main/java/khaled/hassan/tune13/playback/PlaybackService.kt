@@ -911,6 +911,11 @@ class PlaybackService : MediaLibraryService() {
             track?.failed == true -> KaraokeStatus.Failed
             karaokeSilentTicks > 2 -> KaraokeStatus.NotOnThisOutput
             track?.ready == true && !karaokeMasks.awaitingModel -> KaraokeStatus.Singing
+            // A track that has already given a mask is not "getting ready" again every time the
+            // mask thread is one window behind the playhead: for that moment the audio is the
+            // track untouched, and printing the label on each gap made it flicker through the
+            // song. The label belongs to a song that has not started yet.
+            track?.started == true && !karaokeMasks.awaitingModel -> KaraokeStatus.Singing
             else -> KaraokeStatus.Preparing
         }
     }

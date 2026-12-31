@@ -745,6 +745,11 @@
     <string name="karaoke_force_title">Vẫn dùng bốn phần?</string>
     <string name="karaoke_force_warning">Karaoke cần khoảng 0,85 GB bộ nhớ khi xử lý bốn phần, và máy sẽ nóng. Đây không phải lỗi của máy bạn: máy chỉ chưa đủ mạnh cho bốn phần. Nếu thiếu bộ nhớ, Android có thể đóng ứng dụng. Nếu không theo kịp, Karaoke tự quay lại giọng hát.</string>
     <string name="karaoke_force_action">Vẫn dùng</string>
+    <string name="karaoke_model">Mô hình karaoke</string>
+    <string name="karaoke_model_downloading">Đang tải mô hình karaoke (%1$d MB)… %2$d%%</string>
+    <string name="karaoke_force_row_on">Bốn phần đang chạy. Nếu máy này vẫn không theo kịp, Karaoke sẽ xoá mô hình và quay lại phần giọng</string>
+    <string name="karaoke_force_model_cost">Bốn phần cần mô hình 27 MB chưa có trên máy này. Mô hình sẽ tải khi bạn tiếp tục.</string>
+    <string name="karaoke_force_model_risky">Máy này được đo là quá chậm cho bốn phần. Mô hình 27 MB sẽ tải khi bạn tiếp tục, và Karaoke sẽ xoá lại nếu máy vẫn quá chậm.</string>
     <string name="karaoke_setting_vocals_only">Micrô trong lời bài hát giúp tăng hoặc giảm giọng hát. Trống, bass và nhạc cụ cần điện thoại nhanh hơn</string>
     <string name="karaoke_reason_low_ram">Android đánh dấu điện thoại này là thiết bị ít bộ nhớ</string>
     <string name="karaoke_reason_memory">Bộ nhớ: %1$s GB (cần %2$d GB)</string>
