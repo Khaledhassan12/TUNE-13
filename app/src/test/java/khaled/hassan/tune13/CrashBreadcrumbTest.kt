@@ -39,8 +39,10 @@ class CrashBreadcrumbTest {
             "the report is the nine allowed fields and nothing else",
             payload.keys().asSequence().toList().sorted() ==
                 listOf(
-                    "appVersion", "breadcrumbs", "device", "locale",
-                    "occurredAt", "osVersion", "screen", "stack", "versionCode",
+                    "appVersion", "breadcrumbs", "device", "deviceClass",
+                    "foreground", "freeMemoryMb", "heapUsedMb", "kind", "locale",
+                    "memoryClassMb", "occurredAt", "osVersion", "screen",
+                    "sessionAgeMs", "stack", "versionCode",
                 ),
         )
     }

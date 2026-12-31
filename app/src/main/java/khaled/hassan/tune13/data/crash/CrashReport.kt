@@ -25,9 +25,27 @@ internal object CrashFields {
     const val LOCALE = "locale"
     const val OCCURRED_AT = "occurredAt"
 
+    /**
+     * What kind of report this is, and what the phone was doing when it happened.
+     *
+     * These are the fields that make a cause attributable without asking the
+     * listener anything: a crash that only ever happens on a low-memory phone is
+     * a different bug from one that happens everywhere, and a report that cannot
+     * say which it is cannot be fixed, only guessed at.
+     */
+    const val KIND = "kind"
+    const val DEVICE_CLASS = "deviceClass"
+    const val MEMORY_CLASS_MB = "memoryClassMb"
+    const val FREE_MEMORY_MB = "freeMemoryMb"
+    const val HEAP_USED_MB = "heapUsedMb"
+    const val FOREGROUND = "foreground"
+    const val SESSION_AGE_MS = "sessionAgeMs"
+
     val all = listOf(
         STACK, BREADCRUMBS, SCREEN, APP_VERSION,
         VERSION_CODE, DEVICE, OS_VERSION, LOCALE, OCCURRED_AT,
+        KIND, DEVICE_CLASS, MEMORY_CLASS_MB, FREE_MEMORY_MB,
+        HEAP_USED_MB, FOREGROUND, SESSION_AGE_MS,
     )
 }
 
@@ -83,6 +101,9 @@ internal object CrashScrubber {
         .replace(absolutePath, "[path]")
 }
 
+/** The one kind every report is until another capture path fills in its own. */
+internal const val KIND_CRASH = "crash"
+
 /** One crash, ready to be written or sent. */
 internal data class CrashReport(
     val stack: String,
@@ -94,6 +115,16 @@ internal data class CrashReport(
     val osVersion: String,
     val locale: String,
     val occurredAt: String,
+    /** "crash" today; "anr", "stop" and "jank" join it as those are captured. */
+    val kind: String = KIND_CRASH,
+    /** low, mid or high, from the phone's own low-RAM flag and memory class. */
+    val deviceClass: String = "unknown",
+    val memoryClassMb: Int = -1,
+    val freeMemoryMb: Int = -1,
+    val heapUsedMb: Int = -1,
+    /** Whether an activity was in front of the listener when this was recorded. */
+    val foreground: Boolean = false,
+    val sessionAgeMs: Long = -1,
 ) {
     /**
      * The JSON that leaves the phone, built from [CrashFields.all] and nothing
@@ -110,6 +141,13 @@ internal data class CrashReport(
             CrashFields.OS_VERSION to osVersion,
             CrashFields.LOCALE to locale,
             CrashFields.OCCURRED_AT to occurredAt,
+            CrashFields.KIND to kind,
+            CrashFields.DEVICE_CLASS to deviceClass,
+            CrashFields.MEMORY_CLASS_MB to memoryClassMb,
+            CrashFields.FREE_MEMORY_MB to freeMemoryMb,
+            CrashFields.HEAP_USED_MB to heapUsedMb,
+            CrashFields.FOREGROUND to foreground,
+            CrashFields.SESSION_AGE_MS to sessionAgeMs,
         )
         return JSONObject().apply {
             CrashFields.all.forEach { field ->
@@ -134,6 +172,15 @@ internal data class CrashReport(
                 osVersion = json.optString(CrashFields.OS_VERSION),
                 locale = json.optString(CrashFields.LOCALE),
                 occurredAt = json.optString(CrashFields.OCCURRED_AT),
+                // Absent on a report written by a build before these fields
+                // existed: read as unknown rather than as a wrong value.
+                kind = json.optString(CrashFields.KIND).takeIf { it.isNotEmpty() } ?: KIND_CRASH,
+                deviceClass = json.optString(CrashFields.DEVICE_CLASS).takeIf { it.isNotEmpty() } ?: "unknown",
+                memoryClassMb = json.optInt(CrashFields.MEMORY_CLASS_MB, -1),
+                freeMemoryMb = json.optInt(CrashFields.FREE_MEMORY_MB, -1),
+                heapUsedMb = json.optInt(CrashFields.HEAP_USED_MB, -1),
+                foreground = json.optBoolean(CrashFields.FOREGROUND, false),
+                sessionAgeMs = json.optLong(CrashFields.SESSION_AGE_MS, -1),
             )
         }.getOrNull()
     }

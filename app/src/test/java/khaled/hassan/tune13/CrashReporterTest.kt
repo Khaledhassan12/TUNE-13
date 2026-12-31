@@ -91,4 +91,21 @@ class CrashReporterTest {
         PendingReports.discard(dir)
         assertFalse("the folder survived the switch", dir.exists())
     }
+
+    @Test
+    fun `a report built with no context says unknown instead of a wrong number`() {
+        val payload = khaled.hassan.tune13.data.crash.CrashReporter
+            .report(context = null, stack = "java.lang.IllegalStateException: boom")
+            .toJson()
+
+        // The handler runs on the dying thread: it has no context to ask, and a
+        // field it cannot fill has to read as unknown, never as a zero that
+        // would be taken for a measurement.
+        assertEquals("crash", payload.getString("kind"))
+        assertEquals("unknown", payload.getString("deviceClass"))
+        assertEquals(-1, payload.getInt("memoryClassMb"))
+        assertEquals(-1, payload.getInt("freeMemoryMb"))
+        assertEquals(false, payload.getBoolean("foreground"))
+        assertEquals(-1L, payload.getLong("sessionAgeMs"))
+    }
 }

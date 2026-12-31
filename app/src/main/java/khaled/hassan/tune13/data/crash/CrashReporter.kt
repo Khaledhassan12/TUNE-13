@@ -1,7 +1,12 @@
 package khaled.hassan.tune13.data.crash
 
+import android.app.Activity
+import android.app.ActivityManager
+import android.app.Application
 import android.content.Context
 import android.os.Build
+import android.os.Bundle
+import android.os.SystemClock
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -33,6 +38,11 @@ object CrashReporter {
     /** Where reports wait for a network. */
     private const val FOLDER = "crash-reports"
 
+    private const val MEGABYTE = 1024L * 1024L
+
+    /** The heap size, in MB, that separates a small phone from a large one. */
+    private const val MID_MEMORY_CLASS_MB = 192
+
     /** The intake. One endpoint, ours, and nothing else sees the report. */
     private const val ENDPOINT = "https://tune13-crash.khaledhassan12.workers.dev/crash"
 
@@ -58,6 +68,20 @@ object CrashReporter {
     /** The context [install] was given, so the folder can be cleared without one. */
     @Volatile private var application: Context? = null
 
+    /**
+     * How many of the app's activities are in front of the listener right now.
+     *
+     * Counted as they start and stop rather than asked of a lifecycle object:
+     * the crash handler runs on the thread that is dying, and a report has to be
+     * built from what is already in memory, not from a query that could block.
+     * Two activities briefly overlap during a transition, which is why it is a
+     * count and not a flag.
+     */
+    @Volatile private var startedActivities = 0
+
+    /** When this process came up, so a report can say how long it had been running. */
+    @Volatile private var startedAtElapsed = 0L
+
     /** Where the user is, so a report can say which screen they were on. */
     fun screen(name: String) {
         screen = name
@@ -82,6 +106,18 @@ object CrashReporter {
         switch = CrashSwitch(enabled)
         val app = context.applicationContext
         application = app
+        startedAtElapsed = SystemClock.elapsedRealtime()
+        (app as? Application)?.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: Activity) { startedActivities += 1 }
+            override fun onActivityStopped(activity: Activity) {
+                startedActivities = (startedActivities - 1).coerceAtLeast(0)
+            }
+            override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             runCatching { record(app, throwable) }
@@ -124,17 +160,63 @@ object CrashReporter {
      * where no test can follow. A test that a breadcrumb reaches this payload
      * is therefore a test of the payload itself, not of a copy of it.
      */
-    internal fun report(context: Context?, stack: String): CrashReport = CrashReport(
-        stack = stack,
-        breadcrumbs = breadcrumbs.snapshot(),
-        screen = screen,
-        appVersion = context?.let(::appVersion) ?: "unknown",
-        versionCode = context?.let(::versionCode) ?: 0,
-        device = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
-        osVersion = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
-        locale = Locale.getDefault().toLanguageTag(),
-        occurredAt = Instant.now().toString(),
+    internal fun report(context: Context?, stack: String): CrashReport {
+        val memory = context?.let(::memory)
+        return CrashReport(
+            stack = stack,
+            breadcrumbs = breadcrumbs.snapshot(),
+            screen = screen,
+            appVersion = context?.let(::appVersion) ?: "unknown",
+            versionCode = context?.let(::versionCode) ?: 0,
+            device = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
+            osVersion = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+            locale = Locale.getDefault().toLanguageTag(),
+            occurredAt = Instant.now().toString(),
+            kind = KIND_CRASH,
+            deviceClass = memory?.deviceClass ?: "unknown",
+            memoryClassMb = memory?.memoryClassMb ?: -1,
+            freeMemoryMb = memory?.freeMemoryMb ?: -1,
+            heapUsedMb = memory?.heapUsedMb ?: -1,
+            foreground = startedActivities > 0,
+            sessionAgeMs = if (startedAtElapsed == 0L) -1L else SystemClock.elapsedRealtime() - startedAtElapsed,
+        )
+    }
+
+    /** What the phone had left, read at the moment of the crash and never later. */
+    private data class Memory(
+        val deviceClass: String,
+        val memoryClassMb: Int,
+        val freeMemoryMb: Int,
+        val heapUsedMb: Int,
     )
+
+    /**
+     * The phone's own answer to "how much room is there", not a guess from its
+     * model name.
+     *
+     * The device class is what makes a cause attributable: the same exception
+     * arriving from every phone is one bug, and one arriving only from the
+     * phones that call themselves low-RAM is another. A phone that cannot answer
+     * leaves the fields unknown rather than filling them with a number that
+     * would be read as real.
+     */
+    private fun memory(context: Context): Memory? = runCatching {
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+            ?: return@runCatching null
+        val info = ActivityManager.MemoryInfo()
+        manager.getMemoryInfo(info)
+        val runtime = Runtime.getRuntime()
+        Memory(
+            deviceClass = when {
+                manager.isLowRamDevice -> "low"
+                manager.memoryClass <= MID_MEMORY_CLASS_MB -> "mid"
+                else -> "high"
+            },
+            memoryClassMb = manager.memoryClass,
+            freeMemoryMb = (info.availMem / MEGABYTE).toInt(),
+            heapUsedMb = ((runtime.totalMemory() - runtime.freeMemory()) / MEGABYTE).toInt(),
+        )
+    }.getOrNull()
 
     /**
      * Sends whatever is waiting, oldest first, and deletes what was accepted.
