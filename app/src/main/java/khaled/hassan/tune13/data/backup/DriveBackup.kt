@@ -79,6 +79,13 @@ object DriveBackup {
         val identity: DeviceIdentity = DeviceIdentity(installId = ""),
         /** Set when another phone restored as this one and it carried on under this name. */
         val forkedTo: String? = null,
+        /**
+         * An account whose grant "Disconnect" could not withdraw, because
+         * there was no network or no token to spend. Still owed to Google,
+         * and retried on the next start, so the promise is kept even when the
+         * phone was offline at the moment it was made.
+         */
+        val pendingRevoke: String? = null,
     ) {
         /** Connected, but not yet told which device this phone is. */
         val needsDevice: Boolean get() = account != null && identity.deviceId == null
@@ -122,6 +129,7 @@ object DriveBackup {
     private const val KEY_DEVICE_NAME = "device_name"
     private const val KEY_ADOPTED_AT = "adopted_manifest_at"
     private const val KEY_FORKED_TO = "forked_to"
+    private const val KEY_PENDING_REVOKE = "pending_revoke"
 
     private const val PERIODIC_WORK = "drive_sync"
     private const val CATCH_UP_WORK = "drive_sync_catch_up"
@@ -163,6 +171,12 @@ object DriveBackup {
         _settings.value = read()
         if (_settings.value.identity.installId.isEmpty()) {
             save { it.copy(identity = it.identity.copy(installId = UUID.randomUUID().toString())) }
+        }
+        // A disconnect made offline still owes Google the grant's withdrawal.
+        _settings.value.pendingRevoke?.let { account ->
+            scope.launch {
+                if (DriveAuth.revoke(app, account)) save { it.copy(pendingRevoke = null) }
+            }
         }
         scope.launch {
             var firstLook = true
@@ -236,6 +250,19 @@ object DriveBackup {
     suspend fun signedIn(context: Context, token: String) {
         val profile = DriveApi.profile(token)
         val email = profile.email ?: error("Couldn't tell which Google account that was")
+        // A different Google account than the one this phone was backing up
+        // to. Its device id names a partition in the *old* account, and every
+        // month here was written for that one: kept, the next sync would copy
+        // this phone's whole listening history into the new account without
+        // anyone asking. So the identity goes with the account, and the
+        // listener is asked which device this is in the new one, the same
+        // question a fresh install gets.
+        val switched = _settings.value.account?.equals(email, ignoreCase = true) == false
+        if (switched) {
+            ReplaySync.clearSynced(context.applicationContext)
+            PeerListening.clear()
+            ListeningStats.peersChanged()
+        }
         save {
             it.copy(
                 account = email,
@@ -243,11 +270,15 @@ object DriveBackup {
                 needsSignIn = false,
                 // An error that was only the lost grant is answered by this.
                 lastError = if (it.needsSignIn) null else it.lastError,
+                identity = if (switched) DeviceIdentity(installId = it.identity.installId) else it.identity,
             )
         }
         refreshDevices(context)
         val found = (_devices.value as? Devices.Loaded)?.list.orEmpty()
-        if (_settings.value.needsDevice && found.isEmpty()) chooseNewDevice(context)
+        // A switched account is never taken as "back up here" on its own: an
+        // empty Drive there would otherwise start uploading this phone's
+        // listening into an account nobody chose it for. The listener picks.
+        if (!switched && _settings.value.needsDevice && found.isEmpty()) chooseNewDevice(context)
     }
 
     /** Forgets the account and withdraws the grant. Everything in Drive stays. */
@@ -263,7 +294,12 @@ object DriveBackup {
         _devices.value = Devices.Unknown
         PeerListening.clear()
         ListeningStats.peersChanged()
-        scope.launch { DriveAuth.revoke(context.applicationContext, account) }
+        val app = context.applicationContext
+        scope.launch {
+            // Only the grant's withdrawal can fail here, and it must not be
+            // forgotten: nothing left on this phone can revoke it later.
+            if (!DriveAuth.revoke(app, account)) save { it.copy(pendingRevoke = account) }
+        }
     }
 
     // ---- Devices ------------------------------------------------------------
@@ -533,6 +569,7 @@ object DriveBackup {
             adoptedManifestAt = prefs.getString(KEY_ADOPTED_AT, null),
         ),
         forkedTo = prefs.getString(KEY_FORKED_TO, null),
+        pendingRevoke = prefs.getString(KEY_PENDING_REVOKE, null),
     )
 
     private fun save(change: (Settings) -> Settings) {
@@ -552,6 +589,7 @@ object DriveBackup {
             putString(KEY_DEVICE_NAME, s.identity.deviceName)
             putString(KEY_ADOPTED_AT, s.identity.adoptedManifestAt)
             putString(KEY_FORKED_TO, s.forkedTo)
+            putString(KEY_PENDING_REVOKE, s.pendingRevoke)
         }
     }
 }

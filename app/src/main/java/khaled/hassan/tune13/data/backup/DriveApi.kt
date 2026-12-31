@@ -42,6 +42,13 @@ object DriveApi {
     const val LEGACY_FILE_NAME = "tune13-backup.json.gz"
 
     private const val MIME = "application/gzip"
+
+    /**
+     * The largest file this app will read out of Drive: a month's listening is
+     * tens of kilobytes and a manifest smaller still, so anything past this is
+     * not a backup and must not be read into memory.
+     */
+    private const val MAX_FILE_BYTES = 64L * 1024 * 1024
     private const val API = "https://www.googleapis.com/drive/v3"
     private const val UPLOAD = "https://www.googleapis.com/upload/drive/v3"
     private const val FIELDS = "id,name,md5Checksum,modifiedTime,size,appProperties"
@@ -49,10 +56,13 @@ object DriveApi {
     private val json = Json { ignoreUnknownKeys = true }
     private val jsonType: MediaType = "application/json; charset=UTF-8".toMediaType()
 
-    // Http's client for its connection pool, with longer timeouts than a
-    // playback request wants: an upload on a slow uplink takes a while.
+    // Http's connection pool, with longer timeouts than a playback request
+    // wants: an upload on a slow uplink takes a while. Built from
+    // [Http.transportClient], the shared client with no ambient credentials:
+    // Google is not the configured WebDAV server, and a request to it must not
+    // depend on a hostname check to keep that server's Basic credential off.
     private val client: OkHttpClient by lazy {
-        Http.client.newBuilder()
+        Http.transportClient.newBuilder()
             .readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)
             .build()
@@ -164,8 +174,11 @@ object DriveApi {
                     ensureActive()
                     val read = input.read(buffer)
                     if (read < 0) break
-                    out.write(buffer, 0, read)
                     received += read
+                    if (received > MAX_FILE_BYTES) {
+                        throw IOException("Google Drive file is larger than this app will read")
+                    }
+                    out.write(buffer, 0, read)
                     onProgress(received, total)
                 }
             }

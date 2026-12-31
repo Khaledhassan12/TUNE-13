@@ -93,20 +93,29 @@ object DriveAuth {
 
     /**
      * Withdraws the grant itself, as "Disconnect" promises: Google's revoke
-     * endpoint ends the grant behind the token, not just the token. Best
-     * effort — with no grant left to find a token for, there is nothing to do.
+     * endpoint ends the grant behind the token, not just the token.
+     *
+     * Returns whether the grant is now gone. False means it could not be
+     * reached — no token to spend, or no network — and the caller has to keep
+     * asking: a disconnect that quietly leaves the grant live is a promise
+     * broken in the one place the listener cannot check.
      */
-    suspend fun revoke(context: Context, account: String) = withContext(Dispatchers.IO) {
+    suspend fun revoke(context: Context, account: String): Boolean = withContext(Dispatchers.IO) {
         runCatching {
-            val token = (authorize(context, account) as? Outcome.Granted)?.accessToken ?: return@runCatching
+            val token = (authorize(context, account) as? Outcome.Granted)?.accessToken
+                ?: return@runCatching false
             val request = Request.Builder()
                 .url("https://oauth2.googleapis.com/revoke")
                 .post(FormBody.Builder().add("token", token).build())
                 .build()
-            Http.client.newCall(request).execute().close()
+            // 400 is Google's answer for a token that is already invalid: the
+            // grant it stood for is gone either way.
+            val revoked = Http.transportClient.newCall(request).execute().use {
+                it.isSuccessful || it.code == 400
+            }
             GoogleAuthUtil.clearToken(context, token)
-        }
-        Unit
+            revoked
+        }.getOrDefault(false)
     }
 
     private fun AuthorizationResult.toOutcome(): Outcome {
