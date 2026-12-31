@@ -217,21 +217,28 @@ object TvAuthServer {
                             parseQueryParam(query, "code")
                         }
                         when {
+                            // The lockout is checked first, and that ordering is
+                            // the whole point of it: a right code after ten
+                            // wrong ones must not pair, or a script that keeps
+                            // guessing is only slowed down, never stopped.
+                            pairAttempts.get() >= MAX_PAIR_ATTEMPTS -> sendHtmlResponse(
+                                writer,
+                                getPairHtml(locked = true),
+                                status = 401,
+                            )
                             isPaired(submitted) -> sendHtmlResponse(
                                 writer,
                                 getAuthHtml(),
                                 extraHeaders = "Set-Cookie: $PAIR_COOKIE=$pairingCode; Path=/; HttpOnly; SameSite=Strict\r\n",
                             )
-                            pairAttempts.incrementAndGet() >= MAX_PAIR_ATTEMPTS -> sendHtmlResponse(
-                                writer,
-                                getPairHtml(locked = true),
-                                status = 401,
-                            )
-                            else -> sendHtmlResponse(
-                                writer,
-                                getPairHtml(error = "That code does not match the one on the TV."),
-                                status = 401,
-                            )
+                            else -> {
+                                pairAttempts.incrementAndGet()
+                                sendHtmlResponse(
+                                    writer,
+                                    getPairHtml(error = "That code does not match the one on the TV."),
+                                    status = 401,
+                                )
+                            }
                         }
                     }
 
@@ -384,6 +391,7 @@ object TvAuthServer {
     private fun sendJsonResponse(writer: PrintWriter, json: String) {
         writer.print("HTTP/1.1 200 OK\r\n")
         writer.print("Content-Type: application/json; charset=utf-8\r\n")
+        writer.print("Connection: close\r\n")
         writer.print("Content-Length: ${json.toByteArray().size}\r\n")
         writer.print("\r\n")
         writer.print(json)
@@ -403,6 +411,7 @@ object TvAuthServer {
         }
         writer.print("HTTP/1.1 $status $reason\r\n")
         writer.print("Content-Type: text/html; charset=utf-8\r\n")
+        writer.print("Connection: close\r\n")
         writer.print("Referrer-Policy: no-referrer\r\n")
         writer.print("X-Content-Type-Options: nosniff\r\n")
         writer.print(extraHeaders)
