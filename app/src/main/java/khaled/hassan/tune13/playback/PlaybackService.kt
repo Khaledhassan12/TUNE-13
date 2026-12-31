@@ -916,29 +916,6 @@ class PlaybackService : MediaLibraryService() {
         )
     }
 
-    /**
- * What the Karaoke button says, as a function of what the masks are doing.
- *
- * Pulled out of [PlaybackService.publishKaraoke] so its branches can be tested without a
- * service: this is the logic that left "Getting the vocals ready" on screen for a whole song
- * when nothing could bound the wait, and then made the same label flicker through the next one
- * on every gap between windows. The order matters - a track that failed says so even if it is
- * also silent, and a track that has started never goes back to saying it is getting ready.
- */
-internal fun karaokeStatusFor(
-    failed: Boolean,
-    ready: Boolean,
-    started: Boolean,
-    silentTicks: Int,
-    awaitingModel: Boolean,
-): khaled.hassan.tune13.ui.player.KaraokeStatus = when {
-    failed -> khaled.hassan.tune13.ui.player.KaraokeStatus.Failed
-    silentTicks > 2 -> khaled.hassan.tune13.ui.player.KaraokeStatus.NotOnThisOutput
-    ready && !awaitingModel -> khaled.hassan.tune13.ui.player.KaraokeStatus.Singing
-    started && !awaitingModel -> khaled.hassan.tune13.ui.player.KaraokeStatus.Singing
-    else -> khaled.hassan.tune13.ui.player.KaraokeStatus.Preparing
-}
-
 /** Automix's DSP analyzer — see [khaled.hassan.tune13.playback.smart.TrackAnalyzer]. */
     private val trackAnalyzer = khaled.hassan.tune13.playback.smart.TrackAnalyzer(this, AudioCache)
 
@@ -13177,3 +13154,26 @@ internal fun isControllerAllowed(
     autoCompanion ||
     packageName in TRUSTED_CONTROLLER_PACKAGES
 
+
+    /**
+ * What the Karaoke button says, as a function of what the masks are doing.
+ *
+ * Pulled out of [PlaybackService.publishKaraoke] so its branches can be tested without a
+ * service: this is the logic that left "Getting the vocals ready" on screen for a whole song
+ * when nothing could bound the wait, and then made the same label flicker through the next one
+ * on every gap between windows. The order matters - a track that failed says so even if it is
+ * also silent, and a track that has started never goes back to saying it is getting ready.
+ */
+internal fun karaokeStatusFor(
+    failed: Boolean,
+    ready: Boolean,
+    started: Boolean,
+    silentTicks: Int,
+    awaitingModel: Boolean,
+): khaled.hassan.tune13.ui.player.KaraokeStatus = when {
+    failed -> khaled.hassan.tune13.ui.player.KaraokeStatus.Failed
+    silentTicks > 2 -> khaled.hassan.tune13.ui.player.KaraokeStatus.NotOnThisOutput
+    ready && !awaitingModel -> khaled.hassan.tune13.ui.player.KaraokeStatus.Singing
+    started && !awaitingModel -> khaled.hassan.tune13.ui.player.KaraokeStatus.Singing
+    else -> khaled.hassan.tune13.ui.player.KaraokeStatus.Preparing
+}
