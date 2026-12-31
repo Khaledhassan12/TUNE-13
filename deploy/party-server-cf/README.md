@@ -7,7 +7,8 @@ It is deployed and live: **https://tune13-party.khaledhassan12.workers.dev**.
 That address is the app's built-in default party server (`app/build.gradle.kts`),
 so a build with no `LISTEN_TOGETHER_SERVER` override talks to this Worker.
 Production deploys run through Cloudflare Workers Builds from this directory on
-every push to `main`.
+every push to `main`: each push to `main` carries a `Workers Builds: tune13-party`
+check, and the one on `f4b0b5f2`, the current `main`, succeeded.
 
 What it answers right now:
 
@@ -32,10 +33,10 @@ Four steps. The first one you do once, ever.
 ## 1. How it deploys
 
 Production is the `tune13-party` Worker, built by Cloudflare Workers Builds from
-this directory on every push to `main`. Nothing to run by hand: merge to `main`
-and Workers Builds installs, builds and deploys it. The build's settings live in
-the Cloudflare dashboard (Workers and Pages, `tune13-party`, Settings, Build),
-not in this repository.
+this directory on every push to `main`. Nothing to run by hand: merge to `main`,
+and the push carries a `Workers Builds: tune13-party` check that installs,
+builds and deploys it. The build's settings live in the Cloudflare dashboard
+(Workers and Pages, `tune13-party`, Settings, Build), not in this repository.
 
 A fork, or a deploy from your own machine, is the same three commands. You need
 a Cloudflare account and Node.js; the free account takes **no card**.
