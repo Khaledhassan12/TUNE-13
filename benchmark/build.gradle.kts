@@ -30,7 +30,8 @@ android {
     }
 
     targetProjectPath = ":app"
-    testBuildType = "benchmark"
+    // The variant measured is the app's own `benchmark` build type, matched by
+    // name: this module's benchmark build type against the app's.
     experimentalProperties["android.experimental.self-instrumenting"] = true
 
     buildTypes {
