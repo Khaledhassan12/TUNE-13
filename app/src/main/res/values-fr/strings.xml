@@ -133,6 +133,9 @@
     <string name="update_up_to_date_body">TUNE 13 %1$s est la version la plus récente.</string>
     <string name="update_check_failed_title">Vérification impossible</string>
     <string name="update_check_failed_body">Vérifiez votre connexion et réessayez.</string>
+    <string name="update_check_refused_rate_limited">GitHub limite les vérifications de mise à jour pour le moment. Réessayez dans quelques minutes.</string>
+    <string name="update_check_refused_server">GitHub a refusé la vérification de mise à jour. Réessayez dans quelques minutes.</string>
+    <string name="update_check_unreadable">La réponse de GitHub est illisible. Réessayez dans quelques minutes.</string>
     <string name="update_download_failed_network">Le téléchargement s’est arrêté, la connexion a été coupée. Vérifiez-la et touchez Réessayer.</string>
     <string name="update_download_failed_server">Le téléchargement n’est pas disponible pour le moment. Réessayez dans quelques minutes.</string>
     <string name="update_download_failed_storage">Il n’y a pas assez d’espace libre pour enregistrer la mise à jour. Libérez de l’espace et touchez Réessayer.</string>

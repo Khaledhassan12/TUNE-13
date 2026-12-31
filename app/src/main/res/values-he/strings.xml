@@ -138,6 +138,9 @@
     <string name="update_up_to_date_body">TUNE 13 %1$s היא הגרסה החדשה ביותר.</string>
     <string name="update_check_failed_title">לא ניתן היה לבדוק</string>
     <string name="update_check_failed_body">ודאו שיש חיבור לאינטרנט ונסו שוב.</string>
+    <string name="update_check_refused_rate_limited">GitHub מגביל כרגע את בדיקות העדכון. נסו שוב בעוד כמה דקות.</string>
+    <string name="update_check_refused_server">GitHub דחה את בדיקת העדכון. נסו שוב בעוד כמה דקות.</string>
+    <string name="update_check_unreadable">לא ניתן היה לקרוא את התשובה של GitHub. נסו שוב בעוד כמה דקות.</string>
     <string name="update_download_failed_network">ההורדה נעצרה בגלל ניתוק החיבור. בדקו את החיבור והקישו על נסה שוב.</string>
     <string name="update_download_failed_server">ההורדה לא זמינה כרגע. נסו שוב בעוד כמה דקות.</string>
     <string name="update_download_failed_storage">אין מספיק מקום פנוי לשמירת העדכון. פנו מקום והקישו על נסה שוב.</string>

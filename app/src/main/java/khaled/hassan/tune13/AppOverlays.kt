@@ -1205,10 +1205,17 @@ internal fun AppOverlays(
     }
 
     if (state.showUpdateCheckFailed.value) {
+        // Why the look failed, not only that it did: "make sure you're online"
+        // was shown for a refusal from GitHub too, which is how a phone that
+        // was online came to be told its connection was the problem.
+        val failure = (AppUpdateChecker.status.collectAsStateWithLifecycle().value
+            as? AppUpdateChecker.Status.Failed)?.reason
         InfoAlert(
             hazeState = v.hazeState,
             title = stringResource(R.string.update_check_failed_title),
-            description = stringResource(R.string.update_check_failed_body),
+            description = stringResource(
+                failure?.let { AppUpdateChecker.failureText(it) } ?: R.string.update_check_failed_body,
+            ),
             onDismiss = { state.showUpdateCheckFailed.value = false },
         )
     }

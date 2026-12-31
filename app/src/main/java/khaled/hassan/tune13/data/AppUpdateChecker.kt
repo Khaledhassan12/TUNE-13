@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.annotation.StringRes
 import androidx.core.content.FileProvider
 import khaled.hassan.tune13.BuildConfig
 import khaled.hassan.tune13.R
@@ -39,9 +40,11 @@ import java.security.MessageDigest
  * Where the version comes from is worth knowing before reading the parse: the
  * release is a single rolling one, tagged `release-latest`, so the tag says
  * nothing about which version it holds. The workflow writes the version into
- * a `version.json` asset beside the APK and that is what is read; a
- * version-shaped tag, then a version in the release's title, are the
- * fallbacks for a release put up by hand without it.
+ * a `version.json` asset beside the APK and that is what is read, at its own
+ * address and before anything else is asked; a version-shaped tag, then a
+ * version in the release's title, are the fallbacks for a release put up by
+ * hand without it. The API is only ever asked for the notes and the asset
+ * list, never for the answer to "is there something newer".
  *
  * The update itself is also handled here: the release's `.apk` asset is
  * downloaded into the app's cache and handed to the system package installer,
@@ -112,6 +115,24 @@ object AppUpdateChecker {
     private const val LATEST_RELEASE_URL =
         "https://api.github.com/repos/Khaledhassan12/TUNE-13/releases/latest"
 
+    /**
+     * The version, read off the release asset over the same host that serves
+     * the APK.
+     *
+     * The API above used to answer this, and that was the bug. GitHub allows 60
+     * unauthenticated API requests an hour per address, and a phone on a
+     * carrier shares its address with everyone else on that carrier, so the
+     * answer that came back was a refusal and the app told the listener to
+     * check their connection. This asset has no such allowance, and the
+     * download it precedes is 93 MB from the same host, so asking it first
+     * costs nothing that was not already being spent.
+     */
+    private const val VERSION_URL =
+        "https://github.com/Khaledhassan12/TUNE-13/releases/download/release-latest/version.json"
+
+    /** How long a failed read waits before it is tried the one extra time. */
+    private const val RETRY_ONCE_DELAY_MS = 800L
+
     /** Where "Open Releases Page" goes when a release carries no page of its own. */
     private const val RELEASES_PAGE = "https://github.com/Khaledhassan12/TUNE-13/releases"
 
@@ -145,8 +166,15 @@ object AppUpdateChecker {
         data class Newer(val version: String) : Status
         /** GitHub answered, and the running build is the newest. */
         data object UpToDate : Status
-        /** No usable answer: offline, rate limited, or a release with no version. */
-        data object Failed : Status
+        /**
+         * No usable answer, and why it had none.
+         *
+         * The reason travels with it because "GitHub refused the check" and
+         * "you are offline" are different news, and one line that blamed the
+         * listener's connection for both is what made a rate-limited phone look
+         * like a phone with no signal.
+         */
+        data class Failed(val reason: Failure) : Status
         /**
          * This copy came from a store that updates it itself. Play forbids an
          * app it distributes from updating itself by any other route, so the
@@ -157,6 +185,59 @@ object AppUpdateChecker {
 
     /** What one look found, for whoever asked for it. */
     enum class Outcome { NEWER, UP_TO_DATE, FAILED }
+
+    /** Why a look came back with nothing, in the terms the screen can say. */
+    enum class Failure {
+        /** No answer was reached at all: no connection, no route, a timeout. */
+        OFFLINE,
+
+        /** GitHub's per-address allowance is spent. Not the listener's fault. */
+        RATE_LIMITED,
+
+        /** GitHub answered, and the answer was a refusal. */
+        REFUSED,
+
+        /** An answer arrived that could not be read as a version. */
+        UNREADABLE,
+    }
+
+    /**
+     * One look, before it becomes the state the screens read.
+     *
+     * Separating the two is what lets the whole chain — the asset, the API, a
+     * refusal from either — be checked against recorded answers, and lets
+     * [recordLook] be checked on its own for the one thing that matters most:
+     * that a look which failed never reports itself as "you are up to date".
+     */
+    internal sealed interface Look {
+        data class Newer(
+            val version: String,
+            val releaseUrl: String,
+            val notes: String?,
+            val apkUrl: String?,
+            val apkSha256: String?,
+            val apkSize: Long?,
+        ) : Look
+
+        data object UpToDate : Look
+
+        data class Failed(val reason: Failure) : Look
+    }
+
+    /** A read that did not answer, carrying the reason the screen can repeat. */
+    internal class CheckFailure(val reason: Failure, message: String? = null) : Exception(message)
+
+    /**
+     * The one line a failed look shows, in the app's language: the row under
+     * the setting and the dialog behind it say the same thing.
+     */
+    @StringRes
+    fun failureText(reason: Failure): Int = when (reason) {
+        Failure.OFFLINE -> R.string.update_check_failed_body
+        Failure.RATE_LIMITED -> R.string.update_check_refused_rate_limited
+        Failure.REFUSED -> R.string.update_check_refused_server
+        Failure.UNREADABLE -> R.string.update_check_unreadable
+    }
 
     private val _status = MutableStateFlow<Status>(Status.Idle)
     val status = _status.asStateFlow()
@@ -196,51 +277,196 @@ object AppUpdateChecker {
             return@withContext Outcome.UP_TO_DATE
         }
         _status.value = Status.Checking
-        val outcome = runCatching {
-            val release = latestRelease()
-            val latest = versionOf(release) ?: error("The release carries no version")
-            if (isNewer(latest, BuildConfig.VERSION_NAME)) {
-                val apk = selectUpdateApk(release, Build.SUPPORTED_ABIS.toList(), BuildConfig.UPDATE_APK_PREFIX)
-                _available.value = UpdateInfo(
-                    version = latest,
-                    releaseUrl = release["html_url"]?.jsonPrimitive?.contentOrNull ?: RELEASES_PAGE,
-                    apkUrl = apk?.url,
-                    notes = release["body"]?.jsonPrimitive?.contentOrNull,
-                    apkSha256 = apk?.sha256,
-                    apkSize = apk?.size,
-                )
-                Outcome.NEWER
-            } else {
-                _available.value = null
-                Outcome.UP_TO_DATE
+        recordLook(look())
+    }
+
+    /**
+     * One look, with both of its reads handed in.
+     *
+     * The order is the fix. The version is read off the release asset first,
+     * over the same host that serves the APK; the API is asked afterwards and
+     * only for what it alone carries — the release's notes and its asset list.
+     * So a refused API call is no longer a failed check: it is an update offer
+     * with no notes on it.
+     *
+     * Every input is a parameter, so the whole chain can be checked against
+     * recorded answers instead of GitHub. [check] is the only caller that
+     * passes the network.
+     */
+    internal suspend fun look(
+        fetchVersion: suspend () -> String = { readText(VERSION_URL) },
+        fetchRelease: suspend () -> JsonObject = { latestRelease() },
+        currentVersion: String = BuildConfig.VERSION_NAME,
+        prefix: String = BuildConfig.UPDATE_APK_PREFIX,
+        supportedAbis: List<String> = Build.SUPPORTED_ABIS.toList(),
+    ): Look {
+        // The TV build compiles this file too, and the phone's version file is
+        // not its news: it names a version the TV cannot install. The TV keeps
+        // the tag-and-title answer it always had.
+        val readsVersionAsset = !prefix.startsWith("Tune13TV")
+        var versionFailure: Failure? = null
+        val assetVersion = if (readsVersionAsset) {
+            try {
+                versionInBody(fetchVersion())
+            } catch (failure: CheckFailure) {
+                versionFailure = failure.reason
+                null
             }
-        }.getOrElse { Outcome.FAILED }
-        _status.value = when (outcome) {
-            Outcome.NEWER -> Status.Newer(_available.value?.version.orEmpty())
-            Outcome.UP_TO_DATE -> Status.UpToDate
-            Outcome.FAILED -> Status.Failed
+        } else {
+            null
         }
-        outcome
+
+        if (assetVersion != null) {
+            // The common answer, and the one that has to cost the fewest
+            // requests: nothing newer, so the API is never asked at all.
+            if (!isNewer(assetVersion, currentVersion)) return Look.UpToDate
+            val release = try {
+                fetchRelease()
+            } catch (failure: CheckFailure) {
+                null
+            }
+            return offer(assetVersion, release, prefix, supportedAbis, readsVersionAsset)
+        }
+
+        // No version file: either this is the TV build, or the asset itself
+        // could not be read. The API is the only other place a version lives,
+        // and its own refusal is what the row should name.
+        var releaseFailure: Failure? = null
+        val release = try {
+            fetchRelease()
+        } catch (failure: CheckFailure) {
+            releaseFailure = failure.reason
+            null
+        }
+        val version = release?.let { versionOf(it) }
+            ?: return Look.Failed(releaseFailure ?: versionFailure ?: Failure.UNREADABLE)
+        if (!isNewer(version, currentVersion)) return Look.UpToDate
+        return offer(version, release, prefix, supportedAbis, readsVersionAsset)
+    }
+
+    /**
+     * The offer itself: the version that is newer, plus whatever the API could
+     * add to it.
+     *
+     * A release the API could not describe still gets an offer, with the APK's
+     * own published address and no notes, because the version is what makes it
+     * an update at all — the notes are a nicety the check must not depend on.
+     */
+    private fun offer(
+        version: String,
+        release: JsonObject?,
+        prefix: String,
+        supportedAbis: List<String>,
+        assetAnswer: Boolean,
+    ): Look {
+        val apk = release?.let { selectUpdateApk(it, supportedAbis, prefix) }
+        return Look.Newer(
+            version = version,
+            releaseUrl = release?.get("html_url")?.jsonPrimitive?.contentOrNull ?: RELEASES_PAGE,
+            notes = release?.get("body")?.jsonPrimitive?.contentOrNull,
+            apkUrl = apk?.url ?: releaseApkUrl(prefix).takeIf { assetAnswer },
+            apkSha256 = apk?.sha256,
+            apkSize = apk?.size,
+        )
+    }
+
+    /**
+     * What a look becomes for the screens.
+     *
+     * A failed look leaves [available] exactly as it was: the last version this
+     * app did find is still the newest one it knows about, and a refusal from
+     * GitHub is no reason to forget it. Only a real answer from the release
+     * itself can take an offer away.
+     */
+    internal fun recordLook(look: Look): Outcome = when (look) {
+        is Look.Newer -> {
+            _available.value = UpdateInfo(
+                version = look.version,
+                releaseUrl = look.releaseUrl,
+                apkUrl = look.apkUrl,
+                notes = look.notes,
+                apkSha256 = look.apkSha256,
+                apkSize = look.apkSize,
+            )
+            _status.value = Status.Newer(look.version)
+            Outcome.NEWER
+        }
+        Look.UpToDate -> {
+            _available.value = null
+            _status.value = Status.UpToDate
+            Outcome.UP_TO_DATE
+        }
+        is Look.Failed -> {
+            _status.value = Status.Failed(look.reason)
+            Outcome.FAILED
+        }
+    }
+
+    /**
+     * One read of [url], with the failure classified instead of swallowed, and
+     * retried once before it is given up on.
+     *
+     * A single dropped request on a phone is ordinary. The old code turned the
+     * first one into "make sure you're online" without ever asking again.
+     */
+    private suspend fun readText(url: String, accept: String? = null): String {
+        var last: CheckFailure? = null
+        repeat(2) { attempt ->
+            try {
+                return readOnce(url, accept)
+            } catch (failure: CheckFailure) {
+                last = failure
+                if (attempt == 0) delay(RETRY_ONCE_DELAY_MS)
+            }
+        }
+        throw last ?: CheckFailure(Failure.UNREADABLE, "no answer")
+    }
+
+    private fun readOnce(url: String, accept: String?): String {
+        val request = Request.Builder().url(url)
+            .apply { if (accept != null) header("Accept", accept) }
+            .build()
+        try {
+            Http.client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw CheckFailure(
+                        if (response.code == 403 || response.code == 429) {
+                            Failure.RATE_LIMITED
+                        } else {
+                            Failure.REFUSED
+                        },
+                        "GitHub answered ${response.code}",
+                    )
+                }
+                return response.body?.string() ?: throw CheckFailure(Failure.UNREADABLE, "empty answer")
+            }
+        } catch (failure: CheckFailure) {
+            throw failure
+        } catch (failure: IOException) {
+            throw CheckFailure(Failure.OFFLINE, failure.message)
+        }
     }
 
     /**
      * GitHub's newest published release.
      *
-     * Throws when there is no answer worth reading — offline, rate limited, a
-     * body that is not JSON — because "could not check" and "you are up to
-     * date" are different news and the row says which one it is.
+     * Throws [CheckFailure] when there is no answer worth reading. It is the
+     * notes and the asset list, not the check itself: the version has already
+     * been read from the release asset before this is ever called.
      */
-    private fun latestRelease(): JsonObject {
-        val request = Request.Builder()
-            .url(LATEST_RELEASE_URL)
-            .header("Accept", "application/vnd.github+json")
-            .build()
-        val body = Http.client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) error("GitHub answered ${response.code}")
-            response.body?.string() ?: error("Empty answer from GitHub")
-        }
-        return json.parseToJsonElement(body) as? JsonObject ?: error("Unreadable answer from GitHub")
+    private suspend fun latestRelease(): JsonObject {
+        val body = readText(LATEST_RELEASE_URL, "application/vnd.github+json")
+        return json.parseToJsonElement(body) as? JsonObject
+            ?: throw CheckFailure(Failure.UNREADABLE, "Unreadable answer from GitHub")
     }
+
+    /**
+     * The APK's own address, without asking the API where it is: the release
+     * workflow uploads it under one fixed name beside version.json, and the
+     * download host is the same one that just answered.
+     */
+    private fun releaseApkUrl(prefix: String): String =
+        "https://github.com/Khaledhassan12/TUNE-13/releases/download/release-latest/${prefix}release.apk"
 
     /**
      * The version a release carries, in the order it can be trusted: the
@@ -270,7 +496,13 @@ object AppUpdateChecker {
             ?.get("browser_download_url")?.jsonPrimitive?.contentOrNull
             ?: return null
         val body = fetch(url) ?: return null
-        val record = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull()
+        return versionInBody(body)
+    }
+
+    /** The `versionName` inside a version.json body, or null when it names none. */
+    private fun versionInBody(body: String?): String? {
+        val record = body
+            ?.let { runCatching { json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
             ?: return null
         return record["versionName"]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
     }

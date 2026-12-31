@@ -151,6 +151,9 @@
     <string name="update_up_to_date_body">TUNE 13 %1$s è la versione più recente.</string>
     <string name="update_check_failed_title">Controllo non riuscito</string>
     <string name="update_check_failed_body">Controlla la connessione e riprova.</string>
+    <string name="update_check_refused_rate_limited">GitHub sta limitando i controlli degli aggiornamenti in questo momento. Riprova tra qualche minuto.</string>
+    <string name="update_check_refused_server">GitHub ha rifiutato il controllo degli aggiornamenti. Riprova tra qualche minuto.</string>
+    <string name="update_check_unreadable">Non è stato possibile leggere la risposta di GitHub. Riprova tra qualche minuto.</string>
     <string name="update_download_failed_network">Il download si è fermato perché la connessione è caduta. Controllala e tocca Riprova.</string>
     <string name="update_download_failed_server">Il download non è disponibile ora. Riprova tra qualche minuto.</string>
     <string name="update_download_failed_storage">Spazio libero insufficiente per salvare l’aggiornamento. Libera spazio e tocca Riprova.</string>

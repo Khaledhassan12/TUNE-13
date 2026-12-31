@@ -134,6 +134,9 @@
     <string name="update_up_to_date_body">TUNE 13 %1$s là bản mới nhất.</string>
     <string name="update_check_failed_title">Không kiểm tra được</string>
     <string name="update_check_failed_body">Kiểm tra kết nối mạng rồi thử lại.</string>
+    <string name="update_check_refused_rate_limited">GitHub đang giới hạn việc kiểm tra cập nhật lúc này. Thử lại sau vài phút.</string>
+    <string name="update_check_refused_server">GitHub đã từ chối kiểm tra cập nhật. Thử lại sau vài phút.</string>
+    <string name="update_check_unreadable">Không đọc được phản hồi từ GitHub. Thử lại sau vài phút.</string>
     <string name="update_download_failed_network">Tải xuống dừng vì mất kết nối. Kiểm tra kết nối rồi nhấn Thử lại.</string>
     <string name="update_download_failed_server">Hiện không tải xuống được. Thử lại sau vài phút.</string>
     <string name="update_download_failed_storage">Không đủ dung lượng trống để lưu bản cập nhật. Giải phóng bộ nhớ rồi nhấn Thử lại.</string>

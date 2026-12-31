@@ -143,6 +143,9 @@
     <string name="update_up_to_date_body">TUNE 13 %1$s to najnowsza wersja.</string>
     <string name="update_check_failed_title">Nie udało się sprawdzić</string>
     <string name="update_check_failed_body">Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="update_check_refused_rate_limited">GitHub ogranicza teraz sprawdzanie aktualizacji. Spróbuj ponownie za kilka minut.</string>
+    <string name="update_check_refused_server">GitHub odrzucił sprawdzanie aktualizacji. Spróbuj ponownie za kilka minut.</string>
+    <string name="update_check_unreadable">Nie udało się odczytać odpowiedzi GitHuba. Spróbuj ponownie za kilka minut.</string>
     <string name="update_download_failed_network">Pobieranie zatrzymało się, bo połączenie zostało przerwane. Sprawdź je i dotknij Spróbuj ponownie.</string>
     <string name="update_download_failed_server">Pobieranie nie jest teraz dostępne. Spróbuj ponownie za kilka minut.</string>
     <string name="update_download_failed_storage">Brak miejsca na zapisanie aktualizacji. Zwolnij miejsce i dotknij Spróbuj ponownie.</string>

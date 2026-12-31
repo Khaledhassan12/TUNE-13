@@ -127,6 +127,9 @@
     <string name="update_up_to_date_body">TUNE 13 %1$s 是最新版本。</string>
     <string name="update_check_failed_title">無法檢查</string>
     <string name="update_check_failed_body">請確認網路連線後再試一次。</string>
+    <string name="update_check_refused_rate_limited">GitHub 目前限制了更新檢查。請過幾分鐘再試。</string>
+    <string name="update_check_refused_server">GitHub 拒絕了更新檢查。請過幾分鐘再試。</string>
+    <string name="update_check_unreadable">無法讀取 GitHub 的回應。請過幾分鐘再試。</string>
     <string name="update_download_failed_network">連線中斷，下載已停止。請檢查網路後點一下「再試一次」。</string>
     <string name="update_download_failed_server">現在無法下載。請過幾分鐘再試。</string>
     <string name="update_download_failed_storage">儲存空間不足，無法儲存更新。請清出空間後點一下「再試一次」。</string>

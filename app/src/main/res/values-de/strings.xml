@@ -132,6 +132,9 @@
     <string name="update_up_to_date_body">TUNE 13 %1$s ist die neueste Version.</string>
     <string name="update_check_failed_title">Suche nicht möglich</string>
     <string name="update_check_failed_body">Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="update_check_refused_rate_limited">GitHub begrenzt gerade die Update-Prüfungen. Versuche es in ein paar Minuten erneut.</string>
+    <string name="update_check_refused_server">GitHub hat die Update-Prüfung abgelehnt. Versuche es in ein paar Minuten erneut.</string>
+    <string name="update_check_unreadable">GitHubs Antwort konnte nicht gelesen werden. Versuche es in ein paar Minuten erneut.</string>
     <string name="update_download_failed_network">Der Download wurde abgebrochen, weil die Verbindung weg war. Prüfe sie und tippe auf Erneut versuchen.</string>
     <string name="update_download_failed_server">Der Download ist gerade nicht verfügbar. Versuche es in ein paar Minuten erneut.</string>
     <string name="update_download_failed_storage">Nicht genug freier Speicher für das Update. Schaffe Platz und tippe auf Erneut versuchen.</string>

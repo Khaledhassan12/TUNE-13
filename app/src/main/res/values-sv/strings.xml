@@ -1711,6 +1711,9 @@
     <string name="sign_out_google_note">Att logga ut här loggar inte ut dig från Google.</string>
     <string name="start_tune_13">Starta TUNE 13</string>
     <string name="update_check_failed_body">Kontrollera att du är online och försök igen.</string>
+    <string name="update_check_refused_rate_limited">GitHub begränsar uppdateringskontrollerna just nu. Försök igen om några minuter.</string>
+    <string name="update_check_refused_server">GitHub avvisade uppdateringskontrollen. Försök igen om några minuter.</string>
+    <string name="update_check_unreadable">GitHubs svar kunde inte läsas. Försök igen om några minuter.</string>
     <string name="update_check_failed_title">Det gick inte att söka efter uppdateringar</string>
     <string name="update_download_failed_network">Nedladdningen avbröts eftersom anslutningen bröts. Kontrollera anslutningen och tryck på Försök igen.</string>
     <string name="update_download_failed_server">Nedladdningen är inte tillgänglig just nu. Försök igen om några minuter.</string>

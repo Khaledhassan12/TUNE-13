@@ -2819,7 +2819,8 @@ fun SettingsScreen(
                         AppUpdateChecker.Status.UpToDate -> stringResource(R.string.update_status_up_to_date)
                         AppUpdateChecker.Status.ManagedByStore ->
                             stringResource(R.string.update_status_managed_by_store)
-                        AppUpdateChecker.Status.Failed -> stringResource(R.string.update_status_failed)
+                        is AppUpdateChecker.Status.Failed ->
+                            stringResource(AppUpdateChecker.failureText(looked.reason))
                     },
                     onClick = onCheckUpdates,
                 )
