@@ -34,6 +34,10 @@ import java.io.File
  * cookies below are made up, and what is asserted is where they end up.
  */
 @RunWith(AndroidJUnit4::class)
+// Test names are camel case rather than backticked sentences on purpose: this
+// app's minSdk is 26, and D8 refuses a class file whose SimpleName contains
+// spaces below DEX version 040 ("Space characters in SimpleName ... are not
+// allowed prior to DEX version 040"), so a backticked name does not build.
 class SignInCookieJarTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -66,7 +70,8 @@ class SignInCookieJarTest {
     }
 
     @Test
-    fun `the jar holds the session while the sign-in screen is open`() {
+    // The jar holds the session while the sign-in screen is open.
+    fun jarHoldsTheSessionWhileTheSignInScreenIsOpen() {
         // The other half of the assertion below: without this, "nothing is left"
         // would also pass if nothing had ever been installed.
         BrowserSession.installGoogleCookies(installed)
@@ -75,7 +80,8 @@ class SignInCookieJarTest {
     }
 
     @Test
-    fun `closing the sign-in screen leaves nothing the browser would still send`() {
+    // Closing the sign-in screen leaves nothing the browser would still send.
+    fun closingTheSignInScreenLeavesNothingTheBrowserWouldStillSend() {
         BrowserSession.installGoogleCookies(installed)
         BrowserSession.clearGoogleCookies()
 
@@ -87,7 +93,8 @@ class SignInCookieJarTest {
     }
 
     @Test
-    fun `nothing Google-shaped is left with a value in the cookie database`() {
+    // Nothing Google-shaped is left with a value in the cookie database.
+    fun nothingGoogleShapedIsLeftWithAValueInTheCookieDatabase() {
         BrowserSession.installGoogleCookies(installed)
         BrowserSession.clearGoogleCookies()
 
