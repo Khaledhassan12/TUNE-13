@@ -16,9 +16,15 @@ import org.junit.Test
  * that has to be caught in a test because no screen shows it.
  *
  * The literals below are deliberate. The keep list reads the keys from
- * [Downloads] and [SearchHistory] so it cannot drift from them, and these
- * assertions pin the strings those constants hold, so renaming a key fails
- * here instead of quietly leaving the records unprotected.
+ * [Downloads] so it cannot drift from it, and these assertions pin the strings
+ * those constants hold, so renaming a key fails here instead of quietly leaving
+ * the records unprotected.
+ *
+ * The search history used to be on the keep list because it shared this file.
+ * It has a file of its own since 1.22.0 (see [SearchHistory.PREFS]) and a reset
+ * never opens that file, so the keys are asserted to be *off* the keep list: a
+ * keep that no longer keeps anything hides the day somebody moves the history
+ * back.
  */
 class ResetSettingsTest {
 
@@ -31,9 +37,13 @@ class ResetSettingsTest {
     }
 
     @Test
-    fun `the kept set names the keys SearchHistory writes`() {
-        assertTrue(SearchHistory.KEY_HISTORY in RESET_KEEPS)
-        assertTrue(SearchHistory.KEY_ADDON_HISTORY in RESET_KEEPS)
+    fun `the search history is not in the file a reset clears`() {
+        assertTrue(
+            "the history shares the settings file again, so a reset takes it",
+            SearchHistory.PREFS != "tune13_settings",
+        )
+        assertFalse(SearchHistory.KEY_HISTORY in RESET_KEEPS)
+        assertFalse(SearchHistory.KEY_ADDON_HISTORY in RESET_KEEPS)
     }
 
     @Test

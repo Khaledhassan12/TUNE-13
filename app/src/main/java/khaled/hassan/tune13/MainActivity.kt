@@ -138,6 +138,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import khaled.hassan.tune13.auth.DiscordLoginScreen
 import khaled.hassan.tune13.auth.SpotifyLoginScreen
+import khaled.hassan.tune13.auth.BrowserSession
 import khaled.hassan.tune13.auth.WebSessionMode
 import khaled.hassan.tune13.auth.SignInCandidate
 import khaled.hassan.tune13.auth.SignInHost
@@ -6511,8 +6512,22 @@ internal fun GoogleSignInWebViewHost(
         viewModel.cancelWebSession()
     }
 
+    /**
+     * Leaves the browser for the app.
+     *
+     * A channel switch installs the account's Google cookies into the WebView's
+     * jar so the page is usable, and that jar is a plain SQLite file on disk.
+     * Backing out without choosing has to take them back out, or the plaintext
+     * copy outlives the screen that needed it; a committed sign-in does the
+     * same in `commitWebSession`.
+     */
+    fun closeBrowser() {
+        BrowserSession.clearGoogleCookies()
+        onWebSessionChange(null)
+    }
+
     BackHandler {
-        if (candidate != null) backToPage() else onWebSessionChange(null)
+        if (candidate != null) backToPage() else closeBrowser()
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(Modifier.fillMaxSize()) {
@@ -6525,7 +6540,7 @@ internal fun GoogleSignInWebViewHost(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = {
-                        if (candidate != null) backToPage() else onWebSessionChange(null)
+                        if (candidate != null) backToPage() else closeBrowser()
                     }) {
                         Icon(
                             Icons.Rounded.Close,
