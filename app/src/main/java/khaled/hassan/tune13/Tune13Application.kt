@@ -443,12 +443,8 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
      */
     private fun imageCacheHeapShare(context: PlatformContext): Double {
         val memoryClass = (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
-            ?.memoryClass ?: return 0.20
-        return when {
-            memoryClass >= 512 -> 0.30
-            memoryClass >= 256 -> 0.25
-            else -> 0.20
-        }
+            ?.memoryClass ?: return imageCacheHeapShareFor(DEFAULT_MEMORY_CLASS_MB)
+        return imageCacheHeapShareFor(memoryClass)
     }
 
     /**
@@ -462,11 +458,8 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
      * nearly full is not pushed over the edge by its own artwork. This is a
      * ceiling, not a reservation: nothing is written until a cover is fetched.
      */
-    private fun imageCacheDiskBytes(context: PlatformContext): Long {
-        val free = context.cacheDir.usableSpace
-        val share = (free / 5).coerceAtLeast(64L * 1024 * 1024)
-        return minOf(share, 512L * 1024 * 1024, free / 2)
-    }
+    private fun imageCacheDiskBytes(context: PlatformContext): Long =
+        imageCacheDiskBytesFor(context.cacheDir.usableSpace)
 
     /**
      * Whether graphics here go through an emulator's GL translator rather than
@@ -530,4 +523,35 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
             )
         }
     }
+}
+
+/** Android's own default when a device will not say how much heap it hands out. */
+private const val DEFAULT_MEMORY_CLASS_MB = 128
+
+/**
+ * The share of the heap covers may hold on a device of [memoryClassMb].
+ *
+ * Split out of [imageCacheHeapShare] so the steps can be held to their numbers
+ * without a phone of each size in hand. The reasoning is on the caller: a fifth
+ * on a small phone is right, a fifth on a large one is timid, and a device the
+ * system has given 128MB to is killed in the background if the app keeps more.
+ */
+internal fun imageCacheHeapShareFor(memoryClassMb: Int): Double = when {
+    memoryClassMb >= 512 -> 0.30
+    memoryClassMb >= 256 -> 0.25
+    else -> 0.20
+}
+
+/**
+ * How much disk covers may hold when [freeBytes] are free.
+ *
+ * A fifth of what is free, never below 64MB, never above 512MB, and never more
+ * than half of what is actually free - a phone that is nearly full is not
+ * pushed over the edge by its own artwork. Split out of [imageCacheDiskBytes]
+ * for the same reason as [imageCacheHeapShareFor]: the bounds are the point and
+ * they can be checked here.
+ */
+internal fun imageCacheDiskBytesFor(freeBytes: Long): Long {
+    val share = (freeBytes / 5).coerceAtLeast(64L * 1024 * 1024)
+    return minOf(share, 512L * 1024 * 1024, freeBytes / 2)
 }

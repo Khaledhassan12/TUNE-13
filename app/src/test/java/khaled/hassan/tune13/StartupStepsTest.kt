@@ -54,6 +54,20 @@ class StartupStepsTest {
     }
 
     @Test
+    fun `a store that is slow to open still leaves the ones behind it open`() {
+        val opened = mutableListOf<String>()
+
+        StartupSteps.run("addon auth") {
+            Thread.sleep(120)
+            opened += "addon auth"
+        }
+        StartupSteps.run("sources") { opened += "sources" }
+
+        assertEquals(listOf("addon auth", "sources"), opened)
+        assertTrue("a slow open is not a failure", failures.isEmpty())
+    }
+
+    @Test
     fun `a step that returns normally reports nothing`() {
         StartupSteps.run("last played") { }
 
