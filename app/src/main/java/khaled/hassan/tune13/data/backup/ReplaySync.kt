@@ -15,6 +15,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
@@ -130,6 +131,9 @@ object ReplaySync {
     private const val DEVICE_ID = "deviceId"
     private const val MONTH = "month"
     private const val SYNCED_DIR = "listening-synced"
+
+    /** Ceiling on a decompressed file: a month is kilobytes, not tens of megabytes. */
+    private const val MAX_INFLATED_BYTES = 32 * 1024 * 1024
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -448,5 +452,27 @@ object ReplaySync {
     private fun gzip(bytes: ByteArray): ByteArray =
         ByteArrayOutputStream().also { out -> GZIPOutputStream(out).use { it.write(bytes) } }.toByteArray()
 
-    private fun gunzip(bytes: ByteArray): ByteArray = GZIPInputStream(bytes.inputStream()).use { it.readBytes() }
+    /**
+     * A month's listening or a manifest, decompressed.
+     *
+     * Bounded, because a gzip header can claim any size it likes: the bytes in
+     * Drive are this app's own, but a file that arrived corrupted or was put
+     * there by something else must cost a failed month, not the whole app's
+     * memory.
+     */
+    private fun gunzip(bytes: ByteArray): ByteArray = GZIPInputStream(bytes.inputStream()).use { input ->
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(64 * 1024)
+        var total = 0
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > MAX_INFLATED_BYTES) {
+                throw IOException("A Google Drive backup file inflated past the size this app will read")
+            }
+            out.write(buffer, 0, read)
+        }
+        out.toByteArray()
+    }
 }
