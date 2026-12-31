@@ -23,10 +23,19 @@ class TabKeepAliveWiringTest {
 
     @Test
     fun `the tabs are hosted by the keep-alive host`() {
-        val hosts = linesFor("TabKeepAlive(")
+        val lines = activity.lines()
+        val host = lines.indexOfFirst { it.trim() == "TabKeepAlive(" }
+        assertTrue("the main screen no longer hosts its tabs through TabKeepAlive", host >= 0)
+        val arguments = lines.drop(host).take(6).joinToString("\n")
         assertTrue(
-            "the tab host is no longer given the selected tab: ${hosts.first().trim()}",
-            hosts.any { it.contains("selected = selectedTab") },
+            "the host is not given the tab on screen:\n$arguments",
+            arguments.contains("selected = selectedTab"),
+        )
+        // The tab under a page is not on screen either, and the host has to be
+        // told so or it keeps answering taps and reading out from under it.
+        assertTrue(
+            "the host is not told when a page is drawn over it:\n$arguments",
+            arguments.contains("blocked = pageOnTop"),
         )
     }
 

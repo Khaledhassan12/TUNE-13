@@ -20,12 +20,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import com.github.takahirom.roborazzi.captureRoboImage
+import java.io.File
+import javax.imageio.ImageIO
 import androidx.compose.ui.unit.dp
 import khaled.hassan.tune13.ui.components.TabKeepAlive
 import org.junit.Assert.assertEquals
@@ -139,6 +140,10 @@ class TabKeepAliveTest {
     @Test
     fun `a tab that is not on screen is not drawn`() {
         var selected by mutableIntStateOf(0)
+        // The clock is driven by hand here, the way the render tests drive it:
+        // the picture is taken at a frame this test asked for, not at whichever
+        // frame the clock happened to be on.
+        compose.mainClock.autoAdvance = false
         compose.setContent {
             TabKeepAlive(selected = selected, keepAlive = 3) { tab ->
                 Box(
@@ -148,15 +153,16 @@ class TabKeepAliveTest {
                 )
             }
         }
-        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1_000)
         compose.runOnUiThread { selected = 1 }
-        compose.waitForIdle()
-        val pixels = compose.onRoot().captureToImage().toPixelMap()
-        val centre = pixels[pixels.width / 2, pixels.height / 2]
+        compose.mainClock.advanceTimeBy(1_000)
+        val shot = File("build/outputs/tab-keep-alive/hidden-tab.png").apply { parentFile?.mkdirs() }
+        compose.onRoot().captureRoboImage(shot.path)
+        val image = ImageIO.read(shot)
         assertEquals(
             "the tab that is no longer selected is still drawing over the one that is",
             Color.Blue.toArgb(),
-            centre.toArgb(),
+            image.getRGB(image.width / 2, image.height / 2),
         )
     }
 
