@@ -9,18 +9,22 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -51,6 +55,11 @@ class TabKeepAliveTest {
 
     @get:Rule
     val compose = createComposeRule()
+
+    private companion object {
+        /** The page's own click, which is not a tab's. */
+        const val PAGE = 99
+    }
 
     /** One entry per time the tab was composed from nothing. */
     private class Builds {
@@ -150,6 +159,45 @@ class TabKeepAliveTest {
             Color.Blue.toArgb(),
             centre.toArgb(),
         )
+    }
+
+    @Test
+    fun `a tap on a page that misses its controls does not reach the tab behind it`() {
+        val clicks = mutableListOf<Int>()
+        compose.setContent {
+            Box(Modifier.fillMaxSize()) {
+                // The tab, with a control everywhere it can fit one.
+                TabKeepAlive(selected = 0, blocked = true) { tab ->
+                    Box(Modifier.fillMaxSize().clickable { clicks += tab })
+                }
+                // The page over it: one control in a corner and nothing else,
+                // which is most of what a page is.
+                Box(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .size(40.dp)
+                        .clickable { clicks += PAGE },
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onRoot().performClick()
+        compose.waitForIdle()
+        assertEquals("a tap landed on the tab behind the page", emptyList<Int>(), clicks)
+    }
+
+    @Test
+    fun `the tab behind a page is not in the semantics tree`() {
+        compose.setContent {
+            Box(Modifier.fillMaxSize()) {
+                TabKeepAlive(selected = 0, blocked = true) { tab ->
+                    Text("tab $tab")
+                }
+                Box(Modifier.size(40.dp).clickable { })
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("tab 0").assertDoesNotExist()
     }
 
     @Test

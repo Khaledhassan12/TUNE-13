@@ -34,6 +34,10 @@ import androidx.compose.ui.zIndex
  * [TabKeepAliveRules].
  *
  * @param selected the tab on screen, by its app-wide number.
+ * @param blocked whether something is drawn over the whole host — a pushed
+ *   page, a raised Settings. Nothing here is then on screen: a tab may still be
+ *   drawing the last frames of its fade, but it is not there for a finger or a
+ *   screen reader, and what is composed does not change.
  * @param keepAlive how many tabs may stay composed, the selected one included.
  * @param content the tab's page, composed once per tab and re-attached after.
  */
@@ -41,6 +45,7 @@ import androidx.compose.ui.zIndex
 fun TabKeepAlive(
     selected: Int,
     modifier: Modifier = Modifier,
+    blocked: Boolean = false,
     keepAlive: Int = rememberAliveTabCount(),
     content: @Composable (Int) -> Unit,
 ) {
@@ -67,6 +72,10 @@ fun TabKeepAlive(
         for (tab in alive) {
             key(tab) {
                 val onScreen = tab == selected
+                // A tab under a page is not on screen even though it is the one
+                // selected: it keeps drawing the fade it is in the middle of,
+                // and answers nothing.
+                val answers = onScreen && !blocked
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -83,7 +92,7 @@ fun TabKeepAlive(
                         // not land on one underneath, and nothing behind that
                         // page may be read out as if it were on it.
                         .then(
-                            if (onScreen) {
+                            if (answers) {
                                 Modifier
                             } else {
                                 Modifier

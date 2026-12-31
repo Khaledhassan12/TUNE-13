@@ -3550,6 +3550,7 @@ private fun Tune13App(
                 )
                 TabKeepAlive(
                     selected = selectedTab,
+                    blocked = pageOnTop,
                     modifier = Modifier
                         .fillMaxSize()
                         // A tab with a page over it draws nothing: a whole page
