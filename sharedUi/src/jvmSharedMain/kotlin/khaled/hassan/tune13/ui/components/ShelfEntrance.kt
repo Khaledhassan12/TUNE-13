@@ -51,6 +51,12 @@ internal fun rememberShelfEntrance(key: String): Boolean {
  * Applied as a graphics layer, so it moves and fades the card without taking
  * part in layout: the row is measured and placed exactly as it would be with
  * this switched off, and with [animate] false this is the same modifier it was.
+ *
+ * The progress is read inside the layer's own block rather than in the
+ * composable above it, and that is the whole difference between a card that
+ * animates and a card that recomposes: read above, it invalidates the card's
+ * composition on every frame of the entrance, and a row of them does it for
+ * every card in the row at once.
  */
 @Composable
 internal fun Modifier.shelfEntrance(animate: Boolean, index: Int): Modifier {
@@ -66,8 +72,8 @@ internal fun Modifier.shelfEntrance(animate: Boolean, index: Int): Modifier {
             ),
         )
     }
-    val progress = rise.value
     return graphicsLayer {
+        val progress = rise.value
         alpha = progress
         translationY = (1f - progress) * ENTRANCE_RISE.toPx()
     }

@@ -110,6 +110,17 @@ android {
     }
 }
 
+/*
+ * A failing test in this module should say what went wrong, not only the line
+ * it went wrong on: the JVM target's tests are the ones that check how the UI
+ * behaves, and a bare "AssertionError at FooTest.kt:42" is not a report.
+ */
+tasks.withType<Test>().configureEach {
+    testLogging {
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
 compose.resources {
     publicResClass = true
     packageOfResClass = "khaled.hassan.tune13.sharedui.resources"

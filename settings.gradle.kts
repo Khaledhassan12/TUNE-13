@@ -37,6 +37,9 @@ if (androidSdk != null && file(androidSdk).isDirectory) {
     include(":app")
     include(":tv")
     include(":wearos")
+    // Measures the app; part of the build only where there is an SDK to build
+    // the app against. See benchmark/build.gradle.kts.
+    include(":benchmark")
 } else {
     logger.lifecycle("No Android SDK found — building the desktop targets only.")
 }
