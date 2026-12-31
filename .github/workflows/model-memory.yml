@@ -92,8 +92,7 @@ jobs:
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full -gpu swiftshader_indirect
           script: |
             set +e
-            ./gradlew :app:connectedDevDebugAndroidTest --no-configuration-cache \
-              -Pandroid.testInstrumentationRunnerArguments.class=khaled.hassan.tune13.ModelMemoryTest
+            ./gradlew :app:connectedDevDebugAndroidTest --no-configuration-cache -Pandroid.testInstrumentationRunnerArguments.class=khaled.hassan.tune13.ModelMemoryTest
             rc=$?
             adb logcat -d -v brief | grep 'ModelMemory' | sed 's/.*ModelMemory: //' > model-memory.txt
             cat model-memory.txt
