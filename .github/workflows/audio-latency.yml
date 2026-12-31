@@ -1,0 +1,136 @@
+name: Audio latency
+
+# How long a play request takes to become sound, on a device, for a file on the
+# phone and for a stream over the network.
+#
+# Dispatch only, like the instrumented suite: an emulator boot plus an R8 build
+# costs minutes, and this is run when a change touches playback, not on every
+# push. The workflow also runs on a push to its own branch, so a measurement
+# can be started by committing the thing to be measured.
+#
+# What the number is worth: an emulator is not a phone. The direction of a
+# change and the size of it are readable; the absolute figure is not what
+# Khaled's phone does. Run it on a phone before quoting it as the app's speed.
+on:
+  workflow_dispatch:
+    inputs:
+      api_level:
+        description: System image API level
+        default: "34"
+  push:
+    branches:
+      - perf/tap-to-audio
+
+permissions:
+  contents: read
+
+# A measurement must not be killed by the next dispatch.
+concurrency:
+  group: audio-latency-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    name: Play request to first audio frame
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      # The runner image has /dev/kvm; the runner user cannot open it, which is
+      # why the emulator falls back to software emulation and refuses to start.
+      - name: Give the runner user access to /dev/kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Write local.properties
+        run: |
+          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
+          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
+          echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
+          echo "ADDON_AUTH_SERVER=${{ secrets.ADDON_AUTH_SERVER }}" >> local.properties
+
+      - run: chmod +x gradlew
+
+      - name: Free the disk the emulator and the build need
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc 2>/dev/null || true
+          df -h /
+
+      # 30 seconds of a 128 kbit/s AAC tone: long enough that the loader cannot
+      # finish inside the measurement, small enough to arrive over a throttled
+      # socket the way a stream does.
+      - name: Make the audio the test plays
+        run: |
+          command -v ffmpeg >/dev/null || sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          ffmpeg -hide_banner -loglevel error -y \
+            -f lavfi -i "sine=frequency=440:duration=30:sample_rate=44100" \
+            -c:a aac -b:a 128k t13-audio-sample.m4a
+          ls -l t13-audio-sample.m4a
+
+      - name: Run the measurement
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api_level || 34 }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 3072M
+          cores: 2
+          disable-animations: true
+          emulator-boot-timeout: 900
+          # Deliberately not -no-audio: the number is about audio reaching the
+          # output device, and a guest with no audio device measures something
+          # else.
+          emulator-options: -no-window -no-snapshot -no-boot-anim -camera-back none -camera-front none -gpu swiftshader_indirect
+          script: |
+            set -x
+            PACKAGE=khaled.hassan.tune13.benchmark
+            adb shell mkdir -p /sdcard/Android/data/$PACKAGE/files
+            adb push t13-audio-sample.m4a /sdcard/Android/data/$PACKAGE/files/t13-audio-sample.m4a
+
+            python3 benchmark/tools/serve_audio.py \
+              --file t13-audio-sample.m4a --port 8087 \
+              --first-byte-delay-ms 120 --bytes-per-second 262144 \
+              > serve_audio.log 2>&1 &
+            SERVER=$!
+            trap "kill $SERVER || true" EXIT
+            sleep 1
+            adb reverse tcp:8087 tcp:8087
+            curl -s -o /dev/null -w "server answered %{http_code} in %{time_total}s\n" \
+              http://127.0.0.1:8087/t13-audio-sample.m4a -r 0-1023 || true
+
+            ./gradlew :app:connectedProdBenchmarkAndroidTest \
+              -Pandroid.testInstrumentationRunnerArguments.class=khaled.hassan.tune13.playback.PlaybackStartLatencyTest \
+              -Pandroid.testInstrumentationRunnerArguments.streamUrl=http://127.0.0.1:8087/t13-audio-sample.m4a
+
+            adb pull /sdcard/Android/data/$PACKAGE/files/audio-latency.json audio-latency.json
+            cat audio-latency.json || true
+
+      - name: Read the numbers out of the result file
+        if: always()
+        run: python3 benchmark/tools/print_audio_latency.py audio-latency.json
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audio-latency
+          path: |
+            audio-latency.json
+            serve_audio.log
+            app/build/reports/androidTests/**
+            app/build/outputs/androidTest-results/**
+          if-no-files-found: warn
