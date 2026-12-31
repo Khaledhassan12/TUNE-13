@@ -20,6 +20,8 @@ set -uo pipefail
 BASE_DIR=${BASE_DIR:-base}
 HEAD_DIR=${HEAD_DIR:-head}
 ROUNDS=${ROUNDS:-4}
+# The tab A/B measures one test, so a round is not two tests long.
+CLASS_FILTER=${CLASS_FILTER:-khaled.hassan.tune13.benchmark.TabReturnBenchmark}
 OUT=${OUT:-/tmp/ab-results}
 
 mkdir -p "$OUT"
@@ -32,7 +34,11 @@ run_one() {
     # fresh install also means every round starts from the same empty app.
     adb uninstall khaled.hassan.tune13.benchmark >/dev/null 2>&1
     adb uninstall khaled.hassan.tune13.benchmarktests >/dev/null 2>&1
-    if ! ( cd "$dir" && ./gradlew --quiet :benchmark:connectedBenchmarkAndroidTest ); then
+    local class_arg=""
+    if [ -n "${CLASS_FILTER:-}" ]; then
+        class_arg="-Pandroid.testInstrumentationRunnerArguments.class=${CLASS_FILTER}"
+    fi
+    if ! ( cd "$dir" && ./gradlew --quiet :benchmark:connectedBenchmarkAndroidTest $class_arg ); then
         echo "FAILED: $side round $round did not complete"
         return 1
     fi
