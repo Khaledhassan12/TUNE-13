@@ -3,31 +3,76 @@ name: Home benchmark
 # By hand, and not in the gate: an emulator boot costs minutes, and a frame
 # number from one is a direction, not a phone's performance.
 #
-# It needs a runner with a hardware CPU accelerator. The emulator refuses to
-# start without one — "Software CPU emulation (-accel off) is not supported" —
-# and the runners this repository has used so far have no /dev/kvm and no macOS
-# minutes, so the job queues and then times out. On a machine that does have one
-# (a Linux box with KVM, a Mac, or Khaled's own phone over adb) it runs as:
-#   ./gradlew :benchmark:connectedBenchmarkAndroidTest
-# and the numbers for a change are read from two runs of the same branch shape,
-# the change and its base, on that same machine.
+# The old version of this file assumed a Linux runner could run the emulator
+# under software CPU emulation. It cannot: the emulator refuses to start with
+#   ERROR | Software CPU emulation (-accel off) is not supported.
+# unless TCG is forced on with ANDROID_I_WANT_MY_TCG=yes. So there are two
+# routes here, and one of them has to give a device:
+#
+#   macos-arm64  an Apple silicon runner. The emulator runs an arm64 system
+#                image on Hypervisor.framework, which is real hardware
+#                acceleration. This is the route that should give usable numbers.
+#   linux-tcg    an x86_64 runner with TCG software emulation forced on. Slow,
+#                but the same machine for a change and its base, so the direction
+#                of a change is still readable even if the absolute numbers are
+#                not a phone's.
+#
+# Both read the same result file through benchmark/tools/print_metrics.py, and
+# neither is allowed to come out green having measured nothing.
 on:
   workflow_dispatch:
+    inputs:
+      route:
+        description: Which runner measures
+        type: choice
+        options:
+          - macos-arm64
+          - linux-tcg
+        default: macos-arm64
+      api_level:
+        description: System image API level
+        default: "34"
 
 permissions:
   contents: read
 
+# Deliberately no cancel-in-progress. The three earlier macOS runs of this
+# workflow were queued and then cancelled before any runner picked them up; a
+# measurement must not be killed by the next dispatch.
 concurrency:
-  group: benchmark-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: benchmark-${{ github.workflow }}-${{ github.ref }}-${{ inputs.route }}
+  cancel-in-progress: false
 
 jobs:
-  benchmark:
-    name: Home launch and first scroll, on an emulator
+  route-probe:
+    name: What this runner can actually do
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 10
+    steps:
+      - name: Report the CPU, the virtualisation flags and /dev/kvm
+        run: |
+          set -x
+          grep -m1 'model name' /proc/cpuinfo || true
+          grep -o -m1 -E 'vmx|svm' /proc/cpuinfo || echo "no vmx/svm flag"
+          if [ -e /dev/kvm ]; then ls -l /dev/kvm; else echo "/dev/kvm: absent"; fi
+          nproc
+          free -h | head -2
+          uname -a
+
+  macos-arm64:
+    name: Home launch and first scroll, macOS arm64 emulator
+    if: inputs.route == 'macos-arm64'
+    runs-on: macos-14
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
+
+      - name: Confirm this machine can accelerate an emulator
+        run: |
+          uname -m
+          sysctl -n kern.hv_support || echo "kern.hv_support: not readable"
+          sysctl -n hw.ncpu
+          df -h / | tail -1
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -48,36 +93,94 @@ jobs:
 
       # Animations stay on: the frame metrics are about the frames the app
       # draws, and a runner with them switched off measures a different device.
+      #
+      # EMULATOR is suppressed on purpose: androidx.benchmark refuses to report
+      # from an emulator otherwise, and the point of this run is a number from a
+      # device that exists, on one machine, before and after. The number is a
+      # direction, not a phone's performance - see the note at the top.
       - name: Run the benchmark
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ inputs.api_level }}
+          target: google_apis
+          arch: arm64-v8a
+          profile: pixel_5
+          ram-size: 3072M
+          cores: 2
+          disable-animations: false
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full -gpu swiftshader_indirect
+          script: ./gradlew :benchmark:connectedBenchmarkAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
+
+      - name: Read the numbers out of the result file
+        if: always()
+        run: python3 benchmark/tools/print_metrics.py
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results-macos-arm64
+          path: |
+            benchmark/build/outputs/**
+            benchmark/build/reports/**
+          if-no-files-found: warn
+
+  linux-tcg:
+    name: Home launch and first scroll, x86_64 under TCG
+    if: inputs.route == 'linux-tcg'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      # The emulator refuses software CPU emulation unless this is set.
+      ANDROID_I_WANT_MY_TCG: yes
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Write local.properties
+        run: |
+          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
+          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
+          echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
+          echo "ADDON_AUTH_SERVER=${{ secrets.ADDON_AUTH_SERVER }}" >> local.properties
+
+      - run: chmod +x gradlew
+
+      - name: Free the disk the emulator and the build need
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk/ndk 2>/dev/null || true
+          df -h /
+
+      - name: Run the benchmark
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ inputs.api_level }}
           target: google_apis
           arch: x86_64
           profile: pixel_5
           ram-size: 3072M
           cores: 2
           disable-animations: false
-          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full
-          script: ./gradlew :benchmark:connectedBenchmarkAndroidTest
+          emulator-boot-timeout: 1800
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full -accel off
+          script: ./gradlew :benchmark:connectedBenchmarkAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
 
-      # A job that found no device and measured nothing must not come out
-      # green: a green tick here would be read as "the numbers are fine".
-      - name: No device, no result, no green tick
+      - name: Read the numbers out of the result file
         if: always()
-        run: |
-          found=$(find benchmark/build/outputs -name '*benchmarkData.json' 2>/dev/null | head -1)
-          if [ -z "$found" ]; then
-            echo "::error::No benchmark result file was produced, so this job measured nothing. Do not read a green run here as a number."
-            exit 1
-          fi
-          echo "Result file: $found"
+        run: python3 benchmark/tools/print_metrics.py
 
       - name: Keep the results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: benchmark-results
+          name: benchmark-results-linux-tcg
           path: |
             benchmark/build/outputs/**
             benchmark/build/reports/**
