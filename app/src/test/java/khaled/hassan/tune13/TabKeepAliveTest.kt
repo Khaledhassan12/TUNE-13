@@ -140,7 +140,6 @@ class TabKeepAliveTest {
         // What each tab drew, counted in the draw phase itself. A draw pass is
         // asked for by taking a picture, the way every render test here does.
         val draws = mutableMapOf<Int, Int>()
-        compose.mainClock.autoAdvance = false
         compose.setContent {
             TabKeepAlive(selected = selected, keepAlive = 3) { tab ->
                 Box(
@@ -150,13 +149,13 @@ class TabKeepAliveTest {
                 )
             }
         }
-        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
         draw("tab-0-shown")
         val homeDraws = draws[0] ?: 0
         assertTrue("the tab on screen drew nothing at all", homeDraws > 0)
 
         compose.runOnUiThread { selected = 1 }
-        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
         draw("tab-1-shown")
         assertTrue("the tab that came on screen drew nothing at all", (draws[1] ?: 0) > 0)
         assertEquals(
@@ -166,10 +165,16 @@ class TabKeepAliveTest {
         )
     }
 
-    /** A draw pass, and a picture of it, the way the render tests take one. */
+    /**
+     * A draw pass, and a picture of it, the way the render tests take one: the
+     * clock is held still for the frame the picture is of, and let go again so
+     * the rest of the test moves normally.
+     */
     private fun draw(name: String) {
+        compose.mainClock.autoAdvance = false
         val shot = File("build/outputs/tab-keep-alive/$name.png").apply { parentFile?.mkdirs() }
         compose.onRoot().captureRoboImage(shot.path)
+        compose.mainClock.autoAdvance = true
     }
 
     @Test
