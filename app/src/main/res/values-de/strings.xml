@@ -708,6 +708,11 @@
     <string name="karaoke_force_title">Die vier Teile trotzdem nutzen?</string>
     <string name="karaoke_force_warning">Für die vier Teile braucht Karaoke etwa 0,85 GB Arbeitsspeicher, und das Handy wird warm. Das ist kein Fehler an deinem Handy: Es ist nur nicht stark genug für die vier Teile. Bei wenig Speicher kann Android die App schließen. Kommt es nicht mit, schaltet Karaoke von selbst auf den Gesang zurück.</string>
     <string name="karaoke_force_action">Trotzdem nutzen</string>
+    <string name="karaoke_model">Karaoke-Modell</string>
+    <string name="karaoke_model_downloading">Karaoke-Modell wird geladen (%1$d MB)… %2$d%%</string>
+    <string name="karaoke_force_row_on">Die vier Stimmen laufen. Kommt dieses Telefon weiterhin nicht mit, entfernt Karaoke das Modell und geht zurück auf den Gesang</string>
+    <string name="karaoke_force_model_cost">Für die vier Stimmen fehlt ein Modell von 27 MB. Es wird geladen, sobald du fortfährst.</string>
+    <string name="karaoke_force_model_risky">Dieses Telefon wurde für die vier Stimmen als zu langsam gemessen. Das 27-MB-Modell wird geladen, sobald du fortfährst, und Karaoke entfernt es wieder, wenn es weiterhin zu langsam ist.</string>
     <string name="karaoke_setting_vocals_only">Ein Mikrofon im Songtext macht den Gesang lauter oder leiser. Für Schlagzeug, Bass und Instrumente braucht es ein schnelleres Handy</string>
     <string name="karaoke_reason_low_ram">Android stuft dieses Handy als speicherarm ein</string>
     <string name="karaoke_reason_memory">Arbeitsspeicher: %1$s GB (benötigt %2$d GB)</string>

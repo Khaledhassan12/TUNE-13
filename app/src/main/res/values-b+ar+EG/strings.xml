@@ -1724,6 +1724,11 @@
     <string name="karaoke_force_title">تشغّل الأربع أجزاء على أي حال؟</string>
     <string name="karaoke_force_warning">الكاريوكي محتاج حوالي ٠٫٨٥ جيجا رام وهو شغّال على الأربع أجزاء، والتليفون هيسخن. ده مش عيب في تليفونك، هو بس مش قوي كفاية للأربع أجزاء. ولو الرام قليلة، أندرويد ممكن يقفل التطبيق، ولو مش قادر يلحق، الكاريوكي بيرجع للغنا لوحده.</string>
     <string name="karaoke_force_action">شغّلها على أي حال</string>
+    <string name="karaoke_model">موديل الكاريوكي</string>
+    <string name="karaoke_model_downloading">بيحمّل موديل الكاريوكي (%1$d ميجا)… %2$d%%</string>
+    <string name="karaoke_force_row_on">الأربع طبقات شغالة. لو الجهاز لسه مش قادر عليها، الكاريوكي بيشيل الموديل ويرجع للغنا</string>
+    <string name="karaoke_force_model_cost">الأربع طبقات محتاجة موديل ٢٧ ميجا مش موجود على الجهاز. هينزل لما تكمل.</string>
+    <string name="karaoke_force_model_risky">الجهاز ده اتقاس إنه بطيء على الأربع طبقات. موديل الـ٢٧ ميجا هينزل لما تكمل، والكاريوكي هيشيله تاني لو لسه بطيء.</string>
     <string name="karaoke_setting_vocals_only">المايك في الكلمات بيعلّي أو يوطّي الغنا. الدرمز والبيس والآلات محتاجة تليفون أسرع</string>
     <string name="karaoke_reason_low_ram">أندرويد شايف إن التليفون ده ذاكرته قليلة</string>
     <string name="karaoke_reason_memory">الذاكرة: %1$s جيجا (محتاج %2$d جيجا)</string>

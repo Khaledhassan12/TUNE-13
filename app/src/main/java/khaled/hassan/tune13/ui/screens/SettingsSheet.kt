@@ -270,6 +270,12 @@ fun SettingsScreen(
     val smartFade by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
     val hapticFeedback by AppSettings.hapticFeedbackEnabled.collectAsStateWithLifecycle()
     val automixModels by AutomixModels.state.collectAsStateWithLifecycle()
+    // The stem model is only worth offering where the four parts can run at all: a phone that
+    // cannot has had it deleted, and offering it back would fetch 27 MB it throws away again.
+    val karaokeBlocked by khaled.hassan.tune13.playback.karaoke.KaraokeDevice.unsupported
+        .collectAsStateWithLifecycle()
+    val karaokeTimedTooSlow by khaled.hassan.tune13.playback.karaoke.KaraokeDevice.vocalsOnly
+        .collectAsStateWithLifecycle()
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
     val skipSilence by AppSettings.skipSilence.collectAsStateWithLifecycle()
     val smartTrackBuffering by AppSettings.smartTrackBuffering.collectAsStateWithLifecycle()
@@ -1078,15 +1084,25 @@ fun SettingsScreen(
                 if (karaokeFeature && !karaokeUnsupported && (karaokeVocalsOnly || karaokeForce)) {
                     SettingsSubRow(
                         title = stringResource(R.string.karaoke_force_row),
+                        // What is happening, not why the row exists: printing the reason under a
+                        // switch that is on is what made it look like the switch was ignored.
                         subtitle = stringResource(
-                            if (karaokeGaveUp) R.string.karaoke_force_gave_up else R.string.karaoke_force_row_subtitle,
+                            when {
+                                karaokeGaveUp -> R.string.karaoke_force_gave_up
+                                karaokeForce -> R.string.karaoke_force_row_on
+                                else -> R.string.karaoke_force_row_subtitle
+                            },
                         ),
                         checked = karaokeForce,
                         onCheckedChange = { on ->
-                            // Said once, the first time he asks for them.
+                            // Said once, the first time he asks for them, and it says what the
+                            // four parts cost in download as well as in heat.
                             if (on && !khaled.hassan.tune13.playback.karaoke.KaraokeDevice.forceWarningSeen) {
+                                KaraokeForceAlert.modelMissing = !AutomixModels.isReady(AutomixModels.STEMS)
+                                KaraokeForceAlert.measuredTooSlow = karaokeVocalsOnly
                                 KaraokeForceAlert.asking = true
                             } else {
+                                if (on) AutomixModels.downloadStems()
                                 khaled.hassan.tune13.playback.karaoke.KaraokeDevice.setForceStems(on)
                             }
                         },
@@ -1150,6 +1166,57 @@ fun SettingsScreen(
                         onClick = AutomixModels::download,
                         trailing = {},
                     )
+                }
+            }
+            // The Karaoke model on its own. Karaoke fetches it from inside the first song it
+            // plays, which is a download nobody asked for at the worst moment; this is the same
+            // file, offered where the models are.
+            if (!karaokeBlocked && !karaokeTimedTooSlow) {
+                val karaokeModelTitle = stringResource(R.string.karaoke_model)
+                row(karaokeModelTitle, "karaoke", "stems", "model", "download", "storage") {
+                    val stems by AutomixModels.stemsState.collectAsStateWithLifecycle()
+                    val stemMb = (AutomixModels.stemsBytes / 1_000_000).toInt()
+                    when (val model = stems) {
+                        is AutomixModels.State.Downloading -> SettingsRow(
+                            icon = SfIcons.Download,
+                            title = karaokeModelTitle,
+                            subtitle = stringResource(
+                                R.string.karaoke_model_downloading,
+                                stemMb,
+                                (model.fraction * 100).toInt(),
+                            ),
+                        )
+                        AutomixModels.State.Failed -> SettingsRow(
+                            icon = SfIcons.Download,
+                            title = karaokeModelTitle,
+                            subtitleContent = {
+                                SubtitleWithAction(
+                                    stringResource(R.string.automix_models_failed),
+                                    stringResource(R.string.retry),
+                                )
+                            },
+                            onClick = AutomixModels::downloadStems,
+                            trailing = {},
+                        )
+                        AutomixModels.State.Ready -> SettingsRow(
+                            icon = SfIcons.Downloaded,
+                            title = karaokeModelTitle,
+                            subtitle = stringResource(R.string.automix_model_ready, stemMb),
+                            trailing = {},
+                        )
+                        AutomixModels.State.Missing -> SettingsRow(
+                            icon = SfIcons.Download,
+                            title = karaokeModelTitle,
+                            subtitleContent = {
+                                SubtitleWithAction(
+                                    stringResource(R.string.automix_model_missing),
+                                    stringResource(R.string.automix_model_download, stemMb),
+                                )
+                            },
+                            onClick = AutomixModels::downloadStems,
+                            trailing = {},
+                        )
+                    }
                 }
             }
             val automixPerformanceTitle = stringResource(R.string.automix_performance)

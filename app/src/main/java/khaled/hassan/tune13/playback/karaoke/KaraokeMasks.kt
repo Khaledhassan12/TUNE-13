@@ -51,6 +51,9 @@ class KaraokeMasks(context: Context) {
     private var order: List<Pair<String, TrackMasks>> = emptyList()
     private var job: Job? = null
 
+    /** When each track first answered NotYet, so a wait that never ends becomes a failure. */
+    private val waits = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
     /** True while Karaoke's model is still downloading. */
     @Volatile var awaitingModel = false
         private set
@@ -86,6 +89,41 @@ class KaraokeMasks(context: Context) {
         }
     }
 
+    /**
+     * A wait that is allowed to end. Karaoke used to answer NotYet for as long as a window could
+     * not be worked out, which left "Getting the vocals ready" on screen for a whole song with
+     * nothing behind it. A song's own bytes get [TRACK_WAIT_MS]; a model still downloading gets
+     * [MODEL_WAIT_MS], because it is megabytes over someone's connection.
+     */
+    private fun notYet(item: Item, waitingOnModel: Boolean): Result {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val since = waits.putIfAbsent(item.id, now) ?: now
+        val limit = if (waitingOnModel) MODEL_WAIT_MS else TRACK_WAIT_MS
+        if (now - since <= limit) return Result.NotYet
+        waits.remove(item.id)
+        Log.w(TAG, "No mask for ${item.id} after ${now - since} ms; this track is unreadable")
+        return Result.Failed
+    }
+
+    /**
+     * A window worked out: this track is no longer waiting on anything, and the wait it did have is
+     * logged once. That line is how [TRACK_WAIT_MS] gets set from real phones rather than from a
+     * guess: "First mask for <id> after N ms of waiting", once per track, for a song that waited.
+     */
+    private fun ready(item: Item, window: TrackMasks.Window): Result {
+        waits.remove(item.id)?.let { since ->
+            Log.i(TAG, "First mask for ${item.id} after ${android.os.SystemClock.elapsedRealtime() - since} ms of waiting")
+        }
+        return Result.Ready(window)
+    }
+
+    /** A reason this track will not produce a mask, said once and given up on. */
+    private fun fail(item: Item, why: String): Result {
+        waits.remove(item.id)
+        Log.w(TAG, "Karaoke cannot read ${item.id}: $why")
+        return Result.Failed
+    }
+
     private fun window(item: Item, index: Int): Result {
         val start = index * TrackMasks.STEP_SECONDS
         if (item.durationSeconds > 0 && start >= item.durationSeconds) return Result.PastEnd
@@ -103,15 +141,18 @@ class KaraokeMasks(context: Context) {
             // Forced, so a recent failure doesn't hold it back.
             awaitingModel = true
             AutomixModels.downloadKaraoke()
-            return Result.NotYet
+            if (AutomixModels.state.value is AutomixModels.State.Failed) return fail(item, "the Karaoke model failed to download")
+            return notYet(item, waitingOnModel = true)
         }
         awaitingModel = false
-        val copy = copyOf(item.uri) ?: return Result.NotYet
+        // No rendition under this uri's cache key will never appear: waiting on it is the one
+        // wait that cannot end, so the track is reported unreadable instead.
+        val copy = copyOf(item.uri) ?: return fail(item, "no cached rendition for this song")
         val began = System.currentTimeMillis()
         val end = start + WINDOW_SECONDS
         val decoded = copy.open()?.use { AudioDecoder.decodeRegionStereo(it, start, end) }
             // A whole copy that won't decode here: past its end, unless it's the first window.
-            ?: return if (!copy.complete) Result.NotYet else if (index > 0) Result.PastEnd else Result.Failed
+            ?: return if (!copy.complete) notYet(item, waitingOnModel = false) else if (index > 0) Result.PastEnd else Result.Failed
         val (pcm, realStart) = decoded
         val decodedAt = System.currentTimeMillis() // TEMP-TIMING
         val left = MelSpectrogram.resample(pcm.left, pcm.sampleRate, TrackMasks.MODEL_RATE) ?: return Result.Failed
@@ -120,14 +161,14 @@ class KaraokeMasks(context: Context) {
         val wanted = ((minOf(end, item.durationSeconds.takeIf { it > 0 } ?: end) - realStart) *
             TrackMasks.MODEL_RATE).toInt()
         // Short of what was asked for with more still to download: the rest isn't on disk yet.
-        if (!copy.complete && left.size < wanted * 0.98) return Result.NotYet
+        if (!copy.complete && left.size < wanted * 0.98) return notYet(item, waitingOnModel = false)
         val samples = minOf(left.size, StemSeparator.SEGMENT_SAMPLES)
         if (samples == 0) return if (index > 0) Result.PastEnd else Result.Failed
         val frames = (samples - 1) / StemSeparator.HOP + 1
         if (engine == KaraokeDevice.Engine.Vocals) {
             val mask = vocals.mask(left.copyOf(samples), right.copyOf(samples), TrackMasks.MODEL_RATE)
                 ?: return Result.Failed.also { Log.w(TAG, "No vocal mask for ${item.id} window $index") }
-            return Result.Ready(TrackMasks.Window(realStart, vocalStems(mask, frames)))
+            return ready(item, TrackMasks.Window(realStart, vocalStems(mask, frames)))
         }
         val prepared = System.currentTimeMillis() - began
         val result = separator.separate(left.copyOf(samples), right.copyOf(samples))
@@ -143,7 +184,7 @@ class KaraokeMasks(context: Context) {
             separator.close()
             AutomixModels.deleteStems()
         }
-        return Result.Ready(TrackMasks.Window(realStart, result.stems))
+        return ready(item, TrackMasks.Window(realStart, result.stems))
     }
 
     private class Copy(val complete: Boolean, val open: () -> MediaDataSource?)
@@ -158,6 +199,10 @@ class KaraokeMasks(context: Context) {
     companion object {
         private const val TAG = "KaraokeMasks"
         private const val IDLE_MS = 250L
+        /** How long a window may wait on the song's own bytes before the track is given up on. */
+        private const val TRACK_WAIT_MS = 30_000L
+        /** And how long it may wait on a model that is still downloading. */
+        private const val MODEL_WAIT_MS = 300_000L
         private const val WINDOW_SECONDS = StemSeparator.SEGMENT_SECONDS
     }
 }

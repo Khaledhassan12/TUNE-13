@@ -689,6 +689,11 @@
     <string name="karaoke_force_title">Tetap jalankan empat bagian?</string>
     <string name="karaoke_force_warning">Karaoke butuh sekitar 0,85 GB memori saat mengerjakan empat bagian, dan ponsel akan panas. Ini bukan kerusakan di ponsel kamu: ponselnya saja yang belum cukup kuat untuk empat bagian. Jika memori kurang, Android bisa menutup aplikasi. Kalau tidak sanggup, Karaoke kembali ke vokal sendiri.</string>
     <string name="karaoke_force_action">Tetap jalankan</string>
+    <string name="karaoke_model">Model karaoke</string>
+    <string name="karaoke_model_downloading">Mengunduh model karaoke (%1$d MB)… %2$d%%</string>
+    <string name="karaoke_force_row_on">Empat bagian sedang berjalan. Jika ponsel ini masih tidak sanggup, Karaoke menghapus modelnya dan kembali ke vokal</string>
+    <string name="karaoke_force_model_cost">Empat bagian memerlukan model 27 MB yang belum ada di ponsel ini. Model diunduh saat kamu melanjutkan.</string>
+    <string name="karaoke_force_model_risky">Ponsel ini terukur terlalu lambat untuk empat bagian. Model 27 MB diunduh saat kamu melanjutkan, dan Karaoke menghapusnya lagi jika masih terlalu lambat.</string>
     <string name="karaoke_setting_vocals_only">Mikrofon di lirik mengeraskan atau mengecilkan vokal. Drum, bas, dan instrumen butuh ponsel yang lebih cepat</string>
     <string name="karaoke_reason_low_ram">Android menandai ponsel ini sebagai bermemori rendah</string>
     <string name="karaoke_reason_memory">Memori: %1$s GB (perlu %2$d GB)</string>

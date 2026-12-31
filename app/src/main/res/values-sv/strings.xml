@@ -1435,6 +1435,11 @@
     <string name="karaoke_force_title">Kör de fyra delarna ändå?</string>
     <string name="karaoke_force_warning">Karaoke behöver ungefär 0,85 GB minne för de fyra delarna och telefonen blir varm. Det är inget fel på telefonen: den är helt enkelt inte stark nog för de fyra delarna. Med lite minne kan Android stänga appen. Om den inte hinner med går Karaoke tillbaka till sången själv.</string>
     <string name="karaoke_force_action">Kör ändå</string>
+    <string name="karaoke_model">Karaokemodell</string>
+    <string name="karaoke_model_downloading">Laddar ner karaokemodellen (%1$d MB)… %2$d%%</string>
+    <string name="karaoke_force_row_on">De fyra stämmorna körs. Om telefonen fortfarande inte hänger med tar Karaoke bort modellen och går tillbaka till sången</string>
+    <string name="karaoke_force_model_cost">De fyra stämmorna behöver en modell på 27 MB som inte finns på telefonen. Den laddas ner när du fortsätter.</string>
+    <string name="karaoke_force_model_risky">Den här telefonen mättes som för långsam för de fyra stämmorna. Modellen på 27 MB laddas ner när du fortsätter, och Karaoke tar bort den igen om den fortfarande är för långsam.</string>
     <string name="karaoke_setting_vocals_only">En mikrofon i låttexten höjer eller sänker sången. Trummor, bas och instrument kräver en snabbare telefon</string>
     <string name="karaoke_reason_low_ram">Android klassar den här telefonen som lågminnesenhet</string>
     <string name="karaoke_reason_memory">Minne: %1$s GB (kräver %2$d GB)</string>

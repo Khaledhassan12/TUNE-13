@@ -744,6 +744,11 @@
     <string name="karaoke_force_title">Dört parça yine de çalışsın mı?</string>
     <string name="karaoke_force_warning">Karaoke dört parça için yaklaşık 0,85 GB bellek kullanır ve telefon ısınır. Bu telefonunda bir arıza değil: sadece dört parça için yeterince güçlü değil. Bellek azsa Android uygulamayı kapatabilir. Yetişemezse Karaoke kendi kendine vokale döner.</string>
     <string name="karaoke_force_action">Yine de çalıştır</string>
+    <string name="karaoke_model">Karaoke modeli</string>
+    <string name="karaoke_model_downloading">Karaoke modeli indiriliyor (%1$d MB)… %2$d%%</string>
+    <string name="karaoke_force_row_on">Dört kanal çalışıyor. Bu telefon hâlâ yetişemezse Karaoke modeli kaldırır ve vokale döner</string>
+    <string name="karaoke_force_model_cost">Dört kanal için bu telefonda olmayan 27 MB\'lık bir model gerekiyor. Devam ettiğinde indirilir.</string>
+    <string name="karaoke_force_model_risky">Bu telefon dört kanal için çok yavaş ölçüldü. 27 MB\'lık model devam ettiğinde indirilir ve hâlâ yavaşsa Karaoke onu yeniden kaldırır.</string>
     <string name="karaoke_setting_vocals_only">Şarkı sözlerindeki mikrofon vokali açar veya kısar. Davul, bas ve enstrümanlar için daha hızlı bir telefon gerekir</string>
     <string name="karaoke_reason_low_ram">Android bu telefonu düşük bellekli olarak işaretliyor</string>
     <string name="karaoke_reason_memory">Bellek: %1$s GB (%2$d GB gerekir)</string>

@@ -1028,6 +1028,11 @@
     <string name="karaoke_force_title">Run the four parts anyway?</string>
     <string name="karaoke_force_warning">Karaoke needs about 0.85 GB of memory while it works the four parts, and the phone will get hot. This is not a fault in your phone: it just isn\'t strong enough for the four parts. On a phone short of memory, Android can close the app, and if it can\'t keep up, Karaoke goes back to the vocals by itself.</string>
     <string name="karaoke_force_action">Run it anyway</string>
+    <string name="karaoke_model">Karaoke model</string>
+    <string name="karaoke_model_downloading">Downloading the Karaoke model (%1$d MB)… %2$d%%</string>
+    <string name="karaoke_force_row_on">The four parts are running. If this phone still can\'t keep up, Karaoke removes the model and goes back to the vocals</string>
+    <string name="karaoke_force_model_cost">The four parts need a 27 MB model that isn\'t on this phone yet. It downloads when you continue.</string>
+    <string name="karaoke_force_model_risky">This phone was measured too slow for the four parts. The 27 MB model downloads when you continue, and Karaoke removes it again if it is still too slow.</string>
     <string name="karaoke_setting_vocals_only">A mic in the lyrics turns the vocals up or down. Drums, bass and instruments need a faster phone</string>
     <string name="karaoke_reason_low_ram">Android marks this phone as low on memory</string>
     <string name="karaoke_reason_memory">Memory: %1$s GB (needs %2$d GB)</string>

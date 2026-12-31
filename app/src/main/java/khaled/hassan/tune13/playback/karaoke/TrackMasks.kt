@@ -55,6 +55,13 @@ class TrackMasks(private val compute: (index: Int) -> Result) : KaraokeMaskSourc
     /** Whether the place the sink is at has its mask. */
     val ready: Boolean get() = windowFor(wantedSeconds) != null
 
+    /**
+     * Whether this track has ever given a mask. Before it has, Karaoke really is still preparing
+     * the song; after it has, a missing window is a moment of untouched audio between two of
+     * them, which is not something to put on screen.
+     */
+    val started: Boolean get() = windows.isNotEmpty()
+
     /** One window computed, or false when there was nothing to do (or nothing yet possible). */
     fun step(): Boolean {
         if (failed) return false
