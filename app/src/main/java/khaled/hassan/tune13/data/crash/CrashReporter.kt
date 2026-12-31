@@ -43,6 +43,12 @@ object CrashReporter {
     /** The heap size, in MB, that separates a small phone from a large one. */
     private const val MID_MEMORY_CLASS_MB = 192
 
+    /** Where the newest stop already reported is remembered. */
+    private const val STOP_MARKER = "crash-reports-last-stop"
+
+    /** How many of Android's recorded exits are looked at on a start. */
+    private const val STOP_LOOKBACK = 8
+
     /** The intake. One endpoint, ours, and nothing else sees the report. */
     private const val ENDPOINT = "https://tune13-crash.khaledhassan12.workers.dev/crash"
 
@@ -226,7 +232,64 @@ object CrashReporter {
      */
     fun sendPending(context: Context) {
         val app = context.applicationContext
-        io.execute { flush(app) }
+        io.execute {
+            // The stops that never reached the handler are read first: they are
+            // written into the same folder, so the flush that follows sends them
+            // with everything else.
+            recordStops(app)
+            flush(app)
+        }
+    }
+
+    /**
+     * Turns the stops Android recorded into reports of their own.
+     *
+     * Read once per start, after the switch can answer. Only the newest few are
+     * asked for, and the newest timestamp seen is kept on disk, so a stop is
+     * reported once and never again on every launch afterwards.
+     *
+     * The memory fields are left unknown here on purpose: they would describe
+     * this process, not the one that died, and a number that is almost right is
+     * worse than one that says it is missing.
+     */
+    private fun recordStops(context: Context) {
+        if (!isEnabled()) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        runCatching {
+            val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+                ?: return@runCatching
+            val seenFile = File(context.filesDir, STOP_MARKER)
+            val seen = runCatching { seenFile.readText().trim().toLong() }.getOrDefault(0L)
+            var newest = seen
+            val exits = manager.getHistoricalProcessExitReasons(null, 0, STOP_LOOKBACK) ?: return@runCatching
+            for (exit in exits) {
+                val kind = ExitReports.kindFor(exit.reason) ?: continue
+                if (exit.timestamp <= seen) continue
+                val trace = runCatching {
+                    exit.traceInputStream?.use { stream -> stream.bufferedReader().readText() }
+                }.getOrNull()
+                val body = ExitReports.trimTrace(trace.orEmpty())
+                val report = CrashReport(
+                    stack = if (body.isEmpty()) "app stopped: " + ExitReports.nameFor(exit.reason)
+                    else "app stopped: " + ExitReports.nameFor(exit.reason) + "\n" + body,
+                    breadcrumbs = breadcrumbs.snapshot(),
+                    screen = screen,
+                    appVersion = appVersion(context),
+                    versionCode = versionCode(context),
+                    device = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
+                    osVersion = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+                    locale = Locale.getDefault().toLanguageTag(),
+                    occurredAt = Instant.ofEpochMilli(exit.timestamp).toString(),
+                    kind = kind,
+                )
+                val folder = pendingFolder(context)
+                folder.mkdirs()
+                File(folder, exit.timestamp.toString() + ".json").writeText(report.toJson().toString())
+                newest = maxOf(newest, exit.timestamp)
+            }
+            PendingReports.prune(pendingFolder(context))
+            if (newest > seen) runCatching { seenFile.writeText(newest.toString()) }
+        }
     }
 
     private fun flush(context: Context) {
