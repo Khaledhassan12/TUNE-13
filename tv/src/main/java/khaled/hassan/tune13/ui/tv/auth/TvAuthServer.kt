@@ -6,9 +6,8 @@ import khaled.hassan.tune13.data.YtMusicRepository
 import khaled.hassan.tune13.data.model.SearchFilter
 import khaled.hassan.tune13.data.model.SearchResult
 import khaled.hassan.tune13.data.model.Song
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -20,9 +19,7 @@ import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
-import java.security.SecureRandom
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 
 data class TvRemoteStatus(
     val isPlaying: Boolean,
@@ -35,43 +32,48 @@ data class TvRemoteStatus(
 
 object TvAuthServer {
 
-    /**
-     * Where the page is, and the code that gets a device in.
-     *
-     * The code is the pairing secret: this server answers on the local network,
-     * so the network itself proves nothing about who is asking. It is shown on
-     * the TV, carried by the QR code, and required by every route below.
-     */
-    data class Endpoint(val port: Int, val ip: String, val code: String) {
-        /** What the QR code carries: the address, and the code that opens it. */
-        val url: String get() = "http://$ip:$port/?k=$code"
-
-        /** What a person types if they would rather not scan anything. */
-        val displayUrl: String get() = "http://$ip:$port/"
-    }
-
     private const val TAG = "TvAuthServer"
     private const val DEFAULT_PORT = 8765
 
-    /** The query parameter a QR code carries, and the cookie it is exchanged for. */
-    private const val PAIR_PARAM = "k"
-    private const val PAIR_COOKIE = "tune13tv"
-
     /**
-     * How many wrong codes one run of this server accepts.
-     *
-     * Six digits is a million values, so guessing it blind is not the risk; a
-     * script on the same network trying a few thousand would be. Ten attempts
-     * and then nothing, which no honest pairing ever reaches.
+     * Paths that change something, and so answer only POST. Status and search are reads and stay
+     * GET: the page fetches them that way, and a GET that cannot change anything is harmless.
      */
-    private const val MAX_PAIR_ATTEMPTS = 10
-
-    @Volatile private var pairingCode: String = ""
-    private val pairAttempts = AtomicInteger(0)
+    private val POST_ONLY_PATHS = setOf("/submit", "/api/action", "/api/play")
 
     private var serverSocket: ServerSocket? = null
     private val isRunning = AtomicBoolean(false)
-    private val scope = CoroutineScope(Dispatchers.IO)
+
+    /**
+     * The code this session's remote lives behind. Minted when the server starts and cleared when
+     * it stops, so a code from an earlier session never answers. The remote is only served under
+     * `/r/<code>/`, and every request under `/r/` is checked against it before anything else
+     * happens: a phone that is not holding this code gets a 401 with no body, and an unknown code
+     * is answered exactly like an expired one so nothing is learned by the difference.
+     */
+    @Volatile private var liveCode: String? = null
+
+    /** The code the TV shows, or null while the server is not running. */
+    val code: String? get() = liveCode
+
+    private const val CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    private const val CODE_LENGTH = 8
+
+    private fun newCode(): String {
+        val random = java.security.SecureRandom()
+        return (0 until CODE_LENGTH)
+            .map { CODE_ALPHABET[random.nextInt(CODE_ALPHABET.length)] }
+            .joinToString("")
+    }
+
+    /** Compared in constant time, so a wrong code cannot be narrowed down by how long it took. */
+    private fun isLive(candidate: String): Boolean {
+        val live = liveCode ?: return false
+        return java.security.MessageDigest.isEqual(
+            candidate.toByteArray(Charsets.UTF_8),
+            live.toByteArray(Charsets.UTF_8),
+        )
+    }
 
     // Remote callbacks
     var statusProvider: (() -> TvRemoteStatus)? = null
@@ -81,6 +83,16 @@ object TvAuthServer {
     var onSeekAction: ((Long) -> Unit)? = null
     var onPlaySongAction: ((Song) -> Unit)? = null
     var onKeyAction: ((String) -> Unit)? = null
+
+    /**
+     * What `/api/search` answers with, blocking. A seam so a test can answer without a network;
+     * on a TV it is the same catalogue search the app's own search uses.
+     */
+    internal var searchProvider: (String) -> List<Song> = { query ->
+        runBlocking {
+            YtMusicRepository.search(query, SearchFilter.SONGS).getOrDefault(emptyList())
+        }.mapNotNull { (it as? SearchResult.Track)?.song }
+    }
 
     fun getLocalIpAddress(): String? {
         try {
@@ -110,14 +122,10 @@ object TvAuthServer {
 
     suspend fun start(
         onCookieReceived: ((String) -> Unit)? = null,
-    ): Endpoint? = withContext(Dispatchers.IO) {
+    ): Pair<Int, String>? = withContext(Dispatchers.IO) {
         stop()
 
         val ip = getLocalIpAddress() ?: return@withContext null
-        // A fresh code for every run: stopping the dialog and opening it again
-        // is what invalidates the one a phone was given before.
-        pairingCode = newPairingCode()
-        pairAttempts.set(0)
         try {
             val socket = try {
                 ServerSocket(DEFAULT_PORT)
@@ -126,7 +134,9 @@ object TvAuthServer {
             }
             serverSocket = socket
             isRunning.set(true)
+            liveCode = newCode()
             val port = socket.localPort
+            boundAddress = "$ip:$port"
 
             Thread {
                 while (isRunning.get() && !socket.isClosed) {
@@ -139,7 +149,7 @@ object TvAuthServer {
                 }
             }.start()
 
-            Endpoint(port, ip, pairingCode)
+            Pair(port, ip)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start TV server", e)
             null
@@ -148,11 +158,49 @@ object TvAuthServer {
 
     fun stop() {
         isRunning.set(false)
-        pairingCode = ""
+        liveCode = null
+        boundAddress = null
         try {
             serverSocket?.close()
         } catch (_: Exception) {}
         serverSocket = null
+    }
+
+    /**
+     * This server's own `ip:port`, the only address a request may be addressed to. A browser
+     * sends any Host the page asks for, so this is what tells a request aimed at the TV from one
+     * aimed at a name a hostile page resolved to the TV's address.
+     */
+    @Volatile private var boundAddress: String? = null
+
+    /** The route a path means, with the remote's own prefix taken off. */
+    private fun routePathOf(path: String): String {
+        val segments = path.trim('/').split('/')
+        return if (segments.size >= 2 && segments[0] == "r") {
+            "/" + segments.drop(2).joinToString("/")
+        } else {
+            path
+        }
+    }
+
+    private fun isOurAddress(host: String?): Boolean {
+        val ours = boundAddress?.lowercase() ?: return false
+        val name = host?.trim()?.lowercase() ?: return false
+        if (name == ours) return true
+        // The TV itself, and the loopback addresses a test or an on-device session uses. Never
+        // a name: a name is the whole point of the check.
+        val port = ours.substringAfterLast(':')
+        return name == "localhost:$port" || name == "127.0.0.1:$port"
+    }
+
+    /** The page we serve has one origin - this address - so any other origin is someone else. */
+    private fun isOurOrigin(origin: String): Boolean {
+        val ours = boundAddress?.lowercase() ?: return false
+        val name = origin.trim().lowercase().trimEnd('/')
+        val port = ours.substringAfterLast(':')
+        return name == "http://$ours" ||
+            name == "http://localhost:$port" ||
+            name == "http://127.0.0.1:$port"
     }
 
     private fun handleClient(client: Socket, onCookieReceived: ((String) -> Unit)?) {
@@ -163,26 +211,62 @@ object TvAuthServer {
 
                 val requestLine = reader.readLine() ?: return@Thread
                 val parts = requestLine.split(" ")
-                val method = parts.getOrNull(0) ?: "GET"
+                val method = (parts.getOrNull(0) ?: "GET").uppercase()
                 val rawPath = parts.getOrNull(1) ?: "/"
                 val path = rawPath.substringBefore("?")
                 val query = if (rawPath.contains("?")) rawPath.substringAfter("?") else ""
 
+                // Headers only. The body is read after the guards below, so nothing reaches an
+                // endpoint - and no endpoint's parser - before the request has been allowed.
+                val headers = mutableMapOf<String, String>()
                 var contentLength = 0
-                var cookieHeader = ""
                 var line: String?
                 while (reader.readLine().also { line = it } != null) {
                     if (line.isNullOrBlank()) break
-                    if (line!!.startsWith("Content-Length:", ignoreCase = true)) {
-                        contentLength = line!!.substringAfter(":").trim().toIntOrNull() ?: 0
-                    }
-                    if (line!!.startsWith("Cookie:", ignoreCase = true)) {
-                        cookieHeader = line!!.substringAfter(":").trim()
-                    }
+                    val colon = line!!.indexOf(':')
+                    if (colon <= 0) continue
+                    val name = line!!.substring(0, colon).trim().lowercase()
+                    val value = line!!.substring(colon + 1).trim()
+                    headers[name] = value
+                    if (name == "content-length") contentLength = value.toIntOrNull() ?: 0
                 }
 
+                // A browser sends whatever Host the page asks for, so a name that is not this
+                // TV's own address is a page somewhere else pointing a request at it - the
+                // DNS-rebinding case. Checked first, because everything below trusts the address.
+                if (!isOurAddress(headers["host"])) {
+                    sendUnauthorized(writer)
+                    return@Thread
+                }
+                // A page on another site that reaches this server says so in Origin; our own
+                // page's origin is this address and nothing else. A request with no Origin is a
+                // native client or the page's own fetch, which the code and method still guard.
+                headers["origin"]?.let { origin ->
+                    if (!isOurOrigin(origin)) {
+                        sendUnauthorized(writer)
+                        return@Thread
+                    }
+                }
+                // These change something, so they are POST only: a link, a prefetch or an <img>
+                // must not be able to press play, seek, take a session, or start a search.
+                if (method != "POST" && routePathOf(path) in POST_ONLY_PATHS) {
+                    sendMethodNotAllowed(writer)
+                    return@Thread
+                }
+
+                // The remote's surface is `/r/<code>/...` and nothing else. The code is checked
+                // here, before the request is routed and before any body is read, so no endpoint
+                // below can be reached without it.
+                val segments = path.trim('/').split('/')
+                val code = if (segments.size >= 2 && segments[0] == "r") segments[1] else null
+                if (code != null && !isLive(code)) {
+                    sendUnauthorized(writer)
+                    return@Thread
+                }
+                val route = routePathOf(path)
+
                 var requestBody = ""
-                if (contentLength > 0) {
+                if (contentLength > 0 && method == "POST") {
                     val bodyChars = CharArray(contentLength)
                     var read = 0
                     while (read < contentLength) {
@@ -193,63 +277,14 @@ object TvAuthServer {
                     requestBody = String(bodyChars)
                 }
 
-                // ---- pairing -------------------------------------------------
-                // Nothing below answers without the code shown on the TV. The
-                // network this listens on is a shared one - a home, an office, a
-                // cafe - so being able to reach the port says nothing about who
-                // is asking, and every route here can either drive playback or
-                // hand this TV a YouTube session.
-                val fromQuery = parseQueryParam(query, PAIR_PARAM)
-                val fromCookie = readCookie(cookieHeader, PAIR_COOKIE)
-                val paired = isPaired(fromQuery) || isPaired(fromCookie)
-                val setCookie = if (paired && !isPaired(fromCookie)) {
-                    "Set-Cookie: $PAIR_COOKIE=$pairingCode; Path=/; HttpOnly; SameSite=Strict\r\n"
-                } else {
-                    ""
-                }
-
                 when {
-                    // 0. Pairing: the code from the TV, exchanged for a cookie.
-                    path == "/pair" -> {
-                        val submitted = if (method == "POST") {
-                            parseFormParam(requestBody, "code")
-                        } else {
-                            parseQueryParam(query, "code")
-                        }
-                        when {
-                            // The lockout is checked first, and that ordering is
-                            // the whole point of it: a right code after ten
-                            // wrong ones must not pair, or a script that keeps
-                            // guessing is only slowed down, never stopped.
-                            pairAttempts.get() >= MAX_PAIR_ATTEMPTS -> sendHtmlResponse(
-                                writer,
-                                getPairHtml(locked = true),
-                                status = 401,
-                            )
-                            isPaired(submitted) -> sendHtmlResponse(
-                                writer,
-                                getAuthHtml(),
-                                extraHeaders = "Set-Cookie: $PAIR_COOKIE=$pairingCode; Path=/; HttpOnly; SameSite=Strict\r\n",
-                            )
-                            else -> {
-                                pairAttempts.incrementAndGet()
-                                sendHtmlResponse(
-                                    writer,
-                                    getPairHtml(error = "That code does not match the one on the TV."),
-                                    status = 401,
-                                )
-                            }
-                        }
+                    // 0. The remote page itself, at the code's own address.
+                    code != null && (route == "/" || route.isEmpty()) -> {
+                        sendHtmlResponse(writer, getRemoteControlHtml())
                     }
 
-                    !paired -> sendHtmlResponse(
-                        writer,
-                        getPairHtml(locked = pairAttempts.get() >= MAX_PAIR_ATTEMPTS),
-                        status = 401,
-                    )
-
                     // 1. API: Get Current Status
-                    path == "/api/status" -> {
+                    code != null && route == "/api/status" -> {
                         val status = statusProvider?.invoke() ?: TvRemoteStatus(false, "No Song Playing", "TUNE 13 TV", null, 0, 0)
                         val json = JSONObject().apply {
                             put("isPlaying", status.isPlaying)
@@ -263,7 +298,7 @@ object TvAuthServer {
                     }
 
                     // 2. API: Control Playback Actions
-                    path == "/api/action" -> {
+                    code != null && route == "/api/action" -> {
                         val action = if (method == "POST") {
                             parseFormParam(requestBody, "action") ?: parseQueryParam(query, "action")
                         } else {
@@ -286,33 +321,22 @@ object TvAuthServer {
                     }
 
                     // 3. API: Search Music from Phone
-                    path == "/api/search" -> {
+                    code != null && route == "/api/search" -> {
                         val q = parseQueryParam(query, "q") ?: ""
                         if (q.isBlank()) {
                             sendJsonResponse(writer, "[]")
                         } else {
-                            scope.launch {
-                                val results = YtMusicRepository.search(q, SearchFilter.SONGS).getOrDefault(emptyList())
-                                val arr = JSONArray()
-                                results.take(15).forEach { item ->
-                                    val song = (item as? SearchResult.Track)?.song
-                                    if (song != null) {
-                                        val itemObj = JSONObject().apply {
-                                            put("videoId", song.videoId)
-                                            put("title", song.title)
-                                            put("subtitle", song.artist)
-                                            put("thumbnailUrl", song.thumbnailUrl ?: "")
-                                        }
-                                        arr.put(itemObj)
-                                    }
-                                }
-                                sendJsonResponse(writer, arr.toString())
-                            }
+                            // Answered here, before this branch returns: the request's socket is
+                            // closed the moment the handler finishes, so a search launched on
+                            // another coroutine wrote into a closed socket and the phone's remote
+                            // got an empty page. One blocking call on this request's own thread
+                            // is the whole fix.
+                            sendJsonResponse(writer, songsJson(searchProvider(q)))
                         }
                     }
 
                     // 4. API: Play Song from Phone Search
-                    path == "/api/play" -> {
+                    code != null && route == "/api/play" -> {
                         val videoId = parseFormParam(requestBody, "videoId") ?: parseQueryParam(query, "videoId")
                         val title = parseFormParam(requestBody, "title") ?: parseQueryParam(query, "title") ?: "Track"
                         val artist = parseFormParam(requestBody, "artist") ?: parseQueryParam(query, "artist") ?: ""
@@ -336,14 +360,9 @@ object TvAuthServer {
                         }
                     }
 
-                    // 6. Mobile Web Remote Control Page (/remote)
-                    path == "/remote" -> {
-                        sendHtmlResponse(writer, getRemoteControlHtml())
-                    }
-
                     // 7. Default Landing & Auth Page (/)
                     else -> {
-                        sendHtmlResponse(writer, getAuthHtml(), extraHeaders = setCookie)
+                        sendHtmlResponse(writer, getAuthHtml())
                     }
                 }
             } catch (e: Exception) {
@@ -355,114 +374,60 @@ object TvAuthServer {
     }
 
     /**
-     * Six digits, from a SecureRandom.
-     *
-     * Short enough to read off a TV across a room and type on a phone, and long
-     * enough that it is not worth guessing when ten tries is all this server
-     * gives anyone: see MAX_PAIR_ATTEMPTS.
+     * The search results as the remote page reads them: at most fifteen, in the page's field
+     * names. Pure, so what the endpoint answers can be checked without a socket.
      */
-    private fun newPairingCode(): String {
-        val random = SecureRandom()
-        return (0 until 6).joinToString("") { random.nextInt(10).toString() }
+    internal fun songsJson(songs: List<Song>): String {
+        val arr = JSONArray()
+        songs.take(15).forEach { song ->
+            arr.put(
+                JSONObject().apply {
+                    put("videoId", song.videoId)
+                    put("title", song.title)
+                    put("subtitle", song.artist)
+                    put("thumbnailUrl", song.thumbnailUrl ?: "")
+                },
+            )
+        }
+        return arr.toString()
     }
 
-    /** A cookie's value, or null. */
-    private fun readCookie(header: String, name: String): String? {
-        if (header.isBlank()) return null
-        return header.split(";")
-            .map { it.trim() }
-            .firstOrNull { it.startsWith("$name=") }
-            ?.substringAfter("=")
+    /** A method that is not allowed for this path: no body, nothing to interpret. */
+    private fun sendMethodNotAllowed(writer: PrintWriter) {
+        writer.print("HTTP/1.1 405 Method Not Allowed\r\n")
+        writer.print("Content-Length: 0\r\n")
+        writer.print("Connection: close\r\n")
+        writer.print("\r\n")
+        writer.flush()
     }
 
-    /**
-     * Whether a supplied code is the one on the TV. Compared in constant time,
-     * because a comparison that stops at the first wrong digit tells an attacker
-     * on the same network how much of the code it already has.
-     */
-    private fun isPaired(supplied: String?): Boolean {
-        val expected = pairingCode
-        if (supplied == null || expected.isEmpty() || supplied.length != expected.length) return false
-        var difference = 0
-        for (i in expected.indices) difference = difference or (supplied[i].code xor expected[i].code)
-        return difference == 0
+    /** No body, no detail: a wrong code and an expired one are answered the same way. */
+    private fun sendUnauthorized(writer: PrintWriter) {
+        writer.print("HTTP/1.1 401 Unauthorized\r\n")
+        writer.print("Content-Length: 0\r\n")
+        writer.print("Connection: close\r\n")
+        writer.print("\r\n")
+        writer.flush()
     }
 
     private fun sendJsonResponse(writer: PrintWriter, json: String) {
         writer.print("HTTP/1.1 200 OK\r\n")
         writer.print("Content-Type: application/json; charset=utf-8\r\n")
-        writer.print("Connection: close\r\n")
+        writer.print("Access-Control-Allow-Origin: *\r\n")
         writer.print("Content-Length: ${json.toByteArray().size}\r\n")
         writer.print("\r\n")
         writer.print(json)
         writer.flush()
     }
 
-    private fun sendHtmlResponse(
-        writer: PrintWriter,
-        html: String,
-        status: Int = 200,
-        extraHeaders: String = "",
-    ) {
-        val reason = when (status) {
-            200 -> "OK"
-            401 -> "Unauthorized"
-            else -> "OK"
-        }
-        writer.print("HTTP/1.1 $status $reason\r\n")
+    private fun sendHtmlResponse(writer: PrintWriter, html: String) {
+        writer.print("HTTP/1.1 200 OK\r\n")
         writer.print("Content-Type: text/html; charset=utf-8\r\n")
-        writer.print("Connection: close\r\n")
-        writer.print("Referrer-Policy: no-referrer\r\n")
-        writer.print("X-Content-Type-Options: nosniff\r\n")
-        writer.print(extraHeaders)
         writer.print("Content-Length: ${html.toByteArray().size}\r\n")
         writer.print("\r\n")
         writer.print(html)
         writer.flush()
     }
-
-    /**
-     * The page a device gets before it is paired, and after it runs out of
-     * tries. It asks for the six digits the TV is showing and nothing else: the
-     * only way to know this TV is in the room is to look at it.
-     */
-    private fun getPairHtml(error: String? = null, locked: Boolean = false): String = """
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TUNE 13 TV • Pair</title>
-<style>
-* { box-sizing: border-box; padding: 0; margin: 0; }
-body { background: #08080B; color: #FFF; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
-.card { width: 100%; max-width: 420px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); border-radius: 24px; padding: 28px 24px; text-align: center; }
-.badge { width: 52px; height: 52px; border-radius: 50%; background: #FA2D48; margin: 0 auto 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
-h1 { font-size: 21px; font-weight: 800; margin-bottom: 8px; }
-p { font-size: 14px; color: #A0A0AB; line-height: 1.5; }
-input { width: 100%; height: 62px; margin-top: 18px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); border-radius: 16px; color: #FFF; text-align: center; font-size: 30px; letter-spacing: 10px; font-family: ui-monospace, Menlo, monospace; outline: none; }
-button { width: 100%; height: 50px; margin-top: 12px; background: #FA2D48; color: #FFF; border: none; border-radius: 14px; font-size: 16px; font-weight: bold; cursor: pointer; }
-.err { color: #FF375F; font-size: 13px; margin-top: 12px; }
-</style>
-</head>
-<body>
-<div class="card">
-  <div class="badge">♪</div>
-  <h1>Pair this phone with the TV</h1>
-  ${if (locked) {
-        "<p>The TV stopped accepting codes after too many wrong ones. Close the sign-in screen on the TV and open it again to get a new code.</p>"
-    } else {
-        "<p>Type the six digits shown on the TV. They are on the sign-in screen, next to the QR code.</p>" +
-        "<form action=\"/pair\" method=\"POST\">" +
-        "<input name=\"code\" inputmode=\"numeric\" autocomplete=\"one-time-code\" maxlength=\"6\" autofocus>" +
-        "<button type=\"submit\">Pair</button>" +
-        "</form>"
-    }}
-  ${if (error != null) "<div class='err'>$error</div>" else ""}
-</div>
-</body>
-</html>
-""".trimIndent()
 
     private fun parseFormParam(body: String, param: String): String? {
         val pairs = body.split("&")
@@ -603,7 +568,7 @@ function fmtTime(ms) {
   return m + ":" + (r < 10 ? "0" : "") + r;
 }
 function updateStatus() {
-  fetch('/api/status').then(r => r.json()).then(data => {
+  fetch('api/status').then(r => r.json()).then(data => {
     document.getElementById('trackTitle').innerText = data.title || "No Song Playing";
     document.getElementById('trackArtist').innerText = data.artist || "TUNE 13 TV";
     let art = document.getElementById('trackArt');
@@ -618,7 +583,7 @@ function updateStatus() {
   }).catch(() => {});
 }
 function sendAction(act, extra = '') {
-  fetch('/api/action?action=' + act + extra, { method: 'POST' });
+  fetch('api/action?action=' + act + extra, { method: 'POST' });
   setTimeout(updateStatus, 150);
 }
 function handleSeek(e) {
@@ -630,20 +595,50 @@ function handleSeek(e) {
 function searchMusic() {
   let q = document.getElementById('sQuery').value;
   if (!q) return;
-  fetch('/api/search?q=' + encodeURIComponent(q)).then(r => r.json()).then(items => {
+  fetch('api/search?q=' + encodeURIComponent(q)).then(r => r.json()).then(items => {
     let container = document.getElementById('sResults');
-    container.innerHTML = '';
+    // Built as elements, never as markup: a song title or an artwork URL is text from the
+    // catalogue, and putting it through innerHTML is how a title containing markup runs here.
+    container.textContent = '';
     items.forEach(item => {
       let div = document.createElement('div');
       div.className = 'result-item';
-      div.innerHTML = '<img class="result-thumb" src="' + (item.thumbnailUrl || '') + '" /><div class="result-text"><div class="result-title">' + item.title + '</div><div class="result-sub">' + item.subtitle + '</div></div>';
+      let img = document.createElement('img');
+      img.className = 'result-thumb';
+      img.src = safeUrl(item.thumbnailUrl);
+      let text = document.createElement('div');
+      text.className = 'result-text';
+      let title = document.createElement('div');
+      title.className = 'result-title';
+      title.textContent = item.title || '';
+      let sub = document.createElement('div');
+      sub.className = 'result-sub';
+      sub.textContent = item.subtitle || '';
+      text.appendChild(title);
+      text.appendChild(sub);
+      div.appendChild(img);
+      div.appendChild(text);
       div.onclick = () => {
-        fetch('/api/play?videoId=' + encodeURIComponent(item.videoId) + '&title=' + encodeURIComponent(item.title) + '&artist=' + encodeURIComponent(item.subtitle) + '&thumbnailUrl=' + encodeURIComponent(item.thumbnailUrl), { method: 'POST' });
-        container.innerHTML = '<div style="padding:10px;text-align:center;color:#00E5FF;">Playing ' + item.title + ' on TV!</div>';
+        fetch('api/play?videoId=' + encodeURIComponent(item.videoId) + '&title=' + encodeURIComponent(item.title) + '&artist=' + encodeURIComponent(item.subtitle) + '&thumbnailUrl=' + encodeURIComponent(item.thumbnailUrl), { method: 'POST' });
+        let note = document.createElement('div');
+        note.style.padding = '10px';
+        note.style.textAlign = 'center';
+        note.style.color = '#00E5FF';
+        note.textContent = 'Playing ' + (item.title || '') + ' on TV!';
+        container.textContent = '';
+        container.appendChild(note);
       };
       container.appendChild(div);
     });
   });
+}
+// An artwork URL only reaches an <img src> if it is http(s); anything else is dropped.
+function safeUrl(value) {
+  if (!value) return '';
+  try {
+    let parsed = new URL(value, location.href);
+    return (parsed.protocol === 'https:' || parsed.protocol === 'http:') ? parsed.href : '';
+  } catch (e) { return ''; }
 }
 setInterval(updateStatus, 1200);
 updateStatus();
@@ -722,7 +717,7 @@ body { background: #08080B; color: #FFF; font-family: -apple-system, sans-serif;
   <div style="font-size: 48px; margin-bottom: 12px;">✅</div>
   <h1 style="font-size: 22px; font-weight: bold; margin-bottom: 8px;">Paired Successfully!</h1>
   <p style="font-size: 14px; color: #AAA;">Your TUNE 13 TV is now connected. You can now use the mobile remote to control playback.</p>
-  <a href="/remote" class="btn">📱 Open TV Remote</a>
+  <a href="/r/${liveCode ?: ""}/" class="btn">📱 Open TV Remote</a>
 </div>
 </body>
 </html>

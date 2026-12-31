@@ -30,14 +30,20 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import android.os.SystemClock
+import android.view.KeyEvent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,6 +59,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -72,7 +82,10 @@ import khaled.hassan.tune13.ui.tv.components.tvClick
 import khaled.hassan.tune13.ui.tv.components.tvLift
 import khaled.hassan.tune13.ui.tv.dialogs.TvAccountDialog
 import khaled.hassan.tune13.ui.tv.dialogs.TvUpdateDialog
+import khaled.hassan.tune13.ui.tv.auth.TvAuthServer
 import khaled.hassan.tune13.ui.tv.player.TvNowPlayingScreen
+import khaled.hassan.tune13.ui.tv.remote.MediaSessionPlayback
+import khaled.hassan.tune13.ui.tv.remote.TvRemoteBridge
 import khaled.hassan.tune13.ui.tv.screens.TvDetailScreen
 import khaled.hassan.tune13.ui.tv.screens.TvExploreScreen
 import khaled.hassan.tune13.ui.tv.screens.TvHomeScreen
@@ -81,7 +94,9 @@ import khaled.hassan.tune13.ui.tv.screens.TvSearchScreen
 import khaled.hassan.tune13.ui.tv.screens.TvSettingsScreen
 import khaled.hassan.tune13.ui.tv.theme.TvGlass
 import khaled.hassan.tune13.ui.tv.theme.TvThemeColors
+import khaled.hassan.tune13.ui.tv.theme.TvType
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** The tabs of the top bar. Now Playing is a tab too, but it opens the player rather than a page. */
 enum class TvDestination(val label: String) {
@@ -113,6 +128,69 @@ fun TvApp(
     val setupVersionCompleted by TvSettings.tvSetupVersionCompleted.collectAsState()
     var isRunningSetup by remember(setupVersionCompleted) { mutableStateOf(setupVersionCompleted == 0) }
     var isNowPlayingOpen by remember { mutableStateOf(false) }
+
+    // The phone's remote lives exactly as long as the player screen does. Opening it starts the
+    // server, which mints this session's code; closing it, or the activity going to the
+    // background, stops the server and burns the code. Nothing of the remote outlives the
+    // screen that shows what it is controlling.
+    var remoteUrl by remember { mutableStateOf<String?>(null) }
+    val remoteScope = rememberCoroutineScope()
+    val remoteController = rememberUpdatedState(mediaController)
+    val remotePlayerState = rememberUpdatedState(playerState)
+    val remoteView = LocalView.current
+    val remoteLifecycle = remember(remoteView) { remoteView.findViewTreeLifecycleOwner() }
+    val remoteBridge = remember {
+        TvRemoteBridge(
+            MediaSessionPlayback(
+                controller = { remoteController.value },
+                state = { remotePlayerState.value },
+                // A D-pad key goes to the TV's own input path, so focus and navigation stay the
+                // TV's and the phone is not a second way to move around the screen.
+                sendKey = { keyCode ->
+                    val now = SystemClock.uptimeMillis()
+                    remoteView.rootView.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0))
+                    remoteView.rootView.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0))
+                },
+            ),
+        )
+    }
+    DisposableEffect(isNowPlayingOpen, remoteLifecycle) {
+        var running = false
+        fun openRemote() {
+            if (running) return
+            running = true
+            remoteBridge.attach()
+            remoteScope.launch {
+                val started = TvAuthServer.start()
+                // The screen may have closed while the server was starting: then it is already
+                // stopped, and an address for it must not be left on screen.
+                if (!running) return@launch
+                remoteUrl = started?.let { (port, ip) -> "http://$ip:$port/r/${TvAuthServer.code ?: ""}/" }
+            }
+        }
+        fun closeRemote() {
+            if (!running) return
+            running = false
+            remoteBridge.detach()
+            TvAuthServer.stop()
+            remoteUrl = null
+        }
+        if (isNowPlayingOpen) openRemote() else closeRemote()
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> if (isNowPlayingOpen) openRemote()
+                // Backgrounded: the remote stops with the screen, so nothing on the network is
+                // serving a playback the TV is no longer showing.
+                Lifecycle.Event.ON_PAUSE, Lifecycle.Event.ON_STOP -> closeRemote()
+                else -> Unit
+            }
+        }
+        remoteLifecycle?.lifecycle?.addObserver(observer)
+        onDispose {
+            remoteLifecycle?.lifecycle?.removeObserver(observer)
+            closeRemote()
+        }
+    }
     val googleAccounts by viewModel.googleAccounts.collectAsState()
     val activeAccountId by viewModel.activeAccountId.collectAsState()
     val activeProfileId by viewModel.activeProfileId.collectAsState()
@@ -233,6 +311,30 @@ fun TvApp(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        // The address the phone's remote lives at, shown while the screen it controls is open,
+        // so there is never a code on the phone that the TV cannot account for.
+        if (isNowPlayingOpen) {
+            remoteUrl?.let { url ->
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = 24.dp, bottom = 104.dp)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(text = "Phone remote", style = TvType.Caption, color = TvGlass.TextSecondary)
+                    Text(
+                        text = url.removePrefix("http://"),
+                        style = TvType.Body,
+                        color = TvGlass.TextPrimary,
+                    )
                 }
             }
         }
