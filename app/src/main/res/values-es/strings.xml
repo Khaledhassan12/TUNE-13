@@ -54,14 +54,17 @@
     <string name="song_count">%1$d canción</string>
     <plurals name="song_count_plural">
         <item quantity="one">%1$d canción</item>
+        <item quantity="many">%1$d de canciones</item>
         <item quantity="other">%1$d canciones</item>
     </plurals>
     <plurals name="artist_count">
         <item quantity="one">%1$d artista</item>
+        <item quantity="many">%1$d de artistas</item>
         <item quantity="other">%1$d artistas</item>
     </plurals>
     <plurals name="album_count">
         <item quantity="one">%1$d álbum</item>
+        <item quantity="many">%1$d de álbumes</item>
         <item quantity="other">%1$d álbumes</item>
     </plurals>
     <string name="songs">Canciones</string>
@@ -81,6 +84,7 @@
     <string name="already_downloaded">Ya se descargó</string>
     <plurals name="downloading_song_count">
         <item quantity="one">Descargando %1$d canción</item>
+        <item quantity="many">Descargando %1$d de canciones</item>
         <item quantity="other">Descargando %1$d canciones</item>
     </plurals>
     <string name="source">Fuentes</string>
@@ -392,22 +396,27 @@
     <string name="unknown_artist">Artista desconocido</string>
     <plurals name="downloads_failed_count">
         <item quantity="one">Descargas · %1$d fallida</item>
+        <item quantity="many">Descargas · %1$d fallidas</item>
         <item quantity="other">Descargas · %1$d fallidas</item>
     </plurals>
     <plurals name="download_waiting_count">
         <item quantity="one">%1$d en espera</item>
+        <item quantity="many">%1$d en espera</item>
         <item quantity="other">%1$d en espera</item>
     </plurals>
     <plurals name="download_done_count">
         <item quantity="one">%1$d completada</item>
+        <item quantity="many">%1$d completadas</item>
         <item quantity="other">%1$d completadas</item>
     </plurals>
     <plurals name="download_failed_count">
         <item quantity="one">%1$d fallida</item>
+        <item quantity="many">%1$d fallidas</item>
         <item quantity="other">%1$d fallidas</item>
     </plurals>
     <plurals name="all_songs_downloaded">
         <item quantity="one">Se descargó %1$d canción</item>
+        <item quantity="many">Se descargaron %1$d de canciones</item>
         <item quantity="other">Se descargaron %1$d canciones</item>
     </plurals>
     <string name="your_playlists">Tus playlists</string>
@@ -422,18 +431,22 @@
     <string name="song_count_with_hours_minutes">%1$s, %2$s y %3$d minutos</string>
     <plurals name="hour_count">
         <item quantity="one">%1$d hora</item>
+        <item quantity="many">%1$d de horas</item>
         <item quantity="other">%1$d horas</item>
     </plurals>
     <plurals name="songs_will_play_next">
         <item quantity="one">%1$d canción se reproducirá a continuación</item>
+        <item quantity="many">%1$d de canciones se reproducirán a continuación</item>
         <item quantity="other">%1$d canciones se reproducirán a continuación</item>
     </plurals>
     <plurals name="songs_added_to_queue">
         <item quantity="one">Se añadió %1$d canción a la cola</item>
+        <item quantity="many">Se añadieron %1$d de canciones a la cola</item>
         <item quantity="other">Se añadieron %1$d canciones a la cola</item>
     </plurals>
     <plurals name="log_copied_line_count">
         <item quantity="one">Registro copiado · %1$d línea</item>
+        <item quantity="many">Registro copiado · %1$d de líneas</item>
         <item quantity="other">Registro copiado · %1$d líneas</item>
     </plurals>
     <string name="integrate_spotify_canvas">Configurar Spotify Canvas</string>
@@ -561,6 +574,7 @@
     <string name="verb_watching">Viendo</string>
     <plurals name="minute_count">
         <item quantity="one">%1$d minuto</item>
+        <item quantity="many">%1$d de minutos</item>
         <item quantity="other">%1$d minutos</item>
     </plurals>
     <string name="biggest_day_note">Tu día con más actividad fue el %1$s, con %2$s de reproducción.</string>
@@ -617,6 +631,7 @@
     <string name="replay_minutes_value">%1$s</string>
     <plurals name="replay_minutes_unit">
         <item quantity="one">%1$s minuto</item>
+        <item quantity="many">%1$s de minutos</item>
         <item quantity="other">%1$s minutos</item>
     </plurals>
     <string name="replay_mostly_around">, sobre todo cerca de las %1$s.</string>
@@ -643,14 +658,17 @@
     <string name="your_replay">Tu Replay</string>
     <plurals name="replay_artist_count">
         <item quantity="one">%1$s artista</item>
+        <item quantity="many">%1$s de artistas</item>
         <item quantity="other">%1$s artistas</item>
     </plurals>
     <plurals name="replay_play_count">
         <item quantity="one">%1$s reproducción</item>
+        <item quantity="many">%1$s de reproducciones</item>
         <item quantity="other">%1$s reproducciones</item>
     </plurals>
     <plurals name="replay_song_count">
         <item quantity="one">%1$s canción</item>
+        <item quantity="many">%1$s de canciones</item>
         <item quantity="other">%1$s canciones</item>
     </plurals>
     <string name="all_audio_folders">Todas las carpetas de audio</string>
@@ -757,6 +775,7 @@
     <string name="no_listening_history">ningún historial de reproducción</string>
     <plurals name="listening_month_count">
         <item quantity="one">%1$d mes de reproducciones</item>
+        <item quantity="many">%1$d de meses de reproducciones</item>
         <item quantity="other">%1$d meses de reproducciones</item>
     </plurals>
     <string name="no_local_albums">Todavía no hay archivos asociados a un álbum o playlist. Descarga un álbum o una playlist completa para que aparezca aquí.</string>
@@ -923,6 +942,7 @@
 
     <plurals name="track_count_plural">
         <item quantity="one">%1$d pista</item>
+        <item quantity="many">%1$d de pistas</item>
         <item quantity="other">%1$d pistas</item>
     </plurals>
 
@@ -1339,10 +1359,12 @@
     <string name="song_already_in_playlist">Ya está en la playlist</string>
     <plurals name="add_to_playlists_count">
         <item quantity="one">Añadir a %1$d playlist</item>
+        <item quantity="many">Añadir a %1$d de playlists</item>
         <item quantity="other">Añadir a %1$d playlists</item>
     </plurals>
     <plurals name="added_to_playlists_notice">
         <item quantity="one">Agregada a %1$d playlist</item>
+        <item quantity="many">Agregada a %1$d de playlists</item>
         <item quantity="other">Agregada a %1$d playlists</item>
     </plurals>
     <string name="party_queue_full">La cola está llena (máximo %d canciones en la fiesta)</string>
@@ -1434,6 +1456,7 @@
     <string name="spotify_import_unmatched">%1$d canciones no se encontraron en YouTube Music</string>
     <plurals name="spotify_import_partial">
         <item quantity="one">No se pudo leer toda la lista. Se añadió %1$d canción.</item>
+        <item quantity="many">No se pudo leer toda la lista. Se añadieron %1$d de canciones.</item>
         <item quantity="other">No se pudo leer toda la lista. Se añadieron %1$d canciones.</item>
     </plurals>
     <string name="playlist_add_partial_already">%1$d de %2$d canciones añadidas (%3$d ya estaban)</string>
@@ -1598,6 +1621,7 @@
     <string name="disable_spotify_canvas_subtitle">No usar nunca Spotify Canvas. Las portadas animadas vendrán de las demás fuentes</string>
     <plurals name="queue_removed_count">
         <item quantity="one">Se quitó %1$d canción</item>
+        <item quantity="many">Se quitaron %1$d de canciones</item>
         <item quantity="other">Se quitaron %1$d canciones</item>
     </plurals>
     <string name="queue_removed_song">Se quitó %1$s</string>
@@ -1693,15 +1717,17 @@
     <string name="profile_job_title">Android Developer • Music Producer</string>
     <string name="replay_year_albums">Albums you lived in</string>
     <plurals name="replay_year_albums_word">
-        <item quantity="one">album</item>
-        <item quantity="other">albums</item>
+        <item quantity="one">álbum</item>
+        <item quantity="many">de álbumes</item>
+        <item quantity="other">álbumes</item>
     </plurals>
     <string name="replay_year_all_day">Around the Clock</string>
     <string name="replay_year_all_day_detail">Morning, noon or night, something was playing.</string>
     <string name="replay_year_artist_start">Your top artist this year was…</string>
     <plurals name="replay_year_artists_word">
-        <item quantity="one">artist</item>
-        <item quantity="other">artists</item>
+        <item quantity="one">artista</item>
+        <item quantity="many">de artistas</item>
+        <item quantity="other">artistas</item>
     </plurals>
     <string name="replay_year_building">Building your year…</string>
     <string name="replay_ring_hint_fresh">Tu dopamina y adrenalina, %1$s</string>
@@ -1709,6 +1735,7 @@
     <string name="replay_ring_watched">Replay %1$s, todos los capítulos vistos</string>
     <plurals name="replay_ring_left">
         <item quantity="one">%1$d capítulo por ver</item>
+        <item quantity="many">%1$d de capítulos por ver</item>
         <item quantity="other">%1$d capítulos por ver</item>
     </plurals>
     <string name="replay_year_busiest_minutes">%1$s minutes of music in one day</string>
@@ -1730,8 +1757,9 @@
     <string name="replay_year_minutes_start">This year you listened for</string>
     <string name="replay_year_minutes_together">%1$s minutes together</string>
     <plurals name="replay_year_minutes_word">
-        <item quantity="one">minute</item>
-        <item quantity="other">minutes</item>
+        <item quantity="one">minuto</item>
+        <item quantity="many">de minutos</item>
+        <item quantity="other">minutos</item>
     </plurals>
     <string name="replay_year_months">Your year, month by month</string>
     <string name="replay_year_mute">Mute the story</string>
@@ -1741,13 +1769,15 @@
     <string name="replay_year_opener_end">in TUNE 13</string>
     <string name="replay_year_opener_start">Your</string>
     <plurals name="replay_year_played_times">
-        <item quantity="one">Played %1$s time</item>
-        <item quantity="other">Played %1$s times</item>
+        <item quantity="one">Reproducido %1$s vez</item>
+        <item quantity="many">Reproducido %1$s de veces</item>
+        <item quantity="other">Reproducido %1$s veces</item>
     </plurals>
     <string name="replay_year_song_start">And your song of the year…</string>
     <plurals name="replay_year_songs_word">
-        <item quantity="one">song</item>
-        <item quantity="other">songs</item>
+        <item quantity="one">canción</item>
+        <item quantity="many">de canciones</item>
+        <item quantity="other">canciones</item>
     </plurals>
     <string name="replay_year_summary_artists">Top artists</string>
     <string name="replay_year_summary_minutes">Minutes listened</string>
@@ -1963,12 +1993,14 @@
     <string name="audiobooks_history_yesterday">Ayer</string>
     <plurals name="audiobooks_history_days_ago">
         <item quantity="one">hace %1$d día</item>
+        <item quantity="many">hace %1$d días</item>
         <item quantity="other">hace %1$d días</item>
     </plurals>
     <string name="audiobooks_history_left">quedan %1$s</string>
     <string name="audiobooks_history_left_less">Queda menos de un minuto</string>
     <plurals name="audiobooks_history_finished">
         <item quantity="one">%1$d libro terminado</item>
+        <item quantity="many">%1$d de libros terminados</item>
         <item quantity="other">%1$d libros terminados</item>
     </plurals>
     <string name="audiobooks_history_none_finished">Aún no hay libros terminados</string>
@@ -1993,10 +2025,12 @@
     <string name="feeds_episodes">Episodios</string>
     <plurals name="feeds_episode_count">
         <item quantity="one">%1$d episodio</item>
+        <item quantity="many">%1$d de episodios</item>
         <item quantity="other">%1$d episodios</item>
     </plurals>
     <plurals name="feeds_unheard">
         <item quantity="one">%1$d sin escuchar</item>
+        <item quantity="many">%1$d sin escuchar</item>
         <item quantity="other">%1$d sin escuchar</item>
     </plurals>
     <string name="feeds_unsubscribe">Cancelar suscripción</string>
@@ -2010,6 +2044,7 @@
     <string name="feeds_unsubscribe_confirm_message">El feed sale de tu estantería y las marcas de escucha de sus episodios se van con él.</string>
     <plurals name="feeds_count">
         <item quantity="one">%1$d feed</item>
+        <item quantity="many">%1$d de feeds</item>
         <item quantity="other">%1$d feeds</item>
     </plurals>
     <string name="feeds_section_expand">Mostrar pódcast</string>

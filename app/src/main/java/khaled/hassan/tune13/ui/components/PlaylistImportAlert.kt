@@ -148,7 +148,7 @@ fun PlaylistImportAlert(
             val partial = read?.let { got ->
                 val capped = got.capped
                 when {
-                    capped != null -> context.getString(R.string.apple_music_import_page_cap, capped)
+                    capped != null -> capped.let { n -> context.getString(R.string.apple_music_import_page_cap, n) }
                     got.declared != null && got.declared > got.read ->
                         context.getString(R.string.queue_playlist_added, got.read, got.declared)
                     got.stopped -> context.resources.getQuantityString(

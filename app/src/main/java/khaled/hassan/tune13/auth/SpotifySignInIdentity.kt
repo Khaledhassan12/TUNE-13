@@ -127,7 +127,11 @@ internal fun applySpotifySignInIdentity(webView: WebView, settings: WebSettings)
         }
     }
 
-    if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
+    // By name, not by constant: androidx.webkit marks REQUESTED_WITH_HEADER_ALLOW_LIST
+    // @RestrictTo(LIBRARY_GROUP) and deprecated, so reading the field is a restricted-API
+    // access and the field can go away. The feature name is the stable part, and
+    // isFeatureSupported() takes the name as its argument anyway.
+    if (WebViewFeature.isFeatureSupported("REQUESTED_WITH_HEADER_ALLOW_LIST")) {
         runCatching { WebSettingsCompat.setRequestedWithHeaderOriginAllowList(settings, emptySet()) }
     }
 
