@@ -114,6 +114,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -3553,11 +3554,13 @@ private fun Tune13App(
                     blocked = pageOnTop,
                     modifier = Modifier
                         .fillMaxSize()
-                        // A tab with a page over it draws nothing: a whole page
-                        // of GPU time per frame for nobody to see, which is the
-                        // rule [coveredByPlayer] keeps for the player. On the
-                        // way in and out it draws at the page's own fade.
-                        .drawWithContent { if (tabAlpha > 0f) drawContent(alpha = tabAlpha) },
+                        // A tab with a page over it draws nothing at all: a
+                        // whole page of GPU time per frame for nobody to see,
+                        // which is the rule [coveredByPlayer] keeps for the
+                        // player. On the way in and out it draws at the page's
+                        // own fade.
+                        .alpha(tabAlpha)
+                        .drawWithContent { if (tabAlpha > 0f) drawContent() },
                 ) { tab ->
                     CompositionLocalProvider(
                         LocalPlayingBarsMotion provides (artworkMotion && tab == selectedTab && !pageOnTop),
