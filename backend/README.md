@@ -288,6 +288,11 @@ Check it with `curl https://<domain>/healthz`. Logs are in
 
 ## Deploying to Render
 
+> **What the app ships pointed at: not this.** TUNE-13's built-in party server
+> is the Cloudflare Worker in `deploy/party-server-cf`, which speaks the same
+> protocol, and every release since 1.20.0 ships pointed at it. Everything
+> below is how to run your own copy of this Go server instead.
+
 The blueprint is `render.yaml`, but Render reads blueprints from the repository
 root and this one lives in `backend/`. Either copy it up a level, or create the
 service by hand — which is one screen:
@@ -310,9 +315,11 @@ LISTEN_TOGETHER_SERVER=https://<service>.onrender.com
 That becomes `BuildConfig.LISTEN_TOGETHER_SERVER` and seeds the address box on
 the Listen Together screen. It is only a default — anything typed into that box
 wins and persists, so running your own copy of this server never means editing
-the build. `local.properties` is gitignored, so a fresh checkout builds with an
-empty default and simply asks for an address the first time the screen is
-opened.
+the build. `local.properties` is gitignored, so a fresh checkout builds with
+the Worker as its default; this line is what points that build somewhere else.
+A build made in CI takes the same value from the `LISTEN_TOGETHER_SERVER`
+secret, and an empty or missing one falls back to the Worker rather than to no
+address.
 
 Two things about Render specifically:
 

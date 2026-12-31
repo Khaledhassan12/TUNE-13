@@ -24,7 +24,8 @@
 #       app file, so check `git diff`.
 #
 #   ./switch-server.sh --revert
-#       Put all four back to what they were.
+#       Put all four back to the built-in addresses the tree ships: the
+#       Cloudflare Worker in deploy/party-server-cf.
 #
 # Every mode prints the change it makes before making it.
 set -uo pipefail
@@ -36,8 +37,17 @@ APP_GRADLE="$ROOT/app/build.gradle.kts"
 TV_GRADLE="$ROOT/tv/build.gradle.kts"
 PRESENCE="$ROOT/shared/src/jvmSharedMain/kotlin/khaled/hassan/tune13/data/presence/Presence.kt"
 
-ORIGINAL_FALLBACK="https://bitchord-listen-together.onrender.com"
-ORIGINAL_PRESENCE="https://api.bitchord.kushagrasingh.in/api/presence"
+# What --revert restores: the addresses the tree actually ships, which is the
+# Cloudflare Worker in deploy/party-server-cf.
+#
+# These used to be upstream's Render service and upstream's Go host. The Render
+# one now answers 503 "This service has been suspended by its owner", so a
+# revert to it pointed the app at a party server that could not answer, and
+# those two gradle fallbacks are what a build with no local.properties and no
+# CI secret compiles in. Restoring the Worker is the only revert that leaves the
+# app pointed somewhere that exists.
+BUILTIN_FALLBACK="https://tune13-party.khaledhassan12.workers.dev"
+BUILTIN_PRESENCE="https://tune13-party.khaledhassan12.workers.dev/api/presence"
 
 usage() { sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 
@@ -137,9 +147,9 @@ case "$MODE" in
       /^LISTEN_TOGETHER_SERVER=$/ { next }
       { print }
     ' "$LOCAL_PROPS" > "$LOCAL_PROPS.tmp" && mv "$LOCAL_PROPS.tmp" "$LOCAL_PROPS"
-    sed -i.bak-switch -E "s#^([[:space:]]*\?: )\"https?://[^\"]*\"[[:space:]]*\$#\1\"$ORIGINAL_FALLBACK\"#" "$APP_GRADLE" "$TV_GRADLE"
+    sed -i.bak-switch -E "s#^([[:space:]]*\?: )\"https?://[^\"]*\"[[:space:]]*\$#\1\"$BUILTIN_FALLBACK\"#" "$APP_GRADLE" "$TV_GRADLE"
     rm -f "$APP_GRADLE.bak-switch" "$TV_GRADLE.bak-switch"
-    sed -i.bak-switch -E "s#const val ENDPOINT = \"https?://[^\"]*\"#const val ENDPOINT = \"$ORIGINAL_PRESENCE\"#" "$PRESENCE"
+    sed -i.bak-switch -E "s#const val ENDPOINT = \"https?://[^\"]*\"#const val ENDPOINT = \"$BUILTIN_PRESENCE\"#" "$PRESENCE"
     rm -f "$PRESENCE.bak-switch"
     echo "Put back: local.properties cleared, both gradle fallbacks and Presence.kt restored."
     echo "Nothing to commit: 'git status' should show no change under app/, tv/ or shared/." ;;
