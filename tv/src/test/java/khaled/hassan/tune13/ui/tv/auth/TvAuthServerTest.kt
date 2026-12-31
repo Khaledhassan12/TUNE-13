@@ -81,11 +81,24 @@ class TvAuthServerTest {
             connection.readTimeout = 5_000
             if (cookie != null) connection.setRequestProperty("Cookie", cookie)
             if (body != null) {
+                val bytes = body.toByteArray()
+                // A browser sends a form post with a Content-Length. Without this
+                // the JDK's HttpURLConnection sends it chunked instead, which the
+                // server does not read - it is a hand-rolled HTTP/1.1 server that
+                // reads exactly what Content-Length says - so the two sides get
+                // out of step and the next read fails on the socket.
+                connection.setFixedLengthStreamingMode(bytes.size)
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
-                connection.outputStream.use { it.write(body.toByteArray()) }
+                connection.outputStream.use { it.write(bytes) }
             }
-            val status = connection.responseCode
+            val status = try {
+                connection.responseCode
+            } catch (e: java.io.IOException) {
+                // The message is the whole diagnosis when this fails, and a bare
+                // SocketException in the report says only that something broke.
+                throw AssertionError("$method $path failed: $e", e)
+            }
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val text = stream?.bufferedReader()?.use { it.readText() } ?: ""
             val setCookie = connection.headerFields.entries
