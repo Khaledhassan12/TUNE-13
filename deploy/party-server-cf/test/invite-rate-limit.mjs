@@ -64,9 +64,14 @@ function identity(name) {
   return { userId: `user-${suffix}`, deviceId: `dev-${suffix}`, displayName: name };
 }
 
-/** An address of this run's own, from the range reserved for documentation. */
+// This script's own slice of 198.51.100.0/24, handed out one address at a
+// time: `npm run test:rate-limit` runs all three scripts against one server,
+// the create ceiling is per address, and a random draw inside a script can
+// hand two phases the same address - which spends one phase's allowance on
+// the other and fails a check for a reason that is not in the code.
+let nextAddress = 121;
 function address() {
-  return `198.51.100.${Math.floor(Math.random() * 254) + 1}`;
+  return `198.51.100.${nextAddress++}`;
 }
 
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTUVWXYZ';
