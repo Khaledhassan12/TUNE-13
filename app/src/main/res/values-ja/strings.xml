@@ -1884,6 +1884,8 @@
     <string name="auto_play_on_bluetooth_connection">Bluetooth接続時に自動再生</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">Bluetoothのヘッドホンやスピーカーが接続されたら再生を再開します（自分で一時停止した場合を除く）</string>
+    <string name="resume_on_open">アプリを開いたら再生を開始</string>
+    <string name="resume_on_open_subtitle">前回止めた曲の位置に戻って再生します。オフでも曲には戻りますが、一時停止のままです。</string>
     <string name="connect_track_not_portable">この曲は%1$sで再生できません</string>
     <string name="connect_now_playing_here">%1$sからここで再生中</string>
     <string name="connect_pair_title">%1$sとペア設定しますか？</string>

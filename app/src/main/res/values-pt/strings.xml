@@ -1919,6 +1919,8 @@
     <string name="auto_play_on_bluetooth_connection">Reprodução automática ao conectar Bluetooth</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">Retoma a reprodução quando fones ou uma caixa de som Bluetooth se conectam, a menos que você tenha pausado</string>
+    <string name="resume_on_open">Começar a tocar ao abrir o app</string>
+    <string name="resume_on_open_subtitle">Volta à última faixa de onde você parou e a reproduz. Desativado, a faixa ainda volta, mas pausada.</string>
     <string name="connect_track_not_portable">Esta faixa não pode ser reproduzida em %1$s</string>
     <string name="connect_now_playing_here">Reproduzindo aqui, a partir de %1$s</string>
     <string name="connect_pair_title">Parear com %1$s?</string>

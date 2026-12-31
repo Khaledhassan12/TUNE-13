@@ -358,6 +358,7 @@ fun SettingsScreen(
     val hideStatusBarInPlayer by AppSettings.hideStatusBarInPlayer.collectAsStateWithLifecycle()
     val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
     val autoPlayOnBluetoothConnection by AppSettings.autoPlayOnBluetoothConnection.collectAsStateWithLifecycle()
+    val resumeOnOpen by AppSettings.resumeOnOpen.collectAsStateWithLifecycle()
     val showQueueHistory by AppSettings.showQueueHistory.collectAsStateWithLifecycle()
     val swipeToPlayNext by AppSettings.swipeToPlayNext.collectAsStateWithLifecycle()
     val dontRepeatSuggestions by AppSettings.dontRepeatSuggestions.collectAsStateWithLifecycle()
@@ -1254,6 +1255,24 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setAutoPlayOnBluetoothConnection(!autoPlayOnBluetoothConnection) },
+                )
+            }
+            // Says what it does rather than what it is: the app comes back to
+            // the last song either way, and this switch decides only whether it
+            // starts on its own.
+            val resumeOnOpenTitle = stringResource(R.string.resume_on_open)
+            row(resumeOnOpenTitle, "resume", "start", "open", "launch", "last", "song", "auto") {
+                SettingsRow(
+                    icon = Tune13Icons.Play,
+                    title = resumeOnOpenTitle,
+                    subtitle = stringResource(R.string.resume_on_open_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = resumeOnOpen,
+                            onCheckedChange = AppSettings::setResumeOnOpen,
+                        )
+                    },
+                    onClick = { AppSettings.setResumeOnOpen(!resumeOnOpen) },
                 )
             }
             val spatialAudioTitle = stringResource(R.string.spatial_audio)

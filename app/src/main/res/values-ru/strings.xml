@@ -1957,6 +1957,8 @@
     <string name="auto_play_on_bluetooth_connection">Автовоспроизведение при подключении Bluetooth</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">Возобновляет воспроизведение при подключении Bluetooth-наушников или колонки, если вы не ставили паузу сами</string>
+    <string name="resume_on_open">Начинать воспроизведение при открытии приложения</string>
+    <string name="resume_on_open_subtitle">Возвращается к последнему треку с места, где вы остановились, и включает его. Если выключено, трек всё равно вернётся, но на паузе.</string>
     <string name="connect_track_not_portable">Этот трек нельзя воспроизвести на %1$s</string>
     <string name="connect_now_playing_here">Играет здесь, с %1$s</string>
     <string name="connect_pair_title">Выполнить сопряжение с %1$s?</string>

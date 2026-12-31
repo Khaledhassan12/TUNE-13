@@ -1823,6 +1823,8 @@
     <string name="auto_play_on_bluetooth_connection">Tự động phát khi kết nối Bluetooth</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">Tiếp tục phát khi tai nghe hoặc loa Bluetooth kết nối, trừ khi bạn tự tạm dừng</string>
+    <string name="resume_on_open">Bắt đầu phát khi mở ứng dụng</string>
+    <string name="resume_on_open_subtitle">Quay lại bài hát cuối cùng đúng chỗ bạn dừng và phát tiếp. Nếu tắt, bài hát vẫn quay lại nhưng ở trạng thái tạm dừng.</string>
     <string name="connect_track_not_portable">Không thể phát bài này trên %1$s</string>
     <string name="connect_now_playing_here">Đang phát tại đây, từ %1$s</string>
     <string name="connect_pair_title">Ghép đôi với %1$s?</string>

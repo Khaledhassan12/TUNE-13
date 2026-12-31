@@ -1745,6 +1745,8 @@
     <string name="auto_play_on_bluetooth_connection">블루투스 연결 시 자동 재생</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">블루투스 헤드폰이나 스피커가 연결되면 재생을 다시 시작합니다. 직접 일시정지한 경우는 제외됩니다</string>
+    <string name="resume_on_open">앱을 열면 재생 시작</string>
+    <string name="resume_on_open_subtitle">마지막으로 멈춘 곡의 위치로 돌아가 재생합니다. 끄면 곡으로는 돌아가지만 일시정지 상태로 남습니다.</string>
     <string name="connect_track_not_portable">이 곡은 %1$s에서 재생할 수 없습니다</string>
     <string name="connect_now_playing_here">%1$s에서 가져와 여기에서 재생 중</string>
     <string name="connect_pair_title">%1$s와(과) 페어링할까요?</string>

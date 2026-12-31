@@ -1977,6 +1977,8 @@
     <string name="auto_play_on_bluetooth_connection">Autoodtwarzanie po połączeniu Bluetooth</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">Wznawia odtwarzanie po połączeniu słuchawek lub głośnika Bluetooth, chyba że sam je wstrzymałeś</string>
+    <string name="resume_on_open">Zacznij odtwarzać po otwarciu aplikacji</string>
+    <string name="resume_on_open_subtitle">Wraca do ostatniego utworu w miejscu, w którym go zostawiłeś, i odtwarza go. Wyłączone: utwór nadal wraca, tylko wstrzymany.</string>
     <string name="connect_track_not_portable">Tego utworu nie można odtworzyć na %1$s</string>
     <string name="connect_now_playing_here">Odtwarzanie tutaj, z %1$s</string>
     <string name="connect_pair_title">Sparować z %1$s?</string>

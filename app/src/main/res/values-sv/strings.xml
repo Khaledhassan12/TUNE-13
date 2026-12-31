@@ -1635,6 +1635,8 @@
     <string name="source_proxy_test">Testa den här källans proxy</string>
     <string name="auto_play_on_bluetooth_connection">Spela automatiskt vid Bluetooth-anslutning</string>
     <string name="auto_play_on_bluetooth_connection_subtitle">Återupptar uppspelningen när Bluetooth-hörlurar eller en högtalare ansluts, om du inte pausade själv</string>
+    <string name="resume_on_open">Börja spela när appen öppnas</string>
+    <string name="resume_on_open_subtitle">Går tillbaka till senaste låten där du slutade och spelar den. Avstängt kommer låten ändå tillbaka, men pausad.</string>
     <string name="connect_track_not_portable">Det här spåret kan inte spelas på %1$s</string>
     <string name="connect_now_playing_here">Spelas här, från %1$s</string>
     <string name="connect_pair_title">Parkoppla med %1$s?</string>

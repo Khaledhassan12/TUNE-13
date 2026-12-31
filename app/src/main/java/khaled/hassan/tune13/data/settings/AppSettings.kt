@@ -599,6 +599,18 @@ object AppSettings {
     /** Automatically resume playback when a Bluetooth audio device connects. */
     val autoPlayOnBluetoothConnection = MutableStateFlow(false)
 
+    /**
+     * Whether opening the app starts the song it comes back to.
+     *
+     * On by default, because that is the behaviour that was there before the
+     * switch: a phone that killed the app mid-song picks the song up when the
+     * app is next opened. Off, the app still comes back to that song at the
+     * position it stopped at - see [khaled.hassan.tune13.playback.LastPlayed] -
+     * and waits to be asked. The switch only governs the starting, which is
+     * [khaled.hassan.tune13.playback.PlaybackRecovery]'s half.
+     */
+    val resumeOnOpen = MutableStateFlow(true)
+
     /** Whether the queue is held in shuffled order (Mix button). */
     val shuffleEnabled = MutableStateFlow(false)
 
@@ -1553,6 +1565,7 @@ object AppSettings {
         }.getOrDefault(AppFont.DEFAULT)
         autoplay.value = prefs.getBoolean(KEY_AUTOPLAY, true)
         autoPlayOnBluetoothConnection.value = prefs.getBoolean(KEY_AUTO_PLAY_ON_BLUETOOTH_CONNECTION, false)
+        resumeOnOpen.value = prefs.getBoolean(KEY_RESUME_ON_OPEN, true)
         shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
@@ -1845,6 +1858,11 @@ object AppSettings {
     fun setAutoPlayOnBluetoothConnection(value: Boolean) {
         autoPlayOnBluetoothConnection.value = value
         prefs.edit().putBoolean(KEY_AUTO_PLAY_ON_BLUETOOTH_CONNECTION, value).apply()
+    }
+
+    fun setResumeOnOpen(value: Boolean) {
+        resumeOnOpen.value = value
+        prefs.edit().putBoolean(KEY_RESUME_ON_OPEN, value).apply()
     }
 
     fun setShuffleEnabled(value: Boolean) {
@@ -3350,6 +3368,7 @@ object AppSettings {
     private const val KEY_APP_FONT = "app_font"
     private const val KEY_AUTOPLAY = "autoplay"
     private const val KEY_AUTO_PLAY_ON_BLUETOOTH_CONNECTION = "auto_play_on_bluetooth_connection"
+    private const val KEY_RESUME_ON_OPEN = "resume_on_open"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
     private const val KEY_REPEAT_MODE = "repeat_mode"
     private const val KEY_NERD_STATS = "show_nerd_stats"

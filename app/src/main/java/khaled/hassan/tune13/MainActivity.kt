@@ -238,6 +238,7 @@ import khaled.hassan.tune13.playback.MusicLink
 import khaled.hassan.tune13.playback.OriginalVersion
 import khaled.hassan.tune13.playback.PlayerDeepLink
 import khaled.hassan.tune13.playback.PlaybackRecovery
+import khaled.hassan.tune13.playback.ResumeOnOpen
 import khaled.hassan.tune13.playback.QueueBuilder
 import khaled.hassan.tune13.playback.QueueCoordinator
 import khaled.hassan.tune13.playback.QueueCoordinator.asQueueEntry
@@ -1315,7 +1316,11 @@ private fun Tune13App(
     LaunchedEffect(controller) {
         val live = controller ?: return@LaunchedEffect
         if (live.mediaItemCount == 0 || live.isPlaying) return@LaunchedEffect
-        if (!PlaybackRecovery.takeResume()) return@LaunchedEffect
+        // The switch decides the starting only; the song and its position come
+        // back either way, from LastPlayed. The queued resume is spent inside
+        // [ResumeOnOpen] before the switch is read, so turning the switch back
+        // on later cannot start a song that was queued while it was off.
+        if (!ResumeOnOpen.shouldStart(AppSettings.resumeOnOpen.value)) return@LaunchedEffect
         live.play()
         PlaybackKilledNotice.asking = PlaybackRecovery.takeNotice()
     }

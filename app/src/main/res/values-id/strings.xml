@@ -1883,6 +1883,8 @@
     <string name="auto_play_on_bluetooth_connection">Putar otomatis saat Bluetooth tersambung</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">Melanjutkan pemutaran saat headphone atau speaker Bluetooth tersambung, kecuali Anda menjedanya sendiri</string>
+    <string name="resume_on_open">Mulai memutar saat aplikasi dibuka</string>
+    <string name="resume_on_open_subtitle">Kembali ke lagu terakhir di posisi terakhir dan memutarnya. Jika dimatikan, lagu tetap kembali, hanya dalam keadaan jeda.</string>
     <string name="connect_track_not_portable">Lagu ini tidak bisa diputar di %1$s</string>
     <string name="connect_now_playing_here">Diputar di sini, dari %1$s</string>
     <string name="connect_pair_title">Sambungkan dengan %1$s?</string>

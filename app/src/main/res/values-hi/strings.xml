@@ -1909,6 +1909,8 @@
     <string name="auto_play_on_bluetooth_connection">Bluetooth कनेक्ट होने पर ऑटो-प्ले</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">Bluetooth हेडफ़ोन या स्पीकर कनेक्ट होने पर प्लेबैक फिर से शुरू करता है, जब तक आपने इसे खुद रोका न हो</string>
+    <string name="resume_on_open">ऐप खुलने पर चलाना शुरू करें</string>
+    <string name="resume_on_open_subtitle">पिछले गाने को जहाँ छोड़ा था वहीं से लौटाकर चलाता है। बंद होने पर गाना फिर भी लौटता है, बस रुका हुआ।</string>
     <string name="connect_track_not_portable">यह ट्रैक %1$s पर नहीं चल सकता</string>
     <string name="connect_now_playing_here">%1$s से यहाँ चल रहा है</string>
     <string name="connect_pair_title">%1$s के साथ पेयर करें?</string>

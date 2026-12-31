@@ -1865,6 +1865,8 @@
     <string name="auto_play_on_bluetooth_connection">連接藍牙時自動播放</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">藍牙耳機或喇叭連接時繼續播放，除非是你自己暫停的</string>
+    <string name="resume_on_open">開啟 App 時開始播放</string>
+    <string name="resume_on_open_subtitle">回到上次停止的那首歌和位置並開始播放。關閉後歌曲仍會回來，只是維持暫停。</string>
     <string name="connect_track_not_portable">此曲目無法在%1$s上播放</string>
     <string name="connect_now_playing_here">正在此處播放，來自%1$s</string>
     <string name="connect_pair_title">要與%1$s配對嗎？</string>

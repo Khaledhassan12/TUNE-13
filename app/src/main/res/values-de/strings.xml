@@ -1909,6 +1909,8 @@
     <string name="auto_play_on_bluetooth_connection">Automatisch abspielen bei Bluetooth-Verbindung</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">Setzt die Wiedergabe fort, wenn sich Bluetooth-Kopfhörer oder ein Lautsprecher verbinden – außer du hast selbst pausiert</string>
+    <string name="resume_on_open">Beim Öffnen der App abspielen</string>
+    <string name="resume_on_open_subtitle">Kehrt zum zuletzt gehörten Lied an der Stelle zurück und spielt es ab. Ausgeschaltet kommt das Lied weiterhin zurück, nur pausiert.</string>
     <string name="connect_track_not_portable">Dieser Titel kann auf %1$s nicht abgespielt werden</string>
     <string name="connect_now_playing_here">Wiedergabe hier, von %1$s</string>
     <string name="connect_pair_title">Mit %1$s koppeln?</string>

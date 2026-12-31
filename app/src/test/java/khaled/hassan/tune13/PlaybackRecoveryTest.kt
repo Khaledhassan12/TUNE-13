@@ -3,6 +3,7 @@ package khaled.hassan.tune13
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import khaled.hassan.tune13.playback.PlaybackRecovery
+import khaled.hassan.tune13.playback.ResumeOnOpen
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -113,6 +114,26 @@ class PlaybackRecoveryTest {
         now += 2 * 60 * 60 * 1000L
         restart()
         assertTrue(PlaybackRecovery.takeResume())
+    }
+
+    /**
+     * The switch governs the starting and nothing else, and it does not leave a resume behind
+     * for later: somebody who turns it off, opens the app, and turns it back on has decided twice
+     * that the app should not start by itself, and neither decision may be undone by the other.
+     */
+    @Test
+    fun theSwitchDecidesTheStartAndSpendsTheResumeEitherWay() {
+        PlaybackRecovery.notePlaying(true)
+        restart()
+        assertFalse("off must not start the song", ResumeOnOpen.shouldStart(switchOn = false))
+        assertFalse(
+            "the resume queued while the switch was off must not fire when it is turned back on",
+            ResumeOnOpen.shouldStart(switchOn = true),
+        )
+
+        PlaybackRecovery.notePlaying(true)
+        restart()
+        assertTrue("on starts the song the app came back to", ResumeOnOpen.shouldStart(switchOn = true))
     }
 
     @Test
