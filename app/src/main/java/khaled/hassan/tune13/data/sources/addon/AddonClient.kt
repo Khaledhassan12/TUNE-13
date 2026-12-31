@@ -80,6 +80,21 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
     @Volatile
     private var authRequired = false
 
+    /**
+     * How many fresh tokens this addon has been given in a row, each because it
+     * said the one before was `expired` or `invalid_token`, with no successful
+     * answer in between.
+     *
+     * Without a ceiling, an addon that answers that way to every request makes
+     * this app mint a hardware key and call the verification service again and
+     * again — for one track, for every track. After [MAX_AUTH_REFRESHES] the
+     * addon is treated as refusing: nothing more is minted until an answer
+     * succeeds or the app restarts, and the listener sees the same rejection
+     * they were already seeing. Reset by any successful response, so an honest
+     * addon that really did have a stale token is never held back.
+     */
+    private var authRefreshes = 0
+
     // ── Manifest ──────────────────────────────────────────────────────────
 
     /**
@@ -407,9 +422,11 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
                         ?.header("WWW-Authenticate")
                         ?.takeIf { it.trimStart().startsWith("Tune 13", ignoreCase = true) }
                     when {
-                        response.isSuccessful ->
+                        response.isSuccessful -> {
+                            authRefreshes = 0
                             return@withContext response.body?.string()?.takeIf { it.isNotBlank() }
                                 ?: throw AddonException("Empty response")
+                        }
                         authChallenge != null -> {
                             if (!authAllowed) {
                                 throw AddonException("Addon redirected to another host and asked for credentials")
@@ -418,7 +435,13 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
                             when {
                                 authRetries >= 2 -> throw AddonException(AddonAuth.rejectionMessage(code))
                                 auth.isEmpty() -> authRequired = true
-                                code == "expired" || code == "invalid_token" -> rejectedToken = auth[AddonAuth.TOKEN_HEADER]
+                                code == "expired" || code == "invalid_token" -> {
+                                    if (authRefreshes >= MAX_AUTH_REFRESHES) {
+                                        throw AddonException(AddonAuth.rejectionMessage(code))
+                                    }
+                                    rejectedToken = auth[AddonAuth.TOKEN_HEADER]
+                                    authRefreshes++
+                                }
                                 else -> throw AddonException(AddonAuth.rejectionMessage(code))
                             }
                             authRetries++
@@ -455,8 +478,7 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
      */
     private suspend fun authHeaders(url: String, rejectedToken: String?): Map<String, String> {
         val parsed = url.toHttpUrlOrNull() ?: throw AddonException("Invalid addon URL")
-        val loopback = parsed.host == "localhost" || parsed.host == "127.0.0.1" || parsed.host == "::1"
-        if (!parsed.isHttps && !loopback) {
+        if (!parsed.isHttps && !isLoopbackHost(parsed.host)) {
             throw AddonException("This addon asks for Tune 13 verification but isn't using HTTPS")
         }
         return AddonAuth.headersFor(parsed.host, rejectedToken)
@@ -493,6 +515,7 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
         streams.clear()
         quietUntilMs = 0L
         authRequired = false
+        authRefreshes = 0
     }
 
     /**
@@ -603,6 +626,9 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
         private const val MAX_RETRIES = 2
         private const val MAX_REDIRECTS = 3
 
+        /** Consecutive fresh tokens one addon may cost before it is treated as refusing. See [authRefreshes]. */
+        private const val MAX_AUTH_REFRESHES = 3
+
         /** [body]'s "send again now": an auth handshake, not back-pressure. */
         private const val RETRY_NOW = -1L
 
@@ -655,6 +681,43 @@ class AddonClient(rawBaseUrl: String, private val pickedQuality: String? = null)
 /** Resolve a redirect against the URL that produced it; null when unusable. */
 internal fun addonRedirectTarget(currentUrl: String, location: String): String? =
     currentUrl.toHttpUrlOrNull()?.resolve(location)?.toString()
+
+/**
+ * Whether [host] is this device's own machine.
+ *
+ * The one place the credential rules decide it: a plain-HTTP address is refused
+ * for anything carrying [AddonAuth]'s token or proof, and for the verification
+ * service the tester code goes to, except on loopback where the traffic never
+ * leaves the phone. Both sides ask here so the two answers cannot drift apart.
+ */
+internal fun isLoopbackHost(host: String): Boolean =
+    host == "localhost" || host == "127.0.0.1" || host == "::1" || host == "[::1]"
+
+/**
+ * A URL with any token-like path segment masked, for a log line.
+ *
+ * This protocol puts a user's private token in the path (`https://host/{token}/…`)
+ * and so do many stream backends, which is why [AddonClient.redact] hides the
+ * path of an addon address outright. A stream URL cannot be logged that way —
+ * its path is the diagnostic — so only the segments that look like a credential
+ * go: long, purely URL-safe characters, with digits and letters mixed, which no
+ * ordinary word or file name is. Query parameters are left alone; TrackLog
+ * already masks the ones that carry tokens by name.
+ */
+internal fun redactPathTokens(url: String): String {
+    val parsed = url.toHttpUrlOrNull() ?: return "***"
+    val path = parsed.pathSegments
+        .joinToString("/") { if (looksOpaque(it)) "***" else it }
+    val query = parsed.encodedQuery?.let { "?$it" } ?: ""
+    return "${parsed.scheme}://${parsed.host}${if (path.isBlank()) "" else "/$path"}$query"
+}
+
+/** A path segment long enough to be a key rather than a name, and shaped like one. */
+private fun looksOpaque(segment: String): Boolean =
+    segment.length >= 16 &&
+        segment.all { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == '-' || it == '_' } &&
+        segment.any { it.isDigit() } &&
+        segment.any { it.isLetter() }
 
 /** Credentials may only follow a redirect that stays on the same host. */
 internal fun addonAuthStillAllowed(currentUrl: String, nextUrl: String): Boolean {

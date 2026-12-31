@@ -83,4 +83,36 @@ class SecretStoreTest {
             source.contains("SecretStore.open("),
         )
     }
+
+    /**
+     * The sources store holds addon addresses, and this protocol can put a
+     * user's per-addon token in one, so it is a credential store by another
+     * name and gets the same rule.
+     */
+    @Test
+    fun `the sources store opens the guarded store, never the plaintext fallback`() {
+        val source = File("src/main/java/khaled/hassan/tune13/data/sources/SourceRegistry.kt").readText()
+
+        assertFalse(
+            "SourceRegistry still opens EncryptedPrefs, whose fallback is a plaintext file",
+            source.contains("EncryptedPrefs.open("),
+        )
+        assertTrue(
+            "SourceRegistry does not go through SecretStore",
+            source.contains("SecretStore.open("),
+        )
+    }
+
+    /** The sources store keeps a boolean migration marker; the session store must round-trip it. */
+    @Test
+    fun `a boolean survives the session store like the other values`() {
+        val store = MemorySecretStore()
+        assertFalse(store.getBoolean("opt_in", false))
+
+        store.edit().putBoolean("opt_in", true).apply()
+        assertTrue(store.getBoolean("opt_in", false))
+
+        store.edit().remove("opt_in").apply()
+        assertTrue(store.getBoolean("opt_in", true))
+    }
 }

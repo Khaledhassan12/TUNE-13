@@ -35,6 +35,8 @@ internal interface SecretStore {
 
     fun getLong(key: String, fallback: Long): Long
 
+    fun getBoolean(key: String, fallback: Boolean = false): Boolean
+
     fun contains(key: String): Boolean
 
     fun edit(): Editor
@@ -42,6 +44,7 @@ internal interface SecretStore {
     interface Editor {
         fun putString(key: String, value: String?): Editor
         fun putLong(key: String, value: Long): Editor
+        fun putBoolean(key: String, value: Boolean): Editor
         fun remove(key: String): Editor
         fun apply()
         fun commit(): Boolean
@@ -88,9 +91,10 @@ internal interface SecretStore {
          * Takes over a fallback file: into memory first, deleted only once every
          * value has read back out of it.
          *
-         * AuthStore writes strings and one long, so those are the only types
-         * carried across; anything else in the file predates it and is left for
-         * the file to keep rather than silently dropped.
+         * AuthStore writes strings and one long and the sources store adds a
+         * boolean, so those are the types carried across; anything else in the
+         * file predates them and is left for the file to keep rather than
+         * silently dropped.
          */
         private fun adoptPlaintext(context: Context, plainName: String, into: MemorySecretStore) {
             val plain = context.getSharedPreferences(plainName, Context.MODE_PRIVATE)
@@ -105,6 +109,7 @@ internal interface SecretStore {
                     is String -> into.getString(key) != value
                     is Long -> into.getLong(key, Long.MIN_VALUE) != value
                     is Int -> into.getLong(key, Long.MIN_VALUE) != value.toLong()
+                    is Boolean -> into.getBoolean(key, !value) != value
                     else -> true
                 }
             }
@@ -139,6 +144,8 @@ private class EncryptedSecretStore(private val prefs: SharedPreferences) : Secre
 
     override fun getLong(key: String, fallback: Long): Long = prefs.getLong(key, fallback)
 
+    override fun getBoolean(key: String, fallback: Boolean): Boolean = prefs.getBoolean(key, fallback)
+
     override fun contains(key: String): Boolean = prefs.contains(key)
 
     override fun edit(): SecretStore.Editor = Editor(prefs.edit())
@@ -151,6 +158,8 @@ private class EncryptedSecretStore(private val prefs: SharedPreferences) : Secre
         }
 
         override fun putLong(key: String, value: Long): SecretStore.Editor = apply { editor.putLong(key, value) }
+
+        override fun putBoolean(key: String, value: Boolean): SecretStore.Editor = apply { editor.putBoolean(key, value) }
 
         override fun remove(key: String): SecretStore.Editor = apply { editor.remove(key) }
 
@@ -180,6 +189,9 @@ internal class MemorySecretStore : SecretStore {
     override fun getLong(key: String, fallback: Long): Long =
         synchronized(lock) { values[key] as? Long ?: fallback }
 
+    override fun getBoolean(key: String, fallback: Boolean): Boolean =
+        synchronized(lock) { values[key] as? Boolean ?: fallback }
+
     override fun contains(key: String): Boolean = synchronized(lock) { values.containsKey(key) }
 
     override fun edit(): SecretStore.Editor = Editor()
@@ -191,6 +203,7 @@ internal class MemorySecretStore : SecretStore {
                 when (value) {
                     is String -> values[key] = value
                     is Long -> values[key] = value
+                    is Boolean -> values[key] = value
                     is Int -> values[key] = value.toLong()
                 }
             }
@@ -212,6 +225,11 @@ internal class MemorySecretStore : SecretStore {
         }
 
         override fun putLong(key: String, value: Long): SecretStore.Editor = apply {
+            cleared.remove(key)
+            written[key] = value
+        }
+
+        override fun putBoolean(key: String, value: Boolean): SecretStore.Editor = apply {
             cleared.remove(key)
             written[key] = value
         }

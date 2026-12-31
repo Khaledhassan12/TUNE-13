@@ -1,10 +1,9 @@
 package khaled.hassan.tune13.data.sources
 
 import android.content.Context
-import android.content.SharedPreferences
 import android.net.Uri
 import android.util.Log
-import khaled.hassan.tune13.auth.EncryptedPrefs
+import khaled.hassan.tune13.auth.SecretStore
 import khaled.hassan.tune13.data.TrackLog
 import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.data.settings.permits
@@ -34,9 +33,11 @@ import java.util.UUID
 /**
  * One configured source: which protocol, which index.
  *
- * Stored in encrypted prefs — [baseUrl] is a module index the user called
- * "for my private use", not something to leave sitting in plain-text
- * SharedPreferences on a device someone else might get into.
+ * Stored in [SecretStore], which is encrypted on disk or memory-only for the
+ * session — [baseUrl] is a module index the user called "for my private use",
+ * and an addon's own address may carry a token in its path, neither of which is
+ * something to leave sitting in plain-text SharedPreferences on a device
+ * someone else might get into.
  */
 @Serializable
 data class SourceConfig(
@@ -139,7 +140,7 @@ object SourceRegistry {
 
     private const val TAG = "Tune 13"
 
-    private lateinit var prefs: SharedPreferences
+    private lateinit var prefs: SecretStore
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -147,15 +148,14 @@ object SourceRegistry {
     val configs = MutableStateFlow<List<SourceConfig>>(emptyList())
 
     /**
-     * Whether this launch could not open the store behind [configs].
+     * Whether the store behind [configs] is this session's memory only.
      *
-     * False until [init] has tried, because nothing has failed yet: a test, a
-     * preview, or a process that never ran [init] has no evidence either way.
-     * [init] raises it while it is opening the store and lowers it once the
-     * store is open, so reading true means exactly that the open threw. The
-     * sources screen says so when it does, which is the honest version of what
-     * [publish] already does quietly: it skips the write when the store is not
-     * open, so an addon added on such a launch is gone at the next one.
+     * False until [init] has opened the store, because a test, a preview, or a
+     * process that never ran [init] has no store to judge. [init] sets it from
+     * the store's own [SecretStore.persistent], so true means exactly that an
+     * addon added now is gone at the next launch — which is what the sources
+     * screen says. [publish] still writes while it is true, so the session the
+     * listener is in the middle of keeps working.
      */
     val storeUnavailable = MutableStateFlow(false)
 
@@ -175,8 +175,10 @@ object SourceRegistry {
         // configuration and is the only source a fresh install has.
         publish(builtInsWithoutStore(), persist = false)
         storeUnavailable.value = true
-        // Same repair and degradation as AuthStore; see EncryptedPrefs.
-        prefs = EncryptedPrefs.open(context, "tune13_sources", "tune13_sources_plain")
+        // Same store as the addon token and the account credentials: encrypted on
+        // disk, and memory for the session rather than a plaintext file when the
+        // Keystore cannot be used. See SecretStore.
+        prefs = SecretStore.open(context, "tune13_sources", "tune13_sources_plain")
 
         val stored = prefs.getString(KEY_SOURCES, null)?.let(::decodeStored) ?: emptyList()
         val jioOptInMigrationDone = prefs.getBoolean(KEY_JIOSAAVN_OPT_IN_V1, false)
@@ -193,7 +195,10 @@ object SourceRegistry {
                 .putBoolean(KEY_JIOSAAVN_OPT_IN_V1, true)
                 .apply()
         }
-        storeUnavailable.value = false
+        // True when the store is this session's memory: what the screen says is
+        // then exactly right — changes are kept until the app closes and no
+        // further.
+        storeUnavailable.value = !prefs.persistent
     }
 
     /**
