@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -66,6 +67,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val contextResources = LocalResources.current
     val scope = rememberCoroutineScope()
     val layer = rememberGraphicsLayer()
     var picture by remember { mutableStateOf<Bitmap?>(null) }
@@ -166,7 +168,7 @@ fun ReplayYearShareSheet(year: ReplayYear, slide: YearSlide, onDismiss: () -> Un
                 scope.launch {
                     val uri = cacheForSharing(context, image, fileName = "replay-year.png") ?: return@launch
                     context.startActivity(
-                        Intent.createChooser(sendIntent(uri), context.getString(R.string.share_your_replay)),
+                        Intent.createChooser(sendIntent(uri), contextResources.getString(R.string.share_your_replay)),
                     )
                     onDismiss()
                 }

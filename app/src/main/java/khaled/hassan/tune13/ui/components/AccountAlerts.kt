@@ -44,6 +44,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -202,6 +203,7 @@ fun ResonanceLoginAlert(
 @Composable
 fun ResonanceLoginDialog(hazeState: HazeState, onClose: () -> Unit) {
     val context = LocalContext.current
+    val contextResources = LocalResources.current
     val scope = rememberCoroutineScope()
     var serverInput by remember { mutableStateOf(AppSettings.resonanceServer.value) }
     var usernameInput by remember { mutableStateOf(AppSettings.resonanceUsername.value) }
@@ -232,7 +234,7 @@ fun ResonanceLoginDialog(hazeState: HazeState, onClose: () -> Unit) {
                     if (server.startsWith("http://", ignoreCase = true) &&
                         !khaled.hassan.tune13.data.sources.cleartextPermitted(server)
                     ) {
-                        error = context.getString(R.string.resonance_https_required)
+                        error = contextResources.getString(R.string.resonance_https_required)
                         return@launch
                     }
                     val ok = ResonanceManager.checkCredentials(server, username, apiKey)
@@ -243,10 +245,10 @@ fun ResonanceLoginDialog(hazeState: HazeState, onClose: () -> Unit) {
                         AppSettings.setResonanceEnabled(true)
                         onClose()
                     } else {
-                        error = context.getString(R.string.resonance_invalid)
+                        error = contextResources.getString(R.string.resonance_invalid)
                     }
                 } catch (e: Exception) {
-                    error = e.message ?: context.getString(R.string.login_failed)
+                    error = e.message ?: contextResources.getString(R.string.login_failed)
                 } finally {
                     loading = false
                 }
@@ -598,6 +600,7 @@ fun ServerEditorHost(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val contextResources = LocalResources.current
     val scope = rememberCoroutineScope()
     val states = remember { fields.map { mutableStateOf(it.initial) } }
     var status by remember { mutableStateOf<String?>(null) }
@@ -627,13 +630,13 @@ fun ServerEditorHost(
             scope.launch {
                 onTest(values).fold(
                     onSuccess = {
-                        status = context.getString(R.string.connected)
+                        status = contextResources.getString(R.string.connected)
                         statusIsGood = true
                     },
                     onFailure = {
-                        status = context.getString(
+                        status = contextResources.getString(
                             testFailedRes,
-                            it.message ?: context.getString(R.string.failed),
+                            it.message ?: contextResources.getString(R.string.failed),
                         )
                         statusIsGood = false
                     },

@@ -72,6 +72,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -97,6 +98,7 @@ internal fun AndroidLyricsShareSheet(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val contextResources = LocalResources.current
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
 
@@ -398,7 +400,7 @@ internal fun AndroidLyricsShareSheet(
                                     saved = false
                                 } else {
                                     context.startActivity(
-                                        Intent.createChooser(send, context.getString(R.string.share_your_lyrics)),
+                                        Intent.createChooser(send, contextResources.getString(R.string.share_your_lyrics)),
                                     )
                                 }
                             }

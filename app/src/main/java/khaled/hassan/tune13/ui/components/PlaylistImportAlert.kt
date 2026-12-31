@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -104,6 +105,7 @@ fun PlaylistImportAlert(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val contextResources = LocalResources.current
     val scope = rememberCoroutineScope()
     var source by remember { mutableStateOf(ImportSource.SPOTIFY) }
     var link by remember { mutableStateOf("") }
@@ -137,20 +139,20 @@ fun PlaylistImportAlert(
             // A song the playlist lists twice comes in once, whichever service it came from.
             // The count shown while reading still comes from what the service actually sent.
             val unique = distinctTracks(tracks)
-            status = context.getString(R.string.spotify_import_matching, 0, unique.size)
+            status = contextResources.getString(R.string.spotify_import_matching, 0, unique.size)
             val (songs, missed) = SpotifyImporter.resolveToSongs(unique, language) { done, total ->
-                status = context.getString(R.string.spotify_import_matching, done, total)
+                status = contextResources.getString(R.string.spotify_import_matching, done, total)
             }
-            if (songs.isEmpty()) error(context.getString(R.string.spotify_import_none))
+            if (songs.isEmpty()) error(contextResources.getString(R.string.spotify_import_none))
             onImported(title, privacy, songs)
             // How much of the playlist was read: the count when the service said how
             // many songs it holds, a plain line when it cut us off without saying.
             val partial = read?.let { got ->
                 val capped = got.capped
                 when {
-                    capped != null -> context.getString(R.string.apple_music_import_page_cap, capped)
+                    capped != null -> contextResources.getString(R.string.apple_music_import_page_cap, capped)
                     got.declared != null && got.declared > got.read ->
-                        context.getString(R.string.queue_playlist_added, got.read, got.declared)
+                        contextResources.getString(R.string.queue_playlist_added, got.read, got.declared)
                     got.stopped -> context.resources.getQuantityString(
                         R.plurals.spotify_import_partial,
                         got.read,
@@ -166,7 +168,7 @@ fun PlaylistImportAlert(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            status = context.getString(R.string.spotify_import_failed, context.getString(R.string.something_went_wrong))
+            status = contextResources.getString(R.string.spotify_import_failed, contextResources.getString(R.string.something_went_wrong))
             failed = true
         }
         working = false
@@ -180,7 +182,7 @@ fun PlaylistImportAlert(
         }
         working = true
         failed = false
-        status = context.getString(R.string.spotify_import_fetching)
+        status = contextResources.getString(R.string.spotify_import_fetching)
 
         // Amazon's songs come from the text itself, so there is nothing to read first: they go
         // straight to matching, and the name is the one the listener typed.
@@ -189,13 +191,13 @@ fun PlaylistImportAlert(
             if (tracks.isEmpty()) {
                 working = false
                 failed = true
-                status = context.getString(
+                status = contextResources.getString(
                     if (AmazonMusicImporter.isAmazonMusicLink(link)) R.string.amazon_music_import_link_only
                     else R.string.amazon_music_import_nothing,
                 )
                 return
             }
-            val title = playlistName.trim().ifEmpty { context.getString(R.string.amazon_music_import_default_name) }
+            val title = playlistName.trim().ifEmpty { contextResources.getString(R.string.amazon_music_import_default_name) }
             scope.launch { match(title, tracks, effectiveLanguage) }
             return
         }
@@ -204,26 +206,26 @@ fun PlaylistImportAlert(
         if (appleMusic && appleUrl == null) {
             working = false
             failed = true
-            status = context.getString(R.string.apple_music_import_invalid)
+            status = contextResources.getString(R.string.apple_music_import_invalid)
             return
         }
         val spotifyId = if (appleMusic) null else SpotifyImporter.extractPlaylistId(link)
         if (!appleMusic && spotifyId == null) {
             working = false
             failed = true
-            status = context.getString(R.string.spotify_import_invalid)
+            status = contextResources.getString(R.string.spotify_import_invalid)
             return
         }
 
         scope.launch {
             val fetched = try {
                 if (appleUrl != null) {
-                    status = context.getString(R.string.apple_music_import_fetching)
+                    status = contextResources.getString(R.string.apple_music_import_fetching)
                     AppleMusicImporter.fetchAll(appleUrl) { read, total ->
                         status = if (total != null) {
-                            context.getString(R.string.apple_music_import_reading, read, total)
+                            contextResources.getString(R.string.apple_music_import_reading, read, total)
                         } else {
-                            context.getString(R.string.apple_music_import_reading_unknown, read)
+                            contextResources.getString(R.string.apple_music_import_reading_unknown, read)
                         }
                     }
                 } else {
@@ -233,13 +235,13 @@ fun PlaylistImportAlert(
                 throw e
             } catch (e: Exception) {
                 working = false
-                status = context.getString(R.string.spotify_import_failed, context.getString(R.string.something_went_wrong))
+                status = contextResources.getString(R.string.spotify_import_failed, contextResources.getString(R.string.something_went_wrong))
                 failed = true
                 return@launch
             }
             if (fetched.tracks.isEmpty()) {
                 working = false
-                status = context.getString(R.string.spotify_import_empty_playlist)
+                status = contextResources.getString(R.string.spotify_import_empty_playlist)
                 failed = true
                 return@launch
             }
