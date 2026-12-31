@@ -4,7 +4,7 @@
   // the rate-limit counters. No KV, no D1, no R2: nothing to create by hand,
   // so a push to main is the whole deploy.
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "tune13-crash",
+  "name": "tune13-crash-intake",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
