@@ -1345,6 +1345,11 @@ object AppSettings {
         // Ahead of [readAll], so the switches a phone that cannot carry the heavy effects
         // starts with are the ones the app comes up with; see [HeavyEffects].
         HeavyEffects.install(context, prefs)
+        // After [HeavyEffects], so a profile re-applied at start reads the values it just wrote
+        // and is never given credit for them, and still ahead of [readAll], so what it writes
+        // is what the app comes up with. It reads the phone only when the switch is already on
+        // and the rules changed; see [MaximumPerformance.install].
+        MaximumPerformance.install(context, prefs)
         moveSecretsOutOfSettings()
         khaled.hassan.tune13.data.spotify.LocalPlaylistStore.init(context)
         khaled.hassan.tune13.data.OfflinePlaylists.init(
@@ -1369,6 +1374,9 @@ object AppSettings {
     fun reload() {
         if (!this::prefs.isInitialized) return
         readAll()
+        // An import has just written the whole file underneath every flow above, the switch
+        // among them; it re-reads its own state so the row and the preference agree.
+        MaximumPerformance.reload()
     }
 
     /**
@@ -3394,7 +3402,7 @@ object AppSettings {
     private const val KEY_SMART_VERSION_ALIGNMENT = "smart_version_alignment"
     internal const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
     internal const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
-    private const val KEY_LIQUID_GLASS = "liquid_glass"
+    internal const val KEY_LIQUID_GLASS = "liquid_glass"
     private const val KEY_GLASS_PERFORMANCE = "glass_performance"
     private const val KEY_GLASS_TRANSPARENCY = "glass_transparency"
     private const val KEY_GLASS_BLUR = "glass_blur"
