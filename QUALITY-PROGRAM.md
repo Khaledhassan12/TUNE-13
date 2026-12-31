@@ -69,7 +69,42 @@ rebuilt from those reports instead of from the audit.
 
 ## Phase 2 - Performance
 
-**Not started.** The slice list is with main, waiting for the workers.
+**Approved, not started.** Five slices, in this order. Each one is a measurement,
+a change, and the same measurement again; nothing is claimed without a number.
+
+**Slice 1 starts first: Home's first scroll** (#113). The entrance animation reads
+its progress in composition, so up to six cards rebuild on every frame of a
+260 ms entrance, and the covers are cold on the first touch. It goes first
+because it is the first thing a listener feels when the app opens, and because
+the change is already written and waiting as a PR.
+
+2. Cold start: eleven stores open one after another on the startup thread.
+   Measure ten cold starts to first frame, move what does not have to be there
+   off that path, measure again, and prove the app still works when a store is
+   deliberately slow.
+3. Playback start: the time from a tap to the first audio frame, local and
+   streamed. Nothing measures it today, so the harness comes first.
+4. Memory during karaoke: two ONNX models are bundled and loaded for beat and
+   vocal separation. Measure peak RSS during a separation, load lazily, release
+   after, measure again.
+5. The gate's own speed: about seven and a half minutes for 2400 tests. Measure
+   the slowest tests, split or cache, and show the job's duration before and
+   after with the same test count.
+
+### What every worker hands back
+
+In this order, and a slice is not finished until all four exist:
+
+1. **The measurement before** - the number, on which device class, how it was
+   taken, and the command or harness that takes it again.
+2. **The change** - what was changed and why that is the cause rather than a
+   guess; the file and the line for each.
+3. **The proof** - the same measurement after, and the test that fails without
+   the change and passes with it.
+4. **The safe-push line** - verbatim: `SAFE: <sha> -> origin/<branch>, every file
+   verified against the remote tree.`
+
+A slice that cannot show all four is not done, whatever the diff looks like.
 
 ---
 
