@@ -581,6 +581,7 @@ interface TransitionFilters {
     }
 
     /** For callers with no audio sink to filter — tests, and the default wiring. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     object None : TransitionFilters {
         override fun incoming(lowPassHz: Float, highPassHz: Float) = Unit
         override fun outgoing(lowPassHz: Float, highPassHz: Float) = Unit

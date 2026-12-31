@@ -12912,6 +12912,7 @@ class PlaybackService : MediaLibraryService() {
  * decode whatever it is auditioning or it can never prove it — and with the
  * same decoder, or the proof is of something else.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private open class FfmpegFallbackRenderersFactory(context: Context) : DefaultRenderersFactory(context) {
     override fun buildAudioRenderers(
         context: Context,
@@ -12965,6 +12966,7 @@ private fun withoutUnreliablePlatformDecoders(selector: MediaCodecSelector) =
  * native library then loads on the playback thread, as it did before, rather
  * than on the main thread while a player is built.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private val ffmpegDecodesAlac by lazy { FfmpegLibrary.supportsFormat(MimeTypes.AUDIO_ALAC) }
 
 /**

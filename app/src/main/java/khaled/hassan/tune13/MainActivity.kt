@@ -5183,6 +5183,7 @@ internal fun String?.isDeviceFolder(): Boolean =
  * the origin its cache entry was tagged with, and keeps the revert on offer
  * only when the entry has none.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private fun playingYouTubesOwn(videoId: String, controller: MediaController?): Boolean {
     val item = controller?.currentMediaItem?.takeIf { it.mediaId == videoId } ?: return false
     val uri = item.localConfiguration?.uri
