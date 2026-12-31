@@ -720,17 +720,6 @@
     </issue>
 
     <issue
-        id="RestrictedApi"
-        message="WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST can only be accessed from within the same library group (referenced groupId=`androidx.webkit` from groupId=`TUNE 13`)"
-        errorLine1="    if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {"
-        errorLine2="                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/khaled/hassan/tune13/auth/SpotifySignInIdentity.kt"
-            line="130"
-            column="58"/>
-    </issue>
-
-    <issue
         id="ComposableNaming"
         message="Composable functions that return Unit should start with an uppercase letter"
         errorLine1="fun libraryPodcasts(onOpen: (ShelfItem) -> Unit) {"
