@@ -1,0 +1,78 @@
+name: Canvas bridge
+
+# The Spotify token bridge, on a real WebView.
+#
+# The harvest itself cannot be tested here: minting a token needs a live sp_dc
+# cookie and Spotify's own player. What an emulator can prove is the guard
+# around it, which is the part that was wrong: a page served from Spotify's
+# origin reaches the bridge, and a page served from another origin can neither
+# see the object nor post to it.
+#
+# Scoped to the files it covers, so it runs on the changes that can break it
+# rather than on every PR in the repository.
+on:
+  pull_request:
+    paths:
+      - 'app/src/main/java/khaled/hassan/tune13/data/canvas/SpotifyToken.kt'
+      - 'app/src/androidTest/java/khaled/hassan/tune13/SpotifyTokenBridgeInstrumentedTest.kt'
+      - 'app/src/test/java/khaled/hassan/tune13/SpotifyTokenPayloadTest.kt'
+      - '.github/workflows/canvas-bridge.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: canvas-bridge-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bridge:
+    name: The bridge, on an emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Write local.properties
+        run: |
+          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
+          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
+          echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
+          echo "ADDON_AUTH_SERVER=${{ secrets.ADDON_AUTH_SERVER }}" >> local.properties
+
+      - run: chmod +x gradlew
+
+      # The test is the whole point of the job, so it is named explicitly: a
+      # green run has to mean this class ran, not that the module had nothing
+      # to do.
+      - name: Run the bridge test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 3072M
+          cores: 2
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full
+          script: >-
+            ./gradlew :app:connectedDevDebugAndroidTest
+            -Pandroid.testInstrumentationRunnerArguments.class=khaled.hassan.tune13.SpotifyTokenBridgeInstrumentedTest
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: canvas-bridge-report
+          path: app/build/reports/androidTests/
+          if-no-files-found: warn
