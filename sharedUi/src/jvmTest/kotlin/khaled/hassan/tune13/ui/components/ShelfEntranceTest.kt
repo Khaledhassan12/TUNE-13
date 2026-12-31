@@ -76,7 +76,10 @@ class ShelfEntranceTest {
             compositions++
             entrance()
         }
-        val runner = launch { recomposer.runRecomposeAndApplyChanges() }
+        // The frames are pumped by the clock above, so the runner has to be
+        // launched inside it: the recomposer takes its frame clock from the
+        // coroutine it runs in, not from the one it was built with.
+        val runner = launch(clock) { recomposer.runRecomposeAndApplyChanges() }
         try {
             withTimeout(20_000) {
                 var nanos = 0L
