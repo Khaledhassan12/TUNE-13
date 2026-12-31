@@ -92,26 +92,38 @@ jobs:
       - name: Say what actually ran
         if: always()
         run: |
-          files=$(find app/build/outputs/androidTest-results -name 'TEST-*.xml' 2>/dev/null || true)
-          if [ -z "$files" ]; then
+          # The result file's path contains the device name, and the device name
+          # contains spaces ("emulator-5554 - 34"): an unquoted $files expansion
+          # splits it and every grep reads nothing, which is how a run with three
+          # passing tests reported "0 tests ran" the first time.
+          mapfile -t files < <(find app/build/outputs/androidTest-results -name 'TEST-*.xml' 2>/dev/null)
+          if [ ${#files[@]} -eq 0 ]; then
             echo "::error::No test result XML was written, so no test ran. Do not read a green run here as a pass."
             exit 1
           fi
-          tests=$(grep -h -o 'tests="[0-9]*"' $files | tr -dc '0-9\n' | awk '{s+=$1} END{print s+0}')
-          failures=$(grep -h -o 'failures="[0-9]*"' $files | tr -dc '0-9\n' | awk '{s+=$1} END{print s+0}')
-          skipped=$(grep -h -o 'skipped="[0-9]*"' $files | tr -dc '0-9\n' | awk '{s+=$1} END{print s+0}')
-          echo "tests=$tests failures=$failures skipped=$skipped"
-          for f in $files; do
+          tests=0
+          failures=0
+          errors=0
+          skipped=0
+          for f in "${files[@]}"; do
+            t=$(grep -o 'tests="[0-9]*"' "$f" | head -1 | tr -dc '0-9')
+            x=$(grep -o 'failures="[0-9]*"' "$f" | head -1 | tr -dc '0-9')
+            e=$(grep -o 'errors="[0-9]*"' "$f" | head -1 | tr -dc '0-9')
+            k=$(grep -o 'skipped="[0-9]*"' "$f" | head -1 | tr -dc '0-9')
+            tests=$((tests + ${t:-0}))
+            failures=$((failures + ${x:-0}))
+            errors=$((errors + ${e:-0}))
+            skipped=$((skipped + ${k:-0}))
             echo "--- $f"
-            grep -o 'testsuite[^>]*' "$f" | head -1
             grep -o '<testcase name="[^"]*"' "$f" | sed 's/<testcase name="/  case: /;s/"$//'
           done
+          echo "tests=$tests failures=$failures errors=$errors skipped=$skipped"
           if [ "$tests" -eq 0 ]; then
             echo "::error::No tests ran at all."
             exit 1
           fi
-          if [ "$failures" -ne 0 ]; then
-            echo "::error::$failures of $tests tests failed."
+          if [ "$failures" -ne 0 ] || [ "$errors" -ne 0 ]; then
+            echo "::error::$failures failed and $errors errored of $tests tests."
             exit 1
           fi
           if [ "$skipped" -ne 0 ]; then
