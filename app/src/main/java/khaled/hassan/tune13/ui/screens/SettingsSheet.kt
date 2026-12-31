@@ -171,6 +171,8 @@ import khaled.hassan.tune13.data.listentogether.ListenTogether
 import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.data.settings.HeavyEffects
 import khaled.hassan.tune13.data.settings.HeavyEffectsRules
+import khaled.hassan.tune13.data.settings.MaximumPerformance
+import khaled.hassan.tune13.data.settings.MaximumPerformanceRules
 import khaled.hassan.tune13.data.settings.canHideTab
 import khaled.hassan.tune13.data.settings.OutputPcmMode
 import khaled.hassan.tune13.data.settings.BitPerfectMode
@@ -1157,6 +1159,10 @@ fun SettingsScreen(
                         icon = SfIcons.Tune,
                         title = automixPerformanceTitle,
                         subtitle = stringResource(R.string.automix_performance_subtitle),
+                        subtitleContent = performanceSubtitle(
+                            stringResource(R.string.automix_performance_subtitle),
+                            setByPerformance = MaximumPerformance.owns(MaximumPerformanceRules.Key.AUTOMIX),
+                        ),
                         value = automixPerformance.localizedLabel(),
                         onClick = { onOpenChoice(SettingsChoiceKind.AUTOMIX_PERFORMANCE) },
                     )
@@ -1535,6 +1541,7 @@ fun SettingsScreen(
                     subtitleContent = effectSubtitle(
                         stringResource(R.string.live_background_subtitle),
                         heavyEffectReasons[HeavyEffects.Switch.LIVE_BACKGROUND],
+                        setByPerformance = MaximumPerformance.owns(MaximumPerformanceRules.Key.LIVE_BACKGROUND),
                     ),
                     trailing = {
                         IosSwitch(
@@ -1571,6 +1578,7 @@ fun SettingsScreen(
                     subtitleContent = effectSubtitle(
                         stringResource(R.string.reduce_dynamic_blur_subtitle),
                         heavyEffectReasons[HeavyEffects.Switch.DYNAMIC_BLUR],
+                        setByPerformance = MaximumPerformance.owns(MaximumPerformanceRules.Key.DYNAMIC_BLUR),
                     ),
                     trailing = {
                         IosSwitch(
@@ -1590,6 +1598,7 @@ fun SettingsScreen(
                     subtitleContent = effectSubtitle(
                         stringResource(R.string.disable_blend_effects_subtitle),
                         heavyEffectReasons[HeavyEffects.Switch.BLEND],
+                        setByPerformance = MaximumPerformance.owns(MaximumPerformanceRules.Key.BLEND),
                     ),
                     trailing = {
                         IosSwitch(
@@ -1707,6 +1716,10 @@ fun SettingsScreen(
                     SettingsSubRow(
                         title = glassPerformanceTitle,
                         subtitle = stringResource(R.string.glass_performance_subtitle),
+                        subtitleContent = performanceSubtitle(
+                            stringResource(R.string.glass_performance_subtitle),
+                            setByPerformance = MaximumPerformance.owns(MaximumPerformanceRules.Key.GLASS_PERFORMANCE),
+                        ),
                         checked = glassPerformance,
                         onCheckedChange = AppSettings::setGlassPerformance,
                         enabled = glassControlsEnabled,
@@ -1717,6 +1730,10 @@ fun SettingsScreen(
                     SettingsSubRow(
                         title = progressiveBlurTitle,
                         subtitle = stringResource(R.string.progressive_blur_subtitle),
+                        subtitleContent = performanceSubtitle(
+                            stringResource(R.string.progressive_blur_subtitle),
+                            setByPerformance = MaximumPerformance.owns(MaximumPerformanceRules.Key.PROGRESSIVE_BLUR),
+                        ),
                         checked = progressiveBlur,
                         onCheckedChange = AppSettings::setProgressiveBlur,
                         enabled = glassControlsEnabled,
@@ -1814,6 +1831,10 @@ fun SettingsScreen(
                     icon = SfIcons.Animation,
                     title = animatedCoverArtTitle,
                     subtitle = stringResource(R.string.animated_cover_art_subtitle),
+                    subtitleContent = performanceSubtitle(
+                        stringResource(R.string.animated_cover_art_subtitle),
+                        setByPerformance = MaximumPerformance.owns(MaximumPerformanceRules.Key.ANIMATED_CANVAS),
+                    ),
                     trailing = {
                         IosSwitch(
                             checked = animatedCanvas,
@@ -1938,6 +1959,10 @@ fun SettingsScreen(
                         icon = SfIcons.BlurOn,
                         title = lyricsBlurTitle,
                         subtitle = stringResource(R.string.blur_unfocused_lyrics_subtitle),
+                        subtitleContent = performanceSubtitle(
+                            stringResource(R.string.blur_unfocused_lyrics_subtitle),
+                            setByPerformance = MaximumPerformance.owns(MaximumPerformanceRules.Key.LYRICS_BLUR),
+                        ),
                         trailing = {
                             IosSwitch(
                                 checked = lyricsBlur,
@@ -2189,6 +2214,12 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.PERFORMANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.performance)) {
+            // First in the group, because it is the switch that decides the rest
+            // of it: on a phone it can help, it sets the rows below by itself.
+            val maximumPerformanceTitle = stringResource(R.string.maximum_performance)
+            row(maximumPerformanceTitle, "device", "specs", "speed", "fast", "smooth", "tune", "automatic") {
+                MaximumPerformanceSettingsRow()
+            }
             val highPerformanceModeTitle = stringResource(R.string.high_performance_mode)
             row(highPerformanceModeTitle, "frame rate", "refresh rate", "hz", "battery", "smooth") {
                 SettingsRow(
@@ -3806,6 +3837,7 @@ internal fun SettingsSubRow(
     onCheckedChange: (Boolean) -> Unit,
     badge: String? = null,
     subtitle: String? = null,
+    subtitleContent: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     indent: Dp = 0.dp,
     titleMaxLines: Int = 1,
@@ -3838,7 +3870,9 @@ internal fun SettingsSubRow(
                     Badge(badge)
                 }
             }
-            if (subtitle != null) {
+            if (subtitleContent != null) {
+                subtitleContent()
+            } else if (subtitle != null) {
                 Text(
                     text = subtitle,
                     modifier = Modifier.padding(end = subtitleEndPadding),
@@ -4290,14 +4324,16 @@ internal fun <T> ChoiceGroup(
 }
 
 /**
- * A row's own line, and under it why the app turned that effect off for this phone — null
- * where it did not, so the row reads exactly as it always has.
+ * A row's own line, and under it why the app turned that effect off for this phone — and, when
+ * Maximum Performance is the one holding the row, that it was the app and not the person reading
+ * it. Null where neither applies, so the row reads exactly as it always has.
  */
 @Composable
 private fun effectSubtitle(
     subtitle: String,
     said: HeavyEffects.Said?,
-): (@Composable () -> Unit)? = if (said == null) {
+    setByPerformance: Boolean = false,
+): (@Composable () -> Unit)? = if (said == null && !setByPerformance) {
     null
 } else {
     {
@@ -4307,12 +4343,22 @@ private fun effectSubtitle(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(
-                text = heavyEffectReasonText(said),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp),
-            )
+            if (said != null) {
+                Text(
+                    text = heavyEffectReasonText(said),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            if (setByPerformance) {
+                Text(
+                    text = stringResource(R.string.max_perf_owner),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
         }
     }
 }

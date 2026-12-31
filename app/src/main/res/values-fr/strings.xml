@@ -2183,4 +2183,19 @@
     <string name="playback_record">Journal de lecture</string>
     <string name="playback_record_subtitle">Pourquoi la musique s\'est arrêtée, et quand</string>
     <string name="playback_record_empty">Rien n\'a encore arrêté la lecture.</string>
+
+
+    <!-- Maximum Performance: the switch, the line under it, and the mark on every row it sets. -->
+    <string name="maximum_performance">Performances maximales</string>
+    <string name="maximum_performance_subtitle">Lit ce téléphone une fois et règle l\'app pour la lecture la plus rapide et la plus stable possible</string>
+    <string name="maximum_performance_reverted">Désactivé. Tout ce qui a été modifié est revenu comme avant.</string>
+    <string name="max_perf_reason_capable">Votre appareil supporte %1$s, il n\'a pas besoin des Performances maximales.</string>
+    <string name="max_perf_note_applied">%1$d des réglages ont été modifiés pour ce téléphone</string>
+    <string name="max_perf_note_nothing">Ce téléphone supporte déjà tout. Rien n\'a eu besoin d\'être changé.</string>
+    <string name="max_perf_note_unknown">Ce téléphone n\'a pas répondu : seuls les réglages sans risque sur n\'importe quel téléphone ont été modifiés.</string>
+    <string name="max_perf_note_memory">Le processeur est puissant mais la mémoire est la limite, donc les effets lourds sont désactivés.</string>
+    <string name="max_perf_note_battery">L\'économie de batterie est active, donc la fréquence d\'affichage n\'a pas été touchée.</string>
+    <string name="max_perf_note_hot">Le téléphone était chaud, donc la fréquence d\'affichage n\'a pas été touchée.</string>
+    <string name="max_perf_note_storage">Il reste peu d\'espace. Cela ne ralentit pas l\'affichage, donc rien n\'a été coupé pour ça.</string>
+    <string name="max_perf_owner">Réglé par Performances maximales</string>
 </resources>

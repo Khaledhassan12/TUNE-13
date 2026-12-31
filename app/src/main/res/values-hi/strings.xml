@@ -2177,4 +2177,19 @@
     <string name="playback_record">प्लेबैक रिकॉर्ड</string>
     <string name="playback_record_subtitle">संगीत क्यों रुका और कब</string>
     <string name="playback_record_empty">अभी तक किसी चीज़ ने प्लेबैक नहीं रोका।</string>
+
+
+    <!-- Maximum Performance: the switch, the line under it, and the mark on every row it sets. -->
+    <string name="maximum_performance">अधिकतम परफ़ॉर्मेंस</string>
+    <string name="maximum_performance_subtitle">इस फ़ोन को एक बार पढ़ता है और ऐप को सबसे तेज़ और सबसे स्थिर प्लेबैक के लिए सेट करता है</string>
+    <string name="maximum_performance_reverted">बंद। जो भी बदला था, सब पहले जैसा हो गया।</string>
+    <string name="max_perf_reason_capable">आपका डिवाइस %1$s चला सकता है, इसे अधिकतम परफ़ॉर्मेंस की ज़रूरत नहीं है।</string>
+    <string name="max_perf_note_applied">इस फ़ोन के लिए %1$d सेटिंग्स बदली गईं</string>
+    <string name="max_perf_note_nothing">यह फ़ोन पहले से सब कुछ चला सकता है। कुछ बदलने की ज़रूरत नहीं थी।</string>
+    <string name="max_perf_note_unknown">इस फ़ोन ने जवाब नहीं दिया, इसलिए सिर्फ़ वही सेटिंग्स बदलीं जो हर फ़ोन पर सुरक्षित हैं।</string>
+    <string name="max_perf_note_memory">प्रोसेसर ताक़तवर है पर मेमोरी सीमा है, इसलिए भारी इफ़ेक्ट बंद हैं।</string>
+    <string name="max_perf_note_battery">बैटरी सेवर चालू है, इसलिए रिफ़्रेश रेट वैसा ही रहने दिया।</string>
+    <string name="max_perf_note_hot">फ़ोन गरम था, इसलिए रिफ़्रेश रेट वैसा ही रहने दिया।</string>
+    <string name="max_perf_note_storage">जगह कम बची है। इससे ड्रॉइंग धीमी नहीं होती, इसलिए इसके लिए कुछ काटा नहीं गया।</string>
+    <string name="max_perf_owner">अधिकतम परफ़ॉर्मेंस द्वारा सेट</string>
 </resources>

@@ -2134,4 +2134,19 @@
     <string name="playback_record">Oynatma kaydı</string>
     <string name="playback_record_subtitle">Müziğin neden ve ne zaman durduğu</string>
     <string name="playback_record_empty">Henüz oynatmayı durduran bir şey yok.</string>
+
+
+    <!-- Maximum Performance: the switch, the line under it, and the mark on every row it sets. -->
+    <string name="maximum_performance">Maksimum Performans</string>
+    <string name="maximum_performance_subtitle">Bu telefonu bir kez okur ve uygulamayı verebileceği en hızlı, en kararlı oynatıma ayarlar</string>
+    <string name="maximum_performance_reverted">Kapalı. Değiştirdiği her şey eski hâline döndü.</string>
+    <string name="max_perf_reason_capable">Cihazın %1$s uygulamasını rahatça kaldırıyor, Maksimum Performans\'a ihtiyacı yok.</string>
+    <string name="max_perf_note_applied">Bu telefona uyması için %1$d ayar değiştirildi</string>
+    <string name="max_perf_note_nothing">Bu telefon zaten her şeyi kaldırıyor. Değiştirilmesi gereken bir şey yoktu.</string>
+    <string name="max_perf_note_unknown">Bu telefon yanıt vermedi, bu yüzden yalnızca her telefonda güvenli olan ayarlar değiştirildi.</string>
+    <string name="max_perf_note_memory">İşlemci güçlü ama sınır bellek, bu yüzden ağır efektler kapalı.</string>
+    <string name="max_perf_note_battery">Pil tasarrufu açık, bu yüzden yenileme hızı olduğu gibi bırakıldı.</string>
+    <string name="max_perf_note_hot">Telefon sıcaktı, bu yüzden yenileme hızı olduğu gibi bırakıldı.</string>
+    <string name="max_perf_note_storage">Az yer kaldı. Bu çizimi yavaşlatmıyor, bu yüzden bunun için bir şey kısılmadı.</string>
+    <string name="max_perf_owner">Maksimum Performans tarafından ayarlandı</string>
 </resources>

@@ -2146,4 +2146,19 @@
     <string name="playback_record">播放记录</string>
     <string name="playback_record_subtitle">音乐为什么停止，以及何时停止</string>
     <string name="playback_record_empty">目前还没有任何原因停止过播放。</string>
+
+
+    <!-- Maximum Performance: the switch, the line under it, and the mark on every row it sets. -->
+    <string name="maximum_performance">最高性能</string>
+    <string name="maximum_performance_subtitle">读取一次这台手机，把应用调到它能给的最快、最稳的播放状态</string>
+    <string name="maximum_performance_reverted">已关闭。它改过的设置都恢复原样了。</string>
+    <string name="max_perf_reason_capable">你的设备带得动 %1$s，不需要最高性能。</string>
+    <string name="max_perf_note_applied">已按这台手机更改了 %1$d 项设置</string>
+    <string name="max_perf_note_nothing">这台手机本来就带得动全部。没有需要更改的地方。</string>
+    <string name="max_perf_note_unknown">这台手机没有回应，所以只改了在任何手机上都不会出问题的设置。</string>
+    <string name="max_perf_note_memory">处理器很强，但内存是瓶颈，所以关掉了重的效果。</string>
+    <string name="max_perf_note_battery">省电模式开着，所以刷新率保持原样。</string>
+    <string name="max_perf_note_hot">手机当时很热，所以刷新率保持原样。</string>
+    <string name="max_perf_note_storage">剩余空间不多。这不影响绘制速度，所以没有因此削减任何东西。</string>
+    <string name="max_perf_owner">由最高性能设置</string>
 </resources>
