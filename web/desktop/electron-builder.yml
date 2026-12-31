@@ -3,7 +3,7 @@
 # .github/workflows/desktop.yml, one runner per OS.
 appId: in.tune13.desktop
 productName: Tune 13
-copyright: Copyright © Kushagra Singh
+copyright: Copyright © Khaled Hassan
 directories:
   output: release
   buildResources: build
@@ -44,7 +44,7 @@ linux:
   # The package name (@tune13/desktop) can't name a file; Linux programs are lowercase.
   executableName: tune13
   category: AudioVideo;Audio;Player
-  maintainer: Kushagra Singh
+  maintainer: Khaled Hassan
   synopsis: Music player for YouTube Music
   target:
     - target: AppImage
