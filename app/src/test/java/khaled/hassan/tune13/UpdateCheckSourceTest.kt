@@ -45,7 +45,7 @@ class UpdateCheckSourceTest {
         throw AppUpdateChecker.CheckFailure(reason)
 
     @Test
-    fun `the check succeeds when the api refuses but the version asset answers`() = runBlocking {
+    fun `the check succeeds when the api refuses but the version asset answers`(): Unit = runBlocking {
         val look = AppUpdateChecker.look(
             fetchVersion = { """{"versionName":"1.21.5"}""" },
             fetchRelease = { refused(AppUpdateChecker.Failure.RATE_LIMITED) },
@@ -66,7 +66,7 @@ class UpdateCheckSourceTest {
     }
 
     @Test
-    fun `a check that could not ask is failed, never up to date`() = runBlocking {
+    fun `a check that could not ask is failed, never up to date`(): Unit = runBlocking {
         val look = AppUpdateChecker.look(
             fetchVersion = { refused(AppUpdateChecker.Failure.RATE_LIMITED) },
             fetchRelease = { refused(AppUpdateChecker.Failure.RATE_LIMITED) },
@@ -88,7 +88,7 @@ class UpdateCheckSourceTest {
     }
 
     @Test
-    fun `a failed look keeps the answer it already had`() = runBlocking {
+    fun `a failed look keeps the answer it already had`(): Unit = runBlocking {
         AppUpdateChecker.recordLook(
             AppUpdateChecker.Look.Newer(
                 version = "1.21.5",
@@ -116,7 +116,7 @@ class UpdateCheckSourceTest {
     }
 
     @Test
-    fun `notes the api could not supply do not suppress the update`() = runBlocking {
+    fun `notes the api could not supply do not suppress the update`(): Unit = runBlocking {
         val look = AppUpdateChecker.look(
             fetchVersion = { """{"versionName":"1.21.5"}""" },
             fetchRelease = { releaseWithoutNotes },
@@ -139,7 +139,7 @@ class UpdateCheckSourceTest {
     }
 
     @Test
-    fun `the newest version already installed is up to date, not an offer`() = runBlocking {
+    fun `the newest version already installed is up to date, not an offer`(): Unit = runBlocking {
         val look = AppUpdateChecker.look(
             fetchVersion = { """{"versionName":"1.21.4"}""" },
             fetchRelease = { error("the API must not be asked when the asset already answered") },
