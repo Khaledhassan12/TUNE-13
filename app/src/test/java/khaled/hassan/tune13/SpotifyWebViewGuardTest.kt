@@ -1,6 +1,7 @@
 package khaled.hassan.tune13
 
 import khaled.hassan.tune13.data.canvas.isAllowedSpotifyWebUrl
+import khaled.hassan.tune13.data.canvas.isPlayableCanvasUrl
 import khaled.hassan.tune13.auth.chromeVersionOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,6 +19,30 @@ class SpotifyWebViewGuardTest {
         assertFalse(isAllowedSpotifyWebUrl("https://example.com/"))
         assertFalse(isAllowedSpotifyWebUrl("javascript:alert(1)"))
         assertFalse(isAllowedSpotifyWebUrl(null))
+    }
+
+    @Test
+    fun `the bridge only answers Spotify over TLS on the default port`() {
+        assertFalse(isAllowedSpotifyWebUrl("http://open.spotify.com/"))
+        assertFalse(isAllowedSpotifyWebUrl("https://open.spotify.com:8443/"))
+        assertTrue(isAllowedSpotifyWebUrl("https://open.spotify.com:443/"))
+        assertFalse(isAllowedSpotifyWebUrl("https://user:pw@open.spotify.com/"))
+        assertFalse(isAllowedSpotifyWebUrl("https://open.spotify.com@evil.example/"))
+        assertFalse(isAllowedSpotifyWebUrl("https://spotify.com/"))
+        assertFalse(isAllowedSpotifyWebUrl("https://www.spotify.com/"))
+        assertFalse(isAllowedSpotifyWebUrl("file:///data/data/khaled.hassan.tune13/files/x"))
+        assertFalse(isAllowedSpotifyWebUrl(""))
+    }
+
+    @Test
+    fun `a community clip has to be fetchable over TLS`() {
+        assertTrue(isPlayableCanvasUrl("https://cdn.example.com/clip.mp4"))
+        assertFalse(isPlayableCanvasUrl("http://cdn.example.com/clip.mp4"))
+        assertFalse(isPlayableCanvasUrl("file:///data/data/khaled.hassan.tune13/files/clip.mp4"))
+        assertFalse(isPlayableCanvasUrl("content://com.example.provider/clip"))
+        assertFalse(isPlayableCanvasUrl("javascript:alert(1)"))
+        assertFalse(isPlayableCanvasUrl("https:///clip.mp4"))
+        assertFalse(isPlayableCanvasUrl(null))
     }
 
     @Test
