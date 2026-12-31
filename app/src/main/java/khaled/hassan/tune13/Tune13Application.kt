@@ -19,6 +19,7 @@ import coil3.svg.SvgDecoder
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import okhttp3.OkHttpClient
 import khaled.hassan.tune13.auth.AuthStore
+import khaled.hassan.tune13.data.ImageCacheWipe
 import khaled.hassan.tune13.data.DebugLog
 import khaled.hassan.tune13.data.YouTubeThumbnailFallback
 import khaled.hassan.tune13.data.lyrics.LyricsTranslation
@@ -154,6 +155,22 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
         // or the first play. A component that cannot open is a broken feature
         // and is logged as one; it is not three other features' failure.
         val backgroundInit = thread(name = "startup-init") {
+            // The addon token: the second of the two Keystore-backed stores that
+            // used to open on the main thread, and needed for one thing only - the
+            // first search after a process restart not having to attest the device
+            // again. Here rather than above, and after [AuthStore] either way: the
+            // encrypted stores share one master key, which [AuthStore] has already
+            // created by the time this thread starts, and the join below still puts
+            // the token in place before anything after startup can read it.
+            StartupSteps.run("addon auth") {
+                khaled.hassan.tune13.data.sources.addon.AddonAuth.init(this)
+            }
+            // The join below is what makes this safe today, and it is the join
+            // that the next change to this file removes. AddonAuth's session is
+            // read by the first search after a restart; when onCreate stops
+            // waiting here, this step needs a readiness gate of its own - the
+            // shape ImageCacheWipe has - or that search reads a token that has
+            // not been restored yet.
             StartupSteps.run("sources") { SourceRegistry.init(this) }
             // The listener's own feeds: opened here so the audiobooks page and the source that
             // answers for an episode both read a library that is already in memory.
@@ -194,12 +211,6 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
         // Before the service can be created: whether the last process was playing when it
         // stopped, which is what the next launch resumes from. See [PlaybackRecovery].
         khaled.hassan.tune13.playback.PlaybackRecovery.install(this)
-        // Restores the addon token, so the first search after a process restart
-        // doesn't have to attest the device again. Left here, with [AuthStore]
-        // above and not on the thread below: the two encrypted stores share one
-        // Keystore master key, and a first launch must not have two threads
-        // racing to create it.
-        khaled.hassan.tune13.data.sources.addon.AddonAuth.init(this)
         // Before anything resolves a track: an addon with `checkValidLossless`
         // is gated on this, and the gate reads "no" until it has looked.
         khaled.hassan.tune13.playback.audio.LosslessOutput.init(this)
@@ -288,9 +299,31 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
         // new build was installed. A build that really does change its keys or
         // its bytes says so through AudioCache's own cache format instead.
         if (AppSettings.consumeVersionUpdate(BuildConfig.VERSION_CODE)) {
-            SingletonImageLoader.get(this).let { loader ->
-                loader.memoryCache?.clear()
-                loader.diskCache?.clear()
+            // The memory cache holds nothing yet - this runs before a single cover
+            // has been asked for - so it clears here for nothing. The disk cache is
+            // a directory of thousands of files, and walking it is the whole cost
+            // of this block; it is the first launch of a new version only, and the
+            // first frame does not need it done. Off the main thread, then: the
+            // journal Coil keeps for it is safe to use from one, and a cover that
+            // is served from the old bytes in the meantime is one Coil re-decodes
+            // or misses, not one it crashes on.
+            SingletonImageLoader.get(this).memoryCache?.clear()
+            ImageCacheWipe.begin()
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    // Guarded like every other start-up step: a full disk, a
+                    // permission or Coil's journal being written elsewhere is a
+                    // wipe that did not finish, and the old bytes staying put is
+                    // a cache doing less than it could - not the first launch
+                    // after an update crashing.
+                    StartupSteps.run("image cache wipe") {
+                        SingletonImageLoader.get(this@Tune13Application).diskCache?.clear()
+                    }
+                } finally {
+                    // However that ended, Home's prefetch is waiting on it and
+                    // must not wait for a wipe that is over.
+                    ImageCacheWipe.finish()
+                }
             }
         }
         recordInit.join()
@@ -431,12 +464,8 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
      */
     private fun imageCacheHeapShare(context: PlatformContext): Double {
         val memoryClass = (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
-            ?.memoryClass ?: return 0.20
-        return when {
-            memoryClass >= 512 -> 0.30
-            memoryClass >= 256 -> 0.25
-            else -> 0.20
-        }
+            ?.memoryClass ?: return imageCacheHeapShareFor(DEFAULT_MEMORY_CLASS_MB)
+        return imageCacheHeapShareFor(memoryClass)
     }
 
     /**
@@ -450,11 +479,8 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
      * nearly full is not pushed over the edge by its own artwork. This is a
      * ceiling, not a reservation: nothing is written until a cover is fetched.
      */
-    private fun imageCacheDiskBytes(context: PlatformContext): Long {
-        val free = context.cacheDir.usableSpace
-        val share = (free / 5).coerceAtLeast(64L * 1024 * 1024)
-        return minOf(share, 512L * 1024 * 1024, free / 2)
-    }
+    private fun imageCacheDiskBytes(context: PlatformContext): Long =
+        imageCacheDiskBytesFor(context.cacheDir.usableSpace)
 
     /**
      * Whether graphics here go through an emulator's GL translator rather than
@@ -518,4 +544,35 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
             )
         }
     }
+}
+
+/** Android's own default when a device will not say how much heap it hands out. */
+private const val DEFAULT_MEMORY_CLASS_MB = 128
+
+/**
+ * The share of the heap covers may hold on a device of [memoryClassMb].
+ *
+ * Split out of [imageCacheHeapShare] so the steps can be held to their numbers
+ * without a phone of each size in hand. The reasoning is on the caller: a fifth
+ * on a small phone is right, a fifth on a large one is timid, and a device the
+ * system has given 128MB to is killed in the background if the app keeps more.
+ */
+internal fun imageCacheHeapShareFor(memoryClassMb: Int): Double = when {
+    memoryClassMb >= 512 -> 0.30
+    memoryClassMb >= 256 -> 0.25
+    else -> 0.20
+}
+
+/**
+ * How much disk covers may hold when [freeBytes] are free.
+ *
+ * A fifth of what is free, never below 64MB, never above 512MB, and never more
+ * than half of what is actually free - a phone that is nearly full is not
+ * pushed over the edge by its own artwork. Split out of [imageCacheDiskBytes]
+ * for the same reason as [imageCacheHeapShareFor]: the bounds are the point and
+ * they can be checked here.
+ */
+internal fun imageCacheDiskBytesFor(freeBytes: Long): Long {
+    val share = (freeBytes / 5).coerceAtLeast(64L * 1024 * 1024)
+    return minOf(share, 512L * 1024 * 1024, freeBytes / 2)
 }

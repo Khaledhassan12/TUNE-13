@@ -112,6 +112,7 @@ import khaled.hassan.tune13.ui.components.RowMoreButton
 import khaled.hassan.tune13.ui.components.PullToRefresh
 import khaled.hassan.tune13.ui.components.SHELF_CARD_WIDTH
 import khaled.hassan.tune13.ui.components.SHELF_MAX_CARDS
+import khaled.hassan.tune13.data.ImageCacheWipe
 import khaled.hassan.tune13.ui.components.prefetchCovers
 import khaled.hassan.tune13.ui.components.shelfCoverRequests
 import khaled.hassan.tune13.ui.components.shelvesToWarm
@@ -457,6 +458,11 @@ fun HomeScreen(
         LaunchedEffect(state) {
             val covers = shelfCoverRequests(shelvesToWarm(state.data))
             withContext(Dispatchers.IO) {
+                // On the first launch of a new version the image cache is being
+                // emptied while this runs, and a cover warmed into it then is a
+                // cover deleted again. See ImageCacheWipe: caches sized, wipe
+                // finished, prefetch, feed composes.
+                ImageCacheWipe.awaitFinished()
                 prefetchCovers(context, SingletonImageLoader.get(context), covers)
             }
         }
