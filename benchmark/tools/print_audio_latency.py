@@ -31,6 +31,7 @@ import sys
 # tag is its own column, so the marker starts at "SAMPLE". Both are accepted.
 SAMPLE_MARKERS = ("T13AUDIO SAMPLE ", "SAMPLE {")
 META_MARKERS = ("T13AUDIO META ", "META {")
+QUEUE_MARKERS = ("T13AUDIO QUEUE ", "QUEUE {")
 
 
 def payload(line: str, markers: tuple[str, ...]) -> str | None:
@@ -75,6 +76,7 @@ def load_logcat(path: str) -> dict:
     on is the JSON object the test wrote.
     """
     meta: dict = {}
+    queue: list[dict] = []
     cases: dict[str, list[dict]] = {}
     order: list[str] = []
     with open(path, "r", encoding="utf-8", errors="replace") as handle:
@@ -91,6 +93,13 @@ def load_logcat(path: str) -> dict:
                     order.append(name)
                 cases[name].append(record.get("sample", {}))
                 continue
+            body = payload(line, QUEUE_MARKERS)
+            if body is not None:
+                try:
+                    queue.append(json.loads(body))
+                except json.JSONDecodeError:
+                    continue
+                continue
             body = payload(line, META_MARKERS)
             if body is not None:
                 try:
@@ -99,6 +108,7 @@ def load_logcat(path: str) -> dict:
                     continue
     return {
         **meta,
+        "queue": queue,
         "cases": [{"case": name, "samples": cases[name]} for name in order],
     }
 
@@ -176,6 +186,33 @@ def render(data: dict) -> str:
         lines.append("Failed samples (%d):" % len(failures))
         for failure in failures[:20]:
             lines.append("- %s" % failure)
+        lines.append("")
+
+    queue = data.get("queue") or []
+    if queue:
+        lines.append("")
+        lines.append("### What a tap costs before the player is asked for anything")
+        lines.append("")
+        lines.append(
+            "| songs in the queue | mapping P50 | mapping min | mapping max | with shuffle P50 |"
+        )
+        lines.append("| --- | --- | --- | --- | --- |")
+        for row in sorted(queue, key=lambda r: r.get("songs", 0)):
+            lines.append(
+                "| %s | %.1f | %.1f | %.1f | %.1f |"
+                % (
+                    row.get("songs", "?"),
+                    row.get("plainP50Ms", float("nan")),
+                    row.get("plainMinMs", float("nan")),
+                    row.get("plainMaxMs", float("nan")),
+                    row.get("shuffleP50Ms", float("nan")),
+                )
+            )
+        lines.append("")
+        lines.append(
+            "Media items are built for the whole queue before the player is called, "
+            "so this is paid on every tap, not once."
+        )
         lines.append("")
 
     notes = [

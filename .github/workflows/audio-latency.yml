@@ -72,6 +72,12 @@ jobs:
       # 30 seconds of a 128 kbit/s AAC tone: long enough that the loader cannot
       # finish inside the measurement, small enough to arrive over a throttled
       # socket the way a stream does.
+      #
+      # +faststart is load-bearing, not tidiness. Without it ffmpeg writes the
+      # MP4 index at the end of the file, and the player has to fetch the tail
+      # before it can decode anything: two extra round trips that measured as
+      # 642ms on a streamed start when the app was not responsible for either.
+      # Every stream the app really plays carries its index first.
       - name: Make the audio the test plays
         run: |
           if ! command -v ffmpeg >/dev/null; then
@@ -80,7 +86,7 @@ jobs:
           fi
           ffmpeg -hide_banner -loglevel error -y \
             -f lavfi -i "sine=frequency=440:duration=30:sample_rate=44100" \
-            -c:a aac -b:a 128k t13-audio-sample.m4a
+            -c:a aac -b:a 128k -movflags +faststart t13-audio-sample.m4a
           ls -l t13-audio-sample.m4a
 
       - name: Run the measurement

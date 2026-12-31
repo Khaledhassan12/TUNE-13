@@ -20,6 +20,9 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import khaled.hassan.tune13.data.model.QueueTier
+import khaled.hassan.tune13.data.model.Song
+import kotlin.system.measureNanoTime
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Test
@@ -107,6 +110,59 @@ class PlaybackStartLatencyTest {
         out.parentFile?.mkdirs()
         out.writeText(report.toString(2))
         Log.i(TAG, "wrote ${out.absolutePath}")
+    }
+
+    /**
+     * What a tap costs before the player is asked to do anything.
+     *
+     * [MediaController.playSongs] turns every song in the queue into a media
+     * item and hands the lot over in one call, so a tap on the twelfth song of
+     * a fifty-song list pays for all fifty before the first note. On the device
+     * and not in a JVM test on purpose: the work here is a Bundle of twenty
+     * entries and a MediaMetadata per item, and in a unit test both are the
+     * mockable stubs, so the cost being measured would not happen at all.
+     *
+     * The downloaded case is not covered: the test process has no download
+     * records, so every item takes the "nothing on disk" path. A library of
+     * downloaded tracks adds one stat per track on top of these numbers.
+     */
+    @Test(timeout = 300_000)
+    fun queueMappingCost() {
+        for (size in QUEUE_SIZES) {
+            val songs = songs(size)
+            repeat(5) { songs.map { it.toMediaItem() } }
+            val plain = LongArray(9) { measureNanoTime { songs.map { it.toMediaItem() } } }
+                .sortedArray()
+
+            // Shuffle builds the canonical context a second time, so this is the
+            // same work twice plus the ordering itself.
+            QueueShuffle.setEnabled(true)
+            repeat(3) { QueueShuffle.startingOrder(songs, size / 2) }
+            val shuffled = LongArray(9) { measureNanoTime { QueueShuffle.startingOrder(songs, size / 2) } }
+                .sortedArray()
+            QueueShuffle.setEnabled(false)
+
+            Log.i(
+                TAG,
+                "QUEUE " + JSONObject()
+                    .put("songs", size)
+                    .put("plainP50Ms", plain[4] / 1_000_000.0)
+                    .put("plainMinMs", plain[0] / 1_000_000.0)
+                    .put("plainMaxMs", plain[8] / 1_000_000.0)
+                    .put("shuffleP50Ms", shuffled[4] / 1_000_000.0),
+            )
+        }
+    }
+
+    private fun songs(size: Int): List<Song> = List(size) { index ->
+        Song(
+            videoId = "map-queue-$index",
+            title = "Track $index",
+            artist = "Artist $index",
+            thumbnailUrl = null,
+            durationText = "3:45",
+            queueTier = QueueTier.CONTEXT,
+        )
     }
 
     // ── one case ──────────────────────────────────────────────────────────
@@ -442,6 +498,9 @@ class PlaybackStartLatencyTest {
         const val SAMPLE_NAME = "t13-audio-sample.m4a"
         const val GENERATED_NAME = "t13-audio-sample.wav"
         const val RESULT_NAME = "audio-latency.json"
+
+        /** A single track, a short album, a playlist, and a big library queue. */
+        val QUEUE_SIZES = intArrayOf(1, 10, 50, 200)
         const val DEFAULT_STREAM_URL = "http://127.0.0.1:8087/t13-audio-sample.m4a"
 
         val CASES = listOf(
