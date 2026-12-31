@@ -16,6 +16,12 @@ on:
       api_level:
         description: System image API level
         default: "34"
+  # A workflow that only exists on a branch cannot be dispatched: GitHub registers
+  # `workflow_dispatch` for files on the default branch alone, and answers 404 for the rest.
+  # Until this file is on main, the run is started the way a branch's workflow can be - by a
+  # label on the pull request. Any other label is a skipped run and costs nothing.
+  pull_request:
+    types: [labeled]
 
 permissions:
   contents: read
@@ -28,6 +34,7 @@ concurrency:
 jobs:
   model-memory:
     name: Peak RSS while the models run
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'perf-measure'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -74,7 +81,7 @@ jobs:
       - name: Run the memory test
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ inputs.api_level }}
+          api-level: ${{ inputs.api_level || '34' }}
           target: google_apis
           arch: x86_64
           profile: pixel_5
