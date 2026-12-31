@@ -8,6 +8,12 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
+  // `npx wrangler preview`, which Cloudflare's build runs on every branch of
+  // this repository, refuses to start without this block: it is the one thing
+  // the command reads before it does anything else. It is empty on purpose -
+  // there is no preview setting to make, and the block only says that a
+  // preview is allowed to exist at all.
+  "previews": {},
   "observability": {
     "enabled": true
   },
