@@ -347,21 +347,36 @@ jobs:
 
           # Karaoke's stem model is not in this tree and nothing in the build
           # makes it: it is BitChord's, byte for byte, from their v1.12 release
-          # (MIT, see THIRD_PARTY_NOTICES). Fetched here and checked against the
-          # size and SHA-256 AutomixModels pins, because Karaoke's stem engine
-          # downloads it from this release by that name and hangs waiting if it
-          # is not there. A mismatch stops the publish rather than shipping a
-          # release whose Karaoke cannot work.
-          STEMS_URL="https://github.com/TeamBitChord/BitChord/releases/download/v1.12/model_stems_scnet_q8.onnx"
+          # (MIT, see THIRD_PARTY_NOTICES). Karaoke's stem engine downloads it
+          # from THIS release by name and waits forever if it is not there, so a
+          # release must always carry it.
+          #
+          # A release that already has it at the right size keeps its copy and
+          # nothing is downloaded: once the file is up, no network is in the way
+          # of the next release. Only a release that is missing it fetches it,
+          # from the pinned tag rather than "latest" so the bytes cannot move
+          # under us, and only a file that then fails the size and SHA-256 check
+          # the app itself pins stops the publish.
+          STEMS_NAME="model_stems_scnet_q8.onnx"
+          STEMS_BYTES="26844182"
           STEMS_SHA="2b7ea1b451dc18a4c51d25ffbd4e4b3d4570bd9a1798425ba421f05b29abede5"
-          curl -fsSL "$STEMS_URL" -o dist/model_stems_scnet_q8.onnx
-          GOT_SHA="$(sha256sum dist/model_stems_scnet_q8.onnx | cut -d' ' -f1)"
-          GOT_BYTES="$(wc -c < dist/model_stems_scnet_q8.onnx)"
-          if [ "$GOT_SHA" != "$STEMS_SHA" ] || [ "$GOT_BYTES" != "26844182" ]; then
-            echo "::error::$STEMS_URL is $GOT_BYTES bytes hashing to $GOT_SHA, not 26844182 / $STEMS_SHA - refusing to publish a release Karaoke cannot use"
-            exit 1
+          FETCH_STEMS=false
+          if gh release view release-latest --repo "${{ github.repository }}" \
+              --json assets --jq '.assets[] | "\(.name) \(.size)"' 2>/dev/null \
+              | grep -qx "$STEMS_NAME $STEMS_BYTES"; then
+            echo "Karaoke's stem model is already on the release at $STEMS_BYTES bytes: keeping it, downloading nothing."
+          else
+            STEMS_URL="https://github.com/TeamBitChord/BitChord/releases/download/v1.12/$STEMS_NAME"
+            curl -fsSL "$STEMS_URL" -o "dist/$STEMS_NAME"
+            GOT_SHA="$(sha256sum "dist/$STEMS_NAME" | cut -d' ' -f1)"
+            GOT_BYTES="$(wc -c < "dist/$STEMS_NAME")"
+            if [ "$GOT_SHA" != "$STEMS_SHA" ] || [ "$GOT_BYTES" != "$STEMS_BYTES" ]; then
+              echo "::error::$STEMS_URL is $GOT_BYTES bytes hashing to $GOT_SHA, not $STEMS_BYTES / $STEMS_SHA - refusing to publish a release Karaoke cannot use"
+              exit 1
+            fi
+            echo "Karaoke's stem model fetched: $GOT_BYTES bytes, $GOT_SHA"
+            FETCH_STEMS=true
           fi
-          echo "Karaoke's stem model: $GOT_BYTES bytes, $GOT_SHA"
 
           # The version this build is, beside the APK, because the tag never
           # says it: every release is tagged release-latest, so the in-app
@@ -382,8 +397,8 @@ jobs:
             dist/TUNE-13-release.apk
             dist/model_beat_this_final0_q8.onnx
             dist/model_vocals_umxhq_int8.onnx
-            dist/model_stems_scnet_q8.onnx
           )
+          if [ "$FETCH_STEMS" = 'true' ]; then RELEASE_ASSETS+=(dist/model_stems_scnet_q8.onnx); fi
           if [ -f dist/version.json ]; then RELEASE_ASSETS+=(dist/version.json); fi
           if [ "${{ steps.version-check.outputs.release-exists }}" = 'true' ]; then
             # Keep the release object and tag available while replacing its files.
