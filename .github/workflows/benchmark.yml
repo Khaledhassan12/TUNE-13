@@ -113,9 +113,9 @@ jobs:
 
       # Animations stay on: the frame metrics are about the frames the app
       # draws, and a runner with them switched off measures a different device.
-      # EMULATOR is suppressed on purpose: androidx.benchmark refuses to report
-      # from an emulator otherwise, and a number from one machine, before and
-      # after, is the whole point of this route.
+      # The benchmark module sets androidx.benchmark.suppressErrors=EMULATOR in
+      # its own build file; a number from one machine, before and after, is the
+      # whole point of this route.
       - name: Run the benchmark
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -128,7 +128,7 @@ jobs:
           disable-animations: false
           emulator-boot-timeout: 900
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full -gpu swiftshader_indirect
-          script: ./gradlew :benchmark:connectedBenchmarkAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
+          script: ./gradlew :benchmark:connectedBenchmarkAndroidTest
 
       - name: Read the numbers out of the result file
         if: always()
@@ -179,10 +179,10 @@ jobs:
       # Animations stay on: the frame metrics are about the frames the app
       # draws, and a runner with them switched off measures a different device.
       #
-      # EMULATOR is suppressed on purpose: androidx.benchmark refuses to report
-      # from an emulator otherwise, and the point of this run is a number from a
-      # device that exists, on one machine, before and after. The number is a
-      # direction, not a phone's performance - see the note at the top.
+      # The benchmark module sets androidx.benchmark.suppressErrors=EMULATOR in
+      # its own build file, because androidx.benchmark refuses to report from an
+      # emulator otherwise and an emulator is the only device CI can reach. The
+      # number is a direction, not a phone's performance - see the note above.
       - name: Run the benchmark
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -194,7 +194,7 @@ jobs:
           cores: 2
           disable-animations: false
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full -gpu swiftshader_indirect
-          script: ./gradlew :benchmark:connectedBenchmarkAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
+          script: ./gradlew :benchmark:connectedBenchmarkAndroidTest
 
       - name: Read the numbers out of the result file
         if: always()
@@ -255,7 +255,7 @@ jobs:
           disable-animations: false
           emulator-boot-timeout: 1800
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full -accel off
-          script: ./gradlew :benchmark:connectedBenchmarkAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
+          script: ./gradlew :benchmark:connectedBenchmarkAndroidTest
 
       - name: Read the numbers out of the result file
         if: always()

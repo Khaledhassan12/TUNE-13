@@ -27,6 +27,12 @@ android {
         // The app carries a dev and a prod flavour. The number worth having is
         // the one the app Khaled actually installs would show, so: prod.
         missingDimensionStrategy("env", "prod")
+        // androidx.benchmark refuses to report from an emulator without this,
+        // and the only device CI can reach is an emulator. On a phone it changes
+        // nothing: there is no emulator error to suppress. Set here rather than
+        // on the command line because a runner argument passed with -P is not
+        // compatible with Gradle configuration caching.
+        testInstrumentationRunnerArguments["androidx.benchmark.suppressErrors"] = "EMULATOR"
     }
 
     targetProjectPath = ":app"
@@ -45,6 +51,15 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+kotlin {
+    // The Java side of this module compiles at 17, and the Kotlin side follows
+    // whatever JDK runs Gradle. CI runs 21, which makes the two disagree and
+    // fails the build: keep both at 17, the same way :app does.
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 
