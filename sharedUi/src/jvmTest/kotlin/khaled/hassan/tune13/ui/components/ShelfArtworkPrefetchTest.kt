@@ -115,7 +115,8 @@ class ShelfArtworkPrefetchTest {
             cards("Three"),
         )
 
-        assertEquals(listOf("Recents", "One", "Two", "Three"), shelvesToWarm(feed).map { it.title })
+        // Recents is already the head's first shelf, so nothing is added to it.
+        assertEquals(listOf("Recents", "One", "Two"), shelvesToWarm(feed).map { it.title })
     }
 
     @Test
