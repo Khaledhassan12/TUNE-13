@@ -46,7 +46,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
@@ -308,10 +307,7 @@ private fun TonePad(
     // column through dead centre are drawn up: 0.55 of onSurfaceVariant on
     // axis against 0.30 off it. Upstream's ratio, kept in both themes so the
     // pad reads the same shape wherever it is drawn.
-    // Upstream paints the puck the page's own black, which vanishes on a dark
-    // card - the shadow rings are not enough to find it. onSurface keeps it
-    // findable, and the panel's own dim is what says the control is off.
-    val puckColor = MaterialTheme.colorScheme.onSurface
+    val puckColor = MaterialTheme.colorScheme.background
     val shadowColor = Color.Black.copy(alpha = 0.16f)
     val steps = EqLayout.TONE_STEPS
 
@@ -579,18 +575,9 @@ private fun BandFader(
     onChange: (Float) -> Unit,
 ) {
     val haptics = rememberHaptics()
-    // Dark theme puts a #1C1C1E card on a black page, so a knob painted in
-    // `background` was the card's own near-black and a track painted in
-    // `outline` (#2C2C2E) sat one step off it - 1.22:1, a hairline colour
-    // doing a fill's job - so the seven faders were there and could not be
-    // seen. The knob is onSurface (17.0:1 on the card) and the track
-    // onSurfaceVariant (5.2:1): a fader you can find without looking for it.
-    // Light keeps the white knob on its shadow ring and its pale track, which
-    // is the look he approved there.
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val trackColor = if (dark) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline
+    val trackColor = MaterialTheme.colorScheme.outline
     val fillColor = MaterialTheme.colorScheme.primary
-    val knobColor = if (dark) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.background
+    val knobColor = MaterialTheme.colorScheme.background
     val range = EqLayout.MANUAL_RANGE_DB
     // See [TonePad]: the gesture block outlives the composition that made it.
     // [onChange] too, and that one matters most: the caller's lambda closes
@@ -723,12 +710,9 @@ private fun BalanceControl(
     onChange: (Float) -> Unit,
 ) {
     val haptics = rememberHaptics()
-    // Same dark-theme problem as [BandFader]: the trim's knob and track were
-    // painted in the card's own colour and one step off it.
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val trackColor = if (dark) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.outline
+    val trackColor = MaterialTheme.colorScheme.outline
     val fillColor = MaterialTheme.colorScheme.primary
-    val knobColor = if (dark) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.background
+    val knobColor = MaterialTheme.colorScheme.background
     // See [TonePad]: the gesture block outlives the composition that made it.
     val latest by rememberUpdatedState(balance)
     val currentOnChange by rememberUpdatedState(onChange)

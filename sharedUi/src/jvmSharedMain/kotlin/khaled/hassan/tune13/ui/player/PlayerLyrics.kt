@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Language
@@ -1482,18 +1483,10 @@ private fun ContentDrawScope.sweepTo(
 }
 
 /**
- * The shape of the lyrics view's two toggles: a 7dp rounded tile, not a disc.
- * The lit square is the treatment upstream gave these, and it keeps them
- * reading as switches over the words rather than as one more transport disc.
- */
-private val LYRICS_TOGGLE_SHAPE = RoundedCornerShape(7.dp)
-
-/**
- * The translate control, sized and lit like the player's other controls — see
- * [CircleGlyph] — but cut as [LYRICS_TOGGLE_SHAPE] rather than a circle. Its
- * own composable rather than a [CircleGlyph] call because it has a fourth
- * state the others do not: a request in flight, which takes the icon's place
- * rather than sitting beside it.
+ * The translate control, sized and lit like every other disc in the player —
+ * see [CircleGlyph]. Its own composable rather than a [CircleGlyph] call
+ * because it has a fourth state the others do not: a request in flight, which
+ * takes the icon's place rather than sitting beside it.
  */
 @Composable
 internal fun TranslationToggleButton(
@@ -1516,7 +1509,7 @@ internal fun TranslationToggleButton(
     Box(
         modifier = Modifier
             .size(34.dp)
-            .clip(LYRICS_TOGGLE_SHAPE)
+            .clip(CircleShape)
             .additiveChrome(chrome)
             .background(Color.White.copy(alpha = discAlpha))
             .clickable(
@@ -1569,7 +1562,7 @@ internal fun RomanizationToggleButton(
     Box(
         modifier = Modifier
             .size(34.dp)
-            .clip(LYRICS_TOGGLE_SHAPE)
+            .clip(CircleShape)
             .additiveChrome(chrome)
             .background(Color.White.copy(alpha = discAlpha))
             .clickable(

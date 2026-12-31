@@ -501,8 +501,7 @@ object TvGlass {
 
     val TextPrimary = Color.White
     val TextSecondary = Color.White.copy(alpha = 0.60f)
-    /** Live text, not just disabled labels: 0.38 measured 3.39:1 at 11 sp. */
-    val TextTertiary = Color.White.copy(alpha = 0.55f)
+    val TextTertiary = Color.White.copy(alpha = 0.38f)
 
     /** Apple Music red, kept for the few places that mean "music": playing, liked. */
     val AppleRed = Color(0xFFFA2D48)

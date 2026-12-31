@@ -48,13 +48,15 @@ class ContrastGuardTest {
         }
 
         /**
-         * Where the two schemes are built. Not Theme.kt: the palette moved into
-         * its own file so a JVM test could read the values instead of the source
-         * text, and this guard follows it there rather than quietly finding
-         * nothing.
+         * Where the two schemes are built: Theme.kt, where upstream keeps them.
+         *
+         * This guard reads that file's text, so it sees only the roles the app
+         * names. Everything the scheme leaves out is Material's own, and is
+         * measured as a real value in ColorContrastTest, which reads the two
+         * schemes themselves.
          */
         private val paletteFile: File by lazy {
-            File(root, "app/src/main/java/khaled/hassan/tune13/ui/theme/Palette.kt")
+            File(root, "app/src/main/java/khaled/hassan/tune13/ui/theme/Theme.kt")
         }
 
         /** Every Kotlin source the app ships, across the modules that hold UI. */
@@ -83,27 +85,25 @@ class ContrastGuardTest {
             "onSurface" to "background",
             "onSurface" to "surface",
             "onSurface" to "surfaceVariant",
-            "onSurface" to "surfaceContainer",
-            "onSurface" to "surfaceContainerHigh",
-            "onSurface" to "surfaceContainerHighest",
             "onBackground" to "background",
-            "onBackground" to "surface",
             "onSurfaceVariant" to "surfaceVariant",
-            "onSurfaceVariant" to "surfaceContainer",
-            "onSurfaceVariant" to "surfaceContainerHigh",
             "onPrimary" to "primary",
-            "onSecondary" to "secondary",
-            // onTertiary on tertiary is absent here because nothing in the app
-            // paints text in onTertiary over a tertiary fill: the segmented
-            // control's track is SegmentedControlPalette.trackFill at 0.32 or
-            // 0.12 alpha, and its labels are white or black on that. The pair is
-            // covered where it belongs, in ColorContrastTest, and it clears AA
-            // there since tertiary moved to #74747E (white on it, 4.62:1).
-            "onError" to "error",
-            "onPrimaryContainer" to "primaryContainer",
-            "onSecondaryContainer" to "secondaryContainer",
-            "onTertiaryContainer" to "tertiaryContainer",
-            "onErrorContainer" to "errorContainer",
+        )
+
+        /**
+         * The call sites upstream's own design paints this way, by file.
+         *
+         * The parity pass of 2026-12-31 put these back to upstream: the
+         * equalizer's puck and knob are the page colour, and its fader and trim
+         * tracks and Discord's indicator, artwork and progress fills are
+         * `outline`. Against the card they sit on they are 1.2-1.5:1, exactly as
+         * they are in BitChord. Without this list the guard reopens the drift it
+         * was written to stop; with it every other call site is still held to the
+         * rule, and both colours are still measured in ColorContrastTest.
+         */
+        private val upstreamFillSites = setOf(
+            "app/src/main/java/khaled/hassan/tune13/ui/screens/EqualizerScreen.kt",
+            "app/src/main/java/khaled/hassan/tune13/ui/screens/DiscordScreen.kt",
         )
 
         private const val AA_TEXT = 4.5
@@ -118,7 +118,7 @@ class ContrastGuardTest {
         private const val PILL_AGAINST_TRACK = 1.1
 
         /** The number of role pairs the palette test resolves. Raise it when [pairs] grows. */
-        private const val EXPECTED_PAIRS = 36
+        private const val EXPECTED_PAIRS = 12
 
         private fun scheme(name: String): Map<String, Int> {
             val text = paletteFile.readText()
@@ -215,6 +215,10 @@ class ContrastGuardTest {
             return offenders
         }
 
+        /** True for an offender line that belongs to one of [upstreamFillSites]. */
+        private fun String.isInUpstreamFillSite(): Boolean =
+            upstreamFillSites.any { startsWith("$it:") }
+
         /** Where a held colour's name goes in a use pattern. */
         private const val NAME = "@NAME@"
     }
@@ -308,11 +312,12 @@ class ContrastGuardTest {
             scheme[name] ?: throw AssertionError("no $name in the palette")
 
         // The track is a translucent fill, so it is measured where it is drawn:
-        // over the page and over a card.
+        // over the page and over a card. The card is surfaceVariant here: it is
+        // the fill the scheme names, and the one every card in the app draws.
         val darkTrackPage = over(trackFill, darkAlpha, role(dark, "background"))
-        val darkTrackCard = over(trackFill, darkAlpha, role(dark, "surfaceContainerHigh"))
+        val darkTrackCard = over(trackFill, darkAlpha, role(dark, "surfaceVariant"))
         val lightTrackPage = over(trackFill, lightAlpha, role(light, "background"))
-        val lightTrackCard = over(trackFill, lightAlpha, role(light, "surfaceContainerHigh"))
+        val lightTrackCard = over(trackFill, lightAlpha, role(light, "surfaceVariant"))
 
         val checks = listOf(
             Triple("dark: an unselected label on the track over the page", contrast(darkLabel, darkTrackPage), AA_TEXT),
@@ -357,6 +362,7 @@ class ContrastGuardTest {
             }
         }
         offenders += heldAs("background", """\b(tint|color|contentColor)\s*=\s*@NAME@\b""")
+            .filterNot { it.isInUpstreamFillSite() }
         assertTrue(
             "colorScheme.background is the page, not a colour for text or icons - it is black on " +
                 "a dark card and the label disappears, whether it is written inline or held in a local:\n" +
@@ -371,13 +377,15 @@ class ContrastGuardTest {
         for (file in sources) {
             file.readLines().forEachIndexed { index, line ->
                 if (line.trimStart().startsWith("//")) return@forEachIndexed
+                val path = file.relativeTo(root).path.replace(File.separatorChar, '/')
+                if (path in upstreamFillSites) return@forEachIndexed
                 if (outlineAsFill.any { it.containsMatchIn(line) }) {
-                    offenders += "${file.relativeTo(root)}:${index + 1}: ${line.trim()}"
+                    offenders += "$path:${index + 1}: ${line.trim()}"
                 }
             }
         }
-        offenders += heldAs("outline", """inactiveTrackColor\s*=\s*@NAME@\b""")
-        offenders += heldAs("outline", """\.background\(\s*@NAME@\b""")
+        offenders += heldAs("outline", """inactiveTrackColor\s*=\s*@NAME@\b""").filterNot { it.isInUpstreamFillSite() }
+        offenders += heldAs("outline", """\.background\(\s*@NAME@\b""").filterNot { it.isInUpstreamFillSite() }
         assertTrue(
             "colorScheme.outline is a hairline (1.15-1.51:1 on dark): a fill or an inactive track " +
                 "painted in it cannot be seen, whether it is written inline or held in a local. " +

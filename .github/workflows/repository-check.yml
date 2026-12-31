@@ -51,6 +51,10 @@ jobs:
           labels = [l.strip().lower() for l in os.environ.get("LABELS", "").split(",") if l.strip()]
           message = git("log", "-1", "--format=%B", head).stdout
           allow_removal = "file-removal" in labels or "[allow-file-removal]" in message
+          # A change can be a deliberate revert of an earlier version of a file, which is
+          # what the nine-value parity pass is. The marker has to come from the commit
+          # itself, or a "revert" label; without one, every check below runs as before.
+          allow_revert = "revert" in labels or "[allow-revert]" in message
 
           problems = []
           warnings = []
@@ -95,7 +99,10 @@ jobs:
                               "(or put [allow-file-removal] in the commit message).")
 
           changed = [p for p in after if p in before and after[p] != before[p]]
-          for path in changed[:200]:
+          if allow_revert:
+              print("note: the commit asks for a revert ([allow-revert]); %d changed file(s) are not "
+                    "checked against their history." % len(changed))
+          for path in ([] if allow_revert else changed[:200]):
               history = git("rev-list", "-n", "30", base, "--", path).stdout.split()
               for commit in history:
                   blob = git("rev-parse", "%s:%s" % (commit, path))

@@ -925,7 +925,7 @@ internal fun ActionRow(
         return
     }
     val foreground = MaterialTheme.colorScheme.onBackground
-    val alpha = if (enabled) 1f else 0.38f
+    val alpha = if (enabled) 1f else 0.4f
     Row(
         modifier = Modifier
             .fillMaxWidth()

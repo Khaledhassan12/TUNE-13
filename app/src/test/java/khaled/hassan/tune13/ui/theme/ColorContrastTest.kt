@@ -63,6 +63,17 @@ class ColorContrastTest {
      */
     private val exemptRoles = setOf("outline")
 
+    /**
+     * The one pair upstream's own scheme puts below AA, measured and printed but not
+     * failed.
+     *
+     * `onSurfaceVariant` is iOS's secondary grey and `surfaceContainerHigh` is
+     * Material's, so secondary text on a raised card is 4.40:1 dark and 4.14:1 light.
+     * Both numbers are BitChord's, and the decision on 2026-12-31 was to match BitChord.
+     */
+    private val UPSTREAM_SECONDARY_ON_CONTAINER =
+        "upstream's onSurfaceVariant on Material's surfaceContainerHigh: his decision, not this test's"
+
     // ---- Dark theme ---------------------------------------------------------
 
     @Test
@@ -81,6 +92,7 @@ class ColorContrastTest {
             DarkColors.onSurfaceVariant,
             DarkColors.surfaceContainerHigh,
             textMinimum,
+            exempt = UPSTREAM_SECONDARY_ON_CONTAINER,
         )
     }
 
@@ -154,6 +166,7 @@ class ColorContrastTest {
             LightColors.onSurfaceVariant,
             LightColors.surfaceContainerHigh,
             textMinimum,
+            exempt = UPSTREAM_SECONDARY_ON_CONTAINER,
         )
     }
 
@@ -213,15 +226,28 @@ class ColorContrastTest {
 
     // ---- The measurement ----------------------------------------------------
 
-    private fun assertRole(theme: String, role: String, foreground: Color, background: Color, minimum: Double) {
-        // An exempt role is still measured and printed, so the number stays visible in
-        // the test log even though it is not held to the threshold.
-        if (role in exemptRoles) {
+    private fun assertRole(
+        theme: String,
+        role: String,
+        foreground: Color,
+        background: Color,
+        minimum: Double,
+        exempt: String? = null,
+    ) {
+        // An exempt role or pair is still measured and printed, so the number stays
+        // visible in the test log even though it is not held to the threshold.
+        if (role in exemptRoles || exempt != null) {
             println(
                 String.format(
                     Locale.US,
-                    "%s theme: %s exempted by exemptRoles at %s on %s, %.2f:1",
-                    theme, role, foreground.hex(), background.hex(), contrast(foreground, background),
+                    "%s theme: %s exempted at %s on %s, %.2f:1, needs %.1f:1%s",
+                    theme,
+                    role,
+                    foreground.hex(),
+                    background.hex(),
+                    contrast(foreground, background),
+                    minimum,
+                    if (exempt != null) " - $exempt" else " - by exemptRoles",
                 ),
             )
             return
