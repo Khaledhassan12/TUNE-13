@@ -23,6 +23,12 @@ name: Home benchmark
 #
 # Both read the same result file through benchmark/tools/print_metrics.py, and
 # neither is allowed to come out green having measured nothing.
+#
+# Read the numbers for what they are. On the first green run the frame CPU time
+# sat at P50 470 ms, which is SwiftShader drawing every frame in software on two
+# cores, not the app being slow on a phone. The route is good for "it still runs
+# and it moved this way"; a change of a few milliseconds will not show up in it.
+# For that, measure on a phone over adb (see the adb path in the run's notes).
 on:
   workflow_dispatch:
     inputs:

@@ -42,19 +42,30 @@ def percentile(runs: list[float], pct: float) -> float:
     return ordered[low] * (1.0 - weight) + ordered[high] * weight
 
 
+def flatten(runs: list) -> list[float]:
+    """Frame metrics arrive as one list of frames per iteration."""
+    flat: list[float] = []
+    for run in runs:
+        if isinstance(run, list):
+            flat.extend(float(v) for v in run)
+        else:
+            flat.append(float(run))
+    return flat
+
+
 def metric_rows(name: str, metric: dict) -> list[str]:
-    runs = [float(v) for v in metric.get("runs", [])]
+    runs = flatten(metric.get("runs", []))
     if not runs:
         return [f"| {name} | no samples | - | - | - | - | - |"]
+    # Frame metrics carry the framework's own percentiles; sample counts come
+    # from the runs. Prefer the framework's numbers when they are there.
+    p50 = metric.get("P50", percentile(runs, 50))
+    p90 = metric.get("P90", percentile(runs, 90))
+    p95 = metric.get("P95", percentile(runs, 95))
+    p99 = metric.get("P99", percentile(runs, 99))
     return [
         "| {} | {} | {:.2f} | {:.2f} | {:.2f} | {:.2f} | {:.2f} |".format(
-            name,
-            len(runs),
-            percentile(runs, 50),
-            percentile(runs, 90),
-            percentile(runs, 95),
-            percentile(runs, 99),
-            max(runs),
+            name, len(runs), p50, p90, p95, p99, max(runs)
         )
     ]
 
@@ -83,6 +94,10 @@ def main(argv: list[str]) -> int:
             lines.append("| metric | samples | P50 | P90 | P95 | P99 | worst |")
             lines.append("| --- | --- | --- | --- | --- | --- | --- |")
             for metric_name, metric in bench.get("metrics", {}).items():
+                lines.extend(metric_rows(metric_name, metric))
+            # Frame timing lands here, not in "metrics": one list of frames per
+            # iteration, with the framework's own percentiles alongside.
+            for metric_name, metric in bench.get("sampledMetrics", {}).items():
                 lines.extend(metric_rows(metric_name, metric))
             lines.append("")
 
