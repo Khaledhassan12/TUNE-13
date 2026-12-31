@@ -126,7 +126,15 @@ def main(argv: list[str]) -> int:
         )
         floor = (spread / 2.0) / a_median * 100.0 if a_median else float("nan")
         delta = (b_median - a_median) / a_median * 100.0 if a_median else float("nan")
-        if abs(delta) > floor:
+        few = min(len(a_values), len(b_values)) < 3
+        if few:
+            # The spread of two numbers is not a noise estimate, it is the
+            # distance between two numbers. With fewer than three rounds per side
+            # a 1.3% difference crossed a +/-0.9% "floor" between two heads whose
+            # app code was identical, so no verdict is given at all.
+            call = ("too few rounds ({}) to call this - run at least 3 rounds per side"
+                    .format(min(len(a_values), len(b_values))))
+        elif abs(delta) > floor:
             call = "moved {:.1f}%, outside the noise floor of +/-{:.1f}%".format(delta, floor)
         else:
             call = ("below what this route can resolve: {:.1f}% against a noise floor of "
