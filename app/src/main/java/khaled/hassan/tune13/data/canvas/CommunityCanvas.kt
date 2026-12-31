@@ -8,6 +8,22 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
+ * Whether [url] is a clip the app may go and fetch: https, with a real host,
+ * and nothing that reaches back into the device.
+ *
+ * The manifest is written by contributors, so its entries are input, not
+ * instructions. Without this an entry could name a `file://` path in the app's
+ * own storage, a `content://` provider row, a cleartext host, or a
+ * `javascript:` URL, and the player would be handed it.
+ */
+internal fun isPlayableCanvasUrl(url: String?): Boolean {
+    val parsed = runCatching { java.net.URI(url ?: return false) }.getOrNull() ?: return false
+    if (parsed.scheme?.lowercase() != "https") return false
+    if (parsed.userInfo != null) return false
+    return !parsed.host.isNullOrBlank()
+}
+
+/**
  * A community-curated `song + artist -> looping video` index, published as one
  * JSON file and mirrored by whoever maintains it.
  *
@@ -24,6 +40,12 @@ object CommunityCanvas {
     private const val TAG = "CommunityCanvas"
     private const val MANIFEST = "https://vivimusicanvas.mkmdevilmi.workers.dev/canvas.json"
     private const val TTL_MS = 30L * 60 * 1000
+
+    /** Past this size the "catalogue" is a payload, not an index. */
+    private const val MAX_MANIFEST_CHARS = 8 * 1024 * 1024
+
+    /** The most entries worth holding: one lookup is a scan of the whole list. */
+    private const val MAX_ENTRIES = 20_000
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
@@ -110,15 +132,27 @@ object CommunityCanvas {
             return entries
         }
 
+        if (body.length > MAX_MANIFEST_CHARS) {
+            Log.w(
+                TAG,
+                "manifest came back ${body.length} characters, over the $MAX_MANIFEST_CHARS cap; keeping what we have",
+            )
+            fetchedAtMs = now
+            return entries
+        }
+
         val parsed = runCatching {
             json.parseToJsonElement(body).jsonObject["items"]?.jsonArray
+                ?.take(MAX_ENTRIES)
                 ?.mapNotNull { item ->
                     val obj = item.jsonObject
+                    val url = obj["url"]?.jsonPrimitive?.contentOrNull
+                    if (url == null || !isPlayableCanvasUrl(url)) return@mapNotNull null
                     Entry(
                         song = obj["song"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null,
                         artist = obj["artist"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null,
                         album = obj["album"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-                        url = obj["url"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null,
+                        url = url,
                     )
                 }
         }.getOrNull().orEmpty()
