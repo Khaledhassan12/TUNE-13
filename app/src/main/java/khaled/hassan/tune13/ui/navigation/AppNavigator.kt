@@ -168,6 +168,21 @@ class AppNavigator(
     }
 }
 
+/**
+ * The page as a crash report names it: the kind of page, never what is on it.
+ *
+ * A crash report carries this as `screen`, so it has to answer "where was the
+ * listener" without answering "what were they listening to". A tab is its
+ * stored key, a pushed page is its route's class name, and a release page -
+ * an album, a playlist, an artist - is only ever "release": its browse id is
+ * the one thing on that screen that would name a song, and it stays here.
+ */
+fun AppDestination.crashScreenName(): String = when (this) {
+    is AppDestination.Tab -> "tab:" + (BOTTOM_TAB_SPECS.getOrNull(index)?.key ?: index.toString())
+    is AppDestination.Route -> "route:" + (entry.route::class.simpleName ?: "unknown")
+    is AppDestination.Release -> "release"
+}
+
 /** What fills the page area: the key the page switcher animates between. */
 sealed interface AppDestination {
     /** Also what the page's saved state is held under while it is on the stack. */

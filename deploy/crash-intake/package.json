@@ -1,0 +1,17 @@
+{
+  "name": "tune13-crash-intake",
+  "private": true,
+  "type": "module",
+  "description": "The receiving end of TUNE-13's crash reports: one Worker, one SQLite Durable Object, a per-address rate limit, a body-size cap and a stated retention.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "node test/intake.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250109.0",
+    "typescript": "^5.7.0",
+    "wrangler": "^4.0.0"
+  }
+}

@@ -189,6 +189,7 @@ import khaled.hassan.tune13.ui.components.LocalPlayingBarsMotion
 import khaled.hassan.tune13.ui.components.handleDacVolumeKey
 import khaled.hassan.tune13.ui.components.VolumeHud
 import khaled.hassan.tune13.ui.navigation.AppDestination
+import khaled.hassan.tune13.ui.navigation.crashScreenName
 import khaled.hassan.tune13.ui.navigation.AppRoute
 import khaled.hassan.tune13.ui.navigation.KeepSelectedTabOnBar
 import khaled.hassan.tune13.ui.navigation.rememberBarTabs
@@ -3181,6 +3182,13 @@ private fun Tune13App(
                     // being the one on screen - however the listener left it, its own back arrow
                     // or the system's back. Read here, where the route on screen is known.
                     LaunchedEffect(pageRoute) { pendingFeedId = feedToOpen(pendingFeedId, pageRoute) }
+                    // The page a crash report will name if the app dies here.
+                    // Launched once per page, not once per slot: a page on its
+                    // way out keeps the answer it gave when it arrived, so the
+                    // crossfade cannot name the page that is leaving.
+                    LaunchedEffect(key) {
+                        khaled.hassan.tune13.data.crash.CrashReporter.screen(destination.crashScreenName())
+                    }
                     val live = (destination as? AppDestination.Release)?.let { release ->
                         detailStack.lastOrNull()?.takeIf { it.browseId == release.browseId }
                     }

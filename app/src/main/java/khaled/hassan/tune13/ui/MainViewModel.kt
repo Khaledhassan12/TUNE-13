@@ -16,6 +16,7 @@ import khaled.hassan.tune13.data.LocalMediaRepository
 import khaled.hassan.tune13.data.LikeState
 import khaled.hassan.tune13.data.YtMusicRepository
 import khaled.hassan.tune13.data.TopPicks
+import khaled.hassan.tune13.data.crash.CrashReporter
 import khaled.hassan.tune13.data.AppleArtistPhotos
 import khaled.hassan.tune13.data.model.ArtistRef
 import khaled.hassan.tune13.data.model.TopPick
@@ -4405,7 +4406,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         loadHome()
     }
 
-    private fun Throwable.friendly(): String = when {
+    private fun Throwable.friendly(): String {
+        // Every failed load in the app passes through here on its way to the
+        // listener, which makes it the one place that knows a load failed.
+        // The exception's own class, never its message: a message can quote a
+        // title, a search or an address.
+        CrashReporter.breadcrumb("load failed: " + (this::class.simpleName ?: "error"))
+        return friendlyText()
+    }
+
+    private fun Throwable.friendlyText(): String = when {
         message?.contains("resolve host", true) == true ||
             message?.contains("Unable to resolve", true) == true -> text(R.string.no_internet_connection)
         message?.contains("401") == true || message?.contains("403") == true ->

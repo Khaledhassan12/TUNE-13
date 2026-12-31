@@ -106,17 +106,7 @@ object CrashReporter {
 
     private fun record(context: Context, throwable: Throwable) {
         if (!isEnabled()) return
-        val report = CrashReport(
-            stack = stackOf(throwable),
-            breadcrumbs = breadcrumbs.snapshot(),
-            screen = screen,
-            appVersion = appVersion(context),
-            versionCode = versionCode(context),
-            device = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
-            osVersion = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
-            locale = Locale.getDefault().toLanguageTag(),
-            occurredAt = Instant.now().toString(),
-        )
+        val report = report(context, stackOf(throwable))
         val folder = pendingFolder(context)
         folder.mkdirs()
         val file = File(folder, "${System.currentTimeMillis()}.json")
@@ -125,6 +115,26 @@ object CrashReporter {
         // the next start, so the folder is kept inside its budget here too.
         PendingReports.prune(folder)
     }
+
+    /**
+     * The report as it would leave the phone, built from what is on hand.
+     *
+     * Visible for tests, and the only builder there is: [record] is its one
+     * caller in the app, and it runs inside the uncaught-exception handler
+     * where no test can follow. A test that a breadcrumb reaches this payload
+     * is therefore a test of the payload itself, not of a copy of it.
+     */
+    internal fun report(context: Context?, stack: String): CrashReport = CrashReport(
+        stack = stack,
+        breadcrumbs = breadcrumbs.snapshot(),
+        screen = screen,
+        appVersion = context?.let(::appVersion) ?: "unknown",
+        versionCode = context?.let(::versionCode) ?: 0,
+        device = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
+        osVersion = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+        locale = Locale.getDefault().toLanguageTag(),
+        occurredAt = Instant.now().toString(),
+    )
 
     /**
      * Sends whatever is waiting, oldest first, and deletes what was accepted.
