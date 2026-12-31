@@ -19,6 +19,7 @@ import coil3.svg.SvgDecoder
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import okhttp3.OkHttpClient
 import khaled.hassan.tune13.auth.AuthStore
+import khaled.hassan.tune13.data.ImageCacheWipe
 import khaled.hassan.tune13.data.DebugLog
 import khaled.hassan.tune13.data.YouTubeThumbnailFallback
 import khaled.hassan.tune13.data.lyrics.LyricsTranslation
@@ -164,6 +165,12 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
             StartupSteps.run("addon auth") {
                 khaled.hassan.tune13.data.sources.addon.AddonAuth.init(this)
             }
+            // The join below is what makes this safe today, and it is the join
+            // that the next change to this file removes. AddonAuth's session is
+            // read by the first search after a restart; when onCreate stops
+            // waiting here, this step needs a readiness gate of its own - the
+            // shape ImageCacheWipe has - or that search reads a token that has
+            // not been restored yet.
             StartupSteps.run("sources") { SourceRegistry.init(this) }
             // The listener's own feeds: opened here so the audiobooks page and the source that
             // answers for an episode both read a library that is already in memory.
@@ -301,8 +308,22 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
             // is served from the old bytes in the meantime is one Coil re-decodes
             // or misses, not one it crashes on.
             SingletonImageLoader.get(this).memoryCache?.clear()
+            ImageCacheWipe.begin()
             CoroutineScope(Dispatchers.IO).launch {
-                SingletonImageLoader.get(this@Tune13Application).diskCache?.clear()
+                try {
+                    // Guarded like every other start-up step: a full disk, a
+                    // permission or Coil's journal being written elsewhere is a
+                    // wipe that did not finish, and the old bytes staying put is
+                    // a cache doing less than it could - not the first launch
+                    // after an update crashing.
+                    StartupSteps.run("image cache wipe") {
+                        SingletonImageLoader.get(this@Tune13Application).diskCache?.clear()
+                    }
+                } finally {
+                    // However that ended, Home's prefetch is waiting on it and
+                    // must not wait for a wipe that is over.
+                    ImageCacheWipe.finish()
+                }
             }
         }
         recordInit.join()
