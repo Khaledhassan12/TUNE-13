@@ -121,6 +121,23 @@ class ModelMemoryTest {
         vocals.release()
         row("pass 2 released")
 
+        // What Karaoke now does on a pause: both sessions closed and the masks kept, measured a
+        // second later because the native allocator gives memory back after the close, not with it.
+        step("pause: sessions released") {
+            beat.release()
+            vocals.release()
+            Thread.sleep(1_000)
+        }
+        row("after pause")
+        // And what a resume costs: the graphs are parsed again before the next window runs.
+        step("resume: reopen and run") {
+            beat.track(beatInput)
+            vocals.track(left, right, rate)
+        }
+        beat.release()
+        vocals.release()
+        row("after resume")
+
         writeFile()
     }
 
