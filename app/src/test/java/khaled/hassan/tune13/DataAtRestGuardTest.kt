@@ -28,7 +28,10 @@ class DataAtRestGuardTest {
 
     private fun assertComesAfter(source: String, first: String, second: String, why: String) {
         val a = source.indexOf(first)
-        val b = source.indexOf(second)
+        // After the first line, not anywhere in the file: a clearing helper is
+        // usually declared at the top of the file it is used in, and the whole
+        // point here is that the call comes after the credential is stored.
+        val b = source.indexOf(second, a)
         assertTrue("could not find $first", a >= 0)
         assertTrue("could not find $second", b >= 0)
         assertTrue(why, b > a)
