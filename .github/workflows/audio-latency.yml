@@ -99,15 +99,27 @@ jobs:
           # a shell variable: this action runs each line as its own
           # `/usr/bin/sh -c`, so a backslash-joined command arrives truncated
           # and a variable set on one line is gone on the next.
+          # One command per line, with no continuations and nothing carried in
+          # a shell variable: this action runs each line as its own
+          # `/usr/bin/sh -c`, so a backslash-joined command arrives truncated
+          # and a variable set on one line is gone on the next.
+          #
+          # The variant is devDebug because that is the only one the app module
+          # gives an instrumented test: Android's test build type defaults to
+          # debug, and the benchmark build type belongs to the benchmark module
+          # (self-instrumenting), not to app/src/androidTest. A debug build is
+          # slower than the release Khaled installs, so read these as a
+          # direction and a size, not as the phone's number.
+          #
+          # A failed gradle line prints its own errors as annotations, because
+          # the job log needs a session to read and the annotations do not.
           script: |
-            adb shell mkdir -p /sdcard/Android/data/khaled.hassan.tune13.benchmark/files
-            adb push t13-audio-sample.m4a /sdcard/Android/data/khaled.hassan.tune13.benchmark/files/t13-audio-sample.m4a
             (python3 benchmark/tools/serve_audio.py --file t13-audio-sample.m4a --port 8087 --first-byte-delay-ms 120 --bytes-per-second 262144 > serve_audio.log 2>&1 &)
             sleep 2
             adb reverse tcp:8087 tcp:8087
             curl -s -o /dev/null -w "server answered %{http_code} in %{time_total}s\n" -r 0-1023 http://127.0.0.1:8087/t13-audio-sample.m4a
-            ./gradlew :app:connectedProdBenchmarkAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=khaled.hassan.tune13.playback.PlaybackStartLatencyTest -Pandroid.testInstrumentationRunnerArguments.streamUrl=http://127.0.0.1:8087/t13-audio-sample.m4a
-            adb pull /sdcard/Android/data/khaled.hassan.tune13.benchmark/files/audio-latency.json audio-latency.json
+            ./gradlew :app:connectedDevDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=khaled.hassan.tune13.playback.PlaybackStartLatencyTest -Pandroid.testInstrumentationRunnerArguments.streamUrl=http://127.0.0.1:8087/t13-audio-sample.m4a > gradle.log 2>&1 || sh -c 'grep -E "^e: |FAILURE:|What went wrong|Caused by|Execution failed|Task .* not found" gradle.log | head -6 | while read -r l; do echo "::error::$l"; done; tail -5 gradle.log; exit 1'
+            adb pull /sdcard/Android/data/khaled.hassan.tune13.dev/files/audio-latency.json audio-latency.json
             cat audio-latency.json
 
       - name: Read the numbers out of the result file

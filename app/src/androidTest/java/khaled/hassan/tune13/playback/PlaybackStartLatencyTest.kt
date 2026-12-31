@@ -183,16 +183,23 @@ class PlaybackStartLatencyTest {
     )
 
     /**
-     * The stream URL is handed in by the workflow, which runs the server. When
-     * it is absent the streamed cases fail against a refused connection, which
-     * is reported per sample rather than passed over silently.
+     * The stream URL is handed in by the workflow, which runs the server. The
+     * local file is fetched from that same server once, at the start, and kept
+     * on the device: a file pushed into the app's directory before the run is
+     * deleted by the reinstall the connected test task performs, which is how
+     * an earlier on-device suite lost its audio. Downloading it here means the
+     * local case is the same bytes as the streamed one, decoder included, and
+     * nothing outside the test has to survive an install.
      */
     private fun resolveSource(context: Context): Source {
         val args = InstrumentationRegistry.getArguments()
         val streamUrl = args.getString("streamUrl") ?: DEFAULT_STREAM_URL
-        val pushed = File(context.getExternalFilesDir(null), PUSHED_NAME)
-        val local = if (pushed.isFile && pushed.length() > 0L) {
-            pushed
+        val local = File(context.getExternalFilesDir(null), SAMPLE_NAME)
+        if (!local.isFile || local.length() == 0L) {
+            download(streamUrl, local)
+        }
+        val playable = if (local.isFile && local.length() > 0L) {
+            local
         } else {
             File(context.cacheDir, GENERATED_NAME).also { generated ->
                 if (!generated.isFile || generated.length() == 0L) {
@@ -201,13 +208,38 @@ class PlaybackStartLatencyTest {
             }
         }
         return Source(
-            label = "${local.name} (${local.length()} bytes)",
-            localUri = "file://${local.absolutePath}",
+            label = "${playable.name} (${playable.length()} bytes)",
+            localUri = "file://${playable.absolutePath}",
             streamUrl = streamUrl,
         )
     }
 
-    /** A WAV the test can make itself, so a missing push is a fallback, not a hole. */
+    /** One fetch of the sample, off the main thread, with a bound on the wait. */
+    private fun download(url: String, into: File) {
+        val worker = Thread {
+            runCatching {
+                into.parentFile?.mkdirs()
+                val connection = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                connection.connectTimeout = 10_000
+                connection.readTimeout = 20_000
+                connection.inputStream.use { input ->
+                    into.outputStream().use { output -> input.copyTo(output) }
+                }
+                connection.disconnect()
+            }.onFailure {
+                Log.w(TAG, "could not fetch $url: ${it.message}")
+                into.delete()
+            }
+        }
+        worker.start()
+        worker.join(30_000)
+        if (worker.isAlive) {
+            worker.interrupt()
+            into.delete()
+        }
+    }
+
+    /** A WAV the test can make itself, so a failed fetch is a fallback, not a hole. */
     private fun toneWav(seconds: Int, sampleRate: Int = 44_100): ByteArray {
         val frames = sampleRate * seconds
         val dataBytes = frames * 2
@@ -390,7 +422,7 @@ class PlaybackStartLatencyTest {
 
     private companion object {
         const val TAG = "T13AUDIO"
-        const val PUSHED_NAME = "t13-audio-sample.m4a"
+        const val SAMPLE_NAME = "t13-audio-sample.m4a"
         const val GENERATED_NAME = "t13-audio-sample.wav"
         const val RESULT_NAME = "audio-latency.json"
         const val DEFAULT_STREAM_URL = "http://127.0.0.1:8087/t13-audio-sample.m4a"
