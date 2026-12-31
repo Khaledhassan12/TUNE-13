@@ -79,12 +79,16 @@ section "results"
 # survives; the file is preferred only because it is already structured.
 adb logcat -d -s T13AUDIO:I > logcat.txt || true
 if [ -s logcat.txt ]; then
-  grep -c "T13AUDIO SAMPLE" logcat.txt | sed 's/^/sample lines in logcat: /'
+  # "SAMPLE {" and not "T13AUDIO SAMPLE": logcat puts the tag in its own
+  # column, so the tag and the message are separated by spaces and a colon.
+  # This is the marker print_audio_latency.py reads, so the two agree on what
+  # counts as a sample.
+  grep -c "SAMPLE {" logcat.txt | sed 's/^/sample lines in logcat: /'
 fi
 
 if adb pull "/sdcard/Android/data/$PACKAGE/files/$RESULT" "$RESULT"; then
   echo "read the result file"
-elif grep -q "T13AUDIO SAMPLE" logcat.txt; then
+elif grep -q "SAMPLE {" logcat.txt; then
   echo "the result file was gone, as expected; the samples are in logcat"
 else
   note "no result file and no sample lines, so nothing was measured"
