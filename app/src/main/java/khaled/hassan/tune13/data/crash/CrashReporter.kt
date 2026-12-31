@@ -268,7 +268,7 @@ object CrashReporter {
      * jank report has no exception, so the stack field carries the measured line
      * instead: the numbers are the whole of what happened.
      */
-    fun jank(context: Context, jank: JankWatch.Jank, trigger: String) {
+    internal fun jank(context: Context, jank: JankWatch.Jank, trigger: String) {
         if (!isEnabled() || recording) return
         recording = true
         try {
