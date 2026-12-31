@@ -1,3 +1,4 @@
+import { fingerprint } from "./fingerprint";
 import type { Report } from "./validate";
 
 /**
@@ -51,6 +52,32 @@ export class CrashStore {
       address TEXT NOT NULL
     )`);
     this.sql.exec(`CREATE INDEX IF NOT EXISTS reports_received ON reports (received_at)`);
+    // Columns added after reports were already being stored: SQLite will not add
+    // one twice, so a failure here means it is already there.
+    for (const statement of [
+      `ALTER TABLE reports ADD COLUMN fingerprint TEXT NOT NULL DEFAULT ''`,
+      `ALTER TABLE reports ADD COLUMN device_class TEXT NOT NULL DEFAULT 'unknown'`,
+    ]) {
+      try {
+        this.sql.exec(statement);
+      } catch {
+        // Already present.
+      }
+    }
+    // One row per cause, kept apart from the reports on purpose: the reports are
+    // swept after RETENTION_DAYS, and a count that resets every month cannot say
+    // whether a bug is getting better or worse.
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS causes (
+      fingerprint TEXT PRIMARY KEY,
+      kind TEXT NOT NULL,
+      count INTEGER NOT NULL,
+      first_seen INTEGER NOT NULL,
+      last_seen INTEGER NOT NULL,
+      versions TEXT NOT NULL,
+      device_classes TEXT NOT NULL,
+      representative TEXT NOT NULL
+    )`);
+    this.sql.exec(`CREATE INDEX IF NOT EXISTS causes_count ON causes (count DESC)`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS allowance (
       bucket TEXT PRIMARY KEY,
       window INTEGER NOT NULL,
@@ -63,6 +90,7 @@ export class CrashStore {
     if (url.pathname === "/ingest") return this.ingest(request);
     if (url.pathname === "/list") return this.list(url);
     if (url.pathname === "/report") return this.one(url);
+    if (url.pathname === "/groups") return this.groups(url);
     return answer({ error: "not found" }, 404);
   }
 
@@ -81,9 +109,10 @@ export class CrashStore {
     if (daily !== null) return daily;
 
     const id = `${new Date(now).toISOString()}-${crypto.randomUUID()}`;
+    const cause = fingerprint(report.kind, report.stack);
     this.sql.exec(
-      `INSERT INTO reports (id, received_at, occurred_at, app_version, version_code, device, os_version, locale, screen, stack, breadcrumbs, address)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO reports (id, received_at, occurred_at, app_version, version_code, device, os_version, locale, screen, stack, breadcrumbs, address, fingerprint, device_class)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       now,
       report.occurredAt,
@@ -96,7 +125,10 @@ export class CrashStore {
       report.stack,
       JSON.stringify(report.breadcrumbs),
       address,
+      cause,
+      report.deviceClass,
     );
+    this.countCause(cause, report, now);
 
     this.sweep(now, limits);
     return answer({ ok: true, id }, 200);
@@ -149,6 +181,86 @@ export class CrashStore {
     this.sql.exec(`DELETE FROM allowance WHERE window < ?`, Math.floor(now / MINUTE) - 2);
   }
 
+  /**
+   * One report added to its cause.
+   *
+   * The counts, the versions and the device classes live here rather than being
+   * worked out on every read, because the read is what a person waits for and
+   * this happens once per report. The first stack seen is kept as the group's
+   * representative: the later ones are the same bug with different line numbers.
+   */
+  private countCause(cause: string, report: Report, now: number): void {
+    const rows = this.sql
+      .exec(`SELECT versions, device_classes, count FROM causes WHERE fingerprint = ?`, cause)
+      .toArray() as unknown as { versions: string; device_classes: string; count: number }[];
+    const row = rows[0];
+    if (!row) {
+      this.sql.exec(
+        `INSERT INTO causes (fingerprint, kind, count, first_seen, last_seen, versions, device_classes, representative)
+         VALUES (?, ?, 1, ?, ?, ?, ?, ?)`,
+        cause,
+        report.kind,
+        now,
+        now,
+        JSON.stringify({ [report.appVersion]: 1 }),
+        JSON.stringify({ [report.deviceClass]: 1 }),
+        report.stack.slice(0, 400),
+      );
+      return;
+    }
+    const versions = bump(row.versions, report.appVersion);
+    const devices = bump(row.device_classes, report.deviceClass);
+    this.sql.exec(
+      `UPDATE causes SET count = ?, last_seen = ?, versions = ?, device_classes = ? WHERE fingerprint = ?`,
+      row.count + 1,
+      now,
+      versions,
+      devices,
+      cause,
+    );
+  }
+
+  /**
+   * The grouped read: one row per cause, biggest first.
+   *
+   * This is the view that answers "what is actually breaking", which a list of
+   * raw reports cannot: a cause that only ever arrives from low-RAM phones and
+   * one that arrives from everywhere look identical in a list and completely
+   * different here.
+   */
+  private groups(url: URL): Response {
+    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") ?? "50") || 50, 1), 200);
+    const since = Number(url.searchParams.get("since") ?? "0") || 0;
+    const rows = this.sql
+      .exec(
+        `SELECT fingerprint, kind, count, first_seen, last_seen, versions, device_classes, representative
+         FROM causes WHERE last_seen >= ? ORDER BY count DESC LIMIT ?`,
+        since,
+        limit,
+      )
+      .toArray() as unknown as {
+        fingerprint: string;
+        kind: string;
+        count: number;
+        first_seen: number;
+        last_seen: number;
+        versions: string;
+        device_classes: string;
+        representative: string;
+      }[];
+    const groups = rows.map((row) => ({
+      cause: row.fingerprint,
+      kind: row.kind,
+      count: row.count,
+      firstSeen: new Date(row.first_seen).toISOString(),
+      lastSeen: new Date(row.last_seen).toISOString(),
+      versions: safeParse(row.versions),
+      deviceClasses: safeParse(row.device_classes),
+      stack: row.representative,
+    }));
+    return answer({ count: groups.length, groups }, 200);
+  }
+
   private list(url: URL): Response {
     const since = Number(url.searchParams.get("since") ?? "0") || 0;
     const limit = Math.min(Math.max(Number(url.searchParams.get("limit") ?? "50") || 50, 1), 200);
@@ -169,6 +281,23 @@ export class CrashStore {
     const rows = this.sql.exec(`SELECT * FROM reports WHERE id = ?`, id).toArray();
     if (rows.length === 0) return answer({ error: "not found" }, 404);
     return answer({ report: rows[0] }, 200);
+  }
+}
+
+/** One more of something in a small counted map, newest kept, oldest dropped. */
+function bump(json: string, key: string, cap = 20): string {
+  const counts = safeParse(json);
+  counts[key] = (Number(counts[key]) || 0) + 1;
+  const entries = Object.entries(counts).sort((a, b) => Number(b[1]) - Number(a[1]));
+  return JSON.stringify(Object.fromEntries(entries.slice(0, cap)));
+}
+
+function safeParse(json: string): Record<string, number> {
+  try {
+    const parsed = JSON.parse(json) as Record<string, number>;
+    return typeof parsed === "object" && parsed !== null ? parsed : {};
+  } catch {
+    return {};
   }
 }
 

@@ -11,6 +11,8 @@
 
 export interface Report {
   stack: string;
+  kind: string;
+  deviceClass: string;
   breadcrumbs: string[];
   screen: string;
   appVersion: string;
@@ -20,6 +22,12 @@ export interface Report {
   locale: string;
   occurredAt: string;
 }
+
+/** What a report may call itself. Anything else is read as a crash. */
+const KINDS = ["crash", "anr", "stop", "jank"];
+
+/** The phone's own answer about itself, or "unknown" when it could not say. */
+const DEVICE_CLASSES = ["low", "mid", "high", "unknown"];
 
 const MAX = {
   stack: 32768,
@@ -64,6 +72,8 @@ export function validate(raw: unknown, minStackBytes: number): Report | string {
 
   return {
     stack,
+    kind: KINDS.includes(body.kind as string) ? (body.kind as string) : "crash",
+    deviceClass: DEVICE_CLASSES.includes(body.deviceClass as string) ? (body.deviceClass as string) : "unknown",
     breadcrumbs,
     screen: text(body.screen, MAX.screen, "unknown"),
     appVersion: text(body.appVersion, MAX.appVersion, "unknown"),

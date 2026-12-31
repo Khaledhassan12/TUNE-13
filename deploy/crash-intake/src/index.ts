@@ -119,7 +119,11 @@ async function read(request: Request, env: Env, url: URL, path: string): Promise
 
   const stub = env.STORE.get(env.STORE.idFromName("crash-reports"));
   if (path === "/reports") {
-    const target = new URL("https://store/list");
+    // ?group=cause is the view that answers "what is actually breaking": one row
+    // per cause with its count, its versions and the device classes it arrives
+    // from. Without it the same route answers the raw list, newest first.
+    const grouped = url.searchParams.get("group") === "cause";
+    const target = new URL(grouped ? "https://store/groups" : "https://store/list");
     target.searchParams.set("since", url.searchParams.get("since") ?? "0");
     target.searchParams.set("limit", url.searchParams.get("limit") ?? "50");
     return stub.fetch(target.toString());
