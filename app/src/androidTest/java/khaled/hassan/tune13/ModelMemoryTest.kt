@@ -48,6 +48,8 @@ class ModelMemoryTest {
     private val rate = 44_100.0
     private val samples = 980_000
 
+    private val rows = StringBuilder()
+
     @Test
     fun peakMemoryWhileTheModelsRun() {
         AutomixModels.install(context)
@@ -137,7 +139,7 @@ class ModelMemoryTest {
         val line = "MEMORY|$name|${peak ?: -1}|${rss ?: -1}|${info.totalPss}|${info.nativePss}|" +
             "${if (millis >= 0) "${millis}ms " else ""}$note"
         Log.i(TAG, line)
-        rows += line + "\n"
+        rows.append(line).append('\n')
     }
 
     /** Resets the kernel's peak for this process, so the next row's peak belongs to it alone. */
@@ -154,7 +156,7 @@ class ModelMemoryTest {
 
     private fun totalRamMb(): Long {
         val info = android.app.ActivityManager.MemoryInfo()
-        (context.getSystemService(android.app.ActivityManager::class.java))?.getMemoryInfo(info)
+        context.getSystemService(android.app.ActivityManager::class.java)?.getMemoryInfo(info)
         return info.totalMem / (1024 * 1024)
     }
 
@@ -182,7 +184,7 @@ class ModelMemoryTest {
     private fun writeFile() {
         runCatching {
             val file = File(context.getExternalFilesDir(null) ?: context.filesDir, "model-memory.txt")
-            file.writeText(rows)
+            file.writeText(rows.toString())
             Log.i(TAG, "wrote ${file.absolutePath}")
         }
     }
@@ -193,6 +195,4 @@ class ModelMemoryTest {
         const val THREADS = 2
         const val FETCH_TIMEOUT_MS = 240_000L
     }
-
-    private val rows = StringBuilder()
 }
