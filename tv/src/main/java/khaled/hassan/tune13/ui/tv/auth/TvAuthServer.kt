@@ -20,7 +20,9 @@ import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
+import java.security.SecureRandom
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 data class TvRemoteStatus(
     val isPlaying: Boolean,
@@ -33,8 +35,39 @@ data class TvRemoteStatus(
 
 object TvAuthServer {
 
+    /**
+     * Where the page is, and the code that gets a device in.
+     *
+     * The code is the pairing secret: this server answers on the local network,
+     * so the network itself proves nothing about who is asking. It is shown on
+     * the TV, carried by the QR code, and required by every route below.
+     */
+    data class Endpoint(val port: Int, val ip: String, val code: String) {
+        /** What the QR code carries: the address, and the code that opens it. */
+        val url: String get() = "http://$ip:$port/?k=$code"
+
+        /** What a person types if they would rather not scan anything. */
+        val displayUrl: String get() = "http://$ip:$port/"
+    }
+
     private const val TAG = "TvAuthServer"
     private const val DEFAULT_PORT = 8765
+
+    /** The query parameter a QR code carries, and the cookie it is exchanged for. */
+    private const val PAIR_PARAM = "k"
+    private const val PAIR_COOKIE = "tune13tv"
+
+    /**
+     * How many wrong codes one run of this server accepts.
+     *
+     * Six digits is a million values, so guessing it blind is not the risk; a
+     * script on the same network trying a few thousand would be. Ten attempts
+     * and then nothing, which no honest pairing ever reaches.
+     */
+    private const val MAX_PAIR_ATTEMPTS = 10
+
+    @Volatile private var pairingCode: String = ""
+    private val pairAttempts = AtomicInteger(0)
 
     private var serverSocket: ServerSocket? = null
     private val isRunning = AtomicBoolean(false)
@@ -77,10 +110,14 @@ object TvAuthServer {
 
     suspend fun start(
         onCookieReceived: ((String) -> Unit)? = null,
-    ): Pair<Int, String>? = withContext(Dispatchers.IO) {
+    ): Endpoint? = withContext(Dispatchers.IO) {
         stop()
 
         val ip = getLocalIpAddress() ?: return@withContext null
+        // A fresh code for every run: stopping the dialog and opening it again
+        // is what invalidates the one a phone was given before.
+        pairingCode = newPairingCode()
+        pairAttempts.set(0)
         try {
             val socket = try {
                 ServerSocket(DEFAULT_PORT)
@@ -102,7 +139,7 @@ object TvAuthServer {
                 }
             }.start()
 
-            Pair(port, ip)
+            Endpoint(port, ip, pairingCode)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start TV server", e)
             null
@@ -111,6 +148,7 @@ object TvAuthServer {
 
     fun stop() {
         isRunning.set(false)
+        pairingCode = ""
         try {
             serverSocket?.close()
         } catch (_: Exception) {}
@@ -131,11 +169,15 @@ object TvAuthServer {
                 val query = if (rawPath.contains("?")) rawPath.substringAfter("?") else ""
 
                 var contentLength = 0
+                var cookieHeader = ""
                 var line: String?
                 while (reader.readLine().also { line = it } != null) {
                     if (line.isNullOrBlank()) break
                     if (line!!.startsWith("Content-Length:", ignoreCase = true)) {
                         contentLength = line!!.substringAfter(":").trim().toIntOrNull() ?: 0
+                    }
+                    if (line!!.startsWith("Cookie:", ignoreCase = true)) {
+                        cookieHeader = line!!.substringAfter(":").trim()
                     }
                 }
 
@@ -151,7 +193,54 @@ object TvAuthServer {
                     requestBody = String(bodyChars)
                 }
 
+                // ---- pairing -------------------------------------------------
+                // Nothing below answers without the code shown on the TV. The
+                // network this listens on is a shared one - a home, an office, a
+                // cafe - so being able to reach the port says nothing about who
+                // is asking, and every route here can either drive playback or
+                // hand this TV a YouTube session.
+                val fromQuery = parseQueryParam(query, PAIR_PARAM)
+                val fromCookie = readCookie(cookieHeader, PAIR_COOKIE)
+                val paired = isPaired(fromQuery) || isPaired(fromCookie)
+                val setCookie = if (paired && !isPaired(fromCookie)) {
+                    "Set-Cookie: $PAIR_COOKIE=$pairingCode; Path=/; HttpOnly; SameSite=Strict\r\n"
+                } else {
+                    ""
+                }
+
                 when {
+                    // 0. Pairing: the code from the TV, exchanged for a cookie.
+                    path == "/pair" -> {
+                        val submitted = if (method == "POST") {
+                            parseFormParam(requestBody, "code")
+                        } else {
+                            parseQueryParam(query, "code")
+                        }
+                        when {
+                            isPaired(submitted) -> sendHtmlResponse(
+                                writer,
+                                getAuthHtml(),
+                                extraHeaders = "Set-Cookie: $PAIR_COOKIE=$pairingCode; Path=/; HttpOnly; SameSite=Strict\r\n",
+                            )
+                            pairAttempts.incrementAndGet() >= MAX_PAIR_ATTEMPTS -> sendHtmlResponse(
+                                writer,
+                                getPairHtml(locked = true),
+                                status = 401,
+                            )
+                            else -> sendHtmlResponse(
+                                writer,
+                                getPairHtml(error = "That code does not match the one on the TV."),
+                                status = 401,
+                            )
+                        }
+                    }
+
+                    !paired -> sendHtmlResponse(
+                        writer,
+                        getPairHtml(locked = pairAttempts.get() >= MAX_PAIR_ATTEMPTS),
+                        status = 401,
+                    )
+
                     // 1. API: Get Current Status
                     path == "/api/status" -> {
                         val status = statusProvider?.invoke() ?: TvRemoteStatus(false, "No Song Playing", "TUNE 13 TV", null, 0, 0)
@@ -247,7 +336,7 @@ object TvAuthServer {
 
                     // 7. Default Landing & Auth Page (/)
                     else -> {
-                        sendHtmlResponse(writer, getAuthHtml())
+                        sendHtmlResponse(writer, getAuthHtml(), extraHeaders = setCookie)
                     }
                 }
             } catch (e: Exception) {
@@ -258,24 +347,113 @@ object TvAuthServer {
         }.start()
     }
 
+    /**
+     * Six digits, from a SecureRandom.
+     *
+     * Short enough to read off a TV across a room and type on a phone, and long
+     * enough that it is not worth guessing when ten tries is all this server
+     * gives anyone: see MAX_PAIR_ATTEMPTS.
+     */
+    private fun newPairingCode(): String {
+        val random = SecureRandom()
+        return (0 until 6).joinToString("") { random.nextInt(10).toString() }
+    }
+
+    /** A cookie's value, or null. */
+    private fun readCookie(header: String, name: String): String? {
+        if (header.isBlank()) return null
+        return header.split(";")
+            .map { it.trim() }
+            .firstOrNull { it.startsWith("$name=") }
+            ?.substringAfter("=")
+    }
+
+    /**
+     * Whether a supplied code is the one on the TV. Compared in constant time,
+     * because a comparison that stops at the first wrong digit tells an attacker
+     * on the same network how much of the code it already has.
+     */
+    private fun isPaired(supplied: String?): Boolean {
+        val expected = pairingCode
+        if (supplied == null || expected.isEmpty() || supplied.length != expected.length) return false
+        var difference = 0
+        for (i in expected.indices) difference = difference or (supplied[i].code xor expected[i].code)
+        return difference == 0
+    }
+
     private fun sendJsonResponse(writer: PrintWriter, json: String) {
         writer.print("HTTP/1.1 200 OK\r\n")
         writer.print("Content-Type: application/json; charset=utf-8\r\n")
-        writer.print("Access-Control-Allow-Origin: *\r\n")
         writer.print("Content-Length: ${json.toByteArray().size}\r\n")
         writer.print("\r\n")
         writer.print(json)
         writer.flush()
     }
 
-    private fun sendHtmlResponse(writer: PrintWriter, html: String) {
-        writer.print("HTTP/1.1 200 OK\r\n")
+    private fun sendHtmlResponse(
+        writer: PrintWriter,
+        html: String,
+        status: Int = 200,
+        extraHeaders: String = "",
+    ) {
+        val reason = when (status) {
+            200 -> "OK"
+            401 -> "Unauthorized"
+            else -> "OK"
+        }
+        writer.print("HTTP/1.1 $status $reason\r\n")
         writer.print("Content-Type: text/html; charset=utf-8\r\n")
+        writer.print("Referrer-Policy: no-referrer\r\n")
+        writer.print("X-Content-Type-Options: nosniff\r\n")
+        writer.print(extraHeaders)
         writer.print("Content-Length: ${html.toByteArray().size}\r\n")
         writer.print("\r\n")
         writer.print(html)
         writer.flush()
     }
+
+    /**
+     * The page a device gets before it is paired, and after it runs out of
+     * tries. It asks for the six digits the TV is showing and nothing else: the
+     * only way to know this TV is in the room is to look at it.
+     */
+    private fun getPairHtml(error: String? = null, locked: Boolean = false): String = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TUNE 13 TV • Pair</title>
+<style>
+* { box-sizing: border-box; padding: 0; margin: 0; }
+body { background: #08080B; color: #FFF; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+.card { width: 100%; max-width: 420px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); border-radius: 24px; padding: 28px 24px; text-align: center; }
+.badge { width: 52px; height: 52px; border-radius: 50%; background: #FA2D48; margin: 0 auto 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+h1 { font-size: 21px; font-weight: 800; margin-bottom: 8px; }
+p { font-size: 14px; color: #A0A0AB; line-height: 1.5; }
+input { width: 100%; height: 62px; margin-top: 18px; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); border-radius: 16px; color: #FFF; text-align: center; font-size: 30px; letter-spacing: 10px; font-family: ui-monospace, Menlo, monospace; outline: none; }
+button { width: 100%; height: 50px; margin-top: 12px; background: #FA2D48; color: #FFF; border: none; border-radius: 14px; font-size: 16px; font-weight: bold; cursor: pointer; }
+.err { color: #FF375F; font-size: 13px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="badge">♪</div>
+  <h1>Pair this phone with the TV</h1>
+  ${if (locked) {
+        "<p>The TV stopped accepting codes after too many wrong ones. Close the sign-in screen on the TV and open it again to get a new code.</p>"
+    } else {
+        "<p>Type the six digits shown on the TV. They are on the sign-in screen, next to the QR code.</p>" +
+        "<form action=\"/pair\" method=\"POST\">" +
+        "<input name=\"code\" inputmode=\"numeric\" autocomplete=\"one-time-code\" maxlength=\"6\" autofocus>" +
+        "<button type=\"submit\">Pair</button>" +
+        "</form>"
+    }}
+  ${if (error != null) "<div class='err'>$error</div>" else ""}
+</div>
+</body>
+</html>
+""".trimIndent()
 
     private fun parseFormParam(body: String, param: String): String? {
         val pairs = body.split("&")

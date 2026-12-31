@@ -1029,12 +1029,16 @@ private fun TvPinDialog(
 @Composable
 private fun TvPhoneSignIn(viewModel: MainViewModel, onBack: () -> Unit) {
     var url by remember { mutableStateOf<String?>(null) }
+    var pairingCode by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     DisposableEffect(Unit) {
         scope.launch {
             TvAuthServer.start { cookie ->
                 scope.launch(Dispatchers.Main) { viewModel.onSignedIn(cookie) }
-            }?.let { (port, ip) -> url = "http://$ip:$port/" }
+            }?.let { endpoint ->
+                url = endpoint.displayUrl
+                pairingCode = endpoint.code
+            }
         }
         onDispose { TvAuthServer.stop() }
     }
@@ -1057,7 +1061,8 @@ private fun TvPhoneSignIn(viewModel: MainViewModel, onBack: () -> Unit) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                 TvStep(1, "Connect your phone to the same Wi-Fi as this TV.")
                 TvStep(2, "Scan the code, or open ${url ?: "the address shown here"}.")
-                TvStep(3, "Follow the steps on your phone. This TV signs in by itself.")
+                TvStep(3, "If it asks for a pairing code, it is ${pairingCode ?: "shown here"}.")
+                TvStep(4, "Follow the steps on your phone. This TV signs in by itself.")
             }
         }
         Spacer(modifier = Modifier.height(24.dp))
