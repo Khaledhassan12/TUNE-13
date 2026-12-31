@@ -60,6 +60,23 @@ Measured between 1.21.7 (main at `018e38c`) and this branch.
   (the jank rule), `JankReportTest` (the jank payload), `StartupFailuresTest`
   (the startup buffer).
 
+### The TV pairing server, found by the on-disk audit (#123)
+
+`tv/.../TvAuthServer.kt` serves a page on the local network that takes a pasted
+YouTube session, and the same server drives playback, reads what is playing,
+searches with the TV's own signed-in account, and plays any video it is told to.
+It had no pairing step at all, so anyone on the same Wi-Fi could do all of it:
+plant their own session on the TV, or take over the music.
+
+Fixed by giving it the pairing step the flow was missing. The TV shows six
+digits, the QR code carries them, and every route requires them: the code
+exchanges for a cookie, a wrong code is refused, and ten wrong ones stop the TV
+pairing at all until a person opens the sign-in screen again.
+
+What it costs a user: one line of text on the sign-in screen, and typing six
+digits if they open the address by hand instead of scanning. Scanning is
+unchanged.
+
 ### What remains in this phase
 
 Not code. The first real reports, once 1.22.0 ships, and the ranked fault list
