@@ -66,11 +66,14 @@ function check(name, ok, detail) {
 }
 
 /** A documentation-reserved address, so this run's counters are its own. */
-// This script's own slice of 198.51.100.0/24: `npm run test:rate-limit` runs
-// all three scripts against one server, and the create ceiling is per address,
-// so two scripts drawing from one pool can refuse each other a party.
+// This script's own slice of 198.51.100.0/24, handed out one address at a
+// time: `npm run test:rate-limit` runs all three scripts against one server,
+// the create ceiling is per address, and a random draw inside a script can
+// hand two phases the same address - which spends one phase's allowance on
+// the other and fails a check for a reason that is not in the code.
+let nextAddress = 61;
 function address() {
-  return `198.51.100.${85 + Math.floor(Math.random() * 84)}`;
+  return `198.51.100.${nextAddress++}`;
 }
 
 function identity(name) {
