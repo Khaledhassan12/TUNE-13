@@ -593,6 +593,11 @@ class MainActivity : AppCompatActivity() {
         // [khaled.hassan.tune13.data.settings.HeavyEffects]. Nothing is drawn for it and
         // nothing runs on the main thread.
         khaled.hassan.tune13.data.settings.HeavyEffects.watch(this)
+        // The same window's frames, for a different question: not whether to lighten
+        // the effects, but whether a person felt a stutter. A listener of its own,
+        // because the one above stops for good once the phone has been judged, and
+        // jank is what happens after that. Off the main thread, like the other.
+        khaled.hassan.tune13.data.crash.JankSampler.watch(this)
     }
 
     /**

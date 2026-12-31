@@ -104,6 +104,9 @@ internal object CrashScrubber {
 /** The one kind every report is until another capture path fills in its own. */
 internal const val KIND_CRASH = "crash"
 
+/** A screen that stuttered rather than a process that died. */
+internal const val KIND_JANK = "jank"
+
 /** One crash, ready to be written or sent. */
 internal data class CrashReport(
     val stack: String,

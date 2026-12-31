@@ -153,6 +153,15 @@ object CrashReporter {
     private fun isEnabled(): Boolean = switch.on()
 
     /**
+     * The same question, for the frame sampler.
+     *
+     * Asked before a frame is counted rather than only before a report is
+     * written: off has to mean the app is not measuring at all, not that it is
+     * measuring and then throwing the answer away.
+     */
+    internal fun reportsAllowed(): Boolean = isEnabled()
+
+    /**
      * Throws away what is waiting, for when the listener turns reports off.
      *
      * Off has to mean off: a folder of reports left sitting there while the
@@ -194,7 +203,7 @@ object CrashReporter {
      * where no test can follow. A test that a breadcrumb reaches this payload
      * is therefore a test of the payload itself, not of a copy of it.
      */
-    internal fun report(context: Context?, stack: String): CrashReport {
+    internal fun report(context: Context?, stack: String, kind: String = KIND_CRASH): CrashReport {
         val memory = context?.let(::memory)
         return CrashReport(
             stack = stack,
@@ -206,7 +215,7 @@ object CrashReporter {
             osVersion = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
             locale = Locale.getDefault().toLanguageTag(),
             occurredAt = Instant.now().toString(),
-            kind = KIND_CRASH,
+            kind = kind,
             deviceClass = memory?.deviceClass ?: "unknown",
             memoryClassMb = memory?.memoryClassMb ?: -1,
             freeMemoryMb = memory?.freeMemoryMb ?: -1,
@@ -251,6 +260,33 @@ object CrashReporter {
             heapUsedMb = ((runtime.totalMemory() - runtime.freeMemory()) / MEGABYTE).toInt(),
         )
     }.getOrNull()
+
+    /**
+     * One jank report, from the frame sampler.
+     *
+     * Written and sent exactly like a crash, so jank needs no path of its own. A
+     * jank report has no exception, so the stack field carries the measured line
+     * instead: the numbers are the whole of what happened.
+     */
+    fun jank(context: Context, jank: JankWatch.Jank, trigger: String) {
+        if (!isEnabled() || recording) return
+        recording = true
+        try {
+            val app = context.applicationContext
+            val folder = pendingFolder(app)
+            folder.mkdirs()
+            File(folder, System.currentTimeMillis().toString() + ".json")
+                .writeText(jankReport(app, jank, trigger).toJson().toString())
+            PendingReports.prune(folder)
+            sendPending(app)
+        } finally {
+            recording = false
+        }
+    }
+
+    /** The report a jank sample becomes. Visible for tests, the only builder there is. */
+    internal fun jankReport(context: Context?, jank: JankWatch.Jank, trigger: String): CrashReport =
+        report(context, jank.line() + " (" + trigger + ")", kind = KIND_JANK)
 
     /**
      * Sends whatever is waiting, on the calling thread.
