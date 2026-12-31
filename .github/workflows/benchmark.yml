@@ -23,7 +23,11 @@ concurrency:
 jobs:
   benchmark:
     name: Home launch and first scroll, on an emulator
-    runs-on: ubuntu-latest
+    # Not ubuntu: a standard Linux runner here has no KVM, and the emulator
+    # refuses to boot without a hardware CPU accelerator ("Software CPU
+    # emulation (-accel off) is not supported"). The macOS runners accelerate
+    # an arm64 image instead.
+    runs-on: macos-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -52,7 +56,7 @@ jobs:
         with:
           api-level: 35
           target: google_apis
-          arch: x86_64
+          arch: arm64-v8a
           profile: pixel_5
           ram-size: 3072M
           cores: 2

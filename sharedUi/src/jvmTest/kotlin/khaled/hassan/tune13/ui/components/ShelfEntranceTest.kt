@@ -35,6 +35,7 @@ class ShelfEntranceTest {
         override fun insertBottomUp(index: Int, instance: Unit) = Unit
         override fun remove(index: Int, count: Int) = Unit
         override fun move(from: Int, to: Int, count: Int) = Unit
+        override fun onClear() = Unit
     }
 
     @Test
