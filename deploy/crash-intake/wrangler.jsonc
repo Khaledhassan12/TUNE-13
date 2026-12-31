@@ -1,0 +1,33 @@
+{
+  // TUNE-13 crash intake, on Cloudflare Workers Free.
+  // One Worker, one SQLite-backed Durable Object that holds every report and
+  // the rate-limit counters. No KV, no D1, no R2: nothing to create by hand,
+  // so a push to main is the whole deploy.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "tune13-crash-intake",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "STORE", "class_name": "CrashStore" }]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["CrashStore"] }
+  ],
+  // Every limit the intake enforces, in one place. Each one is explained in
+  // README.md under "The limits, and why these numbers".
+  "vars": {
+    "MAX_BODY_BYTES": "65536",
+    "MIN_STACK_BYTES": "20",
+    "RATE_PER_MINUTE": "10",
+    "MAX_REPORTS_PER_DAY": "2000",
+    "RATE_MAX_ENTRIES": "10000",
+    "RETENTION_DAYS": "30",
+    "MAX_REPORTS": "20000"
+  }
+  // READ_TOKEN is a secret, not a var: `npx wrangler secret put READ_TOKEN`.
+  // Until it is set, every read route answers 503 and nothing is exposed.
+}

@@ -16,6 +16,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.SystemClock
 import khaled.hassan.tune13.data.TelemetryProvenance
+import khaled.hassan.tune13.data.crash.CrashReporter
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import android.util.Log
@@ -1362,6 +1363,9 @@ class PlaybackService : MediaLibraryService() {
          * on the audio, which is what the media notification shows too.
          */
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            // One line for the crash log, in the app's own words: what the
+            // player was asked to do, never what it was playing.
+            CrashReporter.breadcrumb(if (playWhenReady) "playback started" else "playback paused")
             // A pause or resume the listener asked for, or one that arrived
             // from a headset, the notification or audio focus. The queue
             // running out is not a pause: the next track is about to arrive.
@@ -1508,6 +1512,8 @@ class PlaybackService : MediaLibraryService() {
          * broken app looks like from the outside.
          */
         override fun onPlayerError(error: PlaybackException) {
+            // The code, not the track: ExoPlayer's own name for what failed.
+            CrashReporter.breadcrumb("playback error " + error.errorCodeName)
             crossfade?.cancelAutoMixVisual()
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.

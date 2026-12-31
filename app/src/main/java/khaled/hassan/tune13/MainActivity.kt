@@ -189,6 +189,7 @@ import khaled.hassan.tune13.ui.components.LocalPlayingBarsMotion
 import khaled.hassan.tune13.ui.components.handleDacVolumeKey
 import khaled.hassan.tune13.ui.components.VolumeHud
 import khaled.hassan.tune13.ui.navigation.AppDestination
+import khaled.hassan.tune13.ui.navigation.crashScreenName
 import khaled.hassan.tune13.ui.navigation.AppRoute
 import khaled.hassan.tune13.ui.navigation.KeepSelectedTabOnBar
 import khaled.hassan.tune13.ui.navigation.rememberBarTabs
@@ -592,6 +593,11 @@ class MainActivity : AppCompatActivity() {
         // [khaled.hassan.tune13.data.settings.HeavyEffects]. Nothing is drawn for it and
         // nothing runs on the main thread.
         khaled.hassan.tune13.data.settings.HeavyEffects.watch(this)
+        // The same window's frames, for a different question: not whether to lighten
+        // the effects, but whether a person felt a stutter. A listener of its own,
+        // because the one above stops for good once the phone has been judged, and
+        // jank is what happens after that. Off the main thread, like the other.
+        khaled.hassan.tune13.data.crash.JankSampler.watch(this)
     }
 
     /**
@@ -3181,6 +3187,13 @@ private fun Tune13App(
                     // being the one on screen - however the listener left it, its own back arrow
                     // or the system's back. Read here, where the route on screen is known.
                     LaunchedEffect(pageRoute) { pendingFeedId = feedToOpen(pendingFeedId, pageRoute) }
+                    // The page a crash report will name if the app dies here.
+                    // Launched once per page, not once per slot: a page on its
+                    // way out keeps the answer it gave when it arrived, so the
+                    // crossfade cannot name the page that is leaving.
+                    LaunchedEffect(key) {
+                        khaled.hassan.tune13.data.crash.CrashReporter.screen(destination.crashScreenName())
+                    }
                     val live = (destination as? AppDestination.Release)?.let { release ->
                         detailStack.lastOrNull()?.takeIf { it.browseId == release.browseId }
                     }

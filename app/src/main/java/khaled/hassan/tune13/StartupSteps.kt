@@ -25,6 +25,13 @@ internal object StartupSteps {
     /** Replaced by tests; logs otherwise. */
     internal var onFailure: (String, Throwable) -> Unit = { name, error ->
         Log.e(TAG, "startup step \"$name\" failed; carrying on with the rest", error)
+        // Logged and carried on, and also reported: a store that fails here
+        // leaves a feature broken without crashing anything, which is exactly the
+        // fault nobody would ever report by hand. The report is held until the
+        // saved settings say whether reports are wanted.
+        runCatching {
+            khaled.hassan.tune13.data.crash.CrashReporter.startupFailure(name, error)
+        }
     }
 
     /**

@@ -1,0 +1,6 @@
+# Dependencies and build output for the Cloudflare Worker. Nothing here is
+# committed: `npm install` puts them back.
+node_modules/
+.wrangler/
+dist/
+.dev.vars
