@@ -277,6 +277,12 @@ fun DiscordLoginScreen(
                         // overlay tears down.
                         view.visibility = View.GONE
                         onTokenCaptured(token)
+                        // Discord keeps its own copy of the session in this
+                        // WebView — the token in localStorage and the cookies
+                        // beside it — and WebView storage is not encrypted. The
+                        // token is in the encrypted store now, so the browser's
+                        // copy goes before the overlay is torn down.
+                        clearDiscordWebSession()
                         return true
                     }
                 }

@@ -3519,13 +3519,14 @@ object AppSettings {
  * treats every one of them as an orphan and deletes it. A theme reset would
  * take his downloaded albums with it.
  *
- * The keys come from [Downloads] and [SearchHistory] rather than being written
- * out again here: a rename on their side has to move this list with it, or the
- * keep would quietly stop matching and nothing would fail.
+ * The keys come from [Downloads] rather than being written out again here: a
+ * rename on its side has to move this list with it, or the keep would quietly
+ * stop matching and nothing would fail.
  *
- * The two search histories are here for a smaller reason with the same shape:
- * the reset dialog promises settings, and the history it does not mention is
- * not a setting anyone meant to clear.
+ * The search histories used to be here, when they shared this file: a reset
+ * promises settings, and history is not one. They have a file of their own now
+ * ([SearchHistory.PREFS]), which a reset does not touch at all — so they still
+ * survive it, without needing a line here.
  *
  * [AppSettings.KEY_ONBOARDING_COMPLETE] is here because it is a record of
  * something that happened, not a preference: clearing it draws the first-run
@@ -3538,8 +3539,6 @@ internal val RESET_KEEPS: Set<String> = setOf(
     Downloads.KEY_SAVED_METADATA,
     Downloads.KEY_SAVED_COLLECTIONS,
     Downloads.KEY_PENDING_JOBS,
-    SearchHistory.KEY_HISTORY,
-    SearchHistory.KEY_ADDON_HISTORY,
     AppSettings.KEY_ONBOARDING_COMPLETE,
 )
 

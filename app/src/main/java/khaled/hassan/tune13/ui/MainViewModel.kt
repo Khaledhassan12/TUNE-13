@@ -4095,6 +4095,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (wasSignedIn) cacheCurrentListener()
             authStore.upsertSession(stored)
             authStore.cookie = candidate.cookie // legacy compatibility only
+            // The session belongs to the encrypted store from here. The in-app
+            // browser's jar is a second, unencrypted copy of the same Google
+            // cookies on disk (`app_webview/Cookies`), and a signed-in page is
+            // the only thing that needs it — the page is gone, the overlay is
+            // closing. Switching channel installs this account's snapshot again
+            // when it opens one; see [BrowserSession].
+            BrowserSession.clearGoogleCookies()
             _googleAccounts.value = authStore.sessions
             _activeAccountId.value = candidate.accountId
             _activeProfileId.value = profile.profileId
