@@ -2,6 +2,7 @@ package khaled.hassan.tune13.benchmark
 
 import androidx.benchmark.macro.FrameTimingMetric
 import androidx.benchmark.macro.StartupMode
+import androidx.benchmark.macro.StartupTimingMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
@@ -16,9 +17,10 @@ import org.junit.runner.RunWith
  * feed, which is the moment Khaled describes as stuttering.
  *
  * Cold on purpose — the complaint is about the first time a screen is touched,
- * not about a warm process — and measured as frame timing rather than startup
- * latency, because a slow first scroll shows up as long frames, not as a slow
- * launch.
+ * not about a warm process. Two things are measured in the same cold run:
+ * StartupTimingMetric for the launch itself (timeToInitialDisplayMs, the
+ * app-opening number) and FrameTimingMetric for the frames, because a slow
+ * first scroll shows up as long frames, not as a slow launch.
  *
  * The feed is YouTube's and arrives over the network, so the scroll waits for
  * something scrollable to exist before it flings. On a runner with no account
@@ -34,7 +36,7 @@ class HomeFirstScrollBenchmark {
     @Test
     fun launchAndFirstScroll() = benchmarkRule.measureRepeated(
         packageName = PACKAGE,
-        metrics = listOf(FrameTimingMetric()),
+        metrics = listOf(StartupTimingMetric(), FrameTimingMetric()),
         startupMode = StartupMode.COLD,
         iterations = 5,
         setupBlock = {
