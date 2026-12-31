@@ -74,7 +74,10 @@ jobs:
       # socket the way a stream does.
       - name: Make the audio the test plays
         run: |
-          command -v ffmpeg >/dev/null || sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
           ffmpeg -hide_banner -loglevel error -y \
             -f lavfi -i "sine=frequency=440:duration=30:sample_rate=44100" \
             -c:a aac -b:a 128k t13-audio-sample.m4a
@@ -113,18 +116,28 @@ jobs:
           #
           # A failed gradle line prints its own errors as annotations, because
           # the job log needs a session to read and the annotations do not.
+          # One line: the script itself does the orchestration and reports
+          # every failure as an annotation, because this action runs each line
+          # of `script:` as its own `/usr/bin/sh -c` and a job log needs a
+          # session to read.
+          #
+          # The variant is devDebug because that is the only one the app module
+          # gives an instrumented test: Android's test build type defaults to
+          # debug, and the benchmark build type belongs to the benchmark module
+          # (self-instrumenting), not to app/src/androidTest. A debug build is
+          # slower than the release Khaled installs, so read these as a
+          # direction and a size, not as the phone's number.
           script: |
-            (python3 benchmark/tools/serve_audio.py --file t13-audio-sample.m4a --port 8087 --first-byte-delay-ms 120 --bytes-per-second 262144 > serve_audio.log 2>&1 &)
-            sleep 2
-            adb reverse tcp:8087 tcp:8087
-            curl -s -o /dev/null -w "server answered %{http_code} in %{time_total}s\n" -r 0-1023 http://127.0.0.1:8087/t13-audio-sample.m4a
-            ./gradlew :app:connectedDevDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=khaled.hassan.tune13.playback.PlaybackStartLatencyTest -Pandroid.testInstrumentationRunnerArguments.streamUrl=http://127.0.0.1:8087/t13-audio-sample.m4a > gradle.log 2>&1 || sh -c 'grep -E "^e: |FAILURE:|What went wrong|Caused by|Execution failed|Task .* not found" gradle.log | head -6 | while read -r l; do echo "::error::$l"; done; tail -5 gradle.log; exit 1'
-            adb pull /sdcard/Android/data/khaled.hassan.tune13.dev/files/audio-latency.json audio-latency.json
-            cat audio-latency.json
+            bash benchmark/tools/run_audio_latency.sh
 
       - name: Read the numbers out of the result file
         if: always()
-        run: python3 benchmark/tools/print_audio_latency.py audio-latency.json
+        run: |
+          if [ -f audio-latency.json ]; then
+            python3 benchmark/tools/print_audio_latency.py audio-latency.json
+          else
+            python3 benchmark/tools/print_audio_latency.py --logcat logcat.txt
+          fi
 
       - name: Keep the results
         if: always()
@@ -133,7 +146,9 @@ jobs:
           name: audio-latency
           path: |
             audio-latency.json
+            logcat.txt
             serve_audio.log
+            gradle.log
             app/build/reports/androidTests/**
             app/build/outputs/androidTest-results/**
           if-no-files-found: warn

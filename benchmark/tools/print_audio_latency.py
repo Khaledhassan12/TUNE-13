@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
-"""Print the tap-to-audio numbers a device run wrote, and fail if it wrote none.
+"""Print the play-request-to-first-audio numbers a device run wrote, and fail if
+the run wrote none.
 
 The last word on a measurement is this script. A job that booted an emulator,
-ran nothing and produced no result file must not come out green: a green tick
-here is read as "the numbers are fine", which is the one thing a run that
-measured nothing cannot say.
+ran nothing and produced no numbers must not come out green: a green tick here
+is read as "the numbers are fine", which is the one thing a run that measured
+nothing cannot say.
 
-Usage:
-    python3 benchmark/tools/print_audio_latency.py [result.json]
+Two inputs, because the numbers can arrive two ways:
 
-With no argument it looks for audio-latency.json in the working directory.
-Writes the same table into $GITHUB_STEP_SUMMARY when that is set.
+    python3 benchmark/tools/print_audio_latency.py audio-latency.json
+    python3 benchmark/tools/print_audio_latency.py --logcat logcat.txt
+
+The JSON is what the test writes on the device. The logcat form is the fallback
+that matters in CI: the connected test task uninstalls the app when it finishes,
+and the uninstall takes the app's files with it, so the file can be gone by the
+time anything reads it. The same samples are logged as `T13AUDIO SAMPLE {...}`
+lines, which outlive the app.
+
+Writes the table into $GITHUB_STEP_SUMMARY when that is set.
 """
 
 from __future__ import annotations
@@ -18,6 +26,19 @@ from __future__ import annotations
 import json
 import os
 import sys
+
+# With `logcat -v raw` the line is the message alone; in the default format the
+# tag is its own column, so the marker starts at "SAMPLE". Both are accepted.
+SAMPLE_MARKERS = ("T13AUDIO SAMPLE ", "SAMPLE {")
+META_MARKERS = ("T13AUDIO META ", "META {")
+
+
+def payload(line: str, markers: tuple[str, ...]) -> str | None:
+    for marker in markers:
+        index = line.find(marker)
+        if index >= 0:
+            return line[index + len(marker) - (1 if marker.endswith("{") else 0):].strip()
+    return None
 
 
 def median(values: list[float]) -> float:
@@ -42,18 +63,47 @@ def summarise(samples: list[dict], key: str) -> tuple[int, float, float, float]:
     return len(values), median(values), min(values), max(values)
 
 
-def main(argv: list[str]) -> int:
-    path = argv[0] if argv else "audio-latency.json"
-    if not os.path.isfile(path):
-        print(
-            "::error::No %s was written, so this run measured nothing. "
-            "Do not read a green run here as a number." % path
-        )
-        return 1
-
+def load_json(path: str) -> dict:
     with open(path, "r", encoding="utf-8") as handle:
-        data = json.load(handle)
+        return json.load(handle)
 
+
+def load_logcat(path: str) -> dict:
+    """Rebuild the report from the lines the test logged.
+
+    Logcat wraps the payload in its own columns, so everything from the prefix
+    on is the JSON object the test wrote.
+    """
+    meta: dict = {}
+    cases: dict[str, list[dict]] = {}
+    order: list[str] = []
+    with open(path, "r", encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            body = payload(line, SAMPLE_MARKERS)
+            if body is not None:
+                try:
+                    record = json.loads(body)
+                except json.JSONDecodeError:
+                    continue
+                name = record.get("case", "?")
+                if name not in cases:
+                    cases[name] = []
+                    order.append(name)
+                cases[name].append(record.get("sample", {}))
+                continue
+            body = payload(line, META_MARKERS)
+            if body is not None:
+                try:
+                    meta = json.loads(body)
+                except json.JSONDecodeError:
+                    continue
+    return {
+        **meta,
+        "cases": [{"case": name, "samples": cases[name]} for name in order],
+    }
+
+
+def render(data: dict) -> str:
     lines: list[str] = []
     lines.append("### Play request to first audio frame")
     lines.append("")
@@ -140,7 +190,31 @@ def main(argv: list[str]) -> int:
             lines.append("- **%s** - %s" % (name, note))
         lines.append("")
 
-    table = "\n".join(lines)
+    return "\n".join(lines)
+
+
+def main(argv: list[str]) -> int:
+    if argv and argv[0] == "--logcat":
+        path = argv[1] if len(argv) > 1 else "logcat.txt"
+        if not os.path.isfile(path):
+            print("::error::No %s was written, so this run measured nothing." % path)
+            return 1
+        data = load_logcat(path)
+    else:
+        path = argv[0] if argv else "audio-latency.json"
+        if not os.path.isfile(path):
+            print(
+                "::error::No %s was written, so this run measured nothing. "
+                "Do not read a green run here as a number." % path
+            )
+            return 1
+        data = load_json(path)
+
+    if not data.get("cases"):
+        print("::error::No samples were found, so this run measured nothing.")
+        return 1
+
+    table = render(data)
     print(table)
 
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")

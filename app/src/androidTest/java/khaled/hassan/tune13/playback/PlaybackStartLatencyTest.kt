@@ -78,6 +78,15 @@ class PlaybackStartLatencyTest {
         val source = resolveSource(context)
         Log.i(TAG, "source: ${source.label}")
 
+        Log.i(
+            TAG,
+            "META " + JSONObject()
+                .put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
+                .put("sdk", Build.VERSION.SDK_INT)
+                .put("source", source.label)
+                .put("audio", audioDescription(context)),
+        )
+
         val cases = CASES.map { setup ->
             val uri = if (setup.streamed) source.streamUrl else source.localUri
             runCase(context, setup, uri)
@@ -94,7 +103,7 @@ class PlaybackStartLatencyTest {
             .put("audio", audioDescription(context))
             .put("cases", JSONArray().apply { cases.forEach { put(it.toJson()) } })
 
-        val out = File(context.getExternalFilesDir(null), RESULT_NAME)
+        val out = File(context.getExternalFilesDir(null) ?: context.filesDir, RESULT_NAME)
         out.parentFile?.mkdirs()
         out.writeText(report.toString(2))
         Log.i(TAG, "wrote ${out.absolutePath}")
@@ -133,7 +142,14 @@ class PlaybackStartLatencyTest {
                     player.play()
                 }
                 marks.awaitHeard()
-                samples.add(marks.toSample())
+                val sample = marks.toSample()
+                samples.add(sample)
+                // Logcat as well as the file: the connected test task
+                // uninstalls the app when it finishes, and the uninstall takes
+                // the app's external files with it. A line in the log outlives
+                // that, and it is what the workflow reads when the file is
+                // gone.
+                Log.i(TAG, "SAMPLE ${JSONObject().put("case", setup.name).put("sample", sample.toJson())}")
                 recorder.current = null
 
                 if (shared == null) {
@@ -194,7 +210,8 @@ class PlaybackStartLatencyTest {
     private fun resolveSource(context: Context): Source {
         val args = InstrumentationRegistry.getArguments()
         val streamUrl = args.getString("streamUrl") ?: DEFAULT_STREAM_URL
-        val local = File(context.getExternalFilesDir(null), SAMPLE_NAME)
+        val store = context.getExternalFilesDir(null) ?: context.filesDir
+        val local = File(store, SAMPLE_NAME)
         if (!local.isFile || local.length() == 0L) {
             download(streamUrl, local)
         }
