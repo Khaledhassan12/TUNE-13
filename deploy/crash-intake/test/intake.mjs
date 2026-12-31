@@ -103,22 +103,22 @@ async function shape() {
   check("a body that is not parseable is 400", broken.status === 400, `got ${broken.status}`);
 
   console.log("[5] Reports of one bug land in one cause");
-  const one = report({
+  const firstOfCause = report({
     stack: "java.lang.IllegalStateException: one\n\tat khaled.hassan.tune13.Probe.run(Probe.kt:1)\n\tat android.os.Handler.run(Handler.java:1)",
     deviceClass: "low",
     kind: "crash",
   });
-  const two = report({
+  const secondOfCause = report({
     stack: "java.lang.IllegalStateException: two\n\tat khaled.hassan.tune13.Probe.run(Probe.kt:99)\n\tat android.os.Handler.run(Handler.java:2)",
     deviceClass: "high",
     kind: "crash",
   });
-  const other = report({
+  const otherCause = report({
     stack: "java.lang.OutOfMemoryError: three\n\tat khaled.hassan.tune13.Other.run(Other.kt:1)",
     deviceClass: "low",
     kind: "crash",
   });
-  for (const body of [one, two, other]) await post(body);
+  for (const body of [firstOfCause, secondOfCause, otherCause]) await post(body);
 
   const groupedResponse = await read("/reports?group=cause");
   const grouped = await groupedResponse.json();
