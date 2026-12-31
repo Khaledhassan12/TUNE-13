@@ -2146,4 +2146,19 @@
     <string name="playback_record">Catatan pemutaran</string>
     <string name="playback_record_subtitle">Kenapa musik berhenti, dan kapan</string>
     <string name="playback_record_empty">Belum ada yang menghentikan pemutaran.</string>
+
+
+    <!-- Maximum Performance: the switch, the line under it, and the mark on every row it sets. -->
+    <string name="maximum_performance">Performa Maksimal</string>
+    <string name="maximum_performance_subtitle">Membaca ponsel ini sekali dan menyetel aplikasi untuk pemutaran tercepat dan paling stabil yang bisa diberikannya</string>
+    <string name="maximum_performance_reverted">Mati. Semua yang diubah kembali seperti semula.</string>
+    <string name="max_perf_reason_capable">Perangkat Anda kuat menjalankan %1$s, tidak perlu Performa Maksimal.</string>
+    <string name="max_perf_note_applied">%1$d pengaturan sudah disesuaikan untuk ponsel ini</string>
+    <string name="max_perf_note_nothing">Ponsel ini sudah kuat menjalankan semuanya. Tidak ada yang perlu diubah.</string>
+    <string name="max_perf_note_unknown">Ponsel ini tidak menjawab, jadi hanya pengaturan yang aman di ponsel mana pun yang diubah.</string>
+    <string name="max_perf_note_memory">Prosesornya kuat, tetapi memorinya yang membatasi, jadi efek berat dimatikan.</string>
+    <string name="max_perf_note_battery">Penghemat baterai aktif, jadi kecepatan refresh dibiarkan apa adanya.</string>
+    <string name="max_perf_note_hot">Ponselnya panas, jadi kecepatan refresh dibiarkan apa adanya.</string>
+    <string name="max_perf_note_storage">Sisa ruang sedikit. Itu tidak memperlambat gambar, jadi tidak ada yang dipotong karenanya.</string>
+    <string name="max_perf_owner">Disetel oleh Performa Maksimal</string>
 </resources>

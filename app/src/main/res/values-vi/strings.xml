@@ -2086,4 +2086,19 @@
     <string name="playback_record">Bản ghi phát nhạc</string>
     <string name="playback_record_subtitle">Vì sao nhạc dừng, và khi nào</string>
     <string name="playback_record_empty">Chưa có gì dừng việc phát nhạc.</string>
+
+
+    <!-- Maximum Performance: the switch, the line under it, and the mark on every row it sets. -->
+    <string name="maximum_performance">Hiệu năng tối đa</string>
+    <string name="maximum_performance_subtitle">Đọc máy này một lần và chỉnh ứng dụng để phát nhanh và ổn định nhất có thể</string>
+    <string name="maximum_performance_reverted">Đã tắt. Mọi thứ nó đổi đều trở lại như cũ.</string>
+    <string name="max_perf_reason_capable">Máy của bạn chạy %1$s thoải mái, không cần Hiệu năng tối đa.</string>
+    <string name="max_perf_note_applied">%1$d mục cài đặt đang được chỉnh cho máy này</string>
+    <string name="max_perf_note_nothing">Máy này vốn đã chạy được mọi thứ. Không cần đổi gì cả.</string>
+    <string name="max_perf_note_unknown">Máy này không trả lời, nên chỉ đổi những cài đặt an toàn trên mọi máy.</string>
+    <string name="max_perf_note_memory">Chip mạnh nhưng bộ nhớ là giới hạn, nên các hiệu ứng nặng đã tắt.</string>
+    <string name="max_perf_note_battery">Đang bật tiết kiệm pin, nên tần số quét được giữ nguyên.</string>
+    <string name="max_perf_note_hot">Máy đang nóng, nên tần số quét được giữ nguyên.</string>
+    <string name="max_perf_note_storage">Còn ít dung lượng. Điều đó không làm chậm việc vẽ, nên không cắt gì vì nó.</string>
+    <string name="max_perf_owner">Do Hiệu năng tối đa đặt</string>
 </resources>

@@ -2057,4 +2057,19 @@
     <string name="playback_record">سجل التشغيل</string>
     <string name="playback_record_subtitle">الموسيقى وقفت ليه، وإمتى</string>
     <string name="playback_record_empty">لسه مفيش حاجة وقّفت التشغيل</string>
+
+
+    <!-- Maximum Performance: the switch, the line under it, and the mark on every row it sets. -->
+    <string name="maximum_performance">الأداء الأقصى</string>
+    <string name="maximum_performance_subtitle">بيقرا التليفون مرة واحدة ويظبط التطبيق على أسرع وأثبت أداء يقدر عليه</string>
+    <string name="maximum_performance_reverted">اتقفل. كل حاجة غيّرها رجعت زي ما كانت.</string>
+    <string name="max_perf_reason_capable">جهازك شايل %1$s، مش محتاج تفعّل الأداء الأقصى.</string>
+    <string name="max_perf_note_applied">%1$d إعدادات متظبطة على مقاس التليفون</string>
+    <string name="max_perf_note_nothing">التليفون ده شايل كل حاجة أصلاً. مفيش حاجة اتغيرت.</string>
+    <string name="max_perf_note_unknown">التليفون مردّش على الأسئلة، فاتظبطت الحاجات الآمنة بس.</string>
+    <string name="max_perf_note_memory">المعالج قوي بس الرام هي اللي مقيّداها، فقفلت التأثيرات التقيلة.</string>
+    <string name="max_perf_note_battery">البطارية في وضع التوفير، فمعدل التحديث سيبته زي ما هو.</string>
+    <string name="max_perf_note_hot">التليفون كان سخن، فمعدل التحديث سيبته زي ما هو.</string>
+    <string name="max_perf_note_storage">المساحة قليلة، بس ده مش بيبطّأ التطبيق، فمفيش حاجة اتشالت عشانه.</string>
+    <string name="max_perf_owner">اتظبط من الأداء الأقصى</string>
 </resources>

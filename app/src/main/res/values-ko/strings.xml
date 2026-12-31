@@ -2008,4 +2008,19 @@
     <string name="playback_record">재생 기록</string>
     <string name="playback_record_subtitle">음악이 멈춘 이유와 시각</string>
     <string name="playback_record_empty">아직 재생을 멈춘 일이 없습니다.</string>
+
+
+    <!-- Maximum Performance: the switch, the line under it, and the mark on every row it sets. -->
+    <string name="maximum_performance">최대 성능</string>
+    <string name="maximum_performance_subtitle">이 휴대폰을 한 번 읽고 앱을 가장 빠르고 안정적인 재생에 맞게 설정합니다</string>
+    <string name="maximum_performance_reverted">꺼짐. 바꿨던 것은 모두 원래대로 돌아갔습니다.</string>
+    <string name="max_perf_reason_capable">이 기기는 %1$s을(를) 충분히 돌릴 수 있어 최대 성능이 필요하지 않습니다.</string>
+    <string name="max_perf_note_applied">이 휴대폰에 맞춰 설정 %1$d개가 적용되어 있습니다</string>
+    <string name="max_perf_note_nothing">이 휴대폰은 이미 모든 것을 감당합니다. 바꿀 것이 없었습니다.</string>
+    <string name="max_perf_note_unknown">이 휴대폰이 응답하지 않아 어떤 휴대폰에서나 안전한 설정만 바꿨습니다.</string>
+    <string name="max_perf_note_memory">프로세서는 강하지만 메모리가 한계라 무거운 효과는 껐습니다.</string>
+    <string name="max_perf_note_battery">배터리 절약이 켜져 있어 주사율은 그대로 두었습니다.</string>
+    <string name="max_perf_note_hot">휴대폰이 뜨거워서 주사율은 그대로 두었습니다.</string>
+    <string name="max_perf_note_storage">남은 공간이 적습니다. 그건 그리기를 느리게 하지 않아서 그것 때문에 줄인 것은 없습니다.</string>
+    <string name="max_perf_owner">최대 성능이 설정함</string>
 </resources>

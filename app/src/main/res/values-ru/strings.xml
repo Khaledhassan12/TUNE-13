@@ -2235,4 +2235,19 @@
     <string name="playback_record">Журнал воспроизведения</string>
     <string name="playback_record_subtitle">Почему музыка остановилась и когда</string>
     <string name="playback_record_empty">Пока ничто не останавливало воспроизведение.</string>
+
+
+    <!-- Maximum Performance: the switch, the line under it, and the mark on every row it sets. -->
+    <string name="maximum_performance">Максимальная производительность</string>
+    <string name="maximum_performance_subtitle">Один раз читает этот телефон и настраивает приложение на самое быстрое и стабильное воспроизведение, на которое он способен</string>
+    <string name="maximum_performance_reverted">Выключено. Всё, что было изменено, вернулось как было.</string>
+    <string name="max_perf_reason_capable">Ваше устройство справляется с %1$s, ему не нужна Максимальная производительность.</string>
+    <string name="max_perf_note_applied">Для этого телефона настроено параметров: %1$d</string>
+    <string name="max_perf_note_nothing">Этот телефон и так всё тянет. Менять ничего не пришлось.</string>
+    <string name="max_perf_note_unknown">Телефон не ответил, поэтому изменены только настройки, безопасные на любом телефоне.</string>
+    <string name="max_perf_note_memory">Процессор мощный, но предел — память, поэтому тяжёлые эффекты отключены.</string>
+    <string name="max_perf_note_battery">Включён режим экономии батареи, поэтому частоту обновления не трогали.</string>
+    <string name="max_perf_note_hot">Телефон был горячим, поэтому частоту обновления не трогали.</string>
+    <string name="max_perf_note_storage">Осталось мало места. Это не замедляет отрисовку, поэтому ради него ничего не урезали.</string>
+    <string name="max_perf_owner">Задано Максимальной производительностью</string>
 </resources>

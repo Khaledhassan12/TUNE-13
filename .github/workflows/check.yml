@@ -79,6 +79,16 @@ jobs:
           path: app/build/outputs/rtl-render/**
           if-no-files-found: warn
 
+      # The Maximum Performance row in its three states, so it can be looked at
+      # before the switch ships rather than after.
+      - name: Upload the Maximum Performance render
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maximum-performance-render
+          path: app/build/outputs/maximum-performance-render/**
+          if-no-files-found: warn
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4

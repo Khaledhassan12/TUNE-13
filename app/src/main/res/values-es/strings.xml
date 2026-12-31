@@ -2149,4 +2149,19 @@
     <string name="playback_record">Registro de reproducción</string>
     <string name="playback_record_subtitle">Por qué se paró la música y cuándo</string>
     <string name="playback_record_empty">Todavía nada ha detenido la reproducción.</string>
+
+
+    <!-- Maximum Performance: the switch, the line under it, and the mark on every row it sets. -->
+    <string name="maximum_performance">Máximo rendimiento</string>
+    <string name="maximum_performance_subtitle">Lee este teléfono una vez y ajusta la app para la reproducción más rápida y estable que puede dar</string>
+    <string name="maximum_performance_reverted">Desactivado. Todo lo que cambió vuelve a estar como estaba.</string>
+    <string name="max_perf_reason_capable">Tu dispositivo aguanta %1$s, no necesita Máximo rendimiento.</string>
+    <string name="max_perf_note_applied">%1$d ajustes están puestos para este teléfono</string>
+    <string name="max_perf_note_nothing">Este teléfono ya aguanta todo. No hubo que cambiar nada.</string>
+    <string name="max_perf_note_unknown">Este teléfono no respondió, así que solo se cambiaron los ajustes seguros en cualquier teléfono.</string>
+    <string name="max_perf_note_memory">El procesador es potente pero la memoria es el límite, así que los efectos pesados están desactivados.</string>
+    <string name="max_perf_note_battery">El ahorro de batería está activo, así que la frecuencia de refresco se quedó como estaba.</string>
+    <string name="max_perf_note_hot">El teléfono estaba caliente, así que la frecuencia de refresco se quedó como estaba.</string>
+    <string name="max_perf_note_storage">Queda poco espacio. Eso no hace más lento el dibujo, así que no se recortó nada por ello.</string>
+    <string name="max_perf_owner">Ajustado por Máximo rendimiento</string>
 </resources>

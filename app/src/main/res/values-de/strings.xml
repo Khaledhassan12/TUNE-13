@@ -2177,4 +2177,19 @@
     <string name="playback_record">Wiedergabeprotokoll</string>
     <string name="playback_record_subtitle">Warum die Musik aufhörte und wann</string>
     <string name="playback_record_empty">Bisher hat nichts die Wiedergabe gestoppt.</string>
+
+
+    <!-- Maximum Performance: the switch, the line under it, and the mark on every row it sets. -->
+    <string name="maximum_performance">Maximale Leistung</string>
+    <string name="maximum_performance_subtitle">Liest dieses Telefon einmal aus und stellt die App auf die schnellste, stabilste Wiedergabe ein, die es kann</string>
+    <string name="maximum_performance_reverted">Aus. Alles, was geändert wurde, ist wieder wie vorher.</string>
+    <string name="max_perf_reason_capable">Dein Gerät schafft %1$s, es braucht keine Maximale Leistung.</string>
+    <string name="max_perf_note_applied">%1$d Einstellungen sind auf dieses Telefon eingestellt</string>
+    <string name="max_perf_note_nothing">Dieses Telefon schafft schon alles. Es musste nichts geändert werden.</string>
+    <string name="max_perf_note_unknown">Dieses Telefon hat nicht geantwortet, daher wurden nur die auf jedem Telefon sicheren Einstellungen geändert.</string>
+    <string name="max_perf_note_memory">Der Prozessor ist stark, der Speicher ist die Grenze, daher sind die schweren Effekte aus.</string>
+    <string name="max_perf_note_battery">Der Energiesparmodus ist an, daher blieb die Bildwiederholrate, wie sie war.</string>
+    <string name="max_perf_note_hot">Das Telefon war heiß, daher blieb die Bildwiederholrate, wie sie war.</string>
+    <string name="max_perf_note_storage">Wenig Platz übrig. Das bremst die Darstellung nicht, daher wurde dafür nichts gekürzt.</string>
+    <string name="max_perf_owner">Durch Maximale Leistung gesetzt</string>
 </resources>
