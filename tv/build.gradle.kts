@@ -512,6 +512,15 @@ dependencies {
     implementation("com.google.android.gms:play-services-auth:21.3.0")
 
     testImplementation("junit:junit:4.13.2")
+    /*
+     * org.json is an Android stub in unit tests, and with
+     * `isReturnDefaultValues` every method on it returns a default rather than
+     * throwing - so `JSONObject.toString()` returns null and a test that reaches
+     * a JSON response dies with a NullPointerException inside the server, which
+     * the client only ever sees as an empty socket. The real implementation on
+     * the test classpath is the same fix the app module already carries.
+     */
+    testImplementation("org.json:json:20250517")
     // A real HTTP server for the addon tests. The addon protocol is entirely
     // "what does this app send, and what does it do with what comes back", and
     // a hand-rolled fake of the client would be a test of the fake. Pinned to
