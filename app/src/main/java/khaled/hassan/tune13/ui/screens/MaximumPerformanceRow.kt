@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -121,6 +122,11 @@ private fun noteText(note: MaximumPerformanceRules.Note?, count: Int): String = 
  */
 @Composable
 internal fun MaximumPerformanceSettingsRow() {
+    // The engine reads the phone lazily now, so the row asks for its verdict the
+    // first time the group is drawn rather than waiting for a tap: on a phone
+    // that carries everything, the dimmed switch and its reason have to be right
+    // before anybody touches anything.
+    LaunchedEffect(Unit) { MaximumPerformance.refresh() }
     val engine by MaximumPerformance.state.collectAsStateWithLifecycle()
     var justReverted by rememberSaveable { mutableStateOf(false) }
 
