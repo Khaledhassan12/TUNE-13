@@ -24,6 +24,14 @@ name: Home benchmark
 # Both read the same result file through benchmark/tools/print_metrics.py, and
 # neither is allowed to come out green having measured nothing.
 #
+# route=ab is the only one that can carry a before/after number. Two dispatches
+# of the same branch, same app code, came out 19.5% apart, so a comparison built
+# from two runs compares machines. The ab job measures the baseline, the head,
+# then the baseline again, alternating the order each round, on one runner and
+# one device, and prints the baseline's own spread as the noise floor beside
+# every delta. A change smaller than that floor is reported as below what this
+# route can resolve, never as a win.
+#
 # Read the numbers for what they are. On the first green run the frame CPU time
 # sat at P50 470 ms, which is SwiftShader drawing every frame in software on two
 # cores, not the app being slow on a phone. The route is good for "it still runs
@@ -37,12 +45,23 @@ on:
         type: choice
         options:
           - linux-kvm
+          - ab
+          - bitchord
           - macos-arm64
           - linux-tcg
         default: linux-kvm
       api_level:
         description: System image API level
         default: "34"
+      head_ref:
+        description: For route=ab, the branch under test
+        default: ""
+      base_ref:
+        description: For route=ab, the branch to compare against
+        default: main
+      rounds:
+        description: For route=ab, A/B pairs (each side runs this many times)
+        default: "4"
 
 permissions:
   contents: read
@@ -148,6 +167,260 @@ jobs:
           path: |
             benchmark/build/outputs/**
             benchmark/build/reports/**
+          if-no-files-found: warn
+
+  ab:
+    name: A/B, one device, alternating
+    if: inputs.route == 'ab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Check out the baseline
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.base_ref }}
+          path: base
+          fetch-depth: 1
+
+      - name: Check out the head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.head_ref }}
+          path: head
+          fetch-depth: 1
+
+      # A different benchmark module means a different test APK and a different
+      # measurement. Refuse rather than produce two numbers that look comparable.
+      - name: Refuse to compare two different test harnesses
+        run: |
+          fail=0
+          if ! diff -r base/benchmark/src head/benchmark/src > /tmp/src.diff 2>&1; then
+            echo "::error::benchmark/src differs between the two heads"
+            cat /tmp/src.diff
+            fail=1
+          fi
+          if ! diff base/benchmark/build.gradle.kts head/benchmark/build.gradle.kts > /tmp/mod.diff 2>&1; then
+            echo "::error::benchmark/build.gradle.kts differs between the two heads"
+            cat /tmp/mod.diff
+            fail=1
+          fi
+          if [ "$fail" -ne 0 ]; then
+            echo "Bring the benchmark module to both heads before comparing them."
+            exit 1
+          fi
+          echo "benchmark module is identical on both heads"
+
+      - name: Give the runner user access to /dev/kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo "kvm is usable by $(id -un)"
+          else
+            echo "::error::/dev/kvm exists but the runner user cannot use it"
+            exit 1
+          fi
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Write local.properties for both checkouts
+        run: |
+          for dir in base head; do
+            echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > "$dir/local.properties"
+            echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> "$dir/local.properties"
+            echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> "$dir/local.properties"
+            echo "ADDON_AUTH_SERVER=${{ secrets.ADDON_AUTH_SERVER }}" >> "$dir/local.properties"
+          done
+          chmod +x base/gradlew head/gradlew head/benchmark/tools/ab_run.sh
+
+      - name: Free the disk the emulator and the two builds need
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc 2>/dev/null || true
+          df -h /
+
+      - name: Measure, alternating
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          BASE_DIR: base
+          HEAD_DIR: head
+          ROUNDS: ${{ inputs.rounds }}
+          OUT: /tmp/ab-results
+        with:
+          api-level: ${{ inputs.api_level }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 3072M
+          cores: 2
+          disable-animations: false
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full -gpu swiftshader_indirect
+          script: bash head/benchmark/tools/ab_run.sh
+
+      - name: Compare, with the noise floor on every line
+        if: always()
+        run: python3 head/benchmark/tools/ab_compare.py /tmp/ab-results
+
+      - name: Keep the raw results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-ab-results
+          path: /tmp/ab-results
+          if-no-files-found: warn
+
+  bitchord:
+    name: Cold launch, TUNE-13 against BitChord, alternating
+    if: inputs.route == 'bitchord'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Give the runner user access to /dev/kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then echo "kvm usable"; else exit 1; fi
+      - name: Fetch both APKs
+        run: |
+          set -euo pipefail
+          mkdir -p apks
+          curl -sSL -o apks/tune13.apk \
+            "https://github.com/Khaledhassan12/TUNE-13/releases/download/release-latest/TUNE-13-release.apk"
+          curl -sSL -o apks/bitchord.apk \
+            "https://github.com/TeamBitChord/BitChord/releases/download/v1.12/BitChord-v1.12_x86_64.apk"
+          ls -l apks
+          sha256sum apks/*.apk
+      - name: Free the disk the emulator and the installs need
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc 2>/dev/null || true
+          df -h /
+      - name: Measure, alternating
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ROUNDS: "6"
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 3072M
+          cores: 2
+          disable-animations: false
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full -gpu swiftshader_indirect
+          script: |
+            set -uo pipefail
+            BT=$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -1)
+            echo "build-tools: $BT"
+            pkg() { "$BT/aapt2" dump badging "apks/$1.apk" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -1; }
+            act() { "$BT/aapt2" dump badging "apks/$1.apk" | sed -n "s/^launchable-activity: name='\([^']*\)'.*/\1/p" | head -1; }
+            for a in tune13 bitchord; do
+              echo "== $a pkg=$(pkg $a) activity=$(act $a)"
+            done
+            TUNE="$(pkg tune13)/$(act tune13)"
+            BC="$(pkg bitchord)/$(act bitchord)"
+            echo "tune13 component: $TUNE"
+            echo "bitchord component: $BC"
+            adb install -r -g apks/tune13.apk || exit 1
+            adb install -r -g apks/bitchord.apk || exit 1
+            adb shell pm list packages | grep -E "tune13|bitchord" || true
+            # One launch each, discarded: the first run of a freshly installed
+            # APK pays for the dexopt and the profile, and neither app should
+            # carry that into the numbers.
+            for c in "$TUNE" "$BC"; do
+              adb shell am force-stop "${c%%/*}"
+              adb shell am start -W -n "$c" > /dev/null 2>&1
+              sleep 3
+            done
+            OUT=/tmp/launch.txt
+            : > "$OUT"
+            ROUNDS=${ROUNDS:-6}
+            for r in $(seq 1 "$ROUNDS"); do
+              if [ $((r % 2)) -eq 0 ]; then order="tune13 bitchord"; else order="bitchord tune13"; fi
+              for app in $order; do
+                if [ "$app" = "tune13" ]; then c="$TUNE"; else c="$BC"; fi
+                adb shell am force-stop "${c%%/*}"
+                sleep 2
+                out=$(adb shell am start -W -n "$c" 2>&1)
+                total=$(printf '%s\n' "$out" | sed -n 's/.*TotalTime: \([0-9]*\).*/\1/p' | head -1)
+                wait=$(printf '%s\n' "$out" | sed -n 's/.*WaitTime: \([0-9]*\).*/\1/p' | head -1)
+                status=$(printf '%s\n' "$out" | sed -n 's/.*Status: \(.*\)/\1/p' | head -1)
+                echo "$app $r ${total:-NA} ${wait:-NA} ${status:-NA}" >> "$OUT"
+                echo "$app round $r total=${total:-NA} wait=${wait:-NA} status=${status:-NA}"
+                sleep 2
+              done
+            done
+            cat "$OUT"
+      - name: Report the comparison
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import os, statistics
+          path = "/tmp/launch.txt"
+          if not os.path.exists(path):
+              print("::error::No launch times were recorded.")
+              raise SystemExit(1)
+          rows = []
+          for line in open(path, encoding="utf-8"):
+              parts = line.split()
+              if len(parts) < 3 or parts[2] in ("NA", ""):
+                  continue
+              rows.append((parts[0], int(parts[1]), int(parts[2]), int(parts[3]) if parts[3].isdigit() else None))
+          if not rows:
+              print("::error::No usable launch times.")
+              raise SystemExit(1)
+          apps = ["tune13", "bitchord"]
+          lines = ["| round | app | TotalTime (ms) | WaitTime (ms) |", "| --- | --- | --- | --- |"]
+          for app, rnd, total, wait in rows:
+              lines.append("| {} | {} | {} | {} |".format(rnd, app, total, wait if wait is not None else "-"))
+          stats = {}
+          for app in apps:
+              vals = [r[2] for r in rows if r[0] == app]
+              if not vals:
+                  continue
+              stats[app] = (len(vals), statistics.median(vals), min(vals), max(vals))
+          lines.append("")
+          lines.append("| app | launches | median TotalTime (ms) | min | max | spread |")
+          lines.append("| --- | --- | --- | --- | --- | --- |")
+          for app, (n, med, lo, hi) in stats.items():
+              lines.append("| {} | {} | {:.0f} | {} | {} | +/-{:.1f}% |".format(
+                  app, n, med, lo, hi, ((hi - lo) / 2.0) / med * 100.0))
+          if len(stats) == 2:
+              a = stats["tune13"][1]; b = stats["bitchord"][1]
+              floor = max(((stats[x][3] - stats[x][2]) / 2.0) / stats[x][1] * 100.0 for x in apps)
+              delta = (a - b) / b * 100.0
+              verdict = ("TUNE-13 is {:.1f}% slower to first frame than BitChord".format(delta) if delta > 0
+                         else "TUNE-13 is {:.1f}% faster to first frame than BitChord".format(-delta))
+              if abs(delta) <= floor:
+                  verdict = ("inside the noise floor of +/-{:.1f}% - not a difference this route can resolve"
+                             .format(floor))
+              lines.append("")
+              lines.append("**{}**, against a noise floor of +/-{:.1f}%.".format(verdict, floor))
+          table = "\n".join(lines)
+          print(table)
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as handle:
+                  handle.write("## TUNE-13 vs BitChord, cold launch\n\n" + table + "\n")
+          PY
+      - name: Keep the raw times
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: launch-times
+          path: /tmp/launch.txt
           if-no-files-found: warn
 
   macos-arm64:
