@@ -31,30 +31,27 @@ limit on how fast anyone posts, and no way to retrieve a report from it. Where
 it stores reports and how long it keeps them is unknown and unprovable from
 outside.
 
-This directory is deployed as **`tune13-crash-intake`**, beside the live
-`tune13-crash` rather than over it: its own Worker, its own Durable Object, its
-own `READ_TOKEN`. The live route and everything it already holds are untouched,
-so the app can be pointed at either one, and pointing it back costs one line.
-The app still posts to `tune13-crash`; the switch happens in a release.
+This directory is written to take that route over, not to sit beside it. It is
+**not deployed**: deploying it needs the Cloudflare account behind
+`khaledhassan12.workers.dev`, which is not available to the agent that wrote
+it. Nothing here changes the live route until somebody runs the deploy.
 
 ## Deploy
 
-Deploys run from this directory with `npx wrangler deploy`, and the worker
-name comes from `wrangler.jsonc`. There is no Workers Builds trigger for this
-Worker; the party server deploys through the `Party server · Worker` job in
-`.github/workflows/check.yml`, which is a different arrangement. Free plan, no
-card.
+Production deploys for `tune13-crash` run through Cloudflare Workers Builds
+from this directory on pushes to `main`, the same arrangement as
+`deploy/party-server-cf`. Free plan, no card.
 
 ```bash
 cd deploy/crash-intake
 npm install
-npx wrangler deploy            # prints https://tune13-crash-intake.<subdomain>.workers.dev
+npx wrangler deploy            # prints https://tune13-crash.<subdomain>.workers.dev
 npx wrangler secret put READ_TOKEN   # pick a long random string; reads are closed until this exists
 ```
 
-The name in `wrangler.jsonc` is what decides which Worker is written to.
-`tune13-crash` is the live route the app uses today and must not be deployed
-over; `tune13-crash-intake` is the new one. Check `/health` after any deploy.
+The route the app already uses is `tune13-crash`, so deploying this Worker under
+that name **replaces the live one**. Do that deliberately, and check
+`/health` afterwards.
 
 ## The limits, and why these numbers
 
@@ -92,14 +89,35 @@ counted without the store knowing where anyone was.
 ```bash
 TOKEN=…   # the READ_TOKEN secret
 curl -s -H "Authorization: Bearer $TOKEN" \
-  "https://tune13-crash-intake.khaledhassan12.workers.dev/reports?limit=20" | jq
+  "https://tune13-crash.khaledhassan12.workers.dev/reports?limit=20" | jq
 curl -s -H "Authorization: Bearer $TOKEN" \
-  "https://tune13-crash-intake.khaledhassan12.workers.dev/reports/<id>" | jq .report.stack
+  "https://tune13-crash.khaledhassan12.workers.dev/reports/<id>" | jq .report.stack
 ```
 
 `GET /reports` lists newest first with the first 200 characters of each stack;
 `GET /reports/<id>` returns the whole report. Without the token both answer 401,
 and with no token configured at all they answer 503 rather than falling open.
+
+## Reading it grouped, which is the point
+
+```bash
+curl -s -H "Authorization: Bearer $TOKEN" \
+  "https://tune13-crash-intake.khaledhassan12.workers.dev/reports?group=cause" | jq
+```
+
+One row per cause, biggest first: the count, the versions it appears in, the
+device classes it arrives from, the first and last time it was seen, and the
+first stack as its representative. A cause is the exception's own name plus the
+first three frames of our own code, with the message, the line numbers and the
+Android frames stripped out, so the same bug from two releases is one row.
+
+The counts live in their own table, `causes`, kept apart from the reports on
+purpose: the reports are swept after the retention window, and a count that
+reset every month could not say whether a bug was getting better.
+
+The split by device class is the one to read first. A cause that only ever
+arrives from `low` phones is a different problem from one that arrives from
+everywhere, and in the raw list the two look identical.
 
 ## What is proven, and how
 

@@ -101,6 +101,45 @@ async function shape() {
   check("a body that is not JSON is 400", text.status === 400, `got ${text.status}`);
   const broken = await post("{not json");
   check("a body that is not parseable is 400", broken.status === 400, `got ${broken.status}`);
+
+  console.log("[5] Reports of one bug land in one cause");
+  const one = report({
+    stack: "java.lang.IllegalStateException: one\n\tat khaled.hassan.tune13.Probe.run(Probe.kt:1)\n\tat android.os.Handler.run(Handler.java:1)",
+    deviceClass: "low",
+    kind: "crash",
+  });
+  const two = report({
+    stack: "java.lang.IllegalStateException: two\n\tat khaled.hassan.tune13.Probe.run(Probe.kt:99)\n\tat android.os.Handler.run(Handler.java:2)",
+    deviceClass: "high",
+    kind: "crash",
+  });
+  const other = report({
+    stack: "java.lang.OutOfMemoryError: three\n\tat khaled.hassan.tune13.Other.run(Other.kt:1)",
+    deviceClass: "low",
+    kind: "crash",
+  });
+  for (const body of [one, two, other]) await post(body);
+
+  const groupedResponse = await read("/reports?group=cause");
+  const grouped = await groupedResponse.json();
+  check("GET /reports?group=cause is 200 with the token", groupedResponse.status === 200, `got ${groupedResponse.status}`);
+  check("it answers groups", Array.isArray(grouped.groups), JSON.stringify(grouped).slice(0, 200));
+
+  const same = (grouped.groups ?? []).find((group) => group.cause.includes("IllegalStateException"));
+  check("two line numbers and two device classes are one cause", same?.count >= 2, JSON.stringify(same));
+  check(
+    "the cause is the exception and our own frame, with no line numbers",
+    !!same && same.cause.includes("khaled.hassan.tune13.Probe.run") && !same.cause.includes("Probe.kt"),
+    JSON.stringify(same?.cause),
+  );
+  check(
+    "the device classes are counted apart",
+    same?.deviceClasses?.low >= 1 && same?.deviceClasses?.high >= 1,
+    JSON.stringify(same?.deviceClasses),
+  );
+
+  const oom = (grouped.groups ?? []).find((group) => group.cause.includes("OutOfMemoryError"));
+  check("a different exception is its own cause", !!oom && oom.count === 1, JSON.stringify(oom));
 }
 
 async function rate() {
