@@ -61,6 +61,18 @@ jobs:
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full
           script: ./gradlew :benchmark:connectedBenchmarkAndroidTest
 
+      # A job that found no device and measured nothing must not come out
+      # green: a green tick here would be read as "the numbers are fine".
+      - name: No device, no result, no green tick
+        if: always()
+        run: |
+          found=$(find benchmark/build/outputs -name '*benchmarkData.json' 2>/dev/null | head -1)
+          if [ -z "$found" ]; then
+            echo "::error::No benchmark result file was produced, so this job measured nothing. Do not read a green run here as a number."
+            exit 1
+          fi
+          echo "Result file: $found"
+
       - name: Keep the results
         if: always()
         uses: actions/upload-artifact@v4
