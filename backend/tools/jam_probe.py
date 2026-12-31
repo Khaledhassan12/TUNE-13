@@ -7,9 +7,9 @@ app sends `queueAdd` and never looks at the answer -- an `error` frame only
 lands in a log line -- so every refusal here is a silent "AutoPlay did nothing"
 on somebody's phone.
 
-Usage: python jam_probe.py [server]   (default: the LISTEN_TOGETHER_SERVER in
-local.properties). Creates real parties on it; the server sweeps them once
-everybody disconnects.
+Usage: python jam_probe.py [server]   (default: the party server the app
+ships with, the Cloudflare Worker in deploy/party-server-cf). Creates real
+parties on it; the server sweeps them once everybody disconnects.
 """
 
 import asyncio
@@ -20,7 +20,7 @@ import uuid
 import websockets
 from urllib.request import Request, urlopen
 
-DEFAULT_SERVER = "https://tune13-67v8.onrender.com"
+DEFAULT_SERVER = "https://tune13-party.khaledhassan12.workers.dev"
 
 
 def post(url, body):

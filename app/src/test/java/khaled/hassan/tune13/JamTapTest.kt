@@ -23,14 +23,14 @@ class JamTapTest {
     fun `a party on somebody else's server keeps the address`() {
         val uri = JamTap.uri(
             code = "abc123",
-            serverUrl = "https://my-party.onrender.com/",
+            serverUrl = "https://party.example.com/",
             issuedAtMs = 1_700_000_000_000L,
         )
 
         val tap = JamTap.parse(uri)
 
         assertEquals("ABC123", tap?.code)
-        assertEquals("https://my-party.onrender.com", tap?.serverUrl)
+        assertEquals("https://party.example.com", tap?.serverUrl)
     }
 
     @Test

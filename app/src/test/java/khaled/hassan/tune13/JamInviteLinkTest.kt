@@ -80,12 +80,12 @@ class JamInviteLinkTest {
     @Test
     fun `builds the custom server share URL`() {
         assertEquals(
-            "https://my-party.onrender.com/invite/ABC123",
-            JamInviteLink.url("abc123", "https://my-party.onrender.com"),
+            "https://party.example.com/invite/ABC123",
+            JamInviteLink.url("abc123", "https://party.example.com"),
         )
         assertEquals(
-            "https://my-party.onrender.com/invite/ABC123",
-            JamInviteLink.url("abc123", "https://my-party.onrender.com/"),
+            "https://party.example.com/invite/ABC123",
+            JamInviteLink.url("abc123", "https://party.example.com/"),
         )
         assertEquals(
             "https://khaledhassan12.github.io/invite/?c=ABC123",
@@ -100,8 +100,8 @@ class JamInviteLinkTest {
     @Test
     fun `builds custom scheme URL`() {
         assertEquals(
-            "tune13://party/ABC123?server=https%3A%2F%2Fmy-party.onrender.com",
-            JamInviteLink.schemeUrl("abc123", "https://my-party.onrender.com"),
+            "tune13://party/ABC123?server=https%3A%2F%2Fparty.example.com",
+            JamInviteLink.schemeUrl("abc123", "https://party.example.com"),
         )
         assertEquals(
             "tune13://party/ABC123",
@@ -111,9 +111,9 @@ class JamInviteLinkTest {
 
     @Test
     fun `parses custom scheme invite with server`() {
-        val invite = JamInviteLink.parseInvite("tune13://party/a1b2c3?server=https%3A%2F%2Fmy-party.onrender.com")
+        val invite = JamInviteLink.parseInvite("tune13://party/a1b2c3?server=https%3A%2F%2Fparty.example.com")
         assertEquals("A1B2C3", invite?.code)
-        assertEquals("https://my-party.onrender.com", invite?.serverUrl)
+        assertEquals("https://party.example.com", invite?.serverUrl)
     }
 
     @Test

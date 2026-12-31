@@ -7,7 +7,7 @@ import org.junit.Test
 
 class InviteRouteTest {
 
-    private val defaultServer = "https://bitchord-listen-together.onrender.com"
+    private val defaultServer = "https://tune13-party.khaledhassan12.workers.dev"
 
     @Test
     fun `an invite on the server this device uses is looked up`() {
@@ -26,10 +26,10 @@ class InviteRouteTest {
     @Test
     fun `an invite naming another server asks first`() {
         assertEquals(
-            InviteRoute.AskAboutServer("ABC123", "https://my-party.onrender.com"),
+            InviteRoute.AskAboutServer("ABC123", "https://party.example.com"),
             routeForInvite(
                 code = "ABC123",
-                inviteServer = "https://my-party.onrender.com/",
+                inviteServer = "https://party.example.com/",
                 activeServer = defaultServer,
                 customServer = "",
                 currentPartyCode = null,
@@ -40,11 +40,11 @@ class InviteRouteTest {
     @Test
     fun `a device pointed at its own server is not asked again`() {
         assertEquals(
-            InviteRoute.Preview("ABC123", "https://my-party.onrender.com"),
+            InviteRoute.Preview("ABC123", "https://party.example.com"),
             routeForInvite(
                 code = "ABC123",
-                inviteServer = "https://my-party.onrender.com",
-                activeServer = "https://my-party.onrender.com",
+                inviteServer = "https://party.example.com",
+                activeServer = "https://party.example.com",
                 customServer = "",
                 currentPartyCode = null,
             ),
@@ -59,7 +59,7 @@ class InviteRouteTest {
                 code = "ABC123",
                 inviteServer = null,
                 activeServer = defaultServer,
-                customServer = "https://my-party.onrender.com",
+                customServer = "https://party.example.com",
                 currentPartyCode = null,
             ),
         )
