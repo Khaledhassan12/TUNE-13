@@ -1,17 +1,18 @@
 name: Home benchmark
 
-# Not part of the gate: an emulator boot costs minutes, and a frame number from
-# one is a direction, not a phone's performance. It runs on a branch that claims
-# a performance change, and by hand, and the two numbers are read side by side
-# on the same runner.
+# By hand, and not in the gate: an emulator boot costs minutes, and a frame
+# number from one is a direction, not a phone's performance.
+#
+# It needs a runner with a hardware CPU accelerator. The emulator refuses to
+# start without one — "Software CPU emulation (-accel off) is not supported" —
+# and the runners this repository has used so far have no /dev/kvm and no macOS
+# minutes, so the job queues and then times out. On a machine that does have one
+# (a Linux box with KVM, a Mac, or Khaled's own phone over adb) it runs as:
+#   ./gradlew :benchmark:connectedBenchmarkAndroidTest
+# and the numbers for a change are read from two runs of the same branch shape,
+# the change and its base, on that same machine.
 on:
   workflow_dispatch:
-  # A branch that claims a performance change runs the measurement it is
-  # claiming, so the numbers in the pull request come from CI rather than from
-  # whoever wrote the branch.
-  push:
-    branches:
-      - 'perf/**'
 
 permissions:
   contents: read
@@ -23,11 +24,7 @@ concurrency:
 jobs:
   benchmark:
     name: Home launch and first scroll, on an emulator
-    # Not ubuntu: a standard Linux runner here has no KVM, and the emulator
-    # refuses to boot without a hardware CPU accelerator ("Software CPU
-    # emulation (-accel off) is not supported"). The macOS runners accelerate
-    # an arm64 image instead.
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -56,7 +53,7 @@ jobs:
         with:
           api-level: 35
           target: google_apis
-          arch: arm64-v8a
+          arch: x86_64
           profile: pixel_5
           ram-size: 3072M
           cores: 2
