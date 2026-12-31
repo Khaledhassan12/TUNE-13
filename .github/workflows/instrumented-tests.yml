@@ -69,6 +69,11 @@ jobs:
       # no window, nothing that needs a GPU.
       - name: Run the instrumented suite
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # An empty CLASS runs the whole suite; the script below expands to one
+          # command either way. The action hands its script to sh as a single
+          # line, so an if/fi block in it fails with "end of file unexpected".
+          CLASS: ${{ inputs.test_class }}
         with:
           api-level: ${{ inputs.api_level }}
           target: google_apis
@@ -79,14 +84,7 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full -gpu swiftshader_indirect
-          script: |
-            CLASS="${{ inputs.test_class }}"
-            if [ -n "$CLASS" ]; then
-              echo "Running only $CLASS"
-              ./gradlew :app:connectedDevDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class="$CLASS"
-            else
-              ./gradlew :app:connectedDevDebugAndroidTest
-            fi
+          script: ./gradlew :app:connectedDevDebugAndroidTest ${CLASS:+-Pandroid.testInstrumentationRunnerArguments.class=$CLASS}
 
       # A run that executed nothing must not look like a pass. A skipped test is
       # not a pass either: on this image a missing WebView provider skips a whole
