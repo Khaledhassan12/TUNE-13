@@ -8,6 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assume.assumeNotNull
 import org.junit.Before
 import org.junit.Test
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -95,8 +96,13 @@ class TvAuthServerTest {
             val status = try {
                 connection.responseCode
             } catch (e: java.io.IOException) {
-                // The message is the whole diagnosis when this fails, and a bare
-                // SocketException in the report says only that something broke.
+                // The message is the whole diagnosis when this fails, and Gradle's
+                // compact failure line drops it, so it goes to a file as well -
+                // written under the app module's reports, which the workflow
+                // uploads as an artifact. A failure that says only "SocketException
+                // at line 96" costs a CI round trip to diagnose, and this one has
+                // cost three.
+                recordDiagnostic("$method $path", e)
                 throw AssertionError("$method $path failed: $e", e)
             }
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
@@ -108,6 +114,27 @@ class TvAuthServerTest {
             return Response(status, text, setCookie)
         } finally {
             connection.disconnect()
+        }
+    }
+
+    /**
+     * What a failed request looked like, in a file the CI artifact carries.
+     *
+     * The unit-test reports for this module are not uploaded, so the exception
+     * message never reaches the job log - only its class and the line. This
+     * writes the message, the request and the endpoint into the app module's
+     * report directory, which the workflow does upload.
+     */
+    private fun recordDiagnostic(request: String, error: Throwable) {
+        try {
+            val dir = File("../app/build/reports/tests").apply { mkdirs() }
+            File(dir, "tv-auth-server-diagnostics.log").appendText(
+                "$request -> ${error::class.java.name}: ${error.message}\n" +
+                    "  endpoint port=${endpoint?.port} code=${endpoint?.code}\n" +
+                    error.stackTraceToString().lineSequence().take(6).joinToString("\n") + "\n\n",
+            )
+        } catch (_: Throwable) {
+            // A diagnostic that cannot be written must not change the result.
         }
     }
 
