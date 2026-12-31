@@ -77,6 +77,26 @@ What it costs a user: one line of text on the sign-in screen, and typing six
 digits if they open the address by hand instead of scanning. Scanning is
 unchanged.
 
+### One known-false check, so nobody chases it again
+
+Every non-main branch carries a red **"Workers Builds: tune13-party"**, and it
+is not the branch's code. Cloudflare's GitHub app creates a non-production
+trigger per branch that runs `npx wrangler preview` with `root_directory: "/"`,
+so wrangler starts at the repository root, where there is no wrangler config at
+all - the two deploy configs live in `deploy/`, and that command never looks
+there. The config it does read is the one Cloudflare synthesises for the build
+from the worker's own settings, and that one has no `previews` block.
+
+Checked rather than assumed: a clean clone of a branch, `CI=1 npx wrangler
+preview` at its root, gets past configuration and fails only on a fake API
+token. So a `previews` block in the repository cannot fix it, and #118 (which
+added one to both deploy configs) was closed rather than merged.
+
+What would fix it is a Cloudflare-side change - turning off non-production
+branch builds, or setting their build command - which is not worth doing. The
+check is known-false on non-main branches, and a gate report that lists it says
+so. Main's own build deploys and succeeds.
+
 ### What remains in this phase
 
 Not code. The first real reports, once 1.22.0 ships, and the ranked fault list
