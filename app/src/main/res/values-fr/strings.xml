@@ -1915,6 +1915,12 @@
     <string name="auto_play_on_bluetooth_connection">Lecture auto à la connexion Bluetooth</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">Reprend la lecture quand un casque ou une enceinte Bluetooth se connecte, sauf si vous l\'avez mise en pause vous-même</string>
+    <string name="resume_on_open">Lire à l\'ouverture de l\'app</string>
+    <string name="resume_on_open_subtitle">S\'ouvre et lance la lecture toute seule, sans que vous appuyiez sur lecture.</string>
+    <string name="last_song_on_open">Commencer par le dernier morceau</string>
+    <string name="last_song_on_open_subtitle">Reprend le dernier morceau là où vous l\'avez laissé.</string>
+    <string name="last_song_on_open_random">Joue un morceau au hasard parmi ce que vous avez écouté.</string>
+    <string name="last_song_on_open_locked">Nécessite d\'activer « Lire à l\'ouverture de l\'app ».</string>
     <string name="connect_track_not_portable">Ce titre ne peut pas être lu sur %1$s</string>
     <string name="connect_now_playing_here">Lecture ici, depuis %1$s</string>
     <string name="connect_pair_title">Associer avec %1$s ?</string>

@@ -232,12 +232,14 @@ import khaled.hassan.tune13.data.sources.TrackMatcher
 import khaled.hassan.tune13.ui.screens.SpotifyCanvasAuthScreen
 import khaled.hassan.tune13.ui.screens.SpotifyLibraryScreen
 import khaled.hassan.tune13.data.spotify.SPOTIFY_PAGE_PREFIX
+import khaled.hassan.tune13.playback.ACTION_START_LUCK_PICK
 import khaled.hassan.tune13.playback.AudioCache
 import khaled.hassan.tune13.playback.LinkRequest
 import khaled.hassan.tune13.playback.MusicLink
 import khaled.hassan.tune13.playback.OriginalVersion
 import khaled.hassan.tune13.playback.PlayerDeepLink
 import khaled.hassan.tune13.playback.PlaybackRecovery
+import khaled.hassan.tune13.playback.ResumeOnOpen
 import khaled.hassan.tune13.playback.QueueBuilder
 import khaled.hassan.tune13.playback.QueueCoordinator
 import khaled.hassan.tune13.playback.QueueCoordinator.asQueueEntry
@@ -1309,15 +1311,28 @@ private fun Tune13App(
     val player = rememberPlayerState(controller)
     // A phone that kills the app mid-song takes the music with it, and nothing in Android
     // restarts it: the service comes back, the song does not. This is the one place that knows
-    // the app has just been opened, so it is where the queue picks up where it stopped — and
-    // only when the last thing the app did was play, so a queue somebody paused stays paused.
-    // See [PlaybackRecovery].
+    // the app has just been opened, so it is where what to start is decided — the song it came
+    // back to, one out of the listener's history, or nothing at all, per the two switches in
+    // Settings. Only when the last thing the app did was play, so a queue somebody paused stays
+    // paused. See [ResumeOnOpen] and [PlaybackRecovery].
     LaunchedEffect(controller) {
         val live = controller ?: return@LaunchedEffect
-        if (live.mediaItemCount == 0 || live.isPlaying) return@LaunchedEffect
-        if (!PlaybackRecovery.takeResume()) return@LaunchedEffect
-        live.play()
-        PlaybackKilledNotice.asking = PlaybackRecovery.takeNotice()
+        if (live.isPlaying) return@LaunchedEffect
+        // Read straight off the settings: this runs once, on the open, and the values are
+        // already loaded from disk by the time the first composition runs.
+        when (
+            ResumeOnOpen.decide(
+                masterOn = AppSettings.resumeOnOpen.value,
+                lastSongOn = AppSettings.lastSongOnOpen.value,
+            )
+        ) {
+            ResumeOnOpen.Decision.LAST_SONG -> if (live.mediaItemCount > 0) {
+                live.play()
+                PlaybackKilledNotice.asking = PlaybackRecovery.takeNotice()
+            }
+            ResumeOnOpen.Decision.RANDOM_PICK -> live.sendCustomAction(ACTION_START_LUCK_PICK, Bundle.EMPTY)
+            ResumeOnOpen.Decision.NOTHING -> Unit
+        }
     }
     val queueUndo by QueueScreenUndo.notice.collectAsStateWithLifecycle()
     // A music video's picture follows this controller's clock — see [MusicVideoEngine].

@@ -1865,6 +1865,12 @@
     <string name="auto_play_on_bluetooth_connection">連接藍牙時自動播放</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">藍牙耳機或喇叭連接時繼續播放，除非是你自己暫停的</string>
+    <string name="resume_on_open">開啟 App 時開始播放</string>
+    <string name="resume_on_open_subtitle">開啟後自動開始播放，不用你按播放。</string>
+    <string name="last_song_on_open">從上次的歌曲開始</string>
+    <string name="last_song_on_open_subtitle">從你停下的位置接著播放上次那首歌。</string>
+    <string name="last_song_on_open_random">從你聽過的歌裡隨機播放一首。</string>
+    <string name="last_song_on_open_locked">需要先開啟「開啟 App 時開始播放」。</string>
     <string name="connect_track_not_portable">此曲目無法在%1$s上播放</string>
     <string name="connect_now_playing_here">正在此處播放，來自%1$s</string>
     <string name="connect_pair_title">要與%1$s配對嗎？</string>

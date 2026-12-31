@@ -358,6 +358,8 @@ fun SettingsScreen(
     val hideStatusBarInPlayer by AppSettings.hideStatusBarInPlayer.collectAsStateWithLifecycle()
     val hideSongStatus by AppSettings.hideSongStatus.collectAsStateWithLifecycle()
     val autoPlayOnBluetoothConnection by AppSettings.autoPlayOnBluetoothConnection.collectAsStateWithLifecycle()
+    val resumeOnOpen by AppSettings.resumeOnOpen.collectAsStateWithLifecycle()
+    val lastSongOnOpen by AppSettings.lastSongOnOpen.collectAsStateWithLifecycle()
     val showQueueHistory by AppSettings.showQueueHistory.collectAsStateWithLifecycle()
     val swipeToPlayNext by AppSettings.swipeToPlayNext.collectAsStateWithLifecycle()
     val dontRepeatSuggestions by AppSettings.dontRepeatSuggestions.collectAsStateWithLifecycle()
@@ -1254,6 +1256,45 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setAutoPlayOnBluetoothConnection(!autoPlayOnBluetoothConnection) },
+                )
+            }
+            val resumeOnOpenTitle = stringResource(R.string.resume_on_open)
+            row(resumeOnOpenTitle, "open", "start", "resume", "launch") {
+                SettingsRow(
+                    icon = Tune13Icons.Play,
+                    title = resumeOnOpenTitle,
+                    subtitle = stringResource(R.string.resume_on_open_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = resumeOnOpen,
+                            onCheckedChange = AppSettings::setResumeOnOpen,
+                        )
+                    },
+                    onClick = { AppSettings.setResumeOnOpen(!resumeOnOpen) },
+                )
+            }
+            // Locked rather than hidden under the switch above. Hiding it would leave the
+            // second choice to be found by turning the first one on and looking again; dimmed
+            // with the reason in the subtitle is what every other unavailable row here does.
+            val lastSongOnOpenTitle = stringResource(R.string.last_song_on_open)
+            row(lastSongOnOpenTitle, "last", "song", "random", "history", "open") {
+                SettingsRow(
+                    icon = Tune13Icons.MusicNote,
+                    title = lastSongOnOpenTitle,
+                    subtitle = when {
+                        !resumeOnOpen -> stringResource(R.string.last_song_on_open_locked)
+                        lastSongOnOpen -> stringResource(R.string.last_song_on_open_subtitle)
+                        else -> stringResource(R.string.last_song_on_open_random)
+                    },
+                    enabled = resumeOnOpen,
+                    trailing = {
+                        IosSwitch(
+                            checked = lastSongOnOpen,
+                            onCheckedChange = AppSettings::setLastSongOnOpen,
+                            enabled = resumeOnOpen,
+                        )
+                    },
+                    onClick = { if (resumeOnOpen) AppSettings.setLastSongOnOpen(!lastSongOnOpen) },
                 )
             }
             val spatialAudioTitle = stringResource(R.string.spatial_audio)

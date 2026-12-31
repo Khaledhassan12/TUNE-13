@@ -1800,6 +1800,12 @@
     <string name="auto_play_on_bluetooth_connection">Auto-play on Bluetooth connection</string>
 
     <string name="auto_play_on_bluetooth_connection_subtitle">Resumes playback when Bluetooth headphones or a speaker connect, unless you paused it yourself</string>
+    <string name="resume_on_open">Start playing when the app opens</string>
+    <string name="resume_on_open_subtitle">Opens and starts playing on its own, without you pressing play.</string>
+    <string name="last_song_on_open">Start with the last song</string>
+    <string name="last_song_on_open_subtitle">Picks up the last song where you stopped.</string>
+    <string name="last_song_on_open_random">Plays something random from what you\'ve listened to.</string>
+    <string name="last_song_on_open_locked">Needs “Start playing when the app opens” turned on.</string>
     <string name="connect_track_not_portable">This track can\'t play on %1$s</string>
     <string name="connect_now_playing_here">Playing here, from %1$s</string>
     <string name="connect_pair_title">Pair with %1$s?</string>
