@@ -331,7 +331,7 @@ internal fun AlertAction(
                 fontWeight = if (emphasised) FontWeight.W600 else FontWeight.W400,
             ),
             color = (if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
-                .copy(alpha = if (enabled) 1f else 0.38f),
+                .copy(alpha = if (enabled) 1f else 0.4f),
         )
     }
 }
