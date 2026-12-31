@@ -1,11 +1,17 @@
 name: Home benchmark
 
-# Dispatch only, for the same reason the instrumented suite is: an emulator boot
-# costs minutes, and a frame number from one is a direction, not a phone's
-# performance. Run it against a branch when a change claims to make Home faster,
-# and read the two numbers side by side on the same runner.
+# Not part of the gate: an emulator boot costs minutes, and a frame number from
+# one is a direction, not a phone's performance. It runs on a branch that claims
+# a performance change, and by hand, and the two numbers are read side by side
+# on the same runner.
 on:
   workflow_dispatch:
+  # A branch that claims a performance change runs the measurement it is
+  # claiming, so the numbers in the pull request come from CI rather than from
+  # whoever wrote the branch.
+  push:
+    branches:
+      - 'perf/**'
 
 permissions:
   contents: read
