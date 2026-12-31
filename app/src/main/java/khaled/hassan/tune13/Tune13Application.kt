@@ -154,6 +154,16 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
         // or the first play. A component that cannot open is a broken feature
         // and is logged as one; it is not three other features' failure.
         val backgroundInit = thread(name = "startup-init") {
+            // The addon token: the second of the two Keystore-backed stores that
+            // used to open on the main thread, and needed for one thing only - the
+            // first search after a process restart not having to attest the device
+            // again. Here rather than above, and after [AuthStore] either way: the
+            // encrypted stores share one master key, which [AuthStore] has already
+            // created by the time this thread starts, and the join below still puts
+            // the token in place before anything after startup can read it.
+            StartupSteps.run("addon auth") {
+                khaled.hassan.tune13.data.sources.addon.AddonAuth.init(this)
+            }
             StartupSteps.run("sources") { SourceRegistry.init(this) }
             // The listener's own feeds: opened here so the audiobooks page and the source that
             // answers for an episode both read a library that is already in memory.
@@ -194,12 +204,6 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
         // Before the service can be created: whether the last process was playing when it
         // stopped, which is what the next launch resumes from. See [PlaybackRecovery].
         khaled.hassan.tune13.playback.PlaybackRecovery.install(this)
-        // Restores the addon token, so the first search after a process restart
-        // doesn't have to attest the device again. Left here, with [AuthStore]
-        // above and not on the thread below: the two encrypted stores share one
-        // Keystore master key, and a first launch must not have two threads
-        // racing to create it.
-        khaled.hassan.tune13.data.sources.addon.AddonAuth.init(this)
         // Before anything resolves a track: an addon with `checkValidLossless`
         // is gated on this, and the gate reads "no" until it has looked.
         khaled.hassan.tune13.playback.audio.LosslessOutput.init(this)
@@ -288,9 +292,17 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
         // new build was installed. A build that really does change its keys or
         // its bytes says so through AudioCache's own cache format instead.
         if (AppSettings.consumeVersionUpdate(BuildConfig.VERSION_CODE)) {
-            SingletonImageLoader.get(this).let { loader ->
-                loader.memoryCache?.clear()
-                loader.diskCache?.clear()
+            // The memory cache holds nothing yet - this runs before a single cover
+            // has been asked for - so it clears here for nothing. The disk cache is
+            // a directory of thousands of files, and walking it is the whole cost
+            // of this block; it is the first launch of a new version only, and the
+            // first frame does not need it done. Off the main thread, then: the
+            // journal Coil keeps for it is safe to use from one, and a cover that
+            // is served from the old bytes in the meantime is one Coil re-decodes
+            // or misses, not one it crashes on.
+            SingletonImageLoader.get(this).memoryCache?.clear()
+            CoroutineScope(Dispatchers.IO).launch {
+                SingletonImageLoader.get(this@Tune13Application).diskCache?.clear()
             }
         }
         recordInit.join()
