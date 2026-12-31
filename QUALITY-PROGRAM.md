@@ -3,16 +3,51 @@
 Khaled's decision, 31 December 2026: the app gets one release at the end of six
 phases, not a series of releases along the way. This file is the live record.
 For each phase it says what is done, what is in progress, what remains, and the
-measurement behind every claim. It is updated as each phase closes.
+measurement behind every claim.
+
+Rewritten on 1 January 2027 against the artifacts, after the independent
+verification pass. Where a claim could not be checked against a number, a commit
+or a test, this file now says so instead of repeating the report that made it.
 
 The phases, in the order he set them: stability, performance, security,
 engineering quality, product superiority, independent verification.
+
+## The release
+
+1.22.0 shipped on 2026-12-31 at 21:33Z. The release job published it from
+`2c210b7ddc2bac64103b49651f7241eb768e059f`, and that commit is pinned as the
+annotated tag `v1.22.0` (tag object `4632fe77`), so the exact APK survives
+`release-latest` moving on to the next version.
+
+| | |
+|---|---|
+| Release | `release-latest`, id 496483556, updated 2026-12-31T21:33:03Z |
+| APK | `TUNE-13-release.apk`, 93,238,515 bytes |
+| Version | `version.json` reads 1.22.0; `versionCode` 99 |
+| Attached with it | the three ONNX models: beat, stems, vocals |
+| CI on that commit | Check success in 8m37s, Repository check and Contributors green |
+
+Main is two commits ahead of what users have. #148 merged the Haze 1.6.10, Coil
+3.4.0 and Media3 1.11.2 upgrades at 22:16Z, after the publish. They keep the
+same `versionName`, the release job correctly refused to re-publish, and they go
+out with the next release and its own notes.
+
+## Where the six phases stand
+
+| Phase | State | What decides it |
+|---|---|---|
+| 1 Stability | Shipped in 1.22.0 | No runtime result yet: it needs the first real reports |
+| 2 Performance | Three of five slices in, two open | Cold start and tab entry have never been measured |
+| 3 Security | All five slices shipped | Retiring the old `tune13-crash` Worker |
+| 4 Engineering quality | Measured, not delivered | Lint debt and the audit baseline are open PRs |
+| 5 Product superiority | A plan of seven ranked gaps | Khaled's decision on what "superior" means |
+| 6 Independent verification | Done, 1 January 01:20 | Its own list of what does not hold, below |
 
 ---
 
 ## Phase 1 - Stability
 
-**Done.** The app reports what breaks without asking anybody to take a
+**Shipped.** The app reports what breaks without asking anybody to take a
 screenshot, and the faults the audit found are closed.
 
 ### Before and after
@@ -58,7 +93,22 @@ Measured between 1.21.7 (main at `018e38c`) and this branch.
   network keeps everything, the switch stops the walk), `ExitReportsTest` (which
   exit reasons are faults and how much of an ANR trace survives), `JankWatchTest`
   (the jank rule), `JankReportTest` (the jank payload), `StartupFailuresTest`
-  (the startup buffer).
+  (the startup buffer). Verification found all eight present on the shipped
+  commit, and `CrashFields.all` at 16 entries.
+
+### What the record does not show
+
+Four merge commits on main have no workflow run of their own: `e0cecc3` (crash
+intake), `12e1ccc` (party surface), `faf4498` (canvas bridge), `0c95b0d` (addon
+credentials). Two more show Check cancelled. Their green evidence is the PR
+head, not the main commit. Every merge after the gate split (#119) does have a
+run on the main commit, including the release commit, so this is a gap in the
+record for the early merges, not an open failure.
+
+The suite counts in this file are the numbers those runs reported. Verification
+could not reproduce all of them from the tree, and the intake file has 30
+`check()` calls where this file says 24. Treat a count here as the report it
+came from rather than as an independently confirmed figure.
 
 ### The TV pairing server, found by the on-disk audit (#123)
 
@@ -71,11 +121,14 @@ plant their own session on the TV, or take over the music.
 Fixed by giving it the pairing step the flow was missing. The TV shows six
 digits, the QR code carries them, and every route requires them: the code
 exchanges for a cookie, a wrong code is refused, and ten wrong ones stop the TV
-pairing at all until a person opens the sign-in screen again.
+pairing at all until a person opens the sign-in screen again. The behaviour
+lives in `TvAuthServer.kt`; there is no separate `TvPairingSession.kt`, whatever
+one earlier report said.
 
 What it costs a user: one line of text on the sign-in screen, and typing six
 digits if they open the address by hand instead of scanning. Scanning is
-unchanged.
+unchanged. #123 made the QR string longer, which broke the code's own
+generation on the TV; #130 fixed that and is in 1.22.0.
 
 ### One known-false check, so nobody chases it again
 
@@ -99,34 +152,48 @@ so. Main's own build deploys and succeeds.
 
 ### What remains in this phase
 
-Not code. The first real reports, once 1.22.0 ships, and the ranked fault list
-rebuilt from those reports instead of from the audit.
+Not code. The first real reports, once 1.22.0 has been out long enough to
+report, and the ranked fault list rebuilt from those reports instead of from the
+audit.
 
 ---
 
 ## Phase 2 - Performance
 
-**Approved, not started.** Five slices, in this order. Each one is a measurement,
-a change, and the same measurement again; nothing is claimed without a number.
+**Three of five slices are in 1.22.0. The two that matter most to how the app
+feels have never been measured, and neither is in the release.**
 
-**Slice 1 starts first: Home's first scroll** (#113). The entrance animation reads
-its progress in composition, so up to six cards rebuild on every frame of a
-260 ms entrance, and the covers are cold on the first touch. It goes first
-because it is the first thing a listener feels when the app opens, and because
-the change is already written and waiting as a PR.
+| Slice | State | Number |
+|---|---|---|
+| 1 Home's first scroll (#113) | in 1.22.0 | none that measures the scroll: the runner has no feed, so the benchmark's scroll is not a measurement of Home |
+| 2 Cold start (#116) | open draft, 22 commits behind main | none has ever existed: nothing in the repo recorded a launch duration |
+| 3 Playback start, tap to first audio frame (#138, taken off #136) | open | taken on the branch, with the harness that takes it |
+| 4 Karaoke memory (#147) | in 1.22.0 | before and after on the same harness, below |
+| 5 The gate's own speed (#119, #140) | in 1.22.0 | 11m00s to 14m13s before, 8m37s on the release commit |
 
-2. Cold start: eleven stores open one after another on the startup thread.
-   Measure ten cold starts to first frame, move what does not have to be there
-   off that path, measure again, and prove the app still works when a store is
-   deliberately slow.
-3. Playback start: the time from a tap to the first audio frame, local and
-   streamed. Nothing measures it today, so the harness comes first.
-4. Memory during karaoke: two ONNX models are bundled and loaded for beat and
-   vocal separation. Measure peak RSS during a separation, load lazily, release
-   after, measure again.
-5. The gate's own speed: about seven and a half minutes for 2400 tests. Measure
-   the slowest tests, split or cache, and show the job's duration before and
-   after with the same test count.
+### What is measured, and what the numbers are
+
+**Karaoke memory, slice 4.** Two ONNX models are bundled and loaded for beat and
+vocal separation. Measured before and after #147 on the same harness:
+
+| | Before | After |
+|---|---|---|
+| Resident, after a pause | 670.2 MB | 626.6 MB |
+| Native PSS, after a pause | 75.7 MB | 31.9 MB |
+| Peak during a separation | 847.7 MB | 626.6 MB |
+| Reopen after the release | - | about 0.3 s |
+
+The models are now released when playback pauses and when the service is
+destroyed, and reloaded on demand. #141 and #144 came from the same work: the
+"getting ready" label no longer lies about what is happening, and playback
+resumes on open with the last song instead of rebuilding the session.
+
+**The gate's speed, slice 5.** A main push took 11m00s to 14m13s before #119
+split the gate. It measured 9m28s on `a526f57` and 8m37s on the release commit,
+with the same tests running. #140 added the lint cache and the Maven Central 429
+retry, which took the rest of the flakiness out of the same path.
+
+**Everything else.** No number. Not a small one, not an approximate one.
 
 ### The rule about numbers, and what the emulator route can carry
 
@@ -140,11 +207,17 @@ emulator that boots in about 30 s, and real frame durations from
 `FrameTimingMetric` once the printer reads `sampledMetrics`. But two runs of the
 identical branch came out **19.5% apart at P50 and 33% at P90**, so it resolves
 nothing under roughly 20%. It is a smoke and gross-regression instrument, not a
-before/after instrument.
+before/after instrument. On a software GPU it reports about 2 fps, which is a
+direction, not a phone.
 
-So no perf slice's completion depends on it producing its number. What it does
-give is the proof that the emulator config works, which the slices' own tests
-now use, and a tripwire for a regression big enough to see through the noise.
+The instrument that can resolve a change is the interleaved A/B (#139): one
+runner, one device, A then B then A then B, with the baseline's own spread
+printed as a noise floor next to every delta. Interleaved inside one job, two
+runs of identical code sat within **plus or minus 1.1%**. That is the only
+comparison this repository can trust, and #139 is still open, so **no perf claim
+can be proven on CI until it lands.** The tool also refuses a verdict below
+three rounds a side, after it called a 1.3% P90 difference a win between two
+heads whose app code was identical.
 
 ### What every worker hands back
 
@@ -165,16 +238,23 @@ A slice that cannot show all four is not done, whatever the diff looks like.
 
 ## Phase 3 - Security
 
-**Started 31 Dec: the public surface of the two Workers, reviewed and fixed.**
+**All five slices are shipped.** The two Workers were reviewed first, because
+they are the only part of this product a stranger can reach without installing
+anything: every route read in source, then probed live. `tune13-crash-intake`
+came out clean. `tune13-party` had two holes, both fixed in #120. The four
+in-app slices followed.
 
-The two Workers are the only part of this product a stranger can reach without
-installing anything, so they were reviewed first: every route read in source,
-then probed live. `tune13-crash-intake` came out clean (write-only intake with a
-nine-field allow-list, hashed addresses, token-gated reads that fail closed when
-the secret is unset, 64KB body cap, 10 a minute per address, 30-day retention).
-`tune13-party` had two holes, both fixed in #120.
+| Slice | What was wrong | Where it is |
+|---|---|---|
+| Party surface (#120) | any URL in an avatar or thumbnail, loaded by every other member's phone; no CSP, no Referrer-Policy on the invite page; the limiter keyed on the client address in the clear | `12e1ccc`, `deploy/party-server-cf/src/artwork-hosts.ts` and its test |
+| Canvas bridge (#121) | the bridge handed the page more than it needed | `faf4498`, `SpotifyToken.kt` and its device test |
+| Drive backup (#122) | the backup took a scope wider than the backup needs | `3bad0334`, `BackupScopePolicyTest` |
+| Add-on credentials (#125) | credentials could be read outside the add-on that owns them | `0c95b0d9` |
+| Data at rest (#134) | data written in the clear where it should be sealed | `029f91d3`, `DataAtRestGuardTest`; this rebased #126, which was closed |
+| Sign-in cookie jar (#142) | the cookie jar's device behaviour was asserted, not proven | `3a6a6479`, with a device test |
+| TV pairing (#123) | no pairing step at all; anyone on the Wi-Fi could plant a session or take the music | `3fb8e6f2`, `TvAuthServer.kt` |
 
-### Before and after
+### Before and after, the party surface
 
 | | Before | After |
 | --- | --- | --- |
@@ -194,19 +274,17 @@ GitHub in a Referer header.
 
 ### Evidence
 
-- `deploy/party-server-cf/test/party-surface.mjs`, new: **21/21 pass**, and
-  **14 of the same 21 fail** against the tree without the fix. The legitimate
-  artwork and avatar URLs are asserted to survive, so a fix that dropped every
-  image would not pass.
+- `deploy/party-server-cf/test/party-surface.mjs`: **21/21 pass**, and **14 of
+  the same 21 fail** against the tree without the fix. The legitimate artwork and
+  avatar URLs are asserted to survive, so a fix that dropped every image would
+  not pass.
 - `test/rate-window-table.mjs` 26/26, `test:rate-limit` 8/8 + 7/7 + 14/14, two
   clients 42/42, `tsc --noEmit` clean.
-- `SAFE: 19b4a0a -> origin/fix/party-surface, every file verified against the
-  remote tree.` (#120, draft, not merged.)
+- Verification re-read every slice above on the shipped commit rather than on
+  the report, and found each one in place. Security is the strongest phase.
 
 ### What remains in this phase
 
-- The four security slices already running: the canvas bridge, add-on auth, the
-  Drive backup scope, and data at rest.
 - Retirement, not a fix: the old `tune13-crash` Worker stays as it is until
   1.22.0 has been out long enough that older versions stop reporting to it.
 - Not a finding, and left alone: the party server's per-address gate fails open
@@ -218,20 +296,79 @@ GitHub in a Referer header.
 
 ## Phase 4 - Engineering quality
 
-**Not started.** The open lint work (#72) and the audit baseline (#71) are the
-starting points; the measure is the gate's own numbers before and after.
+**Started, measured, not delivered.** The measure is the gate's own numbers, and
+both numbers moved; the code that moves the second one is still in open PRs.
+
+| | Before | Now |
+|---|---|---|
+| Lint errors against the baseline | 140 | 98 on `lint/debt` (#127), 59 on `lint/compose-resources` (#133) |
+| A main push, end to end | 11m00s to 14m13s | 8m37s on the release commit |
+
+The shipped build keeps the 140-error baseline. #127 closes the error debt the
+baseline was hiding; #133 reads strings through `LocalResources` instead of the
+activity context, which is what the newer lint wants. Both are open drafts, both
+green on their own heads, neither merged. That is the honest state: measured,
+not delivered.
+
+The audit baseline (#71) is also open: 40 commits, 82 files, last touched on
+28 December, and now far enough behind main that it needs a rebase before it can
+be judged rather than merged.
 
 ---
 
 ## Phase 5 - Product superiority
 
-**Not started.** Needs Khaled's decision on what "superior" means against Melo
-and the rest. The ranked gap list goes to him first; nothing is built on a guess.
+**A plan, not a result.** Seven ranked gaps were written down by the
+product-superiority pass; nothing on that list has been built, and nothing on it
+has been measured on a device. The open question is Khaled's, and it is the one
+the phase was built around: what "superior" means against Melo and the rest. The
+ranked list goes to him first, and nothing gets built on a guess.
+
+One decision did come out of this phase and is recorded: the blur audit closed
+with the choice to fix our own blur code rather than move the library, so the
+Haze upgrade that later landed is a bug-fix upgrade, not the answer to the blur
+question.
 
 ---
 
 ## Phase 6 - Independent verification
 
-**Not started.** A fresh pass over the finished branch that assumes every claim
-above is wrong, re-checks it against the artifact, and writes down what does not
-hold.
+**Done, 1 January 2027 at 01:20.** A fresh pass over the finished branch that
+assumed every claim above was wrong and re-checked it against the artifact.
+What holds: the release is real and is what users get, every security fix is in
+the shipped commit, the crash intake is live and answers as described, the
+karaoke memory numbers reproduce on their harness, and the gate is genuinely
+faster.
+
+What does not hold is below, with where each one stands now. This list is the
+programme's real to-do list.
+
+| # | What cannot be proven, or does not hold | State |
+|---|---|---|
+| 1 | This file contradicted the claims: it still said phases 2, 4, 5 and 6 never started, and called #120 a draft | Fixed by this rewrite |
+| 2 | Cold start and tab switching have no number, and neither change is in 1.22.0 | #116 and #115 open; the first cold-start measurement is running now |
+| 3 | Home's first scroll has no usable number, because the runner has no feed | Needs a device, not CI |
+| 4 | Lint debt is measured but not delivered; the shipped build keeps the 140-error baseline | #127 and #133 open |
+| 5 | Karaoke's fallback still fails: if the stem model cannot be fetched, karaoke sits at "getting ready" | #128 open; the asset is now on the release, which narrows it |
+| 6 | The TV phone remote is broken today; its buttons and search return nothing | #146 closed as a regression, pre-existing, not fixed by 1.22.0 |
+| 7 | Stability has no runtime result, and four early merge commits have no workflow run of their own | The first is waiting on real reports; the second is recorded under Phase 1 |
+| 8 | Some suite counts in this file could not be reproduced from the tree | Said plainly under Phase 1 |
+| 9 | The dependency upgrades are not in 1.22.0; main is ahead of what users have | By design: they go out with the next release and their own notes |
+| 10 | Product superiority is a plan: seven ranked gaps, nothing built, nothing measured on a device | Needs Khaled's decision on what "superior" means |
+| 11 | The only instrument that can prove a perf change on CI is still open, so no future perf claim can be proven until it lands | #139 open, green on its own head |
+
+One item carried separately, because it is a device check and not a CI one:
+**Coil 3.4.0 sits on top of #113's 20% image-cache heap cap** on low-memory
+devices. The cap is still in place (`Tune13Application.kt`, `maxSizePercent`),
+unit tests and lint pass on the upgrade, and nothing in CI can prove how the cap
+behaves on a low-memory phone with 3.4.0's caches. That check happens on a real
+device before the next release.
+
+---
+
+## The rule that holds for every phase
+
+Nothing in this file is claimed without the artifact behind it: a commit, a
+test that fails without the change, or a number with the conditions it was taken
+under. When a claim has none of those, this file says so. That is the whole
+point of keeping it.
