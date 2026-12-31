@@ -328,7 +328,23 @@ android {
             isIncludeAndroidResources = true
             // Roborazzi only writes an image in record mode; without the Gradle
             // plugin there is no task to set that for us.
-            all { it.systemProperty("roborazzi.test.record", "true") }
+            all {
+                it.systemProperty("roborazzi.test.record", "true")
+                // No network at test time: Robolectric takes its android-all jars
+                // from the staged directory (stageRobolectricSdkJars, below)
+                // instead of fetching them. A missing jar is then a failure on the
+                // first test that needs that SDK, which is what the gate should
+                // say, not a flaky download in the middle of an unrelated test.
+                it.dependsOn(stageRobolectricSdkJars)
+                it.systemProperty("robolectric.offline", "true")
+                it.systemProperty(
+                    "robolectric.dependency.dir",
+                    robolectricSdkDir.get().asFile.absolutePath,
+                )
+                // 4.14.1 asks for the -i7 instrumented jars by default; spelled
+                // out because the pinned artifacts are named for that build.
+                it.systemProperty("robolectric.usePreinstrumentedJars", "true")
+            }
         }
     }
 }
@@ -370,6 +386,79 @@ val newPipeExtractorStripped = tasks.register<org.gradle.api.tasks.bundling.Jar>
         // compiler emitted alongside it, so nothing from the jar's Utils survives.
         exclude("org/schabi/newpipe/extractor/utils/Utils.class")
         exclude("org/schabi/newpipe/extractor/utils/Utils\$*.class")
+    }
+}
+
+/*
+ * Robolectric's Android SDK jars, pinned.
+ *
+ * Robolectric looks up the android-all jar for a test's SDK level when the test
+ * starts, and unless told otherwise it fetches it from Maven Central at that
+ * moment. That fetch is the only part of the unit-test gate that needs the
+ * network mid-run: when it stalls, tests that have nothing to do with it fail
+ * inside the sandbox's dependency resolver (MavenArtifactFetcher, an IOException
+ * on the download), and the gate goes red for a reason no commit caused.
+ *
+ * So the jars are declared here as ordinary Gradle dependencies, resolved and
+ * cached like every other dependency, and handed to Robolectric as a directory
+ * of files (see the test options above: robolectric.offline plus
+ * robolectric.dependency.dir). Three SDK levels, because those are the ones a
+ * run actually asks for:
+ *
+ *   35  the compile SDK Robolectric parses the app package against. compileSdk
+ *       is 37 and 4.14.1 knows up to 35, so this is what the clamp lands on.
+ *       Every Robolectric test needs it, whatever its own @Config says.
+ *   34  @Config(sdk = [34]) in the render tests and the two playback tests
+ *   30  @Config(sdk = [30]) in RtlSettingsBelowAndroid12RenderTest
+ *
+ * The version strings are Robolectric's own (DefaultSdkProvider in 4.14.1), and
+ * the -i7 suffix is its preinstrumented-jar build. They move with the
+ * robolectric dependency above: bump both together, and add a version here when
+ * a test starts running on another SDK level. With offline mode on, a jar that
+ * is missing fails loudly at the first test that needs that SDK rather than
+ * quietly going to the network.
+ *
+ * One configuration per jar on purpose. They are all versions of the same
+ * module, so a single configuration would resolve to whichever version Gradle
+ * picked and silently drop the rest.
+ */
+val robolectricSdkVersions = listOf(
+    "15-robolectric-12650502-i7",
+    "14-robolectric-10818077-i7",
+    "11-robolectric-6757853-i7",
+)
+val robolectricSdkJars: List<Configuration> = robolectricSdkVersions.map { version ->
+    configurations.create("robolectricSdkJar-$version") {
+        isTransitive = false
+        isCanBeConsumed = false
+        description = "Pinned Robolectric SDK jar $version."
+        dependencies.add(
+            project.dependencies.create("org.robolectric:android-all-instrumented:$version"),
+        )
+    }
+}
+
+/*
+ * Robolectric's offline resolver reads jars from one directory, naming each one
+ * after the SDK it wants (LocalDependencyResolver), so the dependencies above
+ * are copied into build/robolectric-sdk before any unit test runs. Everything
+ * still comes from the Gradle dependency cache: this task only reshapes what
+ * Gradle already resolved.
+ */
+val robolectricSdkDir = layout.buildDirectory.dir("robolectric-sdk")
+val stageRobolectricSdkJars = tasks.register<Copy>("stageRobolectricSdkJars") {
+    group = "verification"
+    description = "Stages the pinned Robolectric SDK jars so the unit tests need no download."
+    robolectricSdkJars.forEach { from(it) }
+    into(robolectricSdkDir)
+    doLast {
+        val staged = robolectricSdkDir.get().asFile.listFiles()?.sortedBy { it.name }.orEmpty()
+        val expected = robolectricSdkVersions.map { "android-all-instrumented-$it.jar" }
+        val missing = expected - staged.map { it.name }.toSet()
+        check(missing.isEmpty()) { "Robolectric SDK jars not staged: $missing" }
+        staged.forEach {
+            logger.lifecycle("Robolectric SDK jar staged: ${it.name} (${it.length() / (1024 * 1024)} MB)")
+        }
     }
 }
 
