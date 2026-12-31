@@ -34,6 +34,7 @@
  *   node test/rate-window-table.mjs
  */
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import http from 'node:http';
 import net from 'node:net';
@@ -193,6 +194,18 @@ function identity(name) {
   return { userId: `user-${suffix}`, deviceId: `dev-${suffix}`, displayName: name };
 }
 
+/**
+ * The row key the server writes for an address.
+ *
+ * The table is keyed by a hash of the address rather than the address itself
+ * (src/address.ts), so a check that wants to find one particular caller's row
+ * has to compute the same key. Eight bytes of SHA-256, hex - the same shape the
+ * crash intake uses.
+ */
+function keyFor(prefix, ip) {
+  return `${prefix}:${createHash('sha256').update(ip, 'utf8').digest('hex').slice(0, 16)}`;
+}
+
 let ipCounter = 0;
 function address() {
   ipCounter++;
@@ -253,8 +266,8 @@ async function main() {
           ? `1 row: ${after[0].key}`
           : `${after.length} rows, ${after.length - 1} of them out of their window: ` +
             after.filter((r) => Date.now() - r.started_ms > WINDOW_MS).map((r) => r.key).join(', '));
-      check('the row that remains is the address that just asked', after.length === 1 && after[0].key === `pl:${freshIp}`,
-        after.map((r) => r.key).join(', '));
+      check('the row that remains is the address that just asked', after.length === 1 && after[0].key === keyFor('pl', freshIp),
+        `expected ${keyFor('pl', freshIp)}, found ${after.map((r) => r.key).join(', ')}`);
     }
 
     // [2] A real ceiling on stored rows, and the addresses inside it keep their allowance.
@@ -283,8 +296,8 @@ async function main() {
       check(`the table holds at most ${CAP} rows`, rows.length <= CAP,
         rows.length <= CAP ? `${rows.length} rows` : `${rows.length} rows — the ceiling is not applied`);
       check('the rows kept are the ones that arrived first, the live one among them',
-        rows.length === CAP && rows.some((r) => r.key === `jl:${incumbent}`),
-        rows.map((r) => r.key).join(', '));
+        rows.length === CAP && rows.some((r) => r.key === keyFor('jl', incumbent)),
+        `expected ${keyFor('jl', incumbent)} among ${rows.map((r) => r.key).join(', ')}`);
     }
 
     // [3] The allowance is still exactly the allowance with the ceiling in the statement.
