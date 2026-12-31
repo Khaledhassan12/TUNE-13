@@ -250,6 +250,17 @@ internal object HeavyEffects {
         Log.i(TAG, "the heavy effects are off for this phone: $reason, ${said.keys}")
     }
 
+    /**
+     * Whether this phone's own frames have already shown it cannot hold the pace, whether or
+     * not the effects are still off because of it. Read back from the strikes and sittings
+     * rather than from [reasons], which drops a verdict as soon as somebody turns a switch back
+     * on: [MaximumPerformance] inherits this evidence instead of measuring the phone again.
+     */
+    internal val drawsSlowly: Boolean
+        get() = prefs?.let {
+            HeavyEffectsRules.leansLight(it.getInt(KEY_STRIKES, 0), it.getInt(KEY_SITTINGS, 0))
+        } ?: false
+
     /** Why each switch the app turned off is off, as the settings were last left. */
     private fun readReasons(): Map<Switch, Said> = buildMap {
         val stored = prefs ?: return@buildMap
