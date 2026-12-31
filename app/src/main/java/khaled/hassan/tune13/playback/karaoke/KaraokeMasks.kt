@@ -54,6 +54,9 @@ class KaraokeMasks(context: Context) {
     /** When each track first answered NotYet, so a wait that never ends becomes a failure. */
     private val waits = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
+    /** Playback is paused: the model's memory has been given back and the work waits for [resume]. */
+    @Volatile private var paused = false
+
     /** True while Karaoke's model is still downloading. */
     @Volatile var awaitingModel = false
         private set
@@ -65,15 +68,49 @@ class KaraokeMasks(context: Context) {
         order = listOfNotNull(current, next).distinctBy { it.id }.map { item ->
             item.id to (held[item.id] ?: TrackMasks { index -> window(item, index) })
         }
-        if (job?.isActive != true) job = scope.launch {
+        start()
+        val byId = order.toMap()
+        return current?.let { byId[it.id] } to next?.let { byId[it.id] }
+    }
+
+    /** Works the masks ahead of the playhead until there is nothing left to do. */
+    @Synchronized
+    private fun start() {
+        if (paused || job?.isActive == true) return
+        job = scope.launch {
             while (isActive) {
                 val tracks = synchronized(this@KaraokeMasks) { order.map { it.second } }
                 if (tracks.isEmpty()) break
                 if (tracks.none { it.step() }) delay(IDLE_MS)
             }
         }
-        val byId = order.toMap()
-        return current?.let { byId[it.id] } to next?.let { byId[it.id] }
+    }
+
+    /**
+     * Playback stopped: the model's memory goes now, and the masks already worked out stay, so
+     * resuming needs no segment separated again before the cut is right. Nothing here is timed -
+     * it is the player's own pause that says so - and the next [resume] or [follow] starts the
+     * work again, reopening the session for the same ~1 s the analyzer pays per pass.
+     */
+    @Synchronized
+    fun pause() {
+        if (paused) return
+        paused = true
+        job?.cancel()
+        job = null
+        // On the same single thread, so it lands after any segment still running.
+        scope.launch {
+            separator.close()
+            vocals.release()
+        }
+    }
+
+    /** Playback again: the masks pick up where they were, reopening the model if the pause released it. */
+    @Synchronized
+    fun resume() {
+        if (!paused) return
+        paused = false
+        start()
     }
 
     /** Karaoke is off: stop working and let every mask go, and the model with its memory. */
@@ -81,6 +118,7 @@ class KaraokeMasks(context: Context) {
     fun stop() {
         job?.cancel()
         job = null
+        paused = false
         order = emptyList()
         // On the same single thread, so after any segment still running.
         scope.launch {

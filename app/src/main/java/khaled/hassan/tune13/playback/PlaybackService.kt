@@ -823,7 +823,8 @@ class PlaybackService : MediaLibraryService() {
     private val loudnessB = LoudnessProcessor().apply { gainFor = ::loudnessGainFor }
     private val karaokeA = KaraokeProcessor()
     private val karaokeB = KaraokeProcessor()
-    private val karaokeMasks by lazy { KaraokeMasks(this) }
+    private val karaokeMasksHolder = lazy { KaraokeMasks(this) }
+    private val karaokeMasks: KaraokeMasks get() = karaokeMasksHolder.value
     private var karaokeTrack: TrackMasks? = null
     private var karaokeSilentTicks = 0
     private var loudnessRetryJob: Job? = null
@@ -1293,6 +1294,10 @@ class PlaybackService : MediaLibraryService() {
                 consecutiveErrorSkips = 0
             }
             if (isPlaying) registerCurrentPlay()
+            // Sound again, so Karaoke's masks pick up where the pause left them and reopen the
+            // model a pause released. Keyed on isPlaying rather than the play command: a stream
+            // still resolving or buffering is not yet a reason to open it again.
+            if (isPlaying && karaokeMasksHolder.isInitialized()) karaokeMasks.resume()
             // Nothing to read ahead for while paused, and a pause is often
             // the last thing that happens before the process goes idle.
             if (isPlaying) prefetchAround(exoPlayer) else cancelPrefetch()
@@ -1376,6 +1381,17 @@ class PlaybackService : MediaLibraryService() {
             // The audio controller may use an end-of-item hold to hand off late.
             if (!playWhenReady && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
                 crossfade?.cancelAutoMixVisual()
+            }
+            // A pause is the one moment Karaoke can be sure nothing more is needed: the model's
+            // working set is the largest thing this app ever holds, and the session keeps its
+            // share for as long as it is open, which a paused player cannot justify. The masks
+            // already worked out stay; resuming reopens the model. The queue running out is not
+            // a pause - the next track is about to arrive - and a service that never ran Karaoke
+            // never builds the object at all.
+            if (!playWhenReady && reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
+                karaokeMasksHolder.isInitialized()
+            ) {
+                karaokeMasks.pause()
             }
             // Something started the phone's own player while a receiver is the
             // speaker — an internal path, since the session player's door
@@ -9851,6 +9867,9 @@ class PlaybackService : MediaLibraryService() {
         serviceLyrics = null
         cancelPrefetch()
         trackAnalyzer.release()
+        // Karaoke's model goes with the analyzer's: a destroyed service has nothing left to
+        // separate, and the session holds its share of native memory until it is closed.
+        if (karaokeMasksHolder.isInitialized()) karaokeMasks.stop()
         loudnessRetryJob?.cancel()
         // The YouTube Music history entry for whatever was playing, closed out
         // on the same terms as the ListenBrainz submit below: a swipe-away never
