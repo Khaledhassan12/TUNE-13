@@ -2264,4 +2264,5 @@
     <string name="max_perf_owner">Задано Максимальной производительностью</string>
     <string name="automix_same_album">Сводить треки альбома</string>
     <string name="automix_same_album_subtitle">Сводить и идущие подряд песни одного альбома, а не воспроизводить их без пауз</string>
+    <string name="liquid_glass_turned_off">Turned off by itself: the app stopped on a start while it was on. Turn it back on here if you want to try it.</string>
 </resources>
