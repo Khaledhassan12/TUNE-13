@@ -2216,4 +2216,5 @@
     <string name="max_perf_owner">Definido pelo Desempenho máximo</string>
     <string name="automix_same_album">Mixar faixas do álbum</string>
     <string name="automix_same_album_subtitle">Mixar também músicas seguidas do mesmo álbum em vez de tocá-las sem pausas</string>
+    <string name="liquid_glass_turned_off">Turned off by itself: the app stopped on a start while it was on. Turn it back on here if you want to try it.</string>
 </resources>
