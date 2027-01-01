@@ -820,13 +820,15 @@ object AppSettings {
     val liquidGlass = MutableStateFlow(false)
 
     /**
-     * Set when [khaled.hassan.tune13.data.crash.SafeStart] turned Liquid Glass
-     * off because a start died before it could draw a frame with it on.
+     * True when this session draws without Liquid Glass because the last start
+     * died before it could draw a frame.
      *
-     * The row in Settings reads it to say why the switch is off rather than
-     * leaving him to wonder, and it clears the moment he turns glass back on.
+     * Held in memory and never written: the switch is the listener's, and a
+     * restore that brought it back on must not find it turned off by us. The
+     * next start clears it, and turning the switch does too - that is the way
+     * to try the glass again in this session.
      */
-    val glassTurnedOffByGuard = MutableStateFlow(false)
+    val glassSkippedThisSession = MutableStateFlow(false)
 
     /**
      * Frosts the glass instead of refracting it, for phones the lens shader is too
@@ -1660,7 +1662,6 @@ object AppSettings {
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, false)
-        glassTurnedOffByGuard.value = prefs.getBoolean(KEY_GLASS_GUARD, false)
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         glassTransparency.value = prefs.getFloat(KEY_GLASS_TRANSPARENCY, DEFAULT_GLASS_TRANSPARENCY)
             .coerceIn(0f, 1f)
@@ -2488,22 +2489,16 @@ object AppSettings {
     fun setLiquidGlass(value: Boolean) {
         liquidGlass.value = value
         prefs.edit().putBoolean(KEY_LIQUID_GLASS, value).apply()
-        // He chose; the guard's note has done its job.
-        if (value && glassTurnedOffByGuard.value) {
-            glassTurnedOffByGuard.value = false
-            prefs.edit().putBoolean(KEY_GLASS_GUARD, false).apply()
-        }
+        // Touching the switch is how he says "try it again" for this session.
+        glassSkippedThisSession.value = false
     }
 
     /**
-     * The guard's own switch-off: glass off, and the row in Settings says why.
-     * Written through the same preference the switch writes, so a process that
-     * dies again before Settings opens still finds it off.
+     * The guard: draw without glass for this session, and leave the switch
+     * exactly as he left it. Nothing here is written to disk.
      */
-    fun noteGlassTurnedOffByGuard() {
-        liquidGlass.value = false
-        glassTurnedOffByGuard.value = true
-        prefs.edit().putBoolean(KEY_LIQUID_GLASS, false).putBoolean(KEY_GLASS_GUARD, true).apply()
+    fun skipGlassThisSession() {
+        glassSkippedThisSession.value = true
     }
 
     fun setGlassPerformance(value: Boolean) {
@@ -3479,7 +3474,6 @@ object AppSettings {
     internal const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
     internal const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
     internal const val KEY_LIQUID_GLASS = "liquid_glass"
-    private const val KEY_GLASS_GUARD = "glass_turned_off_by_guard"
     private const val KEY_GLASS_PERFORMANCE = "glass_performance"
     private const val KEY_GLASS_TRANSPARENCY = "glass_transparency"
     private const val KEY_GLASS_BLUR = "glass_blur"
