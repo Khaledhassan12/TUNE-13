@@ -24,6 +24,14 @@ name: Home benchmark
 # Both read the same result file through benchmark/tools/print_metrics.py, and
 # neither is allowed to come out green having measured nothing.
 #
+# route=ab is the only one that can carry a before/after number. Two dispatches
+# of the same branch, same app code, came out 19.5% apart, so a comparison built
+# from two runs compares machines. The ab job measures the baseline, the head,
+# then the baseline again, alternating the order each round, on one runner and
+# one device, and prints the baseline's own spread as the noise floor beside
+# every delta. A change smaller than that floor is reported as below what this
+# route can resolve, never as a win.
+#
 # Read the numbers for what they are. On the first green run the frame CPU time
 # sat at P50 470 ms, which is SwiftShader drawing every frame in software on two
 # cores, not the app being slow on a phone. The route is good for "it still runs
@@ -37,12 +45,22 @@ on:
         type: choice
         options:
           - linux-kvm
+          - ab
           - macos-arm64
           - linux-tcg
         default: linux-kvm
       api_level:
         description: System image API level
         default: "34"
+      head_ref:
+        description: For route=ab, the branch under test
+        default: ""
+      base_ref:
+        description: For route=ab, the branch to compare against
+        default: main
+      rounds:
+        description: For route=ab, A/B pairs (each side runs this many times)
+        default: "4"
 
 permissions:
   contents: read
@@ -148,6 +166,115 @@ jobs:
           path: |
             benchmark/build/outputs/**
             benchmark/build/reports/**
+          if-no-files-found: warn
+
+  ab:
+    name: A/B, one device, alternating
+    if: inputs.route == 'ab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Check out the baseline
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.base_ref }}
+          path: base
+          fetch-depth: 1
+
+      - name: Check out the head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.head_ref }}
+          path: head
+          fetch-depth: 1
+
+      # A different benchmark module means a different test APK and a different
+      # measurement. Refuse rather than produce two numbers that look comparable.
+      - name: Refuse to compare two different test harnesses
+        run: |
+          fail=0
+          if ! diff -r base/benchmark/src head/benchmark/src > /tmp/src.diff 2>&1; then
+            echo "::error::benchmark/src differs between the two heads"
+            cat /tmp/src.diff
+            fail=1
+          fi
+          if ! diff base/benchmark/build.gradle.kts head/benchmark/build.gradle.kts > /tmp/mod.diff 2>&1; then
+            echo "::error::benchmark/build.gradle.kts differs between the two heads"
+            cat /tmp/mod.diff
+            fail=1
+          fi
+          if [ "$fail" -ne 0 ]; then
+            echo "Bring the benchmark module to both heads before comparing them."
+            exit 1
+          fi
+          echo "benchmark module is identical on both heads"
+
+      - name: Give the runner user access to /dev/kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo "kvm is usable by $(id -un)"
+          else
+            echo "::error::/dev/kvm exists but the runner user cannot use it"
+            exit 1
+          fi
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Write local.properties for both checkouts
+        run: |
+          for dir in base head; do
+            echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > "$dir/local.properties"
+            echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> "$dir/local.properties"
+            echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> "$dir/local.properties"
+            echo "ADDON_AUTH_SERVER=${{ secrets.ADDON_AUTH_SERVER }}" >> "$dir/local.properties"
+          done
+          chmod +x base/gradlew head/gradlew head/benchmark/tools/ab_run.sh
+
+      - name: Free the disk the emulator and the two builds need
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc 2>/dev/null || true
+          df -h /
+
+      - name: Measure, alternating
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          BASE_DIR: base
+          HEAD_DIR: head
+          ROUNDS: ${{ inputs.rounds }}
+          OUT: /tmp/ab-results
+        with:
+          api-level: ${{ inputs.api_level }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 3072M
+          cores: 2
+          disable-animations: false
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full -gpu swiftshader_indirect
+          script: bash head/benchmark/tools/ab_run.sh
+
+      - name: Compare, with the noise floor on every line
+        if: always()
+        run: python3 head/benchmark/tools/ab_compare.py /tmp/ab-results
+
+      - name: Keep the raw results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-ab-results
+          path: /tmp/ab-results
           if-no-files-found: warn
 
   macos-arm64:
