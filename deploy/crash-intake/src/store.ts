@@ -57,6 +57,18 @@ export class CrashStore {
     for (const statement of [
       `ALTER TABLE reports ADD COLUMN fingerprint TEXT NOT NULL DEFAULT ''`,
       `ALTER TABLE reports ADD COLUMN device_class TEXT NOT NULL DEFAULT 'unknown'`,
+      // What the phone already sends and this store used to throw away. -1 is
+      // "it did not say", so a report from an older build reads as unknown
+      // rather than as an empty heap.
+      `ALTER TABLE reports ADD COLUMN memory_class_mb INTEGER NOT NULL DEFAULT -1`,
+      `ALTER TABLE reports ADD COLUMN free_memory_mb INTEGER NOT NULL DEFAULT -1`,
+      `ALTER TABLE reports ADD COLUMN heap_used_mb INTEGER NOT NULL DEFAULT -1`,
+      `ALTER TABLE reports ADD COLUMN foreground INTEGER NOT NULL DEFAULT 0`,
+      `ALTER TABLE reports ADD COLUMN session_age_ms INTEGER NOT NULL DEFAULT -1`,
+      // The process that died, on a report Android recorded for us.
+      `ALTER TABLE reports ADD COLUMN exit_pss_mb INTEGER NOT NULL DEFAULT -1`,
+      `ALTER TABLE reports ADD COLUMN exit_rss_mb INTEGER NOT NULL DEFAULT -1`,
+      `ALTER TABLE reports ADD COLUMN exit_importance INTEGER NOT NULL DEFAULT -1`,
     ]) {
       try {
         this.sql.exec(statement);
@@ -111,8 +123,9 @@ export class CrashStore {
     const id = `${new Date(now).toISOString()}-${crypto.randomUUID()}`;
     const cause = fingerprint(report.kind, report.stack);
     this.sql.exec(
-      `INSERT INTO reports (id, received_at, occurred_at, app_version, version_code, device, os_version, locale, screen, stack, breadcrumbs, address, fingerprint, device_class)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO reports (id, received_at, occurred_at, app_version, version_code, device, os_version, locale, screen, stack, breadcrumbs, address, fingerprint, device_class,
+                            memory_class_mb, free_memory_mb, heap_used_mb, foreground, session_age_ms, exit_pss_mb, exit_rss_mb, exit_importance)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
       now,
       report.occurredAt,
@@ -127,6 +140,14 @@ export class CrashStore {
       address,
       cause,
       report.deviceClass,
+      report.memoryClassMb,
+      report.freeMemoryMb,
+      report.heapUsedMb,
+      report.foreground ? 1 : 0,
+      report.sessionAgeMs,
+      report.exitPssMb,
+      report.exitRssMb,
+      report.exitImportance,
     );
     this.countCause(cause, report, now);
 
@@ -267,7 +288,9 @@ export class CrashStore {
     const rows = this.sql
       .exec(
         `SELECT id, received_at, occurred_at, app_version, version_code, device, os_version, screen,
-                substr(stack, 1, 200) AS stack_head, length(stack) AS stack_length
+                substr(stack, 1, 200) AS stack_head, length(stack) AS stack_length,
+                device_class, memory_class_mb, free_memory_mb, heap_used_mb, foreground,
+                session_age_ms, exit_pss_mb, exit_rss_mb, exit_importance
          FROM reports WHERE received_at >= ? ORDER BY received_at DESC LIMIT ?`,
         since,
         limit,

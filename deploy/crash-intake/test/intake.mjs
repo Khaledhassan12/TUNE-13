@@ -5,6 +5,8 @@
  * Three phases, because two of them need the store to start empty:
  *
  *   node test/intake.mjs              the shape of a report, the caps, the reads
+ *   node test/intake.mjs memory       the heap fields and the dead process's own numbers
+ *   node test/intake.mjs stops        a native crash and an eviction are two causes
  *   node test/intake.mjs rate         the per-address allowance
  *   node test/intake.mjs retention    the sweep, with RETENTION_DAYS set to 0
  *
@@ -142,6 +144,106 @@ async function shape() {
   check("a different exception is its own cause", !!oom && oom.count === 1, JSON.stringify(oom));
 }
 
+/**
+ * What the phone has always sent and the store used to drop.
+ *
+ * Before this phase existed the intake kept eleven of the sixteen fields a
+ * report carries, so no stored report could say how full the heap was or
+ * whether the app was in front. These checks fail on that intake: every field
+ * comes back `undefined` rather than a number.
+ */
+async function memory() {
+  console.log("[7] The heap fields and the dead process's own numbers");
+  const body = report({
+    kind: "stop",
+    deviceClass: "mid",
+    memoryClassMb: 192,
+    freeMemoryMb: 84,
+    heapUsedMb: 121,
+    foreground: true,
+    sessionAgeMs: 4_500_000,
+    exitPssMb: 214,
+    exitRssMb: 231,
+    exitImportance: 4,
+    stack: "app stopped: killed for memory\nRssHwmKb: 236544",
+  });
+  const posted = await post(body);
+  check("a report with the heap fields is accepted", posted.status === 200, `got ${posted.status}`);
+  const id = (await posted.json()).id;
+
+  const detail = await (await read(`/reports/${encodeURIComponent(id)}`)).json();
+  const row = detail.report ?? {};
+  check("the memory class is stored", row.memory_class_mb === 192, String(row.memory_class_mb));
+  check("free memory is stored", row.free_memory_mb === 84, String(row.free_memory_mb));
+  check("the heap in use is stored", row.heap_used_mb === 121, String(row.heap_used_mb));
+  check("whether the app was in front is stored", Number(row.foreground) === 1, String(row.foreground));
+  check("the session age is stored", row.session_age_ms === 4_500_000, String(row.session_age_ms));
+  check("the dead process's PSS is stored", row.exit_pss_mb === 214, String(row.exit_pss_mb));
+  check("the dead process's RSS is stored", row.exit_rss_mb === 231, String(row.exit_rss_mb));
+  check("the dead process's importance is stored", row.exit_importance === 4, String(row.exit_importance));
+
+  const listed = await (await read("/reports?limit=50")).json();
+  const inList = (listed.reports ?? []).find((candidate) => candidate.id === id);
+  check(
+    "the list carries the same numbers, so a sweep can be read without opening each report",
+    inList?.memory_class_mb === 192 && inList?.heap_used_mb === 121 && inList?.exit_pss_mb === 214,
+    JSON.stringify(inList),
+  );
+
+  const wildResponse = await post(report({ heapUsedMb: 9e15, exitImportance: -40, foreground: "yes" }));
+  check("a wild number is still accepted", wildResponse.status === 200, `got ${wildResponse.status}`);
+  const wildId = (await wildResponse.json()).id;
+  const wildRow = (await (await read(`/reports/${encodeURIComponent(wildId)}`)).json()).report ?? {};
+  check("a number past any phone is clamped", wildRow.heap_used_mb <= 1_000_000, String(wildRow.heap_used_mb));
+  check("a negative importance reads as unknown", wildRow.exit_importance === -1, String(wildRow.exit_importance));
+  check("a truthy string is not a yes", Number(wildRow.foreground) === 0, String(wildRow.foreground));
+}
+
+/**
+ * A native crash, an eviction and an ANR are three faults, not one.
+ *
+ * They all begin `app stopped:`, which is how the grouped read used to count
+ * them as a single cause: the fingerprint took the text before the first colon.
+ * Fifty native crashes and seventeen evictions came out as one row.
+ */
+async function stops() {
+  console.log("[8] The reason a process stopped is part of its cause");
+  const native = report({ kind: "stop", stack: "app stopped: native crash\nSIGSEGV SEGV_ACCERR" });
+  const memoryStop = report({ kind: "stop", stack: "app stopped: killed for memory" });
+  const anr = report({ kind: "anr", stack: "app stopped: anr\nInput dispatching timed out" });
+  const secondNative = report({ kind: "stop", stack: "app stopped: native crash\nSIGSEGV SEGV_MAPERR" });
+
+  // Counted as a delta, so a store that already holds reports from an earlier
+  // phase cannot make this pass or fail for the wrong reason.
+  const before = await (await read("/reports?group=cause")).json();
+  const countOf = (groups, text) =>
+    (groups ?? []).filter((group) => group.cause.includes(text)).reduce((sum, group) => sum + group.count, 0);
+  const beforeNative = countOf(before.groups, "native crash");
+  const beforeMemory = countOf(before.groups, "killed for memory");
+
+  for (const body of [native, memoryStop, anr, secondNative]) await post(body);
+
+  const grouped = await (await read("/reports?group=cause")).json();
+  const groups = grouped.groups ?? [];
+  const found = (text) => groups.find((group) => group.cause.includes(text));
+  const names = JSON.stringify(groups.map((group) => group.cause));
+
+  check("an eviction is its own cause", !!found("killed for memory"), names);
+  check("a native crash is its own cause", !!found("native crash"), names);
+  check("an ANR is its own cause", !!found("app stopped: anr"), names);
+  check(
+    "two native crashes with different signals are still one cause",
+    countOf(groups, "native crash") - beforeNative === 2,
+    JSON.stringify(found("native crash")),
+  );
+  check(
+    "the eviction is not counted with them",
+    countOf(groups, "killed for memory") - beforeMemory === 1 &&
+      countOf(groups, "native crash") - beforeNative === 2,
+    JSON.stringify(groups.map((group) => `${group.cause}=${group.count}`)),
+  );
+}
+
 async function rate() {
   console.log(`[5] The per-address allowance (${RATE} a minute)`);
   const statuses = [];
@@ -171,10 +273,10 @@ async function retention() {
   );
 }
 
-const phases = { shape, rate, retention };
+const phases = { shape, memory, stops, rate, retention };
 const run = phases[phase];
 if (!run) {
-  console.error(`unknown phase ${phase}: use shape, rate or retention`);
+  console.error(`unknown phase ${phase}: use shape, memory, stops, rate or retention`);
   process.exit(2);
 }
 await run();

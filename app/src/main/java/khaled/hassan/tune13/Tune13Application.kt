@@ -22,6 +22,7 @@ import khaled.hassan.tune13.auth.AuthStore
 import khaled.hassan.tune13.data.DebugLog
 import khaled.hassan.tune13.data.YouTubeThumbnailFallback
 import khaled.hassan.tune13.data.lyrics.LyricsTranslation
+import khaled.hassan.tune13.data.memory.MemoryPressureRules
 import khaled.hassan.tune13.data.Http
 import androidx.appcompat.app.AppCompatDelegate
 import khaled.hassan.tune13.ui.player.AndroidPlayerHost
@@ -475,6 +476,52 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
     private val emulatedGpu: Boolean by lazy {
         listOf("/vendor/lib64", "/vendor/lib", "/system/lib64", "/system/lib")
             .any { java.io.File("$it/egl/libEGL_emulation.so").exists() }
+    }
+
+    /**
+     * The system saying it is short of memory, answered.
+     *
+     * Android calls this on every process it is worried about, and the app used
+     * to do nothing with it: the cover cache - a quarter of the heap, 64MB on a
+     * 256MB phone - stayed held while the system decided which process to take.
+     * Seventeen evictions in one evening on the one phone that reports, and an
+     * OutOfMemoryError on a heap with nothing free in it, are what that costs.
+     *
+     * What is released is the memory cache and only that: the covers come back
+     * from the disk cache with the fade the feed already draws. The disk cache,
+     * the kept tabs and the playing session are untouched, because a listener
+     * whose music stops to save a bitmap has been served badly.
+     *
+     * See [MemoryPressureRules] for which levels count.
+     */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (!MemoryPressureRules.releasesCovers(level)) return
+        releaseCovers("trim " + level)
+    }
+
+    /**
+     * The older, blunter signal. It carries no level, and the system only sends
+     * it when it is out of room, so it means the same thing.
+     */
+    override fun onLowMemory() {
+        super.onLowMemory()
+        releaseCovers("low memory")
+    }
+
+    /**
+     * Drops the cover bitmaps and says so in the breadcrumbs.
+     *
+     * The breadcrumb is the point of the whole change being visible: when the
+     * next report arrives, its last lines say whether the app had already been
+     * asked to give memory back and had, which is the difference between "it
+     * never tried" and "it was not enough".
+     */
+    private fun releaseCovers(reason: String) {
+        runCatching {
+            SingletonImageLoader.get(this).memoryCache?.clear()
+            khaled.hassan.tune13.data.crash.CrashReporter.breadcrumb("released covers: " + reason)
+        }
     }
 
     private fun initLastfm() {

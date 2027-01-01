@@ -241,3 +241,52 @@ jobs:
           name: worker-test-logs
           path: deploy/party-server-cf/.wrangler/ci-*.log
           if-no-files-found: warn
+
+  # The crash intake, which was never in the gate at all.
+  #
+  # It holds the reports the app sends, and since 1 January it holds the heap
+  # figures that are the only evidence anyone has about memory on a real phone.
+  # Its suite existed and was run by hand, so a change to what it keeps could
+  # reach production with a typecheck and nothing else behind it - and a store
+  # that quietly drops a field fails silently by definition: the read comes back
+  # with the field missing and nobody is told.
+  #
+  # Reported but not yet wired into the Android aggregate below: it should go a
+  # release green on main first, so a wrangler difference on a runner cannot hold
+  # up a release for a reason that is not the app.
+  crash-intake:
+    name: Crash intake · Worker
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: deploy/crash-intake
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: deploy/crash-intake/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      # TypeScript, and nothing else checks it.
+      - name: Typecheck
+        run: npm run typecheck
+
+      # Five phases, each on its own port and its own persistence directory:
+      # the shape of a report and the caps, the heap fields, the reason a
+      # process stopped, the per-address allowance, and the retention sweep.
+      - name: Intake tests
+        run: bash test/ci.sh
+        timeout-minutes: 15
+
+      - name: Upload the server logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crash-intake-logs
+          path: deploy/crash-intake/ci-*.log
+          if-no-files-found: warn
