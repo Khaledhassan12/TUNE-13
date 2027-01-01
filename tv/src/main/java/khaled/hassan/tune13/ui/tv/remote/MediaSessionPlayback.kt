@@ -6,8 +6,12 @@ import android.view.KeyEvent
 import androidx.media3.session.MediaController
 import khaled.hassan.tune13.data.model.Song
 import khaled.hassan.tune13.playback.PlayerState
-import khaled.hassan.tune13.playback.toMediaItem
+import khaled.hassan.tune13.playback.playSongs
 import khaled.hassan.tune13.ui.tv.auth.TvRemoteStatus
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * [TvRemotePlayback] over the TV's media session: the same [MediaController] the TV screen
@@ -25,6 +29,8 @@ class MediaSessionPlayback(
 ) : TvRemotePlayback {
 
     private val main = Handler(Looper.getMainLooper())
+    /** For [playSongs], which is a suspend call on the controller. Main thread, like the rest. */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun status(): TvRemoteStatus {
         val current = state()
@@ -59,12 +65,10 @@ class MediaSessionPlayback(
     }
 
     override fun play(song: Song) {
-        main.post {
-            val player = controller() ?: return@post
-            player.setMediaItem(song.toMediaItem())
-            player.prepare()
-            player.play()
-        }
+        // Through the same call every TV screen uses, not setMediaItem on the controller: that
+        // one replaced the TV's queue with the single item the phone picked, so Next, Previous
+        // and Up Next had nothing left to walk.
+        main.post { scope.launch { controller()?.playSongs(listOf(song), 0) } }
     }
 
     override fun key(key: TvRemoteKey) {

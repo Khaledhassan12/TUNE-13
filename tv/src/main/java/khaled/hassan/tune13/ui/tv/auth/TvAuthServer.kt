@@ -586,7 +586,7 @@ button { width: 100%; height: 50px; margin-top: 12px; background: #FA2D48; color
     // HTML Templates: Apple TV Mobile Remote & Google Sign-In Pages
     // ─────────────────────────────────────────────────────────────────────────
 
-    private fun getRemoteControlHtml(): String = """
+    internal fun getRemoteControlHtml(): String = """
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -609,11 +609,13 @@ body { background: #08080B; color: #FFF; font-family: -apple-system, BlinkMacSys
 .progress-fill { height: 100%; background: #FA2D48; border-radius: 3px; width: 0%; transition: width 0.3s linear; }
 .time-row { display: flex; justify-content: space-between; font-size: 11px; color: #888; }
 .transport-row { display: flex; justify-content: center; align-items: center; gap: 20px; margin-top: 14px; }
-.btn { border: none; outline: none; background: rgba(255,255,255,0.15); color: #FFF; border-radius: 50%; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; active { transform: scale(0.92); } }
+.btn { border: none; outline: none; background: rgba(255,255,255,0.15); color: #FFF; border-radius: 50%; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; }
+.btn:active { transform: scale(0.92); background: rgba(255,255,255,0.26); }
 .btn-play { width: 64px; height: 64px; background: #FA2D48; font-size: 26px; box-shadow: 0 4px 18px rgba(250,45,72,0.4); }
 .dpad-card { width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-bottom: 16px; }
 .dpad-row { display: flex; gap: 8px; }
 .dpad-btn { width: 72px; height: 54px; border-radius: 14px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15); color: #FFF; font-size: 16px; font-weight: bold; cursor: pointer; }
+.dpad-btn:active { transform: scale(0.94); background: rgba(255,255,255,0.22); }
 .dpad-ok { background: #FA2D48; border-color: #FA2D48; }
 .search-card { width: 100%; max-width: 400px; }
 .search-input { width: 100%; height: 44px; border-radius: 14px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); color: #FFF; padding: 0 14px; font-size: 15px; outline: none; }
