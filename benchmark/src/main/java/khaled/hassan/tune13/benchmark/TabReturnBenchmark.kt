@@ -85,27 +85,49 @@ class TabReturnBenchmark {
      * returns at once.
      */
     private fun passOnboarding(scope: MacrobenchmarkScope) {
+        settle(scope)
         val next = scope.device.wait(Until.findObject(By.text(NEXT)), ONBOARDING_TIMEOUT_MS)
-            ?: return
-        // The name page does nothing until a name is in the field. Typing goes
-        // through the shell, into whatever has focus, because a Compose field
-        // does not always take a UiObject2 text set.
-        scope.device.findObject(By.clazz("android.widget.EditText"))?.let { field ->
-            field.click()
-            scope.device.waitForIdle()
-            scope.device.executeShellCommand("input text $ONBOARDING_NAME")
-            scope.device.waitForIdle()
+        if (next == null) {
+            // Either the flow was already passed on this install, or it never
+            // appeared. The screen in the message says which.
+            return
         }
-        // The field's own Done action is the same call as the button.
-        scope.device.executeShellCommand("input keyevent 66")
+        val field = scope.device.findObject(By.clazz("android.widget.EditText"))
+            ?: fail(scope, "the welcome page has no text field")
+
+        // The name has to land: page one does nothing until the field is not
+        // empty, so a silent failure here is a Next that does nothing. Three
+        // ways in, and the field is read back after each one.
+        var typed = ""
+        for (attempt in 1..3) {
+            when (attempt) {
+                1 -> {
+                    field.click()
+                    scope.device.waitForIdle()
+                    Thread.sleep(800)
+                    scope.device.executeShellCommand("input text $ONBOARDING_NAME")
+                }
+                2 -> scope.device.executeShellCommand("input keyboard text $ONBOARDING_NAME")
+                else -> {
+                    field.click()
+                    field.text = ONBOARDING_NAME
+                }
+            }
+            Thread.sleep(800)
+            typed = editTextContents(scope)
+            if (typed.isNotEmpty()) break
+        }
+        if (typed.isEmpty()) {
+            fail(scope, "the name field would not take text after three attempts")
+        }
+
+        next.click()
         scope.device.waitForIdle()
-        var skip = scope.device.wait(Until.findObject(By.text(SKIP_SIGN_IN)), 3_000)
-        if (skip == null) {
-            next.click()
-            scope.device.waitForIdle()
-            skip = scope.device.wait(Until.findObject(By.text(SKIP_SIGN_IN)), ONBOARDING_TIMEOUT_MS)
-        }
-        if (skip == null) fail(scope, "no \"$SKIP_SIGN_IN\" button after the name page")
+        Thread.sleep(600)
+        settle(scope)
+
+        val skip = scope.device.wait(Until.findObject(By.text(SKIP_SIGN_IN)), ONBOARDING_TIMEOUT_MS)
+            ?: fail(scope, "no \"$SKIP_SIGN_IN\" button after the name page")
         skip.click()
         scope.device.waitForIdle()
         if (!scope.device.wait(Until.hasObject(By.text(HOME)), ONBOARDING_TIMEOUT_MS)) {
@@ -114,39 +136,63 @@ class TabReturnBenchmark {
     }
 
     /**
-     * Fails with the screen in the message.
+     * Clears anything the emulator itself has put on top of the app.
      *
-     * The instrumentation's own stdout does not reach the job log, so a println
-     * is invisible; an exception message does reach it. This is why the dump is
-     * in the message rather than printed.
+     * Under a software GPU this emulator ANRs its own launcher, and the dialog is
+     * the top window: nothing behind it can be seen or tapped until it goes. This
+     * taps Wait when it is there, at most twice.
      */
-    private fun fail(scope: MacrobenchmarkScope, why: String): Nothing {
-        val out = java.io.ByteArrayOutputStream()
-        val dumped = runCatching { scope.device.dumpWindowHierarchy(out) }.isSuccess
-        val xml = out.toString("UTF-8").replace('\n', ' ')
-        // The app's own crash buffer, because a missing window is either a
-        // sleeping screen or a dead process and only this tells them apart.
-        val crash = runCatching { scope.device.executeShellCommand("logcat -d -b crash -t 200") }
-            .getOrDefault("").replace('\n', ' ')
-        val app = runCatching {
-            scope.device.executeShellCommand("logcat -d -t 400 | grep -iE 'tune13|AndroidRuntime' | tail -40")
-        }.getOrDefault("").replace('\n', ' ')
-        error("$why. dumped=$dumped Crash: ${crash.take(1500)} Log: ${app.take(1500)} Screen: ${xml.take(1500)}")
+    private fun settle(scope: MacrobenchmarkScope) {
+        repeat(2) {
+            val xml = hierarchy(scope)
+            if (!xml.contains("isn't responding")) return
+            val wait = nodeBounds(xml, "Wait")
+            if (wait != null) {
+                scope.device.click(wait[0], wait[1])
+                scope.device.waitForIdle()
+                Thread.sleep(1200)
+            } else {
+                return
+            }
+        }
     }
 
-    /** Taps a tab on the bar and waits for the page it opened to settle. */
-    private fun tapTab(scope: MacrobenchmarkScope, label: String) {
-        var tab = scope.device.wait(Until.findObject(By.text(label)), TAB_TIMEOUT_MS)
-        if (tab == null) {
-            // The bar draws no labels while it is collapsed, and a tap on it is
-            // what expands it. Try that once before giving up.
-            scope.device.click(scope.device.displayWidth / 2, scope.device.displayHeight - 90)
-            scope.device.waitForIdle()
-            tab = scope.device.wait(Until.findObject(By.text(label)), TAB_TIMEOUT_MS)
+    /** The text currently in the first editable field, read off the hierarchy. */
+    private fun editTextContents(scope: MacrobenchmarkScope): String {
+        val xml = hierarchy(scope)
+        val node = xml.split("<node ").firstOrNull { it.contains("android.widget.EditText") } ?: return ""
+        return Regex("text=\"([^\"]*)\"").find(node)?.groupValues?.get(1) ?: ""
+    }
+
+    /** Centre of the first node whose text is exactly [label], from the hierarchy. */
+    private fun nodeBounds(xml: String, label: String): IntArray? {
+        for (node in xml.split("<node ")) {
+            if (!node.contains("text=\"$label\"")) continue
+            val match = Regex("bounds=\"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]\"").find(node) ?: continue
+            val (x1, y1, x2, y2) = match.destructured.toList().map { it.toInt() }
+            return intArrayOf((x1 + x2) / 2, (y1 + y2) / 2)
         }
-        if (tab == null) fail(scope, "the tab bar has no \"$label\" tab")
-        tab.click()
-        scope.device.waitForIdle()
+        return null
+    }
+
+    /** The live window hierarchy, as text. */
+    private fun hierarchy(scope: MacrobenchmarkScope): String {
+        val out = java.io.ByteArrayOutputStream()
+        runCatching { scope.device.dumpWindowHierarchy(out) }
+        return out.toString("UTF-8")
+    }
+
+    /**
+     * Fails with the screen in the message.
+     *
+     * The instrumentation's own stdout does not reach the job log, so a println is
+     * invisible; an exception message does reach it.
+     */
+    private fun fail(scope: MacrobenchmarkScope, why: String): Nothing {
+        val xml = hierarchy(scope)
+        val texts = Regex("text=\"([^\"]+)\"").findAll(xml).map { it.groupValues[1] }.toSet()
+        val packages = Regex("package=\"([^\"]+)\"").findAll(xml).map { it.groupValues[1] }.toSet()
+        error("$why. texts=$texts packages=$packages")
     }
 
     private companion object {
