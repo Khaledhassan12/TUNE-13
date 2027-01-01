@@ -321,8 +321,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_5
-          ram-size: 3072M
-          cores: 2
+          ram-size: 4096M
+          cores: 4
           disable-animations: false
           emulator-boot-timeout: 900
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full -gpu swiftshader_indirect
