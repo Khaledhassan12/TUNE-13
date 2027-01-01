@@ -104,7 +104,7 @@ class TabKeepAliveTest {
         var selected by mutableStateOf(0)
         val builds = Builds()
         compose.setContent {
-            TabKeepAlive(selected = selected, keepAlive = 3) { tab ->
+            TabKeepAlive(selected = selected, keepAlive = 3, enabled = true) { tab ->
                 builds.body(tab)
             }
         }
@@ -122,7 +122,7 @@ class TabKeepAliveTest {
         var selected by mutableStateOf(0)
         val builds = Builds()
         compose.setContent {
-            TabKeepAlive(selected = selected, keepAlive = 2) { tab ->
+            TabKeepAlive(selected = selected, keepAlive = 2, enabled = true) { tab ->
                 builds.body(tab)
             }
         }
@@ -141,7 +141,7 @@ class TabKeepAliveTest {
         // asked for by taking a picture, the way every render test here does.
         val draws = mutableMapOf<Int, Int>()
         compose.setContent {
-            TabKeepAlive(selected = selected, keepAlive = 3) { tab ->
+            TabKeepAlive(selected = selected, keepAlive = 3, enabled = true) { tab ->
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -221,7 +221,7 @@ class TabKeepAliveTest {
         var selected by mutableIntStateOf(1)
         val clicks = mutableListOf<Int>()
         compose.setContent {
-            TabKeepAlive(selected = selected, keepAlive = 3) { tab ->
+            TabKeepAlive(selected = selected, keepAlive = 3, enabled = true) { tab ->
                 // The tab on screen answers only in its corner; the tab behind
                 // it answers everywhere. A tap in the middle therefore has no
                 // control of the page on screen to land on, and must not reach
