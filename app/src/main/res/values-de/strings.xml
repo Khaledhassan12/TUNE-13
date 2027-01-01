@@ -2206,5 +2206,5 @@
     <string name="max_perf_owner">Durch Maximale Leistung gesetzt</string>
     <string name="automix_same_album">Albumtitel mixen</string>
     <string name="automix_same_album_subtitle">Auch aufeinanderfolgende Songs desselben Albums überblenden, statt sie lückenlos abzuspielen</string>
-    <string name="liquid_glass_turned_off">Turned off by itself: the app stopped on a start while it was on. Turn it back on here if you want to try it.</string>
+    <string name="liquid_glass_skipped_this_start">Opened without it this time, because the last start stopped before it could draw. It is still on - turn it off and on again to try it now.</string>
 </resources>
