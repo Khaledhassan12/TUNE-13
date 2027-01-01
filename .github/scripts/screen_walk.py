@@ -1,0 +1,318 @@
+#!/usr/bin/env python3
+"""Photograph named screens of the release build on an emulator.
+
+Dispatched by .github/workflows/screen-shots.yml with a batch name and a list of
+screens. For every screen it walks there, it saves the PNG and the uiautomator dump
+next to it, so a later pass can place markers on real node bounds instead of guessing.
+
+It never claims a screen it did not reach: each screen ends as `covered`, `empty`
+(reached, but the content it needs is not there, and the reason is written down) or
+`not-reached` with the labels that were on screen at the point it gave up.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+OUT = os.environ.get("OUT", "shots")
+PKG = os.environ.get("PKG", "khaled.hassan.tune13")
+BATCH = os.environ.get("BATCH", "1")
+SCREENS = [s.strip() for s in os.environ.get("SCREENS", "").split(",") if s.strip()]
+
+os.makedirs(f"{OUT}/shots", exist_ok=True)
+os.makedirs(f"{OUT}/ui", exist_ok=True)
+log_lines = []
+results = []
+
+
+def sh(*args):
+    return subprocess.run(args, capture_output=True, text=True).stdout
+
+
+def adb(*args):
+    return sh("adb", "shell", *args)
+
+
+def note(msg):
+    line = f"[{BATCH}] {msg}"
+    print(line, flush=True)
+    log_lines.append(line)
+
+
+def shot(name):
+    time.sleep(1.2)
+    with open(f"{OUT}/shots/{name}.png", "wb") as fh:
+        fh.write(subprocess.run(["adb", "exec-out", "screencap", "-p"], capture_output=True).stdout)
+
+
+def dump(tag):
+    adb("rm", "-f", "/sdcard/ui.xml")
+    adb("uiautomator", "dump", "/sdcard/ui.xml")
+    subprocess.run(["adb", "pull", "/sdcard/ui.xml", f"{OUT}/ui/{tag}.xml"], capture_output=True)
+    return f"{OUT}/ui/{tag}.xml"
+
+
+def nodes(path):
+    try:
+        root = ET.parse(path).getroot()
+    except Exception:
+        return []
+    out = []
+    for node in root.iter("node"):
+        label = ((node.get("text") or "") + " " + (node.get("content-desc") or "")).strip()
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds") or "")
+        if not m:
+            continue
+        l, t, r, b = (int(v) for v in m.groups())
+        out.append({"label": label, "klass": (node.get("class") or ""), "x": (l + r) // 2,
+                    "y": (t + b) // 2, "top": t, "bottom": b, "left": l, "right": r})
+    return out
+
+
+def find(tag, needle):
+    """(x, y) of the node whose label matches, exact first then contains."""
+    path = dump(tag)
+    ns = nodes(path)
+    n = needle.strip().lower()
+    for item in ns:
+        if item["label"].strip().lower() == n:
+            return item["x"], item["y"], ns
+    for item in ns:
+        if n in item["label"].lower():
+            return item["x"], item["y"], ns
+    return None, None, ns
+
+
+def labels(ns):
+    return [i["label"] for i in ns if i["label"]][:25]
+
+
+def tap(x, y, wait=2.5):
+    adb("input", "tap", str(x), str(y))
+    time.sleep(wait)
+
+
+def tap_label(needle, tag, wait=2.5):
+    x, y, ns = find(tag, needle)
+    if x is None:
+        return False
+    tap(x, y, wait)
+    return True
+
+
+def back():
+    adb("input", "keyevent", "4")
+    time.sleep(2)
+
+
+def scroll(times=1, up=True):
+    for _ in range(times):
+        if up:
+            adb("input", "swipe", "540", "1700", "540", "800", "250")
+        else:
+            adb("input", "swipe", "540", "800", "540", "1700", "250")
+        time.sleep(1.6)
+
+
+def find_scrolling(needle, tag, tries=12):
+    for i in range(tries):
+        x, y, ns = find(f"{tag}-{i}", needle)
+        if x is not None:
+            return x, y
+        scroll(1)
+    return None, None
+
+
+def reach_home():
+    """Onboarding, sign-in skip, then the home screen. Returns True when home is up."""
+    adb("am", "start", "-n", f"{PKG}/.MainActivity")
+    time.sleep(10)
+    for i in range(16):
+        tag = f"start-{i:02d}"
+        x, y, ns = find(tag, "what should we call you")
+        if x is not None:
+            note("first-run name page")
+            xe, ye, _ = find(tag, "class:EditText")
+            if xe is not None:
+                tap(xe, ye, 1.5)
+                adb("input", "text", "Tune13")
+                time.sleep(1.5)
+            xc, yc, _ = find(tag, "Continue") if False else (None, None, [])
+            tap_label("continue", tag + "-c", 4)
+            continue
+        if tap_label("skip sign in", tag + "-s", 5):
+            note("skipped sign-in")
+            continue
+        if find(tag, "=Home")[0] is not None or find(tag, "=Search")[0] is not None:
+            note("home is up")
+            return True
+        scroll(1, up=False)
+        time.sleep(2)
+    return False
+
+
+def open_settings():
+    """Settings, from the home screen's own entry or the account menu."""
+    x, y, ns = find("home-menu", "=Settings")
+    if x is not None:
+        tap(x, y, 4)
+        return True
+    if tap_label("switch account", "home-account", 3):
+        if tap_label("settings", "account-menu", 4):
+            return True
+    return False
+
+
+def ensure_tab(label):
+    """Bottom-bar tab by its own label; returns False when the tab is switched off."""
+    for attempt in range(3):
+        x, y, ns = find(f"tab-{label}-{attempt}", f"={label}")
+        if x is not None:
+            tap(x, y, 3)
+            return True
+        time.sleep(1.5)
+    return False
+
+
+# ---------------------------------------------------------------- recipes
+# Each recipe is a function returning (status, reason). Status is "covered" or "empty".
+def r_home():
+    return "covered", ""
+
+
+def r_tab(label):
+    def run():
+        if not ensure_tab(label):
+            return "not-reached", f"the {label} tab is not on the bar (it can be switched off in Settings > Tab bar)"
+        return "covered", ""
+    return run
+
+
+def r_search(term="Coldplay"):
+    def run():
+        if not ensure_tab("Search"):
+            return "not-reached", "the Search tab is not on the bar"
+        if tap_label("search", "search-field", 2) or tap_label("class:EditText", "search-field2", 2):
+            adb("input", "text", term)
+            adb("input", "keyevent", "66")
+            time.sleep(5)
+            x, y, ns = find("search-results", term)
+            if x is None:
+                return "empty", f"searched for {term} but no result label appeared (no account signed in in this run)"
+            return "covered", ""
+        return "empty", "the search field was not found on the Search tab"
+    return run
+
+
+def r_settings():
+    def run():
+        if not open_settings():
+            return "not-reached", "Settings was not reachable from the home screen"
+        return "covered", ""
+    return run
+
+
+def r_settings_row(row, name):
+    def run():
+        if not open_settings():
+            return "not-reached", "Settings was not reachable"
+        x, y = find_scrolling(row, f"settings-{name}")
+        if x is None:
+            return "not-reached", f"no row labelled {row} after scrolling the whole settings page"
+        tap(x, y, 4)
+        return "covered", ""
+    return run
+
+
+def r_library_row(row, name):
+    def run():
+        if not ensure_tab("Library"):
+            return "not-reached", "the Library tab is not on the bar"
+        x, y = find_scrolling(row, f"library-{name}")
+        if x is None:
+            return "not-reached", f"no row labelled {row} in the Library"
+        tap(x, y, 4)
+        return "covered", ""
+    return run
+
+
+RECIPES = {
+    # batch 1: the tab screens and the settings page itself
+    "home": r_home,
+    "explore": r_tab("Explore"),
+    "library": r_tab("Library"),
+    "search": r_search(),
+    "settings": r_settings,
+    # batch 2: settings subpages, by the row that opens them
+    "settings-appearance": r_settings_row("Appearance", "appearance"),
+    "settings-playback": r_settings_row("Playback", "playback"),
+    "settings-downloads": r_settings_row("Downloads", "downloads"),
+    "settings-storage": r_settings_row("Storage", "storage"),
+    "settings-network": r_settings_row("Network", "network"),
+    "settings-language": r_settings_row("Language", "language"),
+    "settings-tabs": r_settings_row("Tab bar", "tabs"),
+    "settings-your-data": r_settings_row("Your data", "your-data"),
+    "settings-about": r_settings_row("About", "about"),
+    # batch 3: inside the Library
+    "history": r_library_row("History", "history"),
+    "downloads-record": r_library_row("Downloads", "downloads"),
+    "local-folder": r_library_row("Local", "local"),
+    "audiobooks": r_library_row("Books", "books"),
+    "podcasts": r_library_row("Podcasts", "podcasts"),
+}
+
+BATCHES = {
+    "1": ["home", "explore", "library", "search", "settings"],
+    "2": ["settings-appearance", "settings-playback", "settings-downloads", "settings-storage",
+          "settings-network", "settings-language", "settings-tabs", "settings-your-data", "settings-about"],
+    "3": ["history", "downloads-record", "local-folder", "audiobooks", "podcasts"],
+}
+
+
+def main():
+    wanted = SCREENS or BATCHES.get(BATCH, [])
+    if not wanted:
+        print(f"no screens for batch {BATCH}", file=sys.stderr)
+        return 2
+    if not reach_home():
+        shot("00-no-home")
+        results.append({"screen": "*", "status": "not-reached",
+                        "reason": "the app never reached the home screen", "labels": labels(find("fail", "=Home")[2])})
+        json.dump(results, open(f"{OUT}/results.json", "w"), indent=1)
+        return 1
+    for name in wanted:
+        recipe = RECIPES.get(name)
+        note(f"screen {name}")
+        if recipe is None:
+            results.append({"screen": name, "status": "not-reached",
+                            "reason": "no recipe written for this screen yet"})
+            continue
+        try:
+            status, reason = recipe()
+        except Exception as error:  # a broken recipe must not lose the rest
+            status, reason = "not-reached", f"the recipe raised {type(error).__name__}: {error}"
+        shot(name)
+        x, y, ns = find(f"{name}-after", "=Home")
+        results.append({"screen": name, "status": status, "reason": reason,
+                        "labels": labels(ns) if status != "covered" else []})
+        note(f"  -> {status}{': ' + reason if reason else ''}")
+        # back to a known place for the next screen
+        for _ in range(3):
+            back()
+        if find(f"{name}-back", "=Home")[0] is None:
+            reach_home()
+    json.dump(results, open(f"{OUT}/results.json", "w"), indent=1)
+    open(f"{OUT}/walk.log", "w").write("\n".join(log_lines) + "\n")
+    covered = [r["screen"] for r in results if r["status"] == "covered"]
+    missed = [r for r in results if r["status"] != "covered"]
+    print(f"covered {len(covered)}: {', '.join(covered)}")
+    for r in missed:
+        print(f"  {r['status']}: {r['screen']} - {r.get('reason','')}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
