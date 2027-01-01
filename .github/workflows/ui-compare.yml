@@ -1,0 +1,380 @@
+name: UI compare
+
+# One narrow job: install TUNE 13 (built from a ref) and BitChord (its published
+# APK) side by side on one emulator, and photograph the same screens in both, so
+# the two designs can be read against each other in pixels rather than described.
+#
+#   gh workflow run ui-compare.yml --ref audit/ui-compare -f tune13_ref=feat/automix-album-row
+#
+# The screens: Home with the bottom bar, Settings as it opens, the AutoMix
+# section with the "Mix album tracks" row showing, and the Karaoke question.
+# Best effort throughout - a screen that cannot be reached is noted and the pass
+# carries on, because a partial set still answers the question.
+on:
+  workflow_dispatch:
+    inputs:
+      tune13_ref:
+        description: TUNE 13 branch or SHA to build
+        required: true
+        default: feat/automix-album-row
+      bitchord_apk_url:
+        description: BitChord APK URL (x86_64)
+        required: true
+        default: https://github.com/TeamBitChord/BitChord/releases/download/v1.12/BitChord-v1.12_x86_64.apk
+      publish_results:
+        description: Commit the screenshots to the audit/ui-compare scratch branch
+        required: false
+        default: 'true'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ui-compare
+  cancel-in-progress: true
+
+env:
+  OUT: ui-compare
+  TEST_REF: ${{ github.event.inputs.tune13_ref }}
+
+jobs:
+  shoot:
+    name: Both apps, one emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout the TUNE 13 ref under test
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tune13_ref }}
+          fetch-depth: 1
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Write local.properties
+        run: |
+          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
+          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
+          echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
+          echo "ADDON_AUTH_SERVER=${{ secrets.ADDON_AUTH_SERVER }}" >> local.properties
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
+
+      - name: Build the dev debug APK
+        run: ./gradlew --no-daemon :app:assembleDevDebug
+
+      - name: Stage the x86_64 APK
+        run: |
+          set -euo pipefail
+          APK_DIR="app/build/outputs/apk/dev/debug"
+          META="$APK_DIR/output-metadata.json"
+          APK_NAME=$(jq -r '[.elements[] | select((.filters // []) | any(.value == "x86_64"))] | if length == 1 then .[0].outputFile else empty end' "$META")
+          if [ -z "$APK_NAME" ]; then
+            echo "::error::No single x86_64 APK in $META."
+            exit 1
+          fi
+          cp "$APK_DIR/$APK_NAME" dist-tune13.apk
+          sha256sum dist-tune13.apk | tee tune13-sha256.txt
+
+      - name: Fetch the BitChord APK
+        run: |
+          set -euo pipefail
+          curl -sSL --retry 3 -o dist-bitchord.apk "${{ github.event.inputs.bitchord_apk_url }}"
+          ls -l dist-bitchord.apk
+          sha256sum dist-bitchord.apk | tee bitchord-sha256.txt
+
+      - name: Write the shooting script
+        run: |
+          mkdir -p "$RUNNER_TEMP/pass"
+          cat > "$RUNNER_TEMP/pass/ui.py" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+
+          def load(path):
+              root = ET.parse(path).getroot()
+              nodes = []
+              for n in root.iter('node'):
+                  b = n.get('bounds') or ''
+                  try:
+                      l, t = b.split('][')[0].strip('[').split(',')
+                      r, bo = b.split('][')[1].strip(']').split(',')
+                      l, t, r, bo = int(l), int(t), int(r), int(bo)
+                  except Exception:
+                      continue
+                  nodes.append({
+                      'l': l, 't': t, 'r': r, 'b': bo,
+                      'cx': (l + r) // 2, 'cy': (t + bo) // 2,
+                      'text': (n.get('text') or '').strip(),
+                      'desc': (n.get('content-desc') or '').strip(),
+                      'clickable': n.get('clickable') == 'true',
+                      'cls': n.get('class') or '',
+                  })
+              return nodes
+
+          def label(n):
+              return n['text'] or n['desc']
+
+          def main():
+              cmd = sys.argv[1]
+              nodes = load(sys.argv[2])
+              if cmd == 'findx':
+                  needle = sys.argv[3].strip().lower()
+                  for n in nodes:
+                      if (label(n) or '').strip().lower() == needle:
+                          print(n['cx'], n['cy'], label(n)); return
+                  sys.exit(1)
+              elif cmd == 'findsub':
+                  needle = sys.argv[3].strip().lower()
+                  for n in nodes:
+                      if needle in (label(n) or '').lower():
+                          print(n['cx'], n['cy'], label(n)); return
+                  sys.exit(1)
+              elif cmd == 'edit':
+                  for n in nodes:
+                      if 'EditText' in n['cls']:
+                          print(n['cx'], n['cy'], n['cls']); return
+                  sys.exit(1)
+              elif cmd == 'texts':
+                  for n in nodes:
+                      l = label(n)
+                      if l:
+                          print(f"{n['l']},{n['t']},{n['r']},{n['b']} | {l[:120]}")
+              elif cmd == 'labels':
+                  for n in nodes:
+                      l = label(n)
+                      if l:
+                          print(n['cx'], n['cy'], n['clickable'], l[:80])
+          main()
+          PY
+          cat > "$RUNNER_TEMP/pass/shoot.sh" <<'SH'
+          #!/usr/bin/env bash
+          # Photograph the same four surfaces in both apps, in the same font and
+          # theme, on the same emulator. Best effort: every step notes what it
+          # could not reach and the pass continues.
+          set -u
+          OUT="${OUT:-ui-compare}"
+          UI="$RUNNER_TEMP/pass/ui.py"
+          mkdir -p "$OUT/shots" "$OUT/ui" "$OUT/dumps"
+
+          note() { echo "[shoot] $*"; }
+          key() { timeout 30 adb shell input keyevent "$1" >/dev/null 2>&1; }
+          tap() { timeout 30 adb shell input tap "$1" "$2" >/dev/null 2>&1; }
+          settle() { sleep "${1:-2}"; }
+          ui() { python3 "$UI" "$@" 2>/dev/null; }
+          swipe_up() { timeout 30 adb shell input swipe 540 1750 540 700 250 >/dev/null 2>&1; }
+
+          shot() {
+            local f="$OUT/shots/$1.png"
+            sleep 1
+            timeout 60 adb exec-out screencap -p > "$f" 2>/dev/null || true
+            if [ ! -s "$f" ] || [ "$(stat -c%s "$f" 2>/dev/null || echo 0)" -lt 20000 ]; then
+              sleep 1
+              timeout 60 adb exec-out screencap -p > "$f" 2>/dev/null || true
+            fi
+            if [ ! -s "$f" ]; then note "SCREENCAP FAILED: $1"; fi
+          }
+
+          dumpui() {
+            local name="$1" attempt=1 out
+            while [ "$attempt" -le 6 ]; do
+              timeout 30 adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+              out=$(timeout 60 adb shell uiautomator dump /sdcard/ui.xml 2>&1)
+              case "$out" in
+                *"dumped to"*)
+                  timeout 30 adb pull /sdcard/ui.xml "$OUT/ui/$name.xml" >/dev/null 2>&1
+                  if [ -s "$OUT/ui/$name.xml" ]; then
+                    ui texts "$OUT/ui/$name.xml" > "$OUT/dumps/$name.txt" 2>/dev/null || true
+                    note "dump OK $name"; return 0
+                  fi ;;
+              esac
+              attempt=$((attempt + 1)); sleep 2
+            done
+            note "dump FAILED $name"
+            return 1
+          }
+
+          tap_label() {
+            local name="$1" label="$2" pos
+            pos=$(ui findx "$OUT/ui/$name.xml" "$label") || return 1
+            set -- $pos
+            note "tap '$label' at $1,$2"
+            tap "$1" "$2"
+            settle 2
+          }
+
+          # Put the settings search field back to empty and type q into it.
+          type_search() {
+            local q="$1" pos i
+            dumpui search || return 1
+            pos=$(ui edit "$OUT/ui/search.xml") || { note "no search field"; return 1; }
+            set -- $pos
+            tap "$1" "$2"
+            settle 1
+            key 123
+            for i in $(seq 1 40); do key 67; done
+            timeout 30 adb shell input text "$q" >/dev/null 2>&1
+            settle 2
+            key 111
+            settle 2
+            dumpui "search-$q"
+          }
+
+          clear_search() {
+            local pos i
+            dumpui clear || return 1
+            pos=$(ui edit "$OUT/ui/clear.xml") || return 1
+            set -- $pos
+            tap "$1" "$2"
+            settle 1
+            key 123
+            for i in $(seq 1 40); do key 67; done
+            key 111
+            settle 2
+          }
+
+          run_app() {
+            local pkg="$1" tag="$2" apk="$3"
+            note "=== $tag ($pkg)"
+            timeout 300 adb install -r -t "$apk" > "$OUT/dumps/$tag-install.txt" 2>&1 || note "install failed $tag"
+            timeout 60 adb shell monkey -p "$pkg" -c android.intent.category.LAUNCHER 1 > "$OUT/dumps/$tag-launch.txt" 2>&1 || true
+            settle 12
+            dumpui "$tag-01-launch" || true
+            shot "$tag-01-launch"
+            if tap_label "$tag-01-launch" "Skip sign in"; then
+              settle 6
+              dumpui "$tag-02-after-skip" || true
+              shot "$tag-02-after-skip"
+            fi
+            settle 4
+            shot "$tag-03-home"
+            dumpui "$tag-03-home" || true
+
+            # Settings lives behind the account button on Home.
+            local ok=0 try
+            for try in 1 2 3; do
+              dumpui "$tag-04-home-$try" || { settle 3; continue; }
+              if tap_label "$tag-04-home-$try" "Settings"; then ok=1; break; fi
+              settle 4
+            done
+            [ "$ok" = 1 ] || note "settings not reached for $tag"
+            settle 4
+            dumpui "$tag-05-settings" || true
+            shot "$tag-05-settings"
+
+            # AutoMix: off by default in both, so its sub-rows are hidden until
+            # the row is turned on. Turning it on changes nothing else.
+            type_search "automix"
+            shot "$tag-06-search-automix"
+            tap_label "search-automix" "Automix" || note "automix row not found for $tag"
+            settle 4
+            dumpui "$tag-07-after-automix" || true
+            shot "$tag-07-after-automix"
+
+            type_search "album"
+            shot "$tag-08-search-album"
+            ui texts "$OUT/ui/search-album.xml" > "$OUT/dumps/$tag-08-search-album.txt" 2>/dev/null || true
+
+            # And in context, scrolled to the AutoMix section itself.
+            clear_search || true
+            local i
+            for i in 1 2 3 4 5 6 7 8; do
+              dumpui "$tag-09-scroll-$i" || { swipe_up; settle 1; continue; }
+              shot "$tag-09-scroll-$i"
+              if grep -qi "Mix album tracks" "$OUT/dumps/$tag-09-scroll-$i.txt" 2>/dev/null; then
+                cp "$OUT/shots/$tag-09-scroll-$i.png" "$OUT/shots/$tag-10-automix-section.png"
+                note "automix section at scroll $i for $tag"
+                break
+              fi
+              swipe_up
+              settle 1
+            done
+
+            # Karaoke: the row asks before it turns on, which is the question the
+            # fallback lives behind.
+            type_search "karaoke"
+            shot "$tag-11-search-karaoke"
+            tap_label "search-karaoke" "Karaoke" || note "karaoke row not found for $tag"
+            settle 4
+            dumpui "$tag-12-karaoke-question" || true
+            shot "$tag-12-karaoke-question"
+            ui texts "$OUT/ui/$tag-12-karaoke-question.xml" > "$OUT/dumps/$tag-12-karaoke-question.txt" 2>/dev/null || true
+            key 4
+            settle 2
+
+            timeout 60 adb shell am force-stop "$pkg" >/dev/null 2>&1 || true
+            settle 3
+          }
+
+          adb wait-for-device
+          timeout 60 adb shell wm size > "$OUT/dumps/wm-size.txt" 2>&1 || true
+          timeout 60 adb shell wm density > "$OUT/dumps/wm-density.txt" 2>&1 || true
+          settle 6
+
+          run_app khaled.hassan.tune13.dev tune13 dist-tune13.apk
+          run_app com.music.bitchord bitchord dist-bitchord.apk
+
+          note "screenshots: $(ls "$OUT/shots" | wc -l)"
+          ls "$OUT/shots"
+          SH
+          chmod +x "$RUNNER_TEMP/pass/shoot.sh"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the shoot
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 3072M
+          cores: 2
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full
+          script: |
+            adb wait-for-device
+            OUT=${{ env.OUT }} timeout 4800 bash "$RUNNER_TEMP/pass/shoot.sh"
+
+      - name: Upload the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-compare
+          retention-days: 14
+          path: ui-compare/
+
+  publish:
+    name: Publish the screenshots to the scratch branch
+    if: ${{ always() && github.event.inputs.publish_results == 'true' }}
+    needs: shoot
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-compare
+          path: collected
+
+      - name: Commit to audit/ui-compare
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd collected
+          git init -q .
+          git config user.name "ui-compare"
+          git config user.email "ui-compare@users.noreply.github.com"
+          git add -A
+          git commit -q -m "ui compare: $TEST_REF"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/audit/ui-compare
