@@ -1,0 +1,24 @@
+224,339,285,400 | Identify the song playing
+99,562,759,635 | Sign in to YouTube Music
+215,708,563,757 | Sign in with Google
+44,907,411,972 | Your luck today
+193,1050,992,1142 | Nothing to suggest so far. Put something on and I’ll catch up.
+88,1284,239,1339 | Podcasts
+349,1284,439,1339 | Relax
+549,1284,708,1339 | Feel good
+818,1284,958,1339 | Energize
+1068,1284,1080,1339 | Sad
+44,1425,448,1490 | Top Picks for You
+0,0,0,0 | Mood for You
+0,0,0,0 | Feel Good
+0,0,0,0 | Bright, upbeat songs to lift the day.
+790,184,856,250 | Update available: v1.23.4
+948,193,998,243 | Switch account
+134,2046,217,2072 | Home
+0,0,0,0 | Home
+380,2049,457,2072 | Explore
+0,0,0,0 | Explore
+623,2049,700,2072 | Library
+0,0,0,0 | Library
+866,2049,943,2072 | Search
+0,0,0,0 | Search

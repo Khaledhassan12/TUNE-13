@@ -1,0 +1,23 @@
+209,0,577,66 | Search settings
+198,145,626,47 | Sound & vibration
+198,145,749,100 | Volume, haptics, Do Not Disturb
+198,188,375,262 | Display
+198,262,767,315 | Dark theme, font size, brightness
+198,403,619,477 | Wallpaper & style
+198,477,721,530 | Colors, themed icons, app grid
+198,618,504,692 | Accessibility
+198,692,637,745 | Display, interaction, audio
+198,833,395,907 | Security
+198,907,909,960 | Screen lock, Find My Device, app security
+198,1048,377,1122 | Privacy
+198,1122,956,1175 | Permissions, account activity, personal data
+198,1263,410,1337 | Location
+198,1337,812,1390 | On - 3 apps have access to location
+198,1478,684,1552 | Safety & emergency
+198,1552,821,1605 | Emergency SOS, medical info, alerts
+198,1693,756,1767 | Passwords & accounts
+198,1767,949,1820 | Saved passwords, autofill, synced accounts
+198,1908,1036,2046 | Digital Wellbeing & parental controls
+198,2046,954,2072 | Screen time, app timers, bedtime schedules
+0,0,0,0 | Google
+0,0,0,0 | Services & preferences

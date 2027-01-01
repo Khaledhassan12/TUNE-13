@@ -1,0 +1,7 @@
+369,632,712,688 | Software Update
+228,699,854,742 | TUNE 13 1.23.4 is available to download.
+213,809,868,848 | What’s new
+213,859,868,1339 | 🎵 تصليح في «امزج أغاني الألبوم». لو كنت بتسمع ألبوم كامل، أغانيه بتشتغل متصلة من غير فاصل زي ما المفروض. لكن لو بلاي ليس
+213,1361,868,1464 | Thankfully The Developers: Kha Led Hassan / TAJ AI ASSISTANT
+386,1550,695,1606 | Download Now
+373,1672,708,1728 | Remind Me Later

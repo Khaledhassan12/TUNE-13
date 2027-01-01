@@ -1,0 +1,15 @@
+  bash arg: -p
+  bash arg: com.music.bitchord
+  bash arg: -c
+  bash arg: android.intent.category.LAUNCHER
+  bash arg: 1
+args: [-p, com.music.bitchord, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "com.music.bitchord"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="com.music.bitchord"
+data="android.intent.category.LAUNCHER"
+Events injected: 1
+## Network stats: elapsed time=184ms (0ms mobile, 0ms wifi, 184ms not connected)

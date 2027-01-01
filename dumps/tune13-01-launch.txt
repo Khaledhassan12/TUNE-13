@@ -1,0 +1,6 @@
+790,184,856,250 | Update available: v1.23.4
+948,193,998,243 | Switch account
+77,448,1003,701 | Millions of songs, stream on TUNE 13
+88,1548,592,1604 | What should we call you?
+88,1841,992,1933 | Friends see this when you Listen Together. You can change it later in Settings.
+491,2059,589,2072 | Next

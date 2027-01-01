@@ -1,0 +1,23 @@
+209,0,577,66 | Search settings
+198,145,508,49 | Notifications
+198,145,785,102 | Notification history, conversations
+198,190,373,264 | Battery
+198,264,293,317 | 100%
+198,405,388,479 | Storage
+198,479,613,532 | 33% used - 5.38 GB free
+198,620,626,694 | Sound & vibration
+198,694,749,747 | Volume, haptics, Do Not Disturb
+198,835,375,909 | Display
+198,909,767,962 | Dark theme, font size, brightness
+198,1050,619,1124 | Wallpaper & style
+198,1124,721,1177 | Colors, themed icons, app grid
+198,1265,504,1339 | Accessibility
+198,1339,637,1392 | Display, interaction, audio
+198,1480,395,1554 | Security
+198,1554,909,1607 | Screen lock, Find My Device, app security
+198,1695,377,1769 | Privacy
+198,1769,956,1822 | Permissions, account activity, personal data
+198,1910,410,1984 | Location
+198,1984,812,2037 | On - 3 apps have access to location
+0,0,0,0 | Safety & emergency
+0,0,0,0 | Emergency SOS, medical info, alerts

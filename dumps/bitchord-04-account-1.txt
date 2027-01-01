@@ -1,0 +1,15 @@
+215,701,563,750 | Sign in with Google
+88,892,239,947 | Podcasts
+349,892,439,947 | Relax
+549,892,708,947 | Feel good
+818,892,958,947 | Energize
+1068,892,1080,947 | Sad
+44,1033,448,1098 | Top Picks for You
+88,1804,293,1841 | Mood for You
+88,1933,587,1946 | Romantic songs for the moment.
+0,0,0,0 | Albums & singles
+952,193,1002,243 | Switch account
+77,448,1003,701 | Millions of songs, stream on BitChord
+88,1548,592,1604 | What should we call you?
+88,1841,992,1933 | Friends see this when you Listen Together. You can change it later in Settings.
+491,2059,589,2072 | Next

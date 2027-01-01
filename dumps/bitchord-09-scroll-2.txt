@@ -1,0 +1,23 @@
+209,0,577,66 | Search settings
+198,145,651,173 | Network & internet
+198,173,570,226 | Mobile, Wi‑Fi, hotspot
+198,314,661,388 | Connected devices
+198,388,501,441 | Bluetooth, pairing
+198,529,324,603 | Apps
+198,603,819,656 | Assistant, recent apps, default apps
+198,744,508,818 | Notifications
+198,818,785,871 | Notification history, conversations
+198,959,373,1033 | Battery
+198,1033,293,1086 | 100%
+198,1174,388,1248 | Storage
+198,1248,613,1301 | 33% used - 5.38 GB free
+198,1389,626,1463 | Sound & vibration
+198,1463,749,1516 | Volume, haptics, Do Not Disturb
+198,1604,375,1678 | Display
+198,1678,767,1731 | Dark theme, font size, brightness
+198,1819,619,1893 | Wallpaper & style
+198,1893,721,1946 | Colors, themed icons, app grid
+198,2034,504,2072 | Accessibility
+0,0,0,0 | Display, interaction, audio
+0,0,0,0 | Security
+0,0,0,0 | Screen lock, Find My Device, app security

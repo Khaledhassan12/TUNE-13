@@ -1,0 +1,7 @@
+790,184,856,250 | Update available: v1.23.4
+948,193,998,243 | Switch account
+107,219,157,269 | Back
+77,354,1003,607 | Connect your YouTube account
+77,646,1003,766 | Bring your library, playlists and mixes with you, and start a Listen Together party with friends.
+386,1872,778,1928 | Sign in with Google
+424,2059,656,2072 | Skip sign in

@@ -1,0 +1,17 @@
+882,299,1014,431 | Profile picture, double tap to open Google Account
+66,431,428,563 | Settings
+209,663,577,737 | Search settings
+198,860,651,934 | Network & internet
+198,934,570,987 | Mobile, Wi‑Fi, hotspot
+198,1075,661,1149 | Connected devices
+198,1149,501,1202 | Bluetooth, pairing
+198,1290,324,1364 | Apps
+198,1364,819,1417 | Assistant, recent apps, default apps
+198,1505,508,1579 | Notifications
+198,1579,785,1632 | Notification history, conversations
+198,1720,373,1794 | Battery
+198,1794,293,1847 | 100%
+198,1935,388,2009 | Storage
+198,2009,613,2062 | 33% used - 5.38 GB free
+0,0,0,0 | Sound & vibration
+0,0,0,0 | Volume, haptics, Do Not Disturb
