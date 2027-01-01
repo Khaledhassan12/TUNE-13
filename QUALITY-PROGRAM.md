@@ -314,6 +314,25 @@ The audit baseline (#71) is also open: 40 commits, 82 files, last touched on
 28 December, and now far enough behind main that it needs a rebase before it can
 be judged rather than merged.
 
+### The hole that let a compile error through
+
+Nothing in the gate ever built `:benchmark`. The module is not part of the app
+and no job named it, so a compile error there stayed invisible: on #115 a
+benchmark used an experimental metric API without its opt-in, this build
+compiles warnings as errors, and every check stayed green for hours. The same
+hole covered the A/B tooling that any performance claim now depends on.
+
+#149 closed it with `Android · benchmark compiles` (`8211119c`): its own job
+beside the tests rather than after them, running `:benchmark:compileBenchmarkKotlin`
+and never a benchmark, so nothing measures and nothing flakes. It takes 87
+seconds, which is inside the tests job's run, so the gate's wall clock did not
+move, and the aggregate Android check now waits on it.
+
+Proven rather than assumed: with the pre-fix file put back, the job went red on
+`This Metric API is experimental` while Backend, Party server and Tree check
+stayed green. What it still does not prove is that a benchmark works - it
+compiles the module, and #115's tab test still cannot find the tab bar.
+
 ---
 
 ## Phase 5 - Product superiority
