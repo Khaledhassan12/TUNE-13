@@ -18,9 +18,11 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * The cryptography of Connect, byte for byte what the desktop app's
- * `desktop/src/connect/crypto.ts` (TeamBitChord/BitChord-PC) does: change one and the other
- * together, and keep `ConnectCryptoTest`'s vector passing on both.
+ * The cryptography of Connect: the construction the desktop app's
+ * `desktop/src/connect/crypto.ts` (TeamBitChord/BitChord-PC) uses, with TUNE 13's own
+ * key-derivation strings. Change one half and the other changes with it, and
+ * `ConnectCryptoTest`'s vector has to pass on both. A BitChord PC app derives
+ * different keys from the same secret, so it cannot pair with this phone.
  *
  * - **Pairing** is an ephemeral P-256 ECDH. Both screens show a six-digit
  *   code taken from the shared secret and everything both sides said, so a
@@ -33,9 +35,9 @@ import javax.crypto.spec.SecretKeySpec
  */
 object ConnectCrypto {
 
-    private const val PAIR_CONTEXT = "bitchord-connect/v1 pair"
-    private const val KEY_INFO = "bitchord-connect/v1 key"
-    private const val SESSION_INFO = "bitchord-connect/v1 session"
+    private const val PAIR_CONTEXT = "tune13-connect/v1 pair"
+    private const val KEY_INFO = "tune13-connect/v1 key"
+    private const val SESSION_INFO = "tune13-connect/v1 session"
     const val NONCE_BYTES = 16
     private const val TAG_BITS = 128
 

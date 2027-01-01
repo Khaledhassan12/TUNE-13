@@ -5,8 +5,11 @@ import kotlinx.serialization.json.Json
 
 /**
  * Connect: the phone and the desktop app on the same network, one
- * playing and the other its remote. The TypeScript half is
- * `shared/src/connect/protocol.ts` in TeamBitChord/BitChord-PC; the two are kept field for field.
+ * playing and the other its remote. The message shapes are the ones
+ * `shared/src/connect/protocol.ts` in TeamBitChord/BitChord-PC defines, kept field
+ * for field; the service name and the key-derivation strings are TUNE 13's own, so a
+ * BitChord PC app neither finds this phone nor derives the same keys, and the TUNE 13
+ * desktop has to use these exact values.
  *
  * The phone listens (a WebSocket at [PATH] on [DEFAULT_PORT], or the port it
  * advertises as [SERVICE_TYPE]) and the desktop dials, because the phone has
@@ -27,7 +30,7 @@ import kotlinx.serialization.json.Json
  */
 object ConnectProtocol {
     const val VERSION = 1
-    const val SERVICE_TYPE = "_bitchord._tcp"
+    const val SERVICE_TYPE = "_tune13._tcp"
     const val DEFAULT_PORT = 47231
     const val PATH = "/connect"
 
