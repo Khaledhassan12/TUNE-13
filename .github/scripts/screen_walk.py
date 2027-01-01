@@ -146,12 +146,56 @@ def dismiss_anr(tag):
     return True
 
 
+SYSTEM_DIALOG_WORDS = ("isn't responding", "not responding", "keeps stopping", "has stopped",
+                       "close app", "wait", "ok")
+
+
+def focused_package():
+    """The window manager's own answer to "what is in front", not a guess from a dump."""
+    out = adb("dumpsys", "window", "windows")
+    for line in out.splitlines():
+        if "mCurrentFocus" in line or "mFocusedApp" in line:
+            return line.strip()
+    return ""
+
+
+def clear_system_dialogs(tag):
+    """Tap the affirmative button of any system dialog that is in front.
+
+    Deliberately text-driven: the launcher's ANR dialog offers "Wait" and "Close app", and the app's
+    own dialogs use ordinary labels. Nothing here ends the walk; the worst case is that it taps
+    nothing and the caller tries again.
+    """
+    x, y, ns = find(tag, "Wait")
+    if x is None:
+        x, y, ns = find(tag, "OK")
+    if x is None:
+        return False
+    tap(x, y, 3)
+    return True
+
+
+def launch_and_wait(tag_prefix, tries=12):
+    """Start the app by package and wait until its own window has focus."""
+    for i in range(tries):
+        if PKG in focused_package():
+            return True
+        adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
+        time.sleep(4)
+        if PKG in focused_package():
+            return True
+        clear_system_dialogs(f"{tag_prefix}-dlg-{i}")
+        time.sleep(2)
+    return PKG in focused_package()
+
+
 def reach_home():
     """Onboarding, sign-in skip, then the home screen. Returns True when home is up."""
     adb("shell", "am", "force-stop", PKG)
     time.sleep(2)
-    adb("am", "start", "-n", f"{PKG}/.MainActivity")
-    time.sleep(12)
+    if not launch_and_wait("launch"):
+        note("the app's window never took focus")
+    time.sleep(6)
     for i in range(22):
         tag = f"start-{i:02d}"
         if dismiss_anr(tag):
