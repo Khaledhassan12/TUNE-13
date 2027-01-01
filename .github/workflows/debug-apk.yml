@@ -630,8 +630,14 @@ jobs:
             gi=0
             while [ "$gi" -lt 10 ]; do
               if locate "liquid glass" "glass-$gi"; then
-                glass="$coords"
-                break
+                # Only tap it when the whole row is clear of the bottom bar: a
+                # label peeking above the bar taps the bar instead, which is
+                # what the last run did.
+                set -- $coords
+                if [ "$2" -lt 1400 ]; then
+                  glass="$coords"
+                  break
+                fi
               fi
               echo "glass-$gi: $(labels "glass-$gi")" >> "$OUT/walk.log"
               adb shell input swipe 540 1600 540 800 250 >/dev/null 2>&1
