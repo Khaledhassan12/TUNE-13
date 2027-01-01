@@ -1,5 +1,6 @@
 package khaled.hassan.tune13.benchmark
 
+import androidx.benchmark.macro.ExperimentalMetricApi
 import androidx.benchmark.macro.FrameTimingMetric
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.MemoryUsageMetric
@@ -38,6 +39,9 @@ class TabReturnBenchmark {
     @get:Rule
     val benchmarkRule = MacrobenchmarkRule()
 
+    // MemoryUsageMetric is still an experimental API, and :benchmark compiles
+    // warnings as errors, so this file did not compile without the opt-in.
+    @OptIn(ExperimentalMetricApi::class)
     @Test
     fun returnToHome() = benchmarkRule.measureRepeated(
         packageName = PACKAGE,
