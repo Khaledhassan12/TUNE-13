@@ -47,13 +47,9 @@ fun TabKeepAlive(
     modifier: Modifier = Modifier,
     blocked: Boolean = false,
     keepAlive: Int = rememberAliveTabCount(),
-    enabled: Boolean = TabKeepAliveRules.KEEP_ALIVE_ENABLED,
     content: @Composable (Int) -> Unit,
 ) {
-    // Off by default while the glass path is being repaired: a tab kept
-    // composed sits between the page and the haze source, and that wrapper is
-    // what this release takes out of the draw path. See [TabKeepAliveRules].
-    val cap = if (enabled) keepAlive.coerceAtLeast(1) else 1
+    val cap = keepAlive.coerceAtLeast(1)
     // Most recently used first. Only what has been visited is here, and only the
     // first [cap] of them are composed.
     val recent = remember { mutableStateListOf<Int>() }
