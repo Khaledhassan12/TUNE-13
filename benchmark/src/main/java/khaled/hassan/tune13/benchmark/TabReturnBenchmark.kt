@@ -82,47 +82,50 @@ class TabReturnBenchmark {
      */
     private fun passOnboarding(scope: MacrobenchmarkScope) {
         val next = scope.device.wait(Until.findObject(By.text(NEXT)), ONBOARDING_TIMEOUT_MS)
-        if (next == null) {
-            // Either the flow was already passed on this install, or it never
-            // appeared. Say which, with the hierarchy, instead of failing later
-            // on a missing tab.
-            dump(scope, "no \"$NEXT\" button after ${ONBOARDING_TIMEOUT_MS}ms")
-            return
+            ?: return
+        // The name page does nothing until a name is in the field. Typing goes
+        // through the shell, into whatever has focus, because a Compose field
+        // does not always take a UiObject2 text set.
+        scope.device.findObject(By.clazz("android.widget.EditText"))?.let { field ->
+            field.click()
+            scope.device.waitForIdle()
+            scope.device.executeShellCommand("input text $ONBOARDING_NAME")
+            scope.device.waitForIdle()
         }
-        val field = scope.device.findObject(By.clazz("android.widget.EditText"))
-        if (field == null) {
-            dump(scope, "the welcome page has no text field to put a name in")
-            return
-        }
-        field.text = ONBOARDING_NAME
+        // The field's own Done action is the same call as the button.
+        scope.device.executeShellCommand("input keyevent 66")
         scope.device.waitForIdle()
-        next.click()
-        scope.device.waitForIdle()
-        val skip = scope.device.wait(Until.findObject(By.text(SKIP_SIGN_IN)), ONBOARDING_TIMEOUT_MS)
+        var skip = scope.device.wait(Until.findObject(By.text(SKIP_SIGN_IN)), 3_000)
         if (skip == null) {
-            dump(scope, "the second welcome page has no \"$SKIP_SIGN_IN\" button")
-            return
+            next.click()
+            scope.device.waitForIdle()
+            skip = scope.device.wait(Until.findObject(By.text(SKIP_SIGN_IN)), ONBOARDING_TIMEOUT_MS)
         }
+        if (skip == null) fail(scope, "no \"$SKIP_SIGN_IN\" button after the name page")
         skip.click()
         scope.device.waitForIdle()
-        // The welcome animates out over the app; the bar is only readable once
-        // it has gone.
         if (!scope.device.wait(Until.hasObject(By.text(HOME)), ONBOARDING_TIMEOUT_MS)) {
-            dump(scope, "the welcome is gone but no \"$HOME\" tab is readable")
+            fail(scope, "no \"$HOME\" tab after skipping sign-in")
         }
     }
 
-    /** Prints what is actually on the screen, so a failure names its own cause. */
-    private fun dump(scope: MacrobenchmarkScope, why: String) {
+    /**
+     * Fails with the screen in the message.
+     *
+     * The instrumentation's own stdout does not reach the job log, so a println
+     * is invisible; an exception message does reach it. This is why the dump is
+     * in the message rather than printed.
+     */
+    private fun fail(scope: MacrobenchmarkScope, why: String): Nothing {
         scope.device.executeShellCommand("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
         val xml = scope.device.executeShellCommand("cat /sdcard/ui.xml").replace('\n', ' ')
-        println("UI_DUMP[$why]: ${xml.take(6000)}")
+        error("$why. Screen: ${xml.take(3000)}")
     }
 
     /** Taps a tab on the bar and waits for the page it opened to settle. */
     private fun tapTab(scope: MacrobenchmarkScope, label: String) {
         val tab = scope.device.wait(Until.findObject(By.text(label)), TAB_TIMEOUT_MS)
-            ?: error("the tab bar has no \"$label\" tab")
+            ?: fail(scope, "the tab bar has no \"$label\" tab")
         tab.click()
         scope.device.waitForIdle()
     }
