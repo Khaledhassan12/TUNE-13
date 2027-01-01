@@ -701,6 +701,7 @@
     <string name="karaoke_reason_32bit">Hanya 32-bit (perlu 64-bit)</string>
     <string name="karaoke_reason_too_slow">Kecepatan: %1$s× pemutaran dengan %2$d thread (perlu %3$s×)</string>
     <string name="karaoke_reason_too_slow_untimed">Terlalu lambat untuk mengikuti pemutaran</string>
+    <string name="karaoke_setting_stem_model_missing">Karaoke hanya memakai vokal: model empat bagian belum tersedia</string>
     <string name="karaoke_enable_title">Aktifkan Karaoke?</string>
     <string name="karaoke_enable_warning">Automix berhenti selama Karaoke aktif. Karaoke memisahkan setiap lagu di ponsel Anda saat diputar, jadi ponsel bisa panas, dan mungkin tidak berfungsi di ponsel kelas menengah atau murah.</string>
     <string name="karaoke_enable">Aktifkan</string>
