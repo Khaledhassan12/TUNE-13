@@ -10,8 +10,10 @@ name: Desktop
 #   "release dry run" to also run the release-only steps (the settings check
 #   and the version) without publishing a release, which is how a release
 #   build is proven before one exists.
-# - A published GitHub release: the same, versioned from its tag (v1.10 →
-#   1.10.0), and the installers are attached to that release.
+# - A published GitHub release whose tag starts with `desktop-` (a desktop
+#   release, e.g. desktop-v1.10.0 → 1.10.0): the same, and the installers are
+#   attached to that release. A phone release (any other tag) does not build
+#   the desktop app, so the two products release on their own schedules.
 on:
   push:
     branches: [main]
@@ -59,6 +61,8 @@ jobs:
             os: ubuntu-latest
             target: --linux
     runs-on: ${{ matrix.os }}
+    # A release builds this app only when its tag is a desktop one.
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'desktop-')
     permissions:
       # Attaching the installers to a release.
       contents: write
@@ -121,7 +125,8 @@ jobs:
           if [ -n "$DRY_VERSION" ]; then
             version="$DRY_VERSION"
           else
-            version="${TAG#v}"
+            version="${TAG#desktop-}"
+            version="${version#v}"
           fi
           case "$version" in
             *.*.*) ;;
