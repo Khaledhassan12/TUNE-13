@@ -215,6 +215,26 @@ def r_settings():
     return run
 
 
+def search_settings(row, tag):
+    """Type the row's name into Settings' own search field and tap the first hit.
+
+    Scrolling the settings page is not enough: it has a search field at the top and the sections
+    are behind it, which is the failure the first feature-shots walk hit on this page.
+    """
+    for candidate in ("Search settings", "Search", "class:EditText"):
+        x, y, ns = find(f"{tag}-field", candidate)
+        if x is not None:
+            tap(x, y, 1.5)
+            adb("input", "text", row.replace(" ", "%s"))
+            time.sleep(3)
+            xr, yr, _ = find(f"{tag}-hit", row)
+            if xr is not None:
+                tap(xr, yr, 4)
+                return True
+            return False
+    return False
+
+
 def r_settings_row(rows, name):
     """rows: one label or several candidates, tried in order. The label comes from
     strings.xml, so it is the text actually drawn, not a guess."""
@@ -229,7 +249,11 @@ def r_settings_row(rows, name):
             if x is not None:
                 tap(x, y, 4)
                 return "covered", ""
-        return "not-reached", f"none of {rows} appeared after scrolling the whole settings page"
+        # scrolling did not find it: the page has a search field, so ask it
+        for row in rows:
+            if search_settings(row, f"search-{name}"):
+                return "covered", ""
+        return "not-reached", f"none of {rows} was found by scrolling or by searching the settings page"
     return run
 
 
