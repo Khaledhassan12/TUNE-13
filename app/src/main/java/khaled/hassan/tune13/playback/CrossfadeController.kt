@@ -139,6 +139,13 @@ class CrossfadeController(
      */
     private val onHandoff: (outgoing: ExoPlayer, incoming: ExoPlayer) -> Unit,
     /**
+     * Whether the queue playing right now is an album being played through, as
+     * [isAlbumQueue] decides it. AutoMix joins two tracks of one album gapless
+     * only then; a playlist or a shuffle that lands two album siblings back to
+     * back is a mix, which is what the planner's `albumSequential` means.
+     */
+    private val queueIsAlbum: () -> Boolean = { false },
+    /**
      * Stored Automix analysis for a media item, or an empty [TrackAnalysis]
      * when there is none yet. This is the seam Phase 1's DSP analyzer plugs
      * into: until analysis finishes, a track reads as "no evidence", which
@@ -1267,10 +1274,15 @@ class CrossfadeController(
             fadeSeconds = fallbackSeconds,
             mode = CrossfadeMode.SMART,
             advanced = advanced,
-            // Two tracks in a row from one album run gapless: an album is a piece, and a
-            // gap in the middle of it is the one place a listener does not want AutoMix.
-            // "Mix album tracks" in Settings hands them to the planner like any other pair.
-            albumSequential = !AppSettings.automixSameAlbum.value,
+            // Two tracks in a row from one album run gapless only while that album is
+            // the queue: an album is a piece, and a gap in the middle of it is the one
+            // place a listener does not want AutoMix. A playlist or a shuffle that
+            // happens to land two album siblings back to back is a mix. "Mix album
+            // tracks" in Settings hands an album's own tracks to the planner as well.
+            albumSequential = albumSequential(
+                queueIsAlbum = queueIsAlbum(),
+                mixAlbumTracks = AppSettings.automixSameAlbum.value,
+            ),
         )
         // One line per distinct verdict rather than one per 250ms tick, so the
         // log says what the planner decided for this pair without burying it.
