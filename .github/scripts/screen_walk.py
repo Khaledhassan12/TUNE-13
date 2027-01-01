@@ -72,6 +72,30 @@ def nodes(path):
     return out
 
 
+def lookup(path, needle):
+    """Match inside an existing dump. Same rules as find(), without taking a new dump."""
+    ns = nodes(path)
+    n = needle.strip().lower()
+    for item in ns:
+        if item["label"].strip().lower() == n:
+            return item["x"], item["y"], ns
+    for item in ns:
+        if n in item["label"].lower():
+            return item["x"], item["y"], ns
+    return None, None, ns
+
+
+def shade_is_open(path):
+    ns = nodes(path)
+    labels = " ".join(i["label"].lower() for i in ns)
+    return "collapse" in labels or "do not disturb" in labels or "flashlight" in labels
+
+
+def close_shade():
+    adb("shell", "cmd", "statusbar", "collapse")
+    time.sleep(1.5)
+
+
 def find(tag, needle):
     """(x, y) of the node whose label matches, exact first then contains."""
     path = dump(tag)
@@ -198,16 +222,30 @@ def reach_home():
     time.sleep(6)
     for i in range(22):
         tag = f"start-{i:02d}"
+        path = dump(tag)
+        if shade_is_open(path):
+            # A pulled-down shade sits over everything and shows none of the app's labels. It is
+            # not a dialog to tap; it has to be collapsed.
+            note("the notification shade was over the app; closing it")
+            close_shade()
+            time.sleep(2)
+            adb("am", "start", "-n", f"{PKG}/.MainActivity")
+            time.sleep(4)
+            continue
         if dismiss_anr(tag):
             note("cleared a system dialog over the app")
             time.sleep(4)
             adb("am", "start", "-n", f"{PKG}/.MainActivity")
             time.sleep(6)
             continue
-        x, y, ns = find(tag, "what should we call you")
+        x, y, ns = lookup(path, "what should we call you")
         if x is not None:
             note("first-run name page")
-            xe, ye, _ = find(tag, "class:EditText")
+            xe, ye = None, None
+            for item in nodes(path):
+                if "edittext" in item["klass"].lower():
+                    xe, ye = item["x"], item["y"]
+                    break
             if xe is not None:
                 tap(xe, ye, 1.5)
                 adb("input", "text", "Tune13")
@@ -218,10 +256,12 @@ def reach_home():
                 tap_label("continue", tag + "-c", 4)
             time.sleep(3)
             continue
-        if tap_label("skip sign in", tag + "-s", 5):
+        xs, ys, _ = lookup(path, "skip sign in")
+        if xs is not None:
             note("skipped sign-in")
+            tap(xs, ys, 5)
             continue
-        if find(tag, "=Home")[0] is not None or find(tag, "=Search")[0] is not None:
+        if lookup(path, "=Home")[0] is not None or lookup(path, "=Search")[0] is not None:
             note("home is up")
             return True
         scroll(1, up=False)
