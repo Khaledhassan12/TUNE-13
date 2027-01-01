@@ -381,9 +381,9 @@ object CrashReporter {
                 val kind = ExitReports.kindFor(exit.reason) ?: continue
                 if (exit.timestamp <= seen) continue
                 val trace = runCatching {
-                    exit.traceInputStream?.use { stream -> stream.bufferedReader().readText() }
+                    exit.traceInputStream?.use { stream -> stream.readBytes() }
                 }.getOrNull()
-                val body = ExitReports.trimTrace(trace.orEmpty())
+                val body = ExitReports.bodyFor(exit.reason, trace)
                 val report = CrashReport(
                     stack = if (body.isEmpty()) "app stopped: " + ExitReports.nameFor(exit.reason)
                     else "app stopped: " + ExitReports.nameFor(exit.reason) + "\n" + body,
