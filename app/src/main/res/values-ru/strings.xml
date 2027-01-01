@@ -745,6 +745,7 @@
     <string name="karaoke_reason_32bit">Только 32 бита (нужно 64 бита)</string>
     <string name="karaoke_reason_too_slow">Скорость: %1$s× от воспроизведения на %2$d потоках (нужно %3$s×)</string>
     <string name="karaoke_reason_too_slow_untimed">Слишком медленно, чтобы успевать за воспроизведением</string>
+    <string name="karaoke_setting_stem_model_missing">Караоке работает только с вокалом: модель из четырёх дорожек пока недоступна</string>
     <string name="karaoke_enable_title">Включить караоке?</string>
     <string name="karaoke_enable_warning">Пока караоке включено, Automix не работает. Караоке разделяет каждую песню прямо на телефоне во время воспроизведения, поэтому телефон может нагреваться, а на телефонах среднего и бюджетного класса караоке может не работать.</string>
     <string name="karaoke_enable">Включить</string>

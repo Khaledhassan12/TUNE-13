@@ -720,6 +720,7 @@
     <string name="karaoke_reason_32bit">Nur 32-Bit (benötigt 64-Bit)</string>
     <string name="karaoke_reason_too_slow">Tempo: %1$s× Wiedergabe mit %2$d Threads (benötigt %3$s×)</string>
     <string name="karaoke_reason_too_slow_untimed">Zu langsam, um mit der Wiedergabe mitzuhalten</string>
+    <string name="karaoke_setting_stem_model_missing">Karaoke läuft nur mit dem Gesang: Das Modell für die vier Spuren ist noch nicht verfügbar</string>
     <string name="karaoke_enable_title">Karaoke einschalten?</string>
     <string name="karaoke_enable_warning">Automix pausiert, solange Karaoke an ist. Karaoke zerlegt jeden Song beim Abspielen auf deinem Handy, daher kann es heiß werden, und auf Mittelklasse- oder Einsteigerhandys funktioniert es eventuell nicht.</string>
     <string name="karaoke_enable">Einschalten</string>

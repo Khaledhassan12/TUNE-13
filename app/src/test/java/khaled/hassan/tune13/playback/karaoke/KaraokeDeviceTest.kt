@@ -87,4 +87,46 @@ class KaraokeDeviceTest {
         assertTrue("one rules revision older: timed afresh", KaraokeDevice.dropsStoredVerdict(1))
         assertFalse("reached by these rules: kept", KaraokeDevice.dropsStoredVerdict(2))
     }
+
+    @Test
+    fun aStemModelThatCannotBeFetchedRunsTheVocalsAndBlamesNoCheck() {
+        // A phone that passes every check, with his say-so on, is still not a phone that can
+        // run a model nobody can download: it runs the vocals, and the row says the model is
+        // missing rather than naming a check the phone never failed.
+        val engine = KaraokeDevice.engineFor(
+            mayRun = true,
+            verdict = Verdict.Capable,
+            force = true,
+            stemModelMissing = true,
+        )
+        assertEquals(Engine.Vocals, engine)
+        assertTrue(
+            "nothing to blame the phone for, got " +
+                KaraokeDevice.shortfallsFor(engine, emptyList(), null, 2, stemModelMissing = true),
+            KaraokeDevice.shortfallsFor(engine, emptyList(), null, 2, stemModelMissing = true).isEmpty(),
+        )
+    }
+
+    @Test
+    fun aPhoneThatAlsoFailsACheckStillSaysSoWhenTheModelIsMissing() {
+        val hardware = KaraokeDevice.hardwareShortfalls(false, false, eightGb, cores = 6, is64Bit = true)
+        val shortfalls = KaraokeDevice.shortfallsFor(
+            Engine.Vocals,
+            hardware,
+            bestSpeed = null,
+            bestThreads = 2,
+            stemModelMissing = true,
+        )
+        assertEquals(hardware, shortfalls)
+    }
+
+    @Test
+    fun aStemModelThatArrivesPutsTheStemsBack() {
+        val engine = KaraokeDevice.engineFor(
+            mayRun = true,
+            verdict = Verdict.Capable,
+            stemModelMissing = false,
+        )
+        assertEquals(Engine.Stems, engine)
+    }
 }

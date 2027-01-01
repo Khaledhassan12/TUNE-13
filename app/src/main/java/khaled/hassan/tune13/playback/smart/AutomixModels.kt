@@ -283,6 +283,10 @@ object AutomixModels {
                         _stemsState.value = State.Downloading((read.toFloat() / model.bytes).coerceIn(0f, 1f))
                     }
                 }
+                // The stem model is here after all: Karaoke may run the four stems again.
+                if (model == STEMS) {
+                    khaled.hassan.tune13.playback.karaoke.KaraokeDevice.clearStemModelMissing()
+                }
                 done += model.bytes
             }
             synchronized(lock) { failedAt = 0L }
@@ -290,6 +294,13 @@ object AutomixModels {
             Log.i(TAG, "Models ready: ${missing.joinToString { it.fileName }}")
         } catch (e: Exception) {
             Log.w(TAG, "Model download failed", e)
+            // The loop stops at the first exception, so a failure on an earlier model leaves the
+            // stems unattempted: the question is whether the stems came out of this fetch, not
+            // which model threw. Nothing else fetches them, and Karaoke would sit at "getting
+            // ready" for a model that is not here. It goes back to the vocals and says so.
+            if (withStems && !isPresent(STEMS)) {
+                khaled.hassan.tune13.playback.karaoke.KaraokeDevice.markStemModelMissing()
+            }
             synchronized(lock) { failedAt = SystemClock.elapsedRealtime() }
             if (withAutomix) _state.value = State.Failed
             if (withStems) _stemsState.value = State.Failed

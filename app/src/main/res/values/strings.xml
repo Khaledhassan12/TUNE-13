@@ -1040,6 +1040,7 @@
     <string name="karaoke_reason_32bit">32-bit only (needs 64-bit)</string>
     <string name="karaoke_reason_too_slow">Speed: %1$s× playback on %2$d threads (needs %3$s×)</string>
     <string name="karaoke_reason_too_slow_untimed">Too slow to keep up with playback</string>
+    <string name="karaoke_setting_stem_model_missing">Karaoke runs on the vocals alone: the four-part model isn\'t available yet</string>
     <string name="karaoke_enable_title">Turn on Karaoke?</string>
     <string name="karaoke_enable_warning">Automix stops while Karaoke is on. Karaoke separates each song on your phone as it plays, so your phone may get hot, and it may not work on mid-range or budget phones.</string>
     <string name="karaoke_enable">Turn on</string>
