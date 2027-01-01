@@ -2212,4 +2212,5 @@
     <string name="max_perf_owner">Réglé par Performances maximales</string>
     <string name="automix_same_album">Mixer les titres d\'un album</string>
     <string name="automix_same_album_subtitle">Mixer aussi les titres consécutifs d\'un même album au lieu de les enchaîner sans blanc</string>
+    <string name="liquid_glass_turned_off">Turned off by itself: the app stopped on a start while it was on. Turn it back on here if you want to try it.</string>
 </resources>
