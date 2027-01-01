@@ -432,11 +432,58 @@ BATCHES = {
 }
 
 
+def canary_home():
+    """The canary: put the app's own window in front and photograph it, no label matching.
+
+    Every failure so far was a label lookup: a first-run page, then the notification shade. This path
+    clears the system layer, starts the app by package, waits until the window manager says this
+    package holds focus, and only then takes the picture. The dump is still written, for the
+    annotation step, but nothing here depends on finding a label in it.
+    """
+    adb("shell", "cmd", "statusbar", "collapse")
+    time.sleep(1)
+    adb("shell", "input", "keyevent", "3")   # HOME, so nothing else is on top of the stack
+    time.sleep(2)
+    adb("shell", "am", "force-stop", PKG)
+    time.sleep(1)
+    focus = ""
+    for attempt in range(4):
+        adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
+        time.sleep(6)
+        focus = focused_package()
+        note(f"focus after start {attempt}: {focus}")
+        if PKG in focus:
+            time.sleep(2)
+            adb("shell", "cmd", "statusbar", "collapse")
+            time.sleep(1)
+            focus = focused_package()
+            if PKG in focus:
+                return "covered", focus
+        # something took the screen: clear it and try once more
+        path = dump(f"canary-{attempt}")
+        if shade_is_open(path):
+            adb("shell", "cmd", "statusbar", "collapse")
+        else:
+            clear_system_dialogs(f"canary-{attempt}")
+        time.sleep(2)
+    return "not-reached", f"the app never held focus; window manager said: {focus}"
+
+
 def main():
     wanted = SCREENS or BATCHES.get(BATCH, [])
     if not wanted:
         print(f"no screens for batch {BATCH}", file=sys.stderr)
         return 2
+    if wanted == ["home"]:
+        # the canary path: no onboarding walk, no label gating
+        status, reason = canary_home()
+        shot("home")
+        dump("home-after")
+        results.append({"screen": "home", "status": status, "reason": reason})
+        note(f"canary -> {status}: {reason}")
+        json.dump(results, open(f"{OUT}/results.json", "w"), indent=1)
+        open(f"{OUT}/walk.log", "w").write("\n".join(log_lines) + "\n")
+        return 0
     if not reach_home():
         shot("00-no-home")
         results.append({"screen": "*", "status": "not-reached",
