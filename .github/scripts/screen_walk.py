@@ -126,12 +126,40 @@ def find_scrolling(needle, tag, tries=12):
     return None, None
 
 
+def dismiss_anr(tag):
+    """The emulator's own launcher can ANR on a cold boot and sit over the app.
+
+    That is not the app failing: the dialog is the system's, and the walk has to clear it before it
+    can see anything. "Wait" keeps the launcher alive; closing it would take the home screen with it.
+    """
+    x, y, ns = find(tag, "isn't responding")
+    if x is None:
+        x, y, ns = find(tag + "-a", "not responding")
+    if x is None:
+        return False
+    for label in ("Wait", "wait"):
+        xw, yw, _ = find(tag + "-w", label)
+        if xw is not None:
+            tap(xw, yw, 3)
+            return True
+    back()
+    return True
+
+
 def reach_home():
     """Onboarding, sign-in skip, then the home screen. Returns True when home is up."""
+    adb("shell", "am", "force-stop", PKG)
+    time.sleep(2)
     adb("am", "start", "-n", f"{PKG}/.MainActivity")
-    time.sleep(10)
-    for i in range(16):
+    time.sleep(12)
+    for i in range(22):
         tag = f"start-{i:02d}"
+        if dismiss_anr(tag):
+            note("cleared a system dialog over the app")
+            time.sleep(4)
+            adb("am", "start", "-n", f"{PKG}/.MainActivity")
+            time.sleep(6)
+            continue
         x, y, ns = find(tag, "what should we call you")
         if x is not None:
             note("first-run name page")
