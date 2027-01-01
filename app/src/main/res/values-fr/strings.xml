@@ -721,7 +721,6 @@
     <string name="karaoke_reason_32bit">32 bits uniquement (il faut 64 bits)</string>
     <string name="karaoke_reason_too_slow">Vitesse : %1$s× la lecture sur %2$d threads (il faut %3$s×)</string>
     <string name="karaoke_reason_too_slow_untimed">Trop lent pour suivre la lecture</string>
-    <string name="karaoke_setting_stem_model_missing">Karaoké ne garde que la voix : le modèle des quatre pistes n\'est pas encore disponible</string>
     <string name="karaoke_enable_title">Activer le karaoké ?</string>
     <string name="karaoke_enable_warning">Automix s\'arrête tant que le karaoké est activé. Le karaoké sépare chaque morceau sur votre téléphone pendant la lecture : il peut chauffer, et le karaoké peut ne pas fonctionner sur les téléphones milieu ou entrée de gamme.</string>
     <string name="karaoke_enable">Activer</string>
@@ -2210,6 +2209,4 @@
     <string name="max_perf_note_hot">Le téléphone était chaud, donc la fréquence d\'affichage n\'a pas été touchée.</string>
     <string name="max_perf_note_storage">Il reste peu d\'espace. Cela ne ralentit pas l\'affichage, donc rien n\'a été coupé pour ça.</string>
     <string name="max_perf_owner">Réglé par Performances maximales</string>
-    <string name="automix_same_album">Mixer les titres d\'un album</string>
-    <string name="automix_same_album_subtitle">Mixer aussi les titres consécutifs d\'un même album au lieu de les enchaîner sans blanc</string>
 </resources>

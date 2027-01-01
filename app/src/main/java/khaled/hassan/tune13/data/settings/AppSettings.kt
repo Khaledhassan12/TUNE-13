@@ -387,16 +387,6 @@ object AppSettings {
     val smartFadeEnabled = MutableStateFlow(false)
 
     /**
-     * Blend the tracks of one album instead of playing them gapless.
-     *
-     * On by default, which is what every listener already has: the planner's albumSequential
-     * flag was never passed before this row existed, so two tracks in a row from one album have
-     * always been blended. Turning it off is the choice - an album that is meant to run as one
-     * piece then plays gapless, the way upstream has it.
-     */
-    val automixSameAlbum = MutableStateFlow(true)
-
-    /**
      * BitChord's own haptic switch. On by default, like the controls that were
      * already buzzing; the system touch-feedback switch still has to be on too.
      */
@@ -1511,7 +1501,6 @@ object AppSettings {
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
-        automixSameAlbum.value = prefs.getBoolean(KEY_AUTOMIX_SAME_ALBUM, true)
         hapticFeedbackEnabled.value = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
         HapticsSettings.enabled = hapticFeedbackEnabled.value
         _autoMixArtwork.value = AutoMixArtworkPreferences(
@@ -1941,11 +1930,6 @@ object AppSettings {
         }
         smartFadeEnabled.value = value
         prefs.edit().putBoolean(KEY_SMART_FADE, value).apply()
-    }
-
-    fun setAutomixSameAlbum(value: Boolean) {
-        automixSameAlbum.value = value
-        prefs.edit().putBoolean(KEY_AUTOMIX_SAME_ALBUM, value).apply()
     }
 
     fun setHapticFeedbackEnabled(value: Boolean) {
@@ -3361,7 +3345,6 @@ object AppSettings {
     private const val KEY_HAPTIC_FEEDBACK = "haptic_feedback_enabled"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
-    private const val KEY_AUTOMIX_SAME_ALBUM = "automix_same_album"
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"

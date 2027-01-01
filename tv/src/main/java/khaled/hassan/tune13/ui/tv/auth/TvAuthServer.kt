@@ -6,8 +6,9 @@ import khaled.hassan.tune13.data.YtMusicRepository
 import khaled.hassan.tune13.data.model.SearchFilter
 import khaled.hassan.tune13.data.model.SearchResult
 import khaled.hassan.tune13.data.model.Song
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -68,18 +69,9 @@ object TvAuthServer {
     @Volatile private var pairingCode: String = ""
     private val pairAttempts = AtomicInteger(0)
 
-    /**
-     * The address this run answers on, and the only Host a request may name.
-     *
-     * A browser sends whatever name the page was loaded from, so a page on a hostile
-     * domain can point that name at this address (DNS rebinding) and talk to this port
-     * with its own cookies attached. The code is still required, but a request that
-     * names some other host is not one this server has any business answering.
-     */
-    @Volatile private var boundHost: String = ""
-
     private var serverSocket: ServerSocket? = null
     private val isRunning = AtomicBoolean(false)
+    private val scope = CoroutineScope(Dispatchers.IO)
 
     // Remote callbacks
     var statusProvider: (() -> TvRemoteStatus)? = null
@@ -126,7 +118,6 @@ object TvAuthServer {
         // is what invalidates the one a phone was given before.
         pairingCode = newPairingCode()
         pairAttempts.set(0)
-        boundHost = ip
         try {
             val socket = try {
                 ServerSocket(DEFAULT_PORT)
@@ -158,7 +149,6 @@ object TvAuthServer {
     fun stop() {
         isRunning.set(false)
         pairingCode = ""
-        boundHost = ""
         try {
             serverSocket?.close()
         } catch (_: Exception) {}
@@ -180,8 +170,6 @@ object TvAuthServer {
 
                 var contentLength = 0
                 var cookieHeader = ""
-                var hostHeader = ""
-                var originHeader = ""
                 var line: String?
                 while (reader.readLine().also { line = it } != null) {
                     if (line.isNullOrBlank()) break
@@ -190,12 +178,6 @@ object TvAuthServer {
                     }
                     if (line!!.startsWith("Cookie:", ignoreCase = true)) {
                         cookieHeader = line!!.substringAfter(":").trim()
-                    }
-                    if (line!!.startsWith("Host:", ignoreCase = true)) {
-                        hostHeader = line!!.substringAfter(":").trim()
-                    }
-                    if (line!!.startsWith("Origin:", ignoreCase = true)) {
-                        originHeader = line!!.substringAfter(":").trim()
                     }
                 }
 
@@ -209,15 +191,6 @@ object TvAuthServer {
                         read += count
                     }
                     requestBody = String(bodyChars)
-                }
-
-                // ---- who is asking -------------------------------------------
-                // A request that names a host this server does not answer on is refused
-                // before anything else, and gets no body: it is either a rebinding attempt
-                // or a page that has no business here, and neither needs an explanation.
-                if (!isOwnHost(hostHeader) || !isOwnOrigin(originHeader)) {
-                    sendStatusResponse(writer, 403)
-                    return@Thread
                 }
 
                 // ---- pairing -------------------------------------------------
@@ -255,7 +228,7 @@ object TvAuthServer {
                             )
                             isPaired(submitted) -> sendHtmlResponse(
                                 writer,
-                                getPairedHtml(),
+                                getAuthHtml(),
                                 extraHeaders = "Set-Cookie: $PAIR_COOKIE=$pairingCode; Path=/; HttpOnly; SameSite=Strict\r\n",
                             )
                             else -> {
@@ -289,11 +262,7 @@ object TvAuthServer {
                         sendJsonResponse(writer, json.toString())
                     }
 
-                    // 2. API: Control Playback Actions. A GET changes nothing here, so a
-                    // GET is refused: it is the one method a page elsewhere can make a
-                    // browser send without reading the answer.
-                    path == "/api/action" && method != "POST" -> sendStatusResponse(writer, 405)
-
+                    // 2. API: Control Playback Actions
                     path == "/api/action" -> {
                         val action = if (method == "POST") {
                             parseFormParam(requestBody, "action") ?: parseQueryParam(query, "action")
@@ -316,38 +285,33 @@ object TvAuthServer {
                         sendJsonResponse(writer, """{"success":true}""")
                     }
 
-                    // 3. API: Search Music from Phone. Answered on this request's own
-                    // thread: the handler closes the socket in its finally, so a search
-                    // launched on another coroutine replied after the phone had already been
-                    // handed an empty body.
+                    // 3. API: Search Music from Phone
                     path == "/api/search" -> {
                         val q = parseQueryParam(query, "q") ?: ""
                         if (q.isBlank()) {
                             sendJsonResponse(writer, "[]")
                         } else {
-                            val results = runBlocking {
-                                YtMusicRepository.search(q, SearchFilter.SONGS).getOrDefault(emptyList())
-                            }
-                            val arr = JSONArray()
-                            results.take(15).forEach { item ->
-                                val song = (item as? SearchResult.Track)?.song
-                                if (song != null) {
-                                    val itemObj = JSONObject().apply {
-                                        put("videoId", song.videoId)
-                                        put("title", song.title)
-                                        put("subtitle", song.artist)
-                                        put("thumbnailUrl", song.thumbnailUrl ?: "")
+                            scope.launch {
+                                val results = YtMusicRepository.search(q, SearchFilter.SONGS).getOrDefault(emptyList())
+                                val arr = JSONArray()
+                                results.take(15).forEach { item ->
+                                    val song = (item as? SearchResult.Track)?.song
+                                    if (song != null) {
+                                        val itemObj = JSONObject().apply {
+                                            put("videoId", song.videoId)
+                                            put("title", song.title)
+                                            put("subtitle", song.artist)
+                                            put("thumbnailUrl", song.thumbnailUrl ?: "")
+                                        }
+                                        arr.put(itemObj)
                                     }
-                                    arr.put(itemObj)
                                 }
+                                sendJsonResponse(writer, arr.toString())
                             }
-                            sendJsonResponse(writer, arr.toString())
                         }
                     }
 
-                    // 4. API: Play Song from Phone Search. POST only, for the same reason.
-                    path == "/api/play" && method != "POST" -> sendStatusResponse(writer, 405)
-
+                    // 4. API: Play Song from Phone Search
                     path == "/api/play" -> {
                         val videoId = parseFormParam(requestBody, "videoId") ?: parseQueryParam(query, "videoId")
                         val title = parseFormParam(requestBody, "title") ?: parseQueryParam(query, "title") ?: "Track"
@@ -422,47 +386,6 @@ object TvAuthServer {
         var difference = 0
         for (i in expected.indices) difference = difference or (supplied[i].code xor expected[i].code)
         return difference == 0
-    }
-
-    /**
-     * Whether the Host header is an address rather than a name.
-     *
-     * A browser sends the name the page was loaded from. A rebinding attack has to send its
-     * own domain, because that is the name the browser resolved to this address; an address
-     * literal can only get here by someone typing or linking the TV's own address. Any
-     * interface's literal is accepted, because a TV on Wi-Fi and Ethernet is reached on
-     * whichever one the phone is on, and refusing that would break pairing to stop an attack
-     * that cannot use a literal in the first place.
-     */
-    private fun isOwnHost(header: String): Boolean {
-        val name = header.substringBefore(":").trim().lowercase()
-        if (name.isEmpty()) return false
-        if (name == boundHost.lowercase()) return true
-        if (name == "localhost") return true
-        val host = name.removePrefix("[").substringBefore("]")
-        if (host.contains(":")) return true // an IPv6 literal
-        val parts = host.split(".")
-        return parts.size == 4 && parts.all { part -> part.isNotEmpty() && part.all { it.isDigit() } }
-    }
-
-    /** Whether the Origin a page sends, when it sends one, is an address and not a name. */
-    private fun isOwnOrigin(header: String): Boolean {
-        if (header.isBlank()) return true
-        return isOwnHost(header.substringAfter("://", header).substringBefore("/"))
-    }
-
-    /** A refusal with no body: nothing on this server is a stranger's to read. */
-    private fun sendStatusResponse(writer: PrintWriter, status: Int) {
-        val reason = when (status) {
-            403 -> "Forbidden"
-            405 -> "Method Not Allowed"
-            else -> "Error"
-        }
-        writer.print("HTTP/1.1 $status $reason\r\n")
-        writer.print("Connection: close\r\n")
-        writer.print("Content-Length: 0\r\n")
-        writer.print("\r\n")
-        writer.flush()
     }
 
     private fun sendJsonResponse(writer: PrintWriter, json: String) {
@@ -709,41 +632,14 @@ function searchMusic() {
   if (!q) return;
   fetch('/api/search?q=' + encodeURIComponent(q)).then(r => r.json()).then(items => {
     let container = document.getElementById('sResults');
-    // Built as elements, not markup: a song title is somebody else's text and goes in as
-    // text, so a title with a tag in it shows the tag rather than becoming one.
-    container.textContent = '';
+    container.innerHTML = '';
     items.forEach(item => {
       let div = document.createElement('div');
       div.className = 'result-item';
-      let img = document.createElement('img');
-      img.className = 'result-thumb';
-      img.src = item.thumbnailUrl || '';
-      let text = document.createElement('div');
-      text.className = 'result-text';
-      let title = document.createElement('div');
-      title.className = 'result-title';
-      title.textContent = item.title || '';
-      let sub = document.createElement('div');
-      sub.className = 'result-sub';
-      sub.textContent = item.subtitle || '';
-      text.appendChild(title);
-      text.appendChild(sub);
-      div.appendChild(img);
-      div.appendChild(text);
+      div.innerHTML = '<img class="result-thumb" src="' + (item.thumbnailUrl || '') + '" /><div class="result-text"><div class="result-title">' + item.title + '</div><div class="result-sub">' + item.subtitle + '</div></div>';
       div.onclick = () => {
-        fetch('/api/play', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: 'videoId=' + encodeURIComponent(item.videoId) +
-                '&title=' + encodeURIComponent(item.title) +
-                '&artist=' + encodeURIComponent(item.subtitle || '') +
-                '&thumbnailUrl=' + encodeURIComponent(item.thumbnailUrl || '')
-        });
-        container.textContent = '';
-        let note = document.createElement('div');
-        note.style.cssText = 'padding:10px;text-align:center;color:#00E5FF;';
-        note.textContent = 'Playing ' + (item.title || '') + ' on TV!';
-        container.appendChild(note);
+        fetch('/api/play?videoId=' + encodeURIComponent(item.videoId) + '&title=' + encodeURIComponent(item.title) + '&artist=' + encodeURIComponent(item.subtitle) + '&thumbnailUrl=' + encodeURIComponent(item.thumbnailUrl), { method: 'POST' });
+        container.innerHTML = '<div style="padding:10px;text-align:center;color:#00E5FF;">Playing ' + item.title + ' on TV!</div>';
       };
       container.appendChild(div);
     });
@@ -803,42 +699,6 @@ textarea { width: 100%; height: 90px; background: rgba(0,0,0,0.5); border: 1px s
     <textarea name="cookie" placeholder="Paste SAPISID / Session Cookie here..."></textarea>
     <button type="submit" class="btn-primary">Connect Account to TV</button>
   </form>
-</div>
-</body>
-</html>
-""".trimIndent()
-
-    /**
-     * What a phone gets the moment it pairs: the two things a paired phone can do. The
-     * remote is the point of pairing from the player screen; the sign-in page is still one
-     * tap away, because a phone that paired to sign the TV in needs it.
-     */
-    private fun getPairedHtml(): String = """
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TUNE 13 TV • Paired</title>
-<style>
-* { box-sizing: border-box; padding: 0; margin: 0; }
-body { background: #08080B; color: #FFF; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
-.card { width: 100%; max-width: 420px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); border-radius: 24px; padding: 28px 24px; text-align: center; }
-.badge { width: 52px; height: 52px; border-radius: 50%; background: #FA2D48; margin: 0 auto 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
-h1 { font-size: 21px; font-weight: 800; margin-bottom: 8px; }
-p { font-size: 14px; color: #A0A0AB; line-height: 1.5; }
-a { display: block; height: 50px; line-height: 50px; border-radius: 14px; font-size: 16px; font-weight: bold; text-decoration: none; margin-top: 12px; }
-.primary { background: #FA2D48; color: #FFF; }
-.secondary { background: rgba(255,255,255,0.14); color: #FFF; }
-</style>
-</head>
-<body>
-<div class="card">
-  <div class="badge">♪</div>
-  <h1>Paired with the TV</h1>
-  <p>This phone can drive the TV while the player is open on it.</p>
-  <a class="primary" href="/remote">Open the remote</a>
-  <a class="secondary" href="/">Sign in to YouTube on the TV</a>
 </div>
 </body>
 </html>

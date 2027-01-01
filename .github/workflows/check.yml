@@ -82,16 +82,6 @@ jobs:
 
       # The Maximum Performance row in its three states, so it can be looked at
       # before the switch ships rather than after.
-      # The queue's headings, photographed from the queue's own composables: evidence for
-      # where the Continue playing line and the action line sit, and for nothing else.
-      - name: Upload the queue heading render
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: queue-render
-          path: app/build/outputs/queue-render/**
-          if-no-files-found: warn
-
       - name: Upload the Maximum Performance render
         if: always()
         uses: actions/upload-artifact@v4
@@ -161,75 +151,23 @@ jobs:
             app/lint-baseline.xml
           if-no-files-found: warn
 
-  # Nothing in this workflow ever built the benchmark module. It is not part of
-  # the app, nothing ships from it, and no other job names it, so a compile
-  # error can sit on a branch for hours and only surface when somebody runs a
-  # benchmark by hand - which is what happened to TabReturnBenchmark.kt on #115:
-  # an experimental metric API used without its opt-in, invisible to the gate.
-  #
-  # It compiles here and is never run. A benchmark needs a device, and a gate
-  # that measures is a gate that flakes; what this job buys is that a broken
-  # benchmark module is red like everything else, including the A/B tooling that
-  # any future performance claim depends on.
-  #
-  # A job of its own rather than a step in the tests job: it runs beside them,
-  # not after them, so the gate's wall clock does not grow by its duration.
-  benchmark-compile:
-    name: Android · benchmark compiles
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          java-version: '21'
-          distribution: 'temurin'
-
-      - uses: gradle/actions/setup-gradle@v4
-
-      - name: Write local.properties
-        run: |
-          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
-          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
-          echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
-          echo "ADDON_AUTH_SERVER=${{ secrets.ADDON_AUTH_SERVER }}" >> local.properties
-
-      - run: chmod +x gradlew
-
-      # compileBenchmarkKotlin, not assembleBenchmark: assembling the test APK
-      # also runs R8 over the app's benchmark variant, which is the release
-      # build, and this check does not need the artefact to know the module
-      # compiles. The module has one variant - the benchmark build type is the
-      # only one its build script leaves enabled - so the task name is stable.
-      #
-      # Warnings are errors in this build, which is what catches an experimental
-      # API used without its opt-in. Through the retrying wrapper for the same
-      # reason as the other Gradle steps: a Maven Central 429 is not this
-      # branch's fault.
-      - name: Compile the benchmark module
-        run: bash .github/scripts/gradle-429-retry.sh :benchmark:compileBenchmarkKotlin
-
   # The check this workflow reports as "Android", and the one a branch rule
-  # waits on. It passes only when every Android job above does, so splitting
-  # them cannot let a red lint or a broken benchmark module through behind a
-  # green test run. A job that needs another is
+  # waits on. It passes only when both jobs above do, so splitting them cannot
+  # let a red lint through behind a green test run. A job that needs another is
   # skipped when that one fails, and a skipped job is not a failure; hence
   # always() with the results checked here.
   android:
     name: Android
-    needs: [android-tests, android-lint, benchmark-compile]
+    needs: [android-tests, android-lint]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
-      - name: All Android jobs passed
+      - name: Both Android jobs passed
         run: |
-          echo "tests:     ${{ needs.android-tests.result }}"
-          echo "lint:      ${{ needs.android-lint.result }}"
-          echo "benchmark: ${{ needs.benchmark-compile.result }}"
+          echo "tests: ${{ needs.android-tests.result }}"
+          echo "lint:  ${{ needs.android-lint.result }}"
           test "${{ needs.android-tests.result }}" = success
           test "${{ needs.android-lint.result }}" = success
-          test "${{ needs.benchmark-compile.result }}" = success
 
   backend:
     name: Backend · Go

@@ -736,7 +736,6 @@
     <string name="karaoke_reason_32bit">32 บิตเท่านั้น (ต้องการ 64 บิต)</string>
     <string name="karaoke_reason_too_slow">ความเร็ว: %1$s เท่าของการเล่นด้วย %2$d เธรด (ต้องการ %3$s เท่า)</string>
     <string name="karaoke_reason_too_slow_untimed">ช้าเกินกว่าจะตามการเล่นทัน</string>
-    <string name="karaoke_setting_stem_model_missing">คาราโอเกะใช้เฉพาะเสียงร้อง: โมเดลสี่แทร็กยังใช้ไม่ได้</string>
     <string name="karaoke_enable_title">เปิดคาราโอเกะไหม</string>
     <string name="karaoke_enable_warning">Automix จะหยุดทำงานขณะเปิดคาราโอเกะ คาราโอเกะจะแยกเสียงแต่ละเพลงบนโทรศัพท์ของคุณขณะเล่น โทรศัพท์จึงอาจร้อน และอาจใช้งานไม่ได้บนโทรศัพท์ระดับกลางหรือระดับเริ่มต้น</string>
     <string name="karaoke_enable">เปิด</string>
@@ -2179,6 +2178,4 @@
     <string name="max_perf_note_hot">โทรศัพท์ร้อนอยู่ จึงปล่อยอัตรารีเฟรชไว้เหมือนเดิม</string>
     <string name="max_perf_note_storage">เหลือพื้นที่น้อย แต่ไม่ได้ทำให้การวาดช้าลง จึงไม่ได้ตัดอะไรออกเพราะเรื่องนี้</string>
     <string name="max_perf_owner">ตั้งค่าโดยประสิทธิภาพสูงสุด</string>
-    <string name="automix_same_album">มิกซ์เพลงในอัลบั้ม</string>
-    <string name="automix_same_album_subtitle">มิกซ์เพลงที่ต่อกันจากอัลบั้มเดียวกันด้วย แทนการเล่นแบบไม่มีช่องว่าง</string>
 </resources>

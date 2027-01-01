@@ -1447,7 +1447,6 @@
     <string name="karaoke_reason_32bit">Endast 32-bitars (kräver 64-bitars)</string>
     <string name="karaoke_reason_too_slow">Hastighet: %1$s× uppspelningen på %2$d trådar (kräver %3$s×)</string>
     <string name="karaoke_reason_too_slow_untimed">För långsam för att hänga med uppspelningen</string>
-    <string name="karaoke_setting_stem_model_missing">Karaoke kör bara sång: modellen för de fyra stämmorna är inte tillgänglig än</string>
     <string name="karaoke_enable_title">Slå på Karaoke?</string>
     <string name="karaoke_enable_warning">Automix stoppas medan Karaoke är på. Karaoke separerar varje låt på telefonen medan den spelas, så telefonen kan bli varm, och det kanske inte fungerar på mellanklass- eller budgettelefoner.</string>
     <string name="karaoke_enable">Slå på</string>
@@ -1986,6 +1985,4 @@
     <string name="max_perf_note_hot">Telefonen var varm, så uppdateringsfrekvensen lämnades som den var.</string>
     <string name="max_perf_note_storage">Lite plats kvar. Det gör inte ritandet långsammare, så inget skars bort för det.</string>
     <string name="max_perf_owner">Inställt av Maximal prestanda</string>
-    <string name="automix_same_album">Mixa albumspår</string>
-    <string name="automix_same_album_subtitle">Mixa även låtar i följd från samma album i stället för att spela dem utan uppehåll</string>
 </resources>

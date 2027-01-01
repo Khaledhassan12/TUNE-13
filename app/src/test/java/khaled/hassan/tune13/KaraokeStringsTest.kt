@@ -28,8 +28,6 @@ class KaraokeStringsTest {
         "karaoke_reason_32bit",
         "karaoke_reason_too_slow",
         "karaoke_reason_too_slow_untimed",
-        // The line for the one reason that is not the phone's: the stem model is not here.
-        "karaoke_setting_stem_model_missing",
     )
 
     private val reasons = keys.drop(1)

@@ -65,14 +65,6 @@ object KaraokeDevice {
     private val _shortfalls = MutableStateFlow<List<Shortfall>>(emptyList())
     val shortfalls: StateFlow<List<Shortfall>> = _shortfalls.asStateFlow()
 
-    /**
-     * The stem model is not on this phone and could not be fetched, so the four stems are out
-     * of reach here until a build can fetch them. Kept per version, like the verdict: a later
-     * release may carry the asset.
-     */
-    private val _stemModelMissing = MutableStateFlow(false)
-    val stemModelMissing: StateFlow<Boolean> = _stemModelMissing.asStateFlow()
-
     /** What [install] found wanting in the hardware; empty is [mayRun]. */
     private var hardware: List<Shortfall> = emptyList()
 
@@ -146,10 +138,6 @@ object KaraokeDevice {
         }
         _forceStems.value = stored.getBoolean(KEY_FORCE_STEMS, false)
         forceWarningSeen = stored.getBoolean(KEY_FORCE_WARNING, false)
-        // A fetch that failed under an older build is forgotten on the same terms as the
-        // verdict: a new version may be the one that carries the model.
-        _stemModelMissing.value = stored.getInt(KEY_VERSION, -1) == BuildConfig.VERSION_CODE &&
-            stored.getBoolean(KEY_STEM_MODEL_FAILED, false)
         stemThreads = if (timedHere) stored.getInt(KEY_THREADS, THREADS) else THREADS
         bestSpeed = stored.getFloat(KEY_SPEED, -1f).takeIf { timedHere && it > 0f }?.toDouble()
         bestThreads = if (timedHere) stored.getInt(KEY_SPEED_THREADS, THREADS) else THREADS
@@ -235,60 +223,22 @@ object KaraokeDevice {
         _unsupported.value = true
     }
 
-    /**
-     * The stem model could not be fetched ([AutomixModels] saw the download fail): Karaoke goes
-     * back to the vocals and stays there, rather than sitting at "getting ready" forever waiting
-     * for a model no release carries. For this version only: a later build may carry the asset.
-     */
-    fun markStemModelMissing() {
-        if (_stemModelMissing.value) return
-        Log.w(TAG, "the stem model could not be fetched: Karaoke goes back to the vocals")
-        _stemModelMissing.value = true
-        prefs?.edit()
-            ?.putBoolean(KEY_STEM_MODEL_FAILED, true)
-            ?.putInt(KEY_VERSION, BuildConfig.VERSION_CODE)
-            ?.apply()
-        settleEngine()
-    }
-
-    /** The stem model arrived after all: the four stems are back on the table. */
-    fun clearStemModelMissing() {
-        if (!_stemModelMissing.value) return
-        _stemModelMissing.value = false
-        prefs?.edit()?.putBoolean(KEY_STEM_MODEL_FAILED, false)?.apply()
-        settleEngine()
-    }
-
     private fun settleEngine() {
-        val engine = engineFor(mayRun, _verdict.value, _forceStems.value, _stemModelMissing.value)
+        val engine = engineFor(mayRun, _verdict.value, _forceStems.value)
         _engine.value = engine
         _vocalsOnly.value = engine == Engine.Vocals
-        _shortfalls.value = shortfallsFor(
-            engine,
-            hardware,
-            bestSpeed,
-            bestThreads,
-            _stemModelMissing.value,
-        )
+        _shortfalls.value = shortfallsFor(engine, hardware, bestSpeed, bestThreads)
     }
 
     /**
-     * The engine [mayRun], [verdict] and the phone's own state leave: the stems only where this
-     * phone passed every hardware check, was not timed too slow, and can actually get the stem
-     * model. Everything else runs the vocals alone, rather than Karaoke being turned off on it.
+     * The engine [mayRun] and [verdict] leave: the stems only where this phone passed every
+     * hardware check and was not timed too slow. Everything else runs the vocals alone,
+     * rather than Karaoke being turned off on it.
      */
-    internal fun engineFor(
-        mayRun: Boolean,
-        verdict: Verdict,
-        force: Boolean = false,
-        stemModelMissing: Boolean = false,
-    ): Engine = when {
+    internal fun engineFor(mayRun: Boolean, verdict: Verdict, force: Boolean = false): Engine = when {
         // A phone that was timed and couldn't keep up is never overridden: the measurement is
         // the one thing his say-so cannot answer, and running it anyway is what stalls a song.
         verdict == Verdict.TooSlow -> Engine.Vocals
-        // Nor is a model that cannot be fetched: the stems would wait on it forever. This one
-        // his say-so cannot answer either, because there is nothing to run.
-        stemModelMissing -> Engine.Vocals
         force || mayRun -> Engine.Stems
         else -> Engine.Vocals
     }
@@ -302,13 +252,8 @@ object KaraokeDevice {
         hardware: List<Shortfall>,
         bestSpeed: Double?,
         bestThreads: Int,
-        stemModelMissing: Boolean = false,
     ): List<Shortfall> = when {
         engine == Engine.Stems -> emptyList()
-        // With the model missing, no hardware check is to blame and a speed figure would name
-        // a cause that is not the cause: the row's own line says the model isn't here. A
-        // phone that also fails a check still says so, because that is true as well.
-        stemModelMissing -> hardware
         hardware.isNotEmpty() -> hardware
         else -> listOf(Shortfall.TooSlow(bestSpeed, bestThreads))
     }
@@ -374,7 +319,6 @@ object KaraokeDevice {
     private const val KEY_RULES = "rules"
     private const val KEY_FORCE_STEMS = "force_stems"
     private const val KEY_FORCE_WARNING = "force_warning"
-    private const val KEY_STEM_MODEL_FAILED = "stem_model_failed"
 
     /** The rules a stored verdict was reached by; raise it to have every phone timed again. */
     private const val RULES = 2
