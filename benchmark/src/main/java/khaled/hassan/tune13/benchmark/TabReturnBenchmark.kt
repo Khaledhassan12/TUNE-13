@@ -56,6 +56,10 @@ class TabReturnBenchmark {
         startupMode = StartupMode.COLD,
         iterations = 5,
         setupBlock = {
+            // The emulator's display sleeps between tests, and a sleeping screen
+            // has no app window to dump or tap.
+            device.wakeUp()
+            device.executeShellCommand("svc power stayon true")
             pressHome()
             startActivityAndWait()
             passOnboarding(this)
@@ -120,7 +124,14 @@ class TabReturnBenchmark {
         val out = java.io.ByteArrayOutputStream()
         val dumped = runCatching { scope.device.dumpWindowHierarchy(out) }.isSuccess
         val xml = out.toString("UTF-8").replace('\n', ' ')
-        error("$why. dumped=$dumped Screen: ${xml.take(3000)}")
+        // The app's own crash buffer, because a missing window is either a
+        // sleeping screen or a dead process and only this tells them apart.
+        val crash = runCatching { scope.device.executeShellCommand("logcat -d -b crash -t 200") }
+            .getOrDefault("").replace('\n', ' ')
+        val app = runCatching {
+            scope.device.executeShellCommand("logcat -d -t 400 | grep -iE 'tune13|AndroidRuntime' | tail -40")
+        }.getOrDefault("").replace('\n', ' ')
+        error("$why. dumped=$dumped Crash: ${crash.take(1500)} Log: ${app.take(1500)} Screen: ${xml.take(1500)}")
     }
 
     /** Taps a tab on the bar and waits for the page it opened to settle. */
