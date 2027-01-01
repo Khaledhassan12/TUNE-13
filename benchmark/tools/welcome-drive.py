@@ -59,8 +59,37 @@ def describe(xml, label):
     print("%s texts=%s descs=%s packages=%s" % (label, texts, descs, pkgs))
 
 
+def dismiss_system_dialogs(xml):
+    """Taps Wait on an "isn't responding" dialog, which otherwise covers the app.
+
+    The CI emulator ANRs its own launcher and system processes under a software
+    GPU; the dialog is the top window and nothing behind it can be seen or tapped
+    until it goes.
+    """
+    for fields in nodes(xml):
+        text = fields.get("text", "")
+        if "responding" in text:
+            wait = find(xml, text="Wait")
+            if wait and "cx" in wait:
+                print("DISMISS: %r, tapping Wait at (%d,%d)" % (text, wait["cx"], wait["cy"]))
+                tap(wait)
+                return True
+            close = find(xml, text="Close app")
+            if close and "cx" in close:
+                print("DISMISS: %r, tapping Close app at (%d,%d)" % (text, close["cx"], close["cy"]))
+                tap(close)
+                return True
+    return False
+
+
 def step(name, **match):
     xml = dump()
+    for _ in range(3):
+        if dismiss_system_dialogs(xml):
+            time.sleep(2.0)
+            xml = dump()
+        else:
+            break
     found = find(xml, **match)
     if found and "cx" in found:
         print("STEP %s -> found at (%d,%d)" % (name, found["cx"], found["cy"]))
