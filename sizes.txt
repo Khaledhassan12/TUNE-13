@@ -1,0 +1,4 @@
+watch APK inside the phone APK: 4540984 bytes
+release APK: 93238511 bytes
+published release before this change: 93246533 bytes
+delta: -8022 bytes

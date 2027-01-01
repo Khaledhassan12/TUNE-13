@@ -1,0 +1,4 @@
+the Wear OS row was present in the release build and was tapped
+row at: 392 1682
+the page says "No watch connected"
+screenshots: 05-home.png, 10-settings-top.png, 12-wear-row.png, 13-wear-page.png
