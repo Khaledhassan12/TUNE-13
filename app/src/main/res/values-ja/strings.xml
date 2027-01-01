@@ -2176,4 +2176,5 @@
     <string name="max_perf_owner">最大パフォーマンスによる設定</string>
     <string name="automix_same_album">アルバム曲をミックス</string>
     <string name="automix_same_album_subtitle">同じアルバムの連続した曲もギャップレス再生せずにミックスします</string>
+    <string name="liquid_glass_turned_off">Turned off by itself: the app stopped on a start while it was on. Turn it back on here if you want to try it.</string>
 </resources>
