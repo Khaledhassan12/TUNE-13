@@ -19,6 +19,7 @@ on:
           - "1"
           - "2"
           - "3"
+          - "4"
       screens:
         description: Optional comma-separated screen names, overriding the batch
         required: false
