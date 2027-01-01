@@ -86,7 +86,6 @@ internal class JankWatch(
             layoutNanos = median { it.layoutNanos },
             drawNanos = median { it.drawNanos },
             syncNanos = median { it.syncNanos },
-            commandNanos = median { it.commandNanos },
             gpuNanos = median { it.gpuNanos },
         )
     }

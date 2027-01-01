@@ -40,7 +40,6 @@ class JankReportTest {
                 layoutNanos = 2_000_000,
                 drawNanos = 9_000_000,
                 syncNanos = 1_000_000,
-                commandNanos = 1_000_000,
                 gpuNanos = 11_000_000,
             ),
         )

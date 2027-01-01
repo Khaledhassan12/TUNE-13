@@ -89,7 +89,6 @@ internal object JankSampler {
             layoutNanos = metrics.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION),
             drawNanos = metrics.getMetric(FrameMetrics.DRAW_DURATION),
             syncNanos = metrics.getMetric(FrameMetrics.SYNC_DURATION),
-            commandNanos = metrics.getMetric(FrameMetrics.COMMAND_DURATION),
             gpuNanos = metrics.getMetric(FrameMetrics.GPU_DURATION),
         )
         val jank = rule.add(metrics.getMetric(FrameMetrics.TOTAL_DURATION), stages) ?: return

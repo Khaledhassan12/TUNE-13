@@ -21,18 +21,16 @@ internal data class FrameStages(
     val layoutNanos: Long,
     val drawNanos: Long,
     val syncNanos: Long,
-    val commandNanos: Long,
     val gpuNanos: Long,
 ) {
 
     /** One line for the report, in milliseconds, in a fixed order to read down. */
     fun describe(): String = "layout " + ms(layoutNanos) + " ms, draw " + ms(drawNanos) +
-        " ms, sync " + ms(syncNanos) + " ms, command " + ms(commandNanos) +
-        " ms, gpu " + ms(gpuNanos) + " ms"
+        " ms, sync " + ms(syncNanos) + " ms, gpu " + ms(gpuNanos) + " ms"
 
     companion object {
         /** A frame with no breakdown: not zero time, but nothing measured. */
-        val NONE = FrameStages(0, 0, 0, 0, 0)
+        val NONE = FrameStages(0, 0, 0, 0)
 
         private const val NANOS_PER_MS = 1_000_000L
 
