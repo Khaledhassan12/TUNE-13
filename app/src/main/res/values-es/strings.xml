@@ -2178,4 +2178,5 @@
     <string name="max_perf_owner">Ajustado por Máximo rendimiento</string>
     <string name="automix_same_album">Mezclar pistas del álbum</string>
     <string name="automix_same_album_subtitle">Mezclar también canciones seguidas del mismo álbum en lugar de reproducirlas sin pausas</string>
+    <string name="liquid_glass_turned_off">Turned off by itself: the app stopped on a start while it was on. Turn it back on here if you want to try it.</string>
 </resources>
