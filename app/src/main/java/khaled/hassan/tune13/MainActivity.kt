@@ -78,6 +78,7 @@ import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
 import khaled.hassan.tune13.data.listentogether.ServerConnectionState
 import khaled.hassan.tune13.ui.components.SongRecognitionDialog
+import khaled.hassan.tune13.ui.components.glassBackdropReady
 import khaled.hassan.tune13.ui.components.TabKeepAlive
 import khaled.hassan.tune13.ui.components.VoiceSearchAlert
 import khaled.hassan.tune13.ui.components.rememberVoiceSearch
@@ -101,6 +102,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -689,6 +691,18 @@ private fun Tune13App(
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val glassSamplesBackdrop = glassActive && !reduceDynamicBlur
+    // The start guard's other half: a glass surface may only sample a backdrop that
+    // has been recorded. The recording happens in a draw pass, so the flag is raised
+    // two frames after sampling starts and lowered the moment it stops, which leaves
+    // the bar solid rather than see-through in between.
+    LaunchedEffect(glassSamplesBackdrop) {
+        glassBackdropReady.value = false
+        if (glassSamplesBackdrop) {
+            withFrameNanos { }
+            withFrameNanos { }
+            glassBackdropReady.value = true
+        }
+    }
     // What folds [GlassNavBar] between its expanded and inline shapes. Held here
     // rather than inside the bar because the page's scroll is what drives it,
     // and the page is a sibling of the bar rather than a child.
@@ -3585,7 +3599,12 @@ private fun Tune13App(
                         // which is the rule [coveredByPlayer] keeps for the
                         // player. On the way in and out it draws at the page's
                         // own fade.
-                        .alpha(tabAlpha)
+                        //
+                        // At full strength there is nothing to fade, so no alpha layer is
+                        // asked for at all: a graphics layer here would sit between the
+                        // page and the haze source the glass samples, which is the extra
+                        // wrapper this host must never leave in the draw path.
+                        .then(if (tabAlpha < 1f) Modifier.alpha(tabAlpha) else Modifier)
                         .drawWithContent { if (tabAlpha > 0f) drawContent() },
                 ) { tab ->
                     CompositionLocalProvider(
