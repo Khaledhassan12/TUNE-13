@@ -14,12 +14,18 @@ import kotlin.test.assertNotEquals
  */
 class AlbumSequentialTest {
 
-    private fun sibling(albumId: String, title: String) = TransitionTrackInfo(
+    /**
+     * One track of an album. The album's own name and artist are part of the
+     * identity the planner reads, not just its id: two tracks that share a name
+     * and an artist but not an id are still the same album, which is exactly why
+     * the different-album case below changes all three.
+     */
+    private fun track(albumId: String, album: String, title: String) = TransitionTrackInfo(
         id = title,
         durationMs = 200_000,
         title = title,
         artist = "The Album Artist",
-        album = "One Album",
+        album = album,
         albumId = albumId,
     )
 
@@ -38,7 +44,7 @@ class AlbumSequentialTest {
 
     @Test
     fun anAlbumPlayedThroughIsGapless() {
-        val plan = plan(sibling("album-1", "One"), sibling("album-1", "Two"), albumSequential = true)
+        val plan = plan(track("album-1", "One Album", "One"), track("album-1", "One Album", "Two"), albumSequential = true)
 
         assertEquals(TransitionStyle.GAPLESS, plan.transitionStyle)
         // A near-instant handoff, not a mix: the same 0.12s the planner's album
@@ -48,14 +54,14 @@ class AlbumSequentialTest {
 
     @Test
     fun theSameTwoTracksBlendWhenTheSwitchIsOff() {
-        val plan = plan(sibling("album-1", "One"), sibling("album-1", "Two"), albumSequential = false)
+        val plan = plan(track("album-1", "One Album", "One"), track("album-1", "One Album", "Two"), albumSequential = false)
 
         assertNotEquals(TransitionStyle.GAPLESS, plan.transitionStyle)
     }
 
     @Test
     fun twoDifferentAlbumsAreNeverGapless() {
-        val plan = plan(sibling("album-1", "One"), sibling("album-2", "Two"), albumSequential = true)
+        val plan = plan(track("album-1", "One Album", "One"), track("album-2", "Another Album", "Two"), albumSequential = true)
 
         assertNotEquals(TransitionStyle.GAPLESS, plan.transitionStyle)
     }
