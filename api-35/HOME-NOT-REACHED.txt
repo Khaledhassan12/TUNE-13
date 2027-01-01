@@ -1,0 +1,4 @@
+The app never reached its own home screen.
+Marker looked for: Sign in to YouTube Music|Sign in with Google|Identify the song playing|Your luck today
+Last screen dumped: audit-runtime/api-35/ui/_home-check.xml
+Every phase that needs the home screen was skipped.

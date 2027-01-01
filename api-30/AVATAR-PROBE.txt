@@ -1,0 +1,5 @@
+PORTRAIT ONLY: the avatar opens its sheet in portrait and does not in landscape. Landscape users cannot reach it, and the geometry and the tap target are the same bug.
+
+portrait opened: yes   landscape opened: no
+switch_account geometry: portrait=HAS-GEOMETRY  landscape=ZERO-WIDTH
+detail: AVATAR-portrait.txt, AVATAR-landscape.txt

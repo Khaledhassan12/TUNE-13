@@ -1,0 +1,23 @@
+switch_account geometry, landscape
+verdict: ZERO-WIDTH
+detail: own: Switch account | View | 0,0,0,0 | parent:  | View | 2039,84,2072,216
+nodes labelled Switch account in the tree: 1
+note: uiautomator's dump exposes one rect per node (boundsInScreen). boundsInWindow is not in the format, so clipping is inferred from the ancestor chain below.
+
+node and ancestor chain (label | class | l,t,r,b):
+  Switch account | View | 0,0,0,0
+   | View | 2039,84,2072,216
+   | View | 2038,83,2072,215
+   | View | 2038,83,2072,215
+   | View | 0,0,2072,1080
+   | View | 0,0,2072,1080
+   | ComposeView | 0,0,2072,1080
+   | FrameLayout | 0,0,2072,1080
+   | LinearLayout | 0,0,2072,1080
+   | FrameLayout | 0,0,2072,1080
+   | LinearLayout | 0,0,2072,1080
+   | FrameLayout | 0,0,2072,1080
+  --
+
+tree: audit-runtime/api-30/ui/80-avatar-landscape-before.xml
+screenshot: 80-avatar-landscape-before.png

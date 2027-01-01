@@ -1,0 +1,6 @@
+ref: main
+commit: b2137d0abdb2186605340ea36dd588bf02299b3b
+commit_date: 2027-01-01T14:45:17+02:00
+run: https://github.com/Khaledhassan12/TUNE-13/actions/runs/53140578606
+apk: app-dev-x86_64-debug.apk
+abi: x86_64

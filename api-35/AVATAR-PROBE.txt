@@ -1,0 +1,5 @@
+OPENS IN NEITHER: portrait=no landscape=no. Either the avatar is not a control or the tap never lands on it. Read AVATAR-portrait.txt and AVATAR-landscape.txt before concluding anything.
+
+portrait opened: no   landscape opened: no
+switch_account geometry: portrait=INCONCLUSIVE  landscape=INCONCLUSIVE
+detail: AVATAR-portrait.txt, AVATAR-landscape.txt

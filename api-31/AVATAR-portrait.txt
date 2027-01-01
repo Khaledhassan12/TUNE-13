@@ -1,0 +1,54 @@
+== avatar probe: portrait
+tap point: 977,218 (tree label 'Switch account')
+sheet opened: yes
+labels added to the tree after the tap: AUDIO QUALITY;Account & integrations;Back;Connect to PC;Direct Source Stream;IN USE;Kha Led Hassan;Listen together;Lossless;Not signed in;Off;On Wi-Fi;Plays the song from its best source straight away instead of;Privacy policy;Settings;Share a code and play the same music, in time;Sound quality while you're on Wi-Fi;Sources;The person who made Tune 13, and what it's built with;What Tune 13 sends, and what it keeps on your phone;Where the audio comes from, and in what order;
+before: audit-runtime/api-31/ui/80-avatar-portrait-before.xml
+after:  audit-runtime/api-31/ui/81-avatar-portrait-after.xml
+screenshots: 80-avatar-portrait-before.png, 81-avatar-portrait-after.png
+
+-- labels before
+  Bright, upbeat songs to lift the day.
+  Energize
+  Explore
+  Feel Good
+  Feel good
+  Home
+  Identify the song playing
+  Library
+  Mood for You
+  Nothing to suggest so far. Put something on and I’ll catch u
+  Party
+  Podcasts
+  Search
+  Sign in to YouTube Music
+  Sign in with Google
+  Switch account
+  Top Picks for You
+  Workout
+  Your luck today
+-- labels after
+  AUDIO QUALITY
+  Account & integrations
+  Back
+  Connect to PC
+  Direct Source Stream
+  Explore
+  Home
+  IN USE
+  Kha Led Hassan
+  Library
+  Listen together
+  Lossless
+  Not signed in
+  Off
+  On Wi-Fi
+  Plays the song from its best source straight away instead of
+  Privacy policy
+  Search
+  Settings
+  Share a code and play the same music, in time
+  Sound quality while you're on Wi-Fi
+  Sources
+  The person who made Tune 13, and what it's built with
+  What Tune 13 sends, and what it keeps on your phone
+  Where the audio comes from, and in what order

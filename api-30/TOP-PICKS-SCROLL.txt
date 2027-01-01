@@ -1,0 +1,29 @@
+NOT REPRODUCED: no zero-bounds nodes on either dump
+
+== Top Picks scroll test
+before: audit-runtime/api-30/ui/70-top-picks-before.xml
+after:  audit-runtime/api-30/ui/71-top-picks-after.xml
+screenshots: 70-top-picks-before.png, 71-top-picks-after.png
+
+zero-bounds before:
+zero-bounds after:
+
+gained real bounds after the scroll:
+still zero after the scroll:
+newly zero after the scroll:
+
+== every node, before
+Apps list | View | 515,1740,565,1757 |clickable
+Friday, Jan 1 | TextView | 325,167,756,478 |clickable
+Messages | TextView | 239,1757,440,1972 |clickable
+Chrome | TextView | 641,1757,842,1972 |clickable
+Search | FrameLayout | 52,2006,1028,2072 |clickable
+Voice search | View | 865,2006,1019,2072 |clickable
+
+== every node, after
+Apps list | View | 515,1740,565,1757 |clickable
+Friday, Jan 1 | TextView | 325,167,756,478 |clickable
+Messages | TextView | 239,1757,440,1972 |clickable
+Chrome | TextView | 641,1757,842,1972 |clickable
+Search | FrameLayout | 52,2006,1028,2072 |clickable
+Voice search | View | 865,2006,1019,2072 |clickable

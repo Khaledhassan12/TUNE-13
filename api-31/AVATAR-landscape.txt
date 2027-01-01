@@ -1,0 +1,26 @@
+== avatar probe: landscape
+tap point: 0,0 (tree label 'Switch account')
+sheet opened: no
+labels added to the tree after the tap: none
+before: audit-runtime/api-31/ui/80-avatar-landscape-before.xml
+after:  audit-runtime/api-31/ui/81-avatar-landscape-after.xml
+screenshots: 80-avatar-landscape-before.png, 81-avatar-landscape-after.png
+
+-- labels before
+  Explore
+  Home
+  Identify the song playing
+  Library
+  Search
+  Sign in to YouTube Music
+  Sign in with Google
+  Switch account
+-- labels after
+  Explore
+  Home
+  Identify the song playing
+  Library
+  Search
+  Sign in to YouTube Music
+  Sign in with Google
+  Switch account

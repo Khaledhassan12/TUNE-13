@@ -1,0 +1,13 @@
+Accessibility tree while onboarding page 1 is on screen
+api: 30   captured: 2027-01-01T13:00:38Z
+
+Home-screen nodes still exposed behind the overlay:
+  none
+
+Overlay nodes:
+What should we call you? | TextView | 88,1548,592,1604 |
+Friends see this when you Listen Together. You can change it | TextView | 88,1841,992,1933 |
+Next | TextView | 491,2059,589,2072 |
+
+Every exposed node marked clickable while the overlay is up:
+  none

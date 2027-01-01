@@ -1,0 +1,23 @@
+NOT REPRODUCED: no zero-bounds nodes on either dump
+
+== Top Picks scroll test
+before: audit-runtime/api-35/ui/70-top-picks-before.xml
+after:  audit-runtime/api-35/ui/71-top-picks-after.xml
+screenshots: 70-top-picks-before.png, 71-top-picks-after.png
+
+zero-bounds before:
+zero-bounds after:
+
+gained real bounds after the scroll:
+still zero after the scroll:
+newly zero after the scroll:
+
+== every node, before
+Pixel Launcher isn't responding | TextView | 137,1033,943,1100 |
+Close app | Button | 71,1141,1009,1273 |clickable
+Wait | Button | 71,1273,1009,1405 |clickable
+
+== every node, after
+Pixel Launcher isn't responding | TextView | 137,1033,943,1100 |
+Close app | Button | 71,1141,1009,1273 |clickable
+Wait | Button | 71,1273,1009,1405 |clickable

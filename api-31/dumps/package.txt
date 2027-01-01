@@ -1,0 +1,745 @@
+Activity Resolver Table:
+  Full MIME Types:
+      application/x-ogg:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 83b6f71
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "audio"
+          StaticType: "application/ogg"
+          StaticType: "application/x-ogg"
+          StaticType: "application/x-flac"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      application/ogg:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 83b6f71
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "audio"
+          StaticType: "application/ogg"
+          StaticType: "application/x-ogg"
+          StaticType: "application/x-flac"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      audio/*:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 83b6f71
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "audio"
+          StaticType: "application/ogg"
+          StaticType: "application/x-ogg"
+          StaticType: "application/x-flac"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        e9b4ba2 khaled.hassan.tune13.dev/androidx.media3.session.BluetoothValidationActivity filter a76c033
+          Action: "android.intent.action.VIEW"
+          Scheme: "content"
+          Authority: "media": -1
+          Path: "PatternMatcher{PREFIX: /internal/audio/media/}"
+          StaticType: "audio"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      text/plain:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 1e05918
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "text/plain"
+      application/x-flac:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 83b6f71
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "audio"
+          StaticType: "application/ogg"
+          StaticType: "application/x-ogg"
+          StaticType: "application/x-flac"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+  Base MIME Types:
+      text:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 1e05918
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "text/plain"
+      application:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 83b6f71
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "audio"
+          StaticType: "application/ogg"
+          StaticType: "application/x-ogg"
+          StaticType: "application/x-flac"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 83b6f71
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "audio"
+          StaticType: "application/ogg"
+          StaticType: "application/x-ogg"
+          StaticType: "application/x-flac"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 83b6f71
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "audio"
+          StaticType: "application/ogg"
+          StaticType: "application/x-ogg"
+          StaticType: "application/x-flac"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+  Wild MIME Types:
+      audio:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 83b6f71
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "audio"
+          StaticType: "application/ogg"
+          StaticType: "application/x-ogg"
+          StaticType: "application/x-flac"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        e9b4ba2 khaled.hassan.tune13.dev/androidx.media3.session.BluetoothValidationActivity filter a76c033
+          Action: "android.intent.action.VIEW"
+          Scheme: "content"
+          Authority: "media": -1
+          Path: "PatternMatcher{PREFIX: /internal/audio/media/}"
+          StaticType: "audio"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+  Schemes:
+      tune13:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter d58168a
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "tune13"
+          Authority: "party": -1
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter e1bd4fb
+          Action: "android.nfc.action.NDEF_DISCOVERED"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "tune13"
+          Authority: "party": -1
+      file:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 83b6f71
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "audio"
+          StaticType: "application/ogg"
+          StaticType: "application/x-ogg"
+          StaticType: "application/x-flac"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+      http:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 552b239
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "music.youtube.com": -1
+          Path: "PatternMatcher{PREFIX: /watch}"
+          Path: "PatternMatcher{PREFIX: /playlist}"
+          Path: "PatternMatcher{PREFIX: /browse}"
+          Path: "PatternMatcher{PREFIX: /channel}"
+          Path: "PatternMatcher{PREFIX: /search}"
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 799707e
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "youtu.be": -1
+      https:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 552b239
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "music.youtube.com": -1
+          Path: "PatternMatcher{PREFIX: /watch}"
+          Path: "PatternMatcher{PREFIX: /playlist}"
+          Path: "PatternMatcher{PREFIX: /browse}"
+          Path: "PatternMatcher{PREFIX: /channel}"
+          Path: "PatternMatcher{PREFIX: /search}"
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 799707e
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "http"
+          Scheme: "https"
+          Authority: "youtu.be": -1
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter c0f79df
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "https"
+          Authority: "khaledhassan12.github.io": -1
+          Path: "PatternMatcher{GLOB: /invite/......}"
+          AutoVerify=true
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter b33062c
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "https"
+          Authority: "khaledhassan12.github.io": -1
+          Path: "PatternMatcher{PREFIX: /invite/}"
+          AutoVerify=true
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 2a338f5
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.BROWSABLE"
+          Scheme: "https"
+          Authority: "bitchord.kushagrasingh.in": -1
+          Path: "PatternMatcher{GLOB: /invite/......}"
+      content:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 83b6f71
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "audio"
+          StaticType: "application/ogg"
+          StaticType: "application/x-ogg"
+          StaticType: "application/x-flac"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        e9b4ba2 khaled.hassan.tune13.dev/androidx.media3.session.BluetoothValidationActivity filter a76c033
+          Action: "android.intent.action.VIEW"
+          Scheme: "content"
+          Authority: "media": -1
+          Path: "PatternMatcher{PREFIX: /internal/audio/media/}"
+          StaticType: "audio"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+  Non-Data Actions:
+      android.intent.action.MAIN:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 6ed5332
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.APP_MUSIC"
+        fa91156 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherPixelNeonViolet filter cc8c5d7
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        90deec4 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherPixelNeonCyan filter 94691ad
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        c3cece2 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherPixelNeonSilver filter ee9e873
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        a5d3330 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherSamsungNeonViolet filter 6679ba9
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        940f52e khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherSamsungNeonCyan filter af098cf
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        61a525c khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherSamsungNeonSilver filter d754965
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        6b363a khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherNeonViolet filter 307f2eb
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        3283848 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherNeonCyan filter 8f616e1
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        ec67c06 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherNeonSilver filter 6f0d2c7
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        1ac90f4 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherPixelGlassClearDark filter b5c401d
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        53e5292 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherPixelGlassClear filter 79dd463
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        c7bc860 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherPixelGlassDark filter 201c119
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        5eb05de khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherPixelGlass filter 88f53bf
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        5450a8c khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherSamsungGlassClearDark filter be455d5
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        a1da1ea khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherSamsungGlassClear filter aef6cdb
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        77e4378 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherSamsungGlassDark filter 217a51
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        d2bf2b6 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherSamsungGlass filter e6dfbb7
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        e101f24 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherGlassClearDark filter 326a8d
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        7fc8442 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherGlassClear filter 3dc9c53
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        7c20990 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherGlassDark filter 1e82289
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        952a28e khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherGlassLight filter d8aaaaf
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        6662ebc khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherMonochrome filter d275e45
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        6da599a khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherMono filter 96142cb
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        4c57aa8 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherWhite filter 96499c1
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        2f47566 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherGold filter bf40a7
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        f4b9954 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherEmeraldGlow filter 6e010fd
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        34281f2 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherTealLight filter a154043
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        b72f6c0 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherVioletLight filter fa1bff9
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        3f2cb3e khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherCrimson filter 8419d9f
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        9f0beec khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherGoldEmerald filter c3562b5
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        3cc5d4a khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherSunset filter 3ac74bb
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        fa0ddd8 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherTeal filter 8267531
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        4fb0416 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherClassic filter 923a197
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+        131ff84 khaled.hassan.tune13.dev/khaled.hassan.tune13.LauncherDefault filter 23c336d
+          Action: "android.intent.action.MAIN"
+          Category: "android.intent.category.LAUNCHER"
+      android.intent.action.MUSIC_PLAYER:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter d11d883
+          Action: "android.intent.action.MUSIC_PLAYER"
+          Category: "android.intent.category.DEFAULT"
+          Category: "android.intent.category.APP_MUSIC"
+      android.media.action.MEDIA_PLAY_FROM_SEARCH:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 8e34a00
+          Action: "android.media.action.MEDIA_PLAY_FROM_SEARCH"
+          Category: "android.intent.category.DEFAULT"
+
+  MIME Typed Actions:
+      android.intent.action.SEND:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 1e05918
+          Action: "android.intent.action.SEND"
+          Category: "android.intent.category.DEFAULT"
+          StaticType: "text/plain"
+      android.intent.action.VIEW:
+        e9a5f3d khaled.hassan.tune13.dev/khaled.hassan.tune13.MainActivity filter 83b6f71
+          Action: "android.intent.action.VIEW"
+          Category: "android.intent.category.DEFAULT"
+          Scheme: "content"
+          Scheme: "file"
+          StaticType: "audio"
+          StaticType: "application/ogg"
+          StaticType: "application/x-ogg"
+          StaticType: "application/x-flac"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+        e9b4ba2 khaled.hassan.tune13.dev/androidx.media3.session.BluetoothValidationActivity filter a76c033
+          Action: "android.intent.action.VIEW"
+          Scheme: "content"
+          Authority: "media": -1
+          Path: "PatternMatcher{PREFIX: /internal/audio/media/}"
+          StaticType: "audio"
+          mPriority=0, mOrder=0, mHasStaticPartialTypes=true, mHasDynamicPartialTypes=false
+
+Receiver Resolver Table:
+  Non-Data Actions:
+      android.intent.action.BATTERY_OKAY:
+        a5651b4 khaled.hassan.tune13.dev/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy filter 8ddd1dd
+          Action: "android.intent.action.BATTERY_OKAY"
+          Action: "android.intent.action.BATTERY_LOW"
+      android.intent.action.ACTION_POWER_DISCONNECTED:
+        4da9ec6 khaled.hassan.tune13.dev/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy filter 9a1e87
+          Action: "android.intent.action.ACTION_POWER_CONNECTED"
+          Action: "android.intent.action.ACTION_POWER_DISCONNECTED"
+      androidx.profileinstaller.action.SAVE_PROFILE:
+        a602838 khaled.hassan.tune13.dev/androidx.profileinstaller.ProfileInstallReceiver filter de1b777
+          Action: "androidx.profileinstaller.action.SAVE_PROFILE"
+      android.intent.action.DEVICE_STORAGE_LOW:
+        a51e152 khaled.hassan.tune13.dev/androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy filter ef01c23
+          Action: "android.intent.action.DEVICE_STORAGE_LOW"
+          Action: "android.intent.action.DEVICE_STORAGE_OK"
+      android.net.conn.CONNECTIVITY_CHANGE:
+        ae0d520 khaled.hassan.tune13.dev/androidx.work.impl.background.systemalarm.ConstraintProxy$NetworkStateProxy filter 96aaed9
+          Action: "android.net.conn.CONNECTIVITY_CHANGE"
+      android.intent.action.DEVICE_STORAGE_OK:
+        a51e152 khaled.hassan.tune13.dev/androidx.work.impl.background.systemalarm.ConstraintProxy$StorageNotLowProxy filter ef01c23
+          Action: "android.intent.action.DEVICE_STORAGE_LOW"
+          Action: "android.intent.action.DEVICE_STORAGE_OK"
+      androidx.profileinstaller.action.INSTALL_PROFILE:
+        a602838 khaled.hassan.tune13.dev/androidx.profileinstaller.ProfileInstallReceiver filter a826011
+          Action: "androidx.profileinstaller.action.INSTALL_PROFILE"
+      android.intent.action.BATTERY_LOW:
+        a5651b4 khaled.hassan.tune13.dev/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryNotLowProxy filter 8ddd1dd
+          Action: "android.intent.action.BATTERY_OKAY"
+          Action: "android.intent.action.BATTERY_LOW"
+      android.intent.action.TIMEZONE_CHANGED:
+        888c09e khaled.hassan.tune13.dev/androidx.work.impl.background.systemalarm.RescheduleReceiver filter 51e577f
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.TIME_SET"
+          Action: "android.intent.action.TIMEZONE_CHANGED"
+      android.intent.action.TIME_SET:
+        888c09e khaled.hassan.tune13.dev/androidx.work.impl.background.systemalarm.RescheduleReceiver filter 51e577f
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.TIME_SET"
+          Action: "android.intent.action.TIMEZONE_CHANGED"
+      androidx.profileinstaller.action.SKIP_FILE:
+        a602838 khaled.hassan.tune13.dev/androidx.profileinstaller.ProfileInstallReceiver filter ee4576
+          Action: "androidx.profileinstaller.action.SKIP_FILE"
+      androidx.profileinstaller.action.BENCHMARK_OPERATION:
+        a602838 khaled.hassan.tune13.dev/androidx.profileinstaller.ProfileInstallReceiver filter c0b8fe4
+          Action: "androidx.profileinstaller.action.BENCHMARK_OPERATION"
+      khaled.hassan.tune13.debug.VERIFY_DOWNLOAD_DEATH_TEST:
+        d918ff0 khaled.hassan.tune13.dev/khaled.hassan.tune13.download.DownloadTestReceiver filter 4759969
+          Action: "khaled.hassan.tune13.debug.SEED_DOWNLOAD_DEATH_TEST"
+          Action: "khaled.hassan.tune13.debug.VERIFY_DOWNLOAD_DEATH_TEST"
+          Action: "khaled.hassan.tune13.debug.CLEAN_DOWNLOAD_DEATH_TEST"
+      android.intent.action.BOOT_COMPLETED:
+        888c09e khaled.hassan.tune13.dev/androidx.work.impl.background.systemalarm.RescheduleReceiver filter 51e577f
+          Action: "android.intent.action.BOOT_COMPLETED"
+          Action: "android.intent.action.TIME_SET"
+          Action: "android.intent.action.TIMEZONE_CHANGED"
+      android.intent.action.ACTION_POWER_CONNECTED:
+        4da9ec6 khaled.hassan.tune13.dev/androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy filter 9a1e87
+          Action: "android.intent.action.ACTION_POWER_CONNECTED"
+          Action: "android.intent.action.ACTION_POWER_DISCONNECTED"
+      android.appwidget.action.APPWIDGET_UPDATE:
+        317bb1c khaled.hassan.tune13.dev/khaled.hassan.tune13.widget.MediaWidgetSquare filter fc56325
+          Action: "android.appwidget.action.APPWIDGET_UPDATE"
+        edeacfa khaled.hassan.tune13.dev/khaled.hassan.tune13.widget.MediaWidgetWide filter e002ab
+          Action: "android.appwidget.action.APPWIDGET_UPDATE"
+        b736d08 khaled.hassan.tune13.dev/khaled.hassan.tune13.widget.MediaWidgetPill filter 78e0ca1
+          Action: "android.appwidget.action.APPWIDGET_UPDATE"
+      khaled.hassan.tune13.debug.SEED_DOWNLOAD_DEATH_TEST:
+        d918ff0 khaled.hassan.tune13.dev/khaled.hassan.tune13.download.DownloadTestReceiver filter 4759969
+          Action: "khaled.hassan.tune13.debug.SEED_DOWNLOAD_DEATH_TEST"
+          Action: "khaled.hassan.tune13.debug.VERIFY_DOWNLOAD_DEATH_TEST"
+          Action: "khaled.hassan.tune13.debug.CLEAN_DOWNLOAD_DEATH_TEST"
+      androidx.work.diagnostics.REQUEST_DIAGNOSTICS:
+        6bc48aa khaled.hassan.tune13.dev/androidx.work.impl.diagnostics.DiagnosticsReceiver filter 9caec9b
+          Action: "androidx.work.diagnostics.REQUEST_DIAGNOSTICS"
+      androidx.work.impl.background.systemalarm.UpdateProxies:
+        7ce234c khaled.hassan.tune13.dev/androidx.work.impl.background.systemalarm.ConstraintProxyUpdateReceiver filter a4e5f95
+          Action: "androidx.work.impl.background.systemalarm.UpdateProxies"
+      android.intent.action.MEDIA_BUTTON:
+        b067fee khaled.hassan.tune13.dev/androidx.media3.session.MediaButtonReceiver filter cd32c8f
+          Action: "android.intent.action.MEDIA_BUTTON"
+      khaled.hassan.tune13.debug.CLEAN_DOWNLOAD_DEATH_TEST:
+        d918ff0 khaled.hassan.tune13.dev/khaled.hassan.tune13.download.DownloadTestReceiver filter 4759969
+          Action: "khaled.hassan.tune13.debug.SEED_DOWNLOAD_DEATH_TEST"
+          Action: "khaled.hassan.tune13.debug.VERIFY_DOWNLOAD_DEATH_TEST"
+          Action: "khaled.hassan.tune13.debug.CLEAN_DOWNLOAD_DEATH_TEST"
+
+Service Resolver Table:
+  Schemes:
+      wear:
+        7480049 khaled.hassan.tune13.dev/khaled.hassan.tune13.wear.WearCommandService filter b348d4e
+          Action: "com.google.android.gms.wearable.MESSAGE_RECEIVED"
+          Scheme: "wear"
+          Authority: "": -1 WILD
+          Path: "PatternMatcher{PREFIX: /tune13/command}"
+        7480049 khaled.hassan.tune13.dev/khaled.hassan.tune13.wear.WearCommandService filter c21e6f
+          Action: "com.google.android.gms.wearable.CHANNEL_EVENT"
+          Scheme: "wear"
+          Authority: "": -1 WILD
+          Path: "PatternMatcher{PREFIX: /tune13/stream}"
+
+  Non-Data Actions:
+      android.nfc.cardemulation.action.HOST_APDU_SERVICE:
+        51bec4d khaled.hassan.tune13.dev/khaled.hassan.tune13.data.listentogether.JamTapHostService filter f714302 permission android.permission.BIND_NFC_SERVICE
+          Action: "android.nfc.cardemulation.action.HOST_APDU_SERVICE"
+      androidx.media3.session.MediaSessionService:
+        b305413 khaled.hassan.tune13.dev/khaled.hassan.tune13.playback.PlaybackService filter 6e3c650
+          Action: "androidx.media3.session.MediaLibraryService"
+          Action: "androidx.media3.session.MediaSessionService"
+          Action: "android.media.browse.MediaBrowserService"
+      androidx.media3.session.MediaLibraryService:
+        b305413 khaled.hassan.tune13.dev/khaled.hassan.tune13.playback.PlaybackService filter 6e3c650
+          Action: "androidx.media3.session.MediaLibraryService"
+          Action: "androidx.media3.session.MediaSessionService"
+          Action: "android.media.browse.MediaBrowserService"
+      android.service.quicksettings.action.QS_TILE:
+        c6f77c khaled.hassan.tune13.dev/khaled.hassan.tune13.widget.PlaybackTile filter a075805 permission android.permission.BIND_QUICK_SETTINGS_TILE
+          Action: "android.service.quicksettings.action.QS_TILE"
+      android.media.browse.MediaBrowserService:
+        b305413 khaled.hassan.tune13.dev/khaled.hassan.tune13.playback.PlaybackService filter 6e3c650
+          Action: "androidx.media3.session.MediaLibraryService"
+          Action: "androidx.media3.session.MediaSessionService"
+          Action: "android.media.browse.MediaBrowserService"
+
+Domain verification status:
+  khaled.hassan.tune13.dev:
+    ID: 411297b9-2b2f-4978-ab25-7fa0101d212a
+    Signatures: [E6:1F:25:2C:BE:09:FC:A8:22:59:50:C7:A8:58:03:F8:D5:3E:03:FC:AB:06:0D:2E:A6:5D:78:01:80:20:8F:92]
+    Domain verification state:
+      khaledhassan12.github.io: none
+    User all:
+      Verification link handling allowed: true
+      Selection state:
+        Disabled:
+          bitchord.kushagrasingh.in
+          youtu.be
+          music.youtube.com
+          khaledhassan12.github.io
+
+Permissions:
+  Permission [khaled.hassan.tune13.dev.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION] (7019ea7):
+    sourcePackage=khaled.hassan.tune13.dev
+    uid=10145 gids=[] type=0 prot=signature
+    perm=PermissionInfo{6319f54 khaled.hassan.tune13.dev.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION}
+
+Registered ContentProviders:
+  khaled.hassan.tune13.dev/org.jetbrains.compose.resources.AndroidContextProvider:
+    Provider{a49efd khaled.hassan.tune13.dev/org.jetbrains.compose.resources.AndroidContextProvider}
+  khaled.hassan.tune13.dev/androidx.core.content.FileProvider:
+    Provider{336f7f2 khaled.hassan.tune13.dev/androidx.core.content.FileProvider}
+  khaled.hassan.tune13.dev/khaled.hassan.tune13.playback.CarArtworkProvider:
+    Provider{51f7e43 khaled.hassan.tune13.dev/khaled.hassan.tune13.playback.CarArtworkProvider}
+  khaled.hassan.tune13.dev/androidx.startup.InitializationProvider:
+    Provider{1b35cc0 khaled.hassan.tune13.dev/androidx.startup.InitializationProvider}
+
+ContentProvider Authorities:
+  [khaled.hassan.tune13.dev.carart]:
+    Provider{51f7e43 khaled.hassan.tune13.dev/khaled.hassan.tune13.playback.CarArtworkProvider}
+      applicationInfo=ApplicationInfo{c212df9 khaled.hassan.tune13.dev}
+  [khaled.hassan.tune13.dev.androidx-startup]:
+    Provider{1b35cc0 khaled.hassan.tune13.dev/androidx.startup.InitializationProvider}
+      applicationInfo=ApplicationInfo{db8a13e khaled.hassan.tune13.dev}
+  [khaled.hassan.tune13.dev.resources.AndroidContextProvider]:
+    Provider{a49efd khaled.hassan.tune13.dev/org.jetbrains.compose.resources.AndroidContextProvider}
+      applicationInfo=ApplicationInfo{cb1bb9f khaled.hassan.tune13.dev}
+  [khaled.hassan.tune13.dev.fileprovider]:
+    Provider{336f7f2 khaled.hassan.tune13.dev/androidx.core.content.FileProvider}
+      applicationInfo=ApplicationInfo{ad184ec khaled.hassan.tune13.dev}
+
+Key Set Manager:
+  [khaled.hassan.tune13.dev]
+      Signing KeySets: 36
+
+Packages:
+  Package [khaled.hassan.tune13.dev] (c3db0b5):
+    userId=10145
+    pkg=Package{319934a khaled.hassan.tune13.dev}
+    codePath=/data/app/~~ZdExXzuavQLpab_YPsBKlw==/khaled.hassan.tune13.dev-vF4fPX7t4w6iCqXvx9SKoA==
+    resourcePath=/data/app/~~ZdExXzuavQLpab_YPsBKlw==/khaled.hassan.tune13.dev-vF4fPX7t4w6iCqXvx9SKoA==
+    legacyNativeLibraryDir=/data/app/~~ZdExXzuavQLpab_YPsBKlw==/khaled.hassan.tune13.dev-vF4fPX7t4w6iCqXvx9SKoA==/lib
+    extractNativeLibs=false
+    primaryCpuAbi=x86_64
+    secondaryCpuAbi=null
+    cpuAbiOverride=null
+    versionCode=99 minSdk=26 targetSdk=36
+    minExtensionVersions=[]
+    versionName=1.22.0
+    usesNonSdkApi=false
+    splits=[base]
+    apkSigningVersion=2
+    applicationInfo=PackageImpl{319934a khaled.hassan.tune13.dev}
+    flags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP ]
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE HAS_DOMAIN_URLS PARTIALLY_DIRECT_BOOT_AWARE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    forceQueryable=false
+    dataDir=/data/user/0/khaled.hassan.tune13.dev
+    supportsScreens=[small, medium, large, xlarge, resizeable, anyDensity]
+    usesOptionalLibraries:
+      wear-sdk
+      androidx.window.extensions
+      androidx.window.sidecar
+    usesLibraryFiles:
+      /system_ext/framework/androidx.window.sidecar.jar
+    timeStamp=2027-01-01 12:58:37
+    firstInstallTime=2027-01-01 12:58:43
+    lastUpdateTime=2027-01-01 12:58:43
+    signatures=PackageSignatures{20072bb version:2, signatures:[70e2f59c], past signatures:[]}
+    installPermissionsFixed=true
+    pkgFlags=[ DEBUGGABLE HAS_CODE ALLOW_CLEAR_USER_DATA ALLOW_BACKUP ]
+    declared permissions:
+      khaled.hassan.tune13.dev.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: prot=signature, INSTALLED
+    requested permissions:
+      android.permission.INTERNET
+      android.permission.ACCESS_NETWORK_STATE
+      android.permission.WAKE_LOCK
+      android.permission.SYSTEM_ALERT_WINDOW
+      android.permission.FOREGROUND_SERVICE
+      android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK
+      android.permission.FOREGROUND_SERVICE_DATA_SYNC
+      android.permission.POST_NOTIFICATIONS
+      android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+      android.permission.VIBRATE
+      android.permission.MODIFY_AUDIO_SETTINGS
+      android.permission.RECORD_AUDIO
+      android.permission.NFC
+      android.permission.BLUETOOTH_CONNECT
+      android.permission.REQUEST_INSTALL_PACKAGES
+      android.permission.READ_MEDIA_AUDIO
+      android.permission.READ_EXTERNAL_STORAGE
+      android.permission.RECEIVE_BOOT_COMPLETED
+      khaled.hassan.tune13.dev.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+    install permissions:
+      android.permission.MODIFY_AUDIO_SETTINGS: granted=true
+      android.permission.NFC: granted=true
+      android.permission.FOREGROUND_SERVICE: granted=true
+      android.permission.RECEIVE_BOOT_COMPLETED: granted=true
+      android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: granted=true
+      android.permission.INTERNET: granted=true
+      android.permission.ACCESS_NETWORK_STATE: granted=true
+      khaled.hassan.tune13.dev.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION: granted=true
+      android.permission.VIBRATE: granted=true
+      android.permission.WAKE_LOCK: granted=true
+    User 0: ceDataInode=123494 installed=true hidden=false suspended=false distractionFlags=0 stopped=true notLaunched=true enabled=0 instant=false virtual=false
+      overlay paths:
+        /product/overlay/EmulationPixel5/EmulationPixel5Overlay.apk
+      legacy overlay paths:
+        /product/overlay/EmulationPixel5/EmulationPixel5Overlay.apk
+      gids=[3003]
+      runtime permissions:
+        android.permission.BLUETOOTH_CONNECT: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+        android.permission.READ_EXTERNAL_STORAGE: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED|RESTRICTION_INSTALLER_EXEMPT]
+        android.permission.RECORD_AUDIO: granted=false, flags=[ USER_SENSITIVE_WHEN_GRANTED|USER_SENSITIVE_WHEN_DENIED]
+
+Queries:
+  system apps queryable: false
+  queries via package name:
+  queries via intent:
+    [com.android.inputdevices,com.android.keychain,com.android.settings,com.android.dynsystem,android,com.android.location.fused,com.android.localtransport,com.android.server.telecom,com.android.providers.settings,com.android.emulator.multidisplay,com.android.wallpaperbackup]:
+      khaled.hassan.tune13.dev
+    com.android.bluetooth:
+      khaled.hassan.tune13.dev
+    com.android.shell:
+      khaled.hassan.tune13.dev
+    com.google.android.packageinstaller:
+      khaled.hassan.tune13.dev
+    com.google.android.documentsui:
+      khaled.hassan.tune13.dev
+    com.google.android.tag:
+      khaled.hassan.tune13.dev
+    com.android.managedprovisioning:
+      khaled.hassan.tune13.dev
+    com.android.traceur:
+      khaled.hassan.tune13.dev
+    com.google.android.captiveportallogin:
+      khaled.hassan.tune13.dev
+    com.android.simappdialog:
+      khaled.hassan.tune13.dev
+    com.google.android.onetimeinitializer:
+      khaled.hassan.tune13.dev
+    com.android.contacts:
+      khaled.hassan.tune13.dev
+    com.google.android.settings.intelligence:
+      khaled.hassan.tune13.dev
+    com.google.android.configupdater:
+      khaled.hassan.tune13.dev
+    com.google.android.apps.messaging:
+      khaled.hassan.tune13.dev
+    com.google.android.webview:
+      khaled.hassan.tune13.dev
+    com.google.android.apps.youtube.music:
+      khaled.hassan.tune13.dev
+    com.breel.wallpapers18:
+      khaled.hassan.tune13.dev
+    com.google.android.apps.docs:
+      khaled.hassan.tune13.dev
+    com.google.android.apps.maps:
+      khaled.hassan.tune13.dev
+    com.android.camera2:
+      khaled.hassan.tune13.dev
+    com.android.chrome:
+      khaled.hassan.tune13.dev
+    com.google.android.apps.photos:
+      khaled.hassan.tune13.dev
+    com.google.android.gm:
+      khaled.hassan.tune13.dev
+    com.google.android.youtube:
+      khaled.hassan.tune13.dev
+    com.android.emergency:
+      khaled.hassan.tune13.dev
+    com.android.storagemanager:
+      khaled.hassan.tune13.dev
+    com.android.systemui:
+      khaled.hassan.tune13.dev
+    com.google.android.hotspot2.osulogin:
+      khaled.hassan.tune13.dev
+    com.google.android.cellbroadcastreceiver:
+      khaled.hassan.tune13.dev
+    com.google.android.permissioncontroller:
+      khaled.hassan.tune13.dev
+  queryable via interaction:
+    User 0:
+  queryable via uses-library:
+
+Package Changes:
+  Sequence number=87
+  User 0:
+    seq=0, package=com.google.android.permissioncontroller
+    seq=2, package=com.android.systemui
+    seq=3, package=com.android.settings
+    seq=4, package=com.google.android.setupwizard
+    seq=5, package=com.android.bluetooth
+    seq=16, package=com.android.stk
+    seq=17, package=com.google.android.cellbroadcastreceiver
+    seq=18, package=com.android.carrierdefaultapp
+    seq=19, package=com.google.android.inputmethod.latin
+    seq=21, package=com.google.android.apps.wellbeing
+    seq=22, package=com.google.android.sdksetup
+    seq=31, package=com.google.android.googlequicksearchbox
+    seq=63, package=com.google.android.gm
+    seq=67, package=com.google.android.apps.youtube.music
+    seq=68, package=com.google.android.partnersetup
+    seq=70, package=com.google.android.youtube
+    seq=85, package=khaled.hassan.tune13.dev
+    seq=86, package=com.google.android.gms
+
+
+Dexopt state:
+  [khaled.hassan.tune13.dev]
+    path: /data/app/~~ZdExXzuavQLpab_YPsBKlw==/khaled.hassan.tune13.dev-vF4fPX7t4w6iCqXvx9SKoA==/base.apk
+      x86_64: [status=run-from-apk] [reason=unknown]
+
+
+Compiler stats:
+  [khaled.hassan.tune13.dev]
+    (No recorded stats)
+
+APEX session state:
+
+Active APEX packages:
+
+
+Inactive APEX packages:
+
+
+Factory APEX packages:
+
+
+Snapshot statistics
+   Unrecorded-hits: 4513  Cork-level: 0
+   Summary stats               TotBlds     TotUsed     TotCork     BigBlds    ShortLvd     TotTime     MaxTime
+          0:39         now         541      137561           0           2         116         102          33
+          0:39         now         541      137561           0           2         116         102          33
+
+   Build times                  <= 1ms      <= 2ms      <= 5ms     <= 10ms     <= 20ms     <= 50ms    <= 100ms     > 100ms
+          0:39         now         535           3           1           0           1           1           0           0
+          0:39         now         535           3           1           0           1           1           0           0
+
+   Use counters                   <= 1        <= 2        <= 5       <= 10       <= 20       <= 50      <= 100       > 100
+          0:39         now          49          37          29         224          50          39          20          92
+          0:39         now          49          37          29         224          50          39          20          92

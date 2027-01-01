@@ -1,0 +1,16 @@
+== avatar probe: landscape
+tap point: 2240,148 (drawn corner (no labelled node))
+sheet opened: no
+labels added to the tree after the tap: none
+before: audit-runtime/api-35/ui/80-avatar-landscape-before.xml
+after:  audit-runtime/api-35/ui/81-avatar-landscape-after.xml
+screenshots: 80-avatar-landscape-before.png, 81-avatar-landscape-after.png
+
+-- labels before
+  Close app
+  Pixel Launcher isn't responding
+  Wait
+-- labels after
+  Close app
+  Pixel Launcher isn't responding
+  Wait

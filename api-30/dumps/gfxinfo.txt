@@ -1,0 +1,58 @@
+Applications Graphics Acceleration Info:
+Uptime: 620161 Realtime: 620161
+
+** Graphics info for pid 11273 [khaled.hassan.tune13.dev] **
+
+Stats since: 524417204911ns
+Total frames rendered: 303
+Janky frames: 301 (99.34%)
+50th percentile: 150ms
+90th percentile: 250ms
+95th percentile: 300ms
+99th percentile: 1300ms
+Number Missed Vsync: 25
+Number High input latency: 1
+Number Slow UI thread: 60
+Number Slow bitmap uploads: 3
+Number Slow issue draw commands: 300
+Number Frame deadline missed: 301
+HISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=1 10ms=0 11ms=0 12ms=0 13ms=0 14ms=1 15ms=0 16ms=0 17ms=0 18ms=0 19ms=0 20ms=0 21ms=0 22ms=0 23ms=1 24ms=0 25ms=0 26ms=0 27ms=0 28ms=0 29ms=0 30ms=0 31ms=0 32ms=0 34ms=1 36ms=1 38ms=0 40ms=1 42ms=1 44ms=1 46ms=0 48ms=1 53ms=3 57ms=4 61ms=5 65ms=1 69ms=4 73ms=0 77ms=2 81ms=2 85ms=1 89ms=0 93ms=1 97ms=1 101ms=0 105ms=0 109ms=0 113ms=1 117ms=1 121ms=3 125ms=5 129ms=4 133ms=7 150ms=178 200ms=33 250ms=18 300ms=5 350ms=1 400ms=1 450ms=2 500ms=2 550ms=1 600ms=0 650ms=2 700ms=1 750ms=0 800ms=0 850ms=0 900ms=0 950ms=0 1000ms=0 1050ms=0 1100ms=1 1150ms=0 1200ms=0 1250ms=0 1300ms=1 1350ms=1 1400ms=0 1450ms=0 1500ms=1 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=1 1800ms=0 1850ms=0 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0
+50th gpu percentile: 4950ms
+90th gpu percentile: 4950ms
+95th gpu percentile: 4950ms
+99th gpu percentile: 4950ms
+GPU HISTOGRAM: 1ms=2 2ms=2 3ms=0 4ms=1 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=0 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=0 17ms=0 18ms=0 19ms=0 20ms=0 21ms=0 22ms=0 23ms=0 24ms=0 25ms=0 4950ms=291
+Font Cache (CPU):
+  Size: 291.90 kB 
+  Glyph Count: 63 
+CPU Caches:
+GPU Caches:
+  Other:
+    Other: 0.00 bytes (1 entry)
+    Buffer Object: 2.05 KB (2 entries)
+  SW Path Mask:
+    Texture: 89.90 KB (1 entry)
+  Shadow Gaussian Falloff:
+    Texture: 128.00 bytes (1 entry)
+  Image:
+    Texture: 96.05 KB (17 entries)
+  Scratch:
+    Buffer Object: 78.00 KB (2 entries)
+    Texture: 4.16 MB (52 entries)
+Other Caches:
+                         Current / Maximum
+  Layers Total           0.00 KB (numLayers = 0)
+Total GPU memory usage:
+  4639312 bytes, 4.42 MB (356.58 KB is purgeable)
+
+
+Pipeline=Skia (OpenGL)
+Profile data in ms:
+
+View hierarchy:
+
+
+Total ViewRootImpl   : 0
+Total attached Views : 0
+Total RenderNode     : 0.00 kB (used) / 0.00 kB (capacity)
+

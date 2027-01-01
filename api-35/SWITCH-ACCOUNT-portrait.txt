@@ -1,0 +1,11 @@
+switch_account geometry, portrait
+verdict: INCONCLUSIVE
+detail: no node labelled Switch account in the portrait tree
+nodes labelled Switch account in the tree: 0
+note: uiautomator's dump exposes one rect per node (boundsInScreen). boundsInWindow is not in the format, so clipping is inferred from the ancestor chain below.
+
+node and ancestor chain (label | class | l,t,r,b):
+  
+
+tree: audit-runtime/api-35/ui/80-avatar-portrait-before.xml
+screenshot: 80-avatar-portrait-before.png

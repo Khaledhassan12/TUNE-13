@@ -1,0 +1,3 @@
+The Bluetooth codec row could not be checked: the app's Settings screen was not reachable.
+This is NOT TESTED, not a pass.
+Tree: audit-runtime/api-30/ui/60-bt-home.xml

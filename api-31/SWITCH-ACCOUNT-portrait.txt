@@ -1,0 +1,23 @@
+switch_account geometry, portrait
+verdict: HAS-GEOMETRY
+detail: own: Switch account | View | 952,193,1002,243 | parent:  | View | 911,152,1043,284
+nodes labelled Switch account in the tree: 1
+note: uiautomator's dump exposes one rect per node (boundsInScreen). boundsInWindow is not in the format, so clipping is inferred from the ancestor chain below.
+
+node and ancestor chain (label | class | l,t,r,b):
+  Switch account | View | 952,193,1002,243
+   | View | 911,152,1043,284
+   | View | 910,151,1042,283
+   | View | 910,151,1042,283
+   | View | 0,0,1080,2072
+   | View | 0,0,1080,2072
+   | ComposeView | 0,0,1080,2072
+   | FrameLayout | 0,0,1080,2072
+   | LinearLayout | 0,0,1080,2072
+   | FrameLayout | 0,0,1080,2072
+   | LinearLayout | 0,0,1080,2072
+   | FrameLayout | 0,0,1080,2072
+  --
+
+tree: audit-runtime/api-31/ui/80-avatar-portrait-before.xml
+screenshot: 80-avatar-portrait-before.png

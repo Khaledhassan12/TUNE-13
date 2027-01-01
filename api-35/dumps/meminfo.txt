@@ -1,0 +1,59 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 430230 Realtime: 430230
+
+** MEMINFO in pid 6187 [khaled.hassan.tune13.dev] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    57086    57044       36       35    58008    72528    64157     3784
+  Dalvik Heap    33741    33692       32       90    34884    58421    33845    24576
+ Dalvik Other    26098    14628       16        0    37852                           
+        Stack     3356     3356        0        0     3360                           
+       Ashmem      254      180        0        0      904                           
+    Other dev       20        0       16        0      344                           
+     .so mmap     4301      776     1052        7    40044                           
+    .jar mmap     2763        0      584        0    47316                           
+    .apk mmap    29003      556    10012        0    77944                           
+    .ttf mmap      212        0        0        0     1020                           
+    .dex mmap       30        4        0        0      968                           
+    .oat mmap       21        0        0        0     1668                           
+    .art mmap     9731     8300     1156       67    24860                           
+   Other mmap     7651       16      680        0    16692                           
+      Unknown   179579   179572        0        0   180004                           
+        TOTAL   354045   298124    13584      199   525868   130949    98002    28360
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:    43148                          59744
+         Native Heap:    57044                          58008
+                Code:    13444                         192336
+               Stack:     3356                           3360
+            Graphics:        0                              0
+       Private Other:   194716
+              System:    42337
+             Unknown:                                  212420
+ 
+           TOTAL PSS:   354045            TOTAL RSS:   525868       TOTAL SWAP PSS:      199
+ 
+ Objects
+               Views:       11         ViewRootImpl:        1
+         AppContexts:       14           Activities:        1
+              Assets:       25        AssetManagers:        0
+       Local Binders:       75        Proxy Binders:       81
+       Parcel memory:       19         Parcel count:       77
+    Death Recipients:        6             WebViews:        1
+ 
+ SQL
+         MEMORY_USED:      181
+  PAGECACHE_OVERFLOW:       59          MALLOC_SIZE:       46
+ 
+ DATABASES
+      pgsz     dbsz   Lookaside(b) cache hits cache misses cache size  Dbname
+PER CONNECTION STATS
+         4       44             51    12    21     5  /data/user/0/khaled.hassan.tune13.dev/databases/exoplayer_internal.db
+         4       44             51    12    21     5  /data/user/0/khaled.hassan.tune13.dev/databases/exoplayer_internal.db
+POOL STATS
+     cache hits  cache misses    cache size  Dbname
+             12            22            34  /data/user/0/khaled.hassan.tune13.dev/databases/exoplayer_internal.db
+             12            22            34  /data/user/0/khaled.hassan.tune13.dev/databases/exoplayer_internal.db

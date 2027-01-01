@@ -1,0 +1,3 @@
+The pass could not find a control labelled exactly "Settings" on the home screen.
+The settings walk, the licences screens and the Bluetooth row are NOT TESTED on this API.
+Tree: audit-runtime/api-30/ui/20-home-for-settings.xml
