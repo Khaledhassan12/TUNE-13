@@ -2281,4 +2281,6 @@
     <string name="max_perf_note_hot">Telefon był rozgrzany, więc częstotliwość odświeżania została bez zmian.</string>
     <string name="max_perf_note_storage">Zostało mało miejsca. To nie spowalnia rysowania, więc niczego przez to nie wycięto.</string>
     <string name="max_perf_owner">Ustawione przez Maksymalną wydajność</string>
+    <string name="automix_same_album">Miksuj utwory z albumu</string>
+    <string name="automix_same_album_subtitle">Miksuj też kolejne utwory z tego samego albumu zamiast odtwarzać je bez przerw</string>
 </resources>

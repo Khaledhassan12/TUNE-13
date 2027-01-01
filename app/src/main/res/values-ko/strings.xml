@@ -2034,4 +2034,6 @@
     <string name="max_perf_note_hot">휴대폰이 뜨거워서 주사율은 그대로 두었습니다.</string>
     <string name="max_perf_note_storage">남은 공간이 적습니다. 그건 그리기를 느리게 하지 않아서 그것 때문에 줄인 것은 없습니다.</string>
     <string name="max_perf_owner">최대 성능이 설정함</string>
+    <string name="automix_same_album">앨범 트랙 믹스</string>
+    <string name="automix_same_album_subtitle">같은 앨범의 연속된 곡도 갭리스 재생 대신 믹스합니다</string>
 </resources>

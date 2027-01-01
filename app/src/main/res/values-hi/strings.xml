@@ -2203,4 +2203,6 @@
     <string name="max_perf_note_hot">फ़ोन गरम था, इसलिए रिफ़्रेश रेट वैसा ही रहने दिया।</string>
     <string name="max_perf_note_storage">जगह कम बची है। इससे ड्रॉइंग धीमी नहीं होती, इसलिए इसके लिए कुछ काटा नहीं गया।</string>
     <string name="max_perf_owner">अधिकतम परफ़ॉर्मेंस द्वारा सेट</string>
+    <string name="automix_same_album">एल्बम ट्रैक मिक्स करें</string>
+    <string name="automix_same_album_subtitle">एक ही एल्बम के लगातार गानों को भी बिना अंतराल चलाने के बजाय मिक्स करें</string>
 </resources>

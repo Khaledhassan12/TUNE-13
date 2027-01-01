@@ -2175,4 +2175,6 @@
     <string name="max_perf_note_hot">El teléfono estaba caliente, así que la frecuencia de refresco se quedó como estaba.</string>
     <string name="max_perf_note_storage">Queda poco espacio. Eso no hace más lento el dibujo, así que no se recortó nada por ello.</string>
     <string name="max_perf_owner">Ajustado por Máximo rendimiento</string>
+    <string name="automix_same_album">Mezclar pistas del álbum</string>
+    <string name="automix_same_album_subtitle">Mezclar también canciones seguidas del mismo álbum en lugar de reproducirlas sin pausas</string>
 </resources>

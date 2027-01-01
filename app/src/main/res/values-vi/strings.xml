@@ -2112,4 +2112,6 @@
     <string name="max_perf_note_hot">Máy đang nóng, nên tần số quét được giữ nguyên.</string>
     <string name="max_perf_note_storage">Còn ít dung lượng. Điều đó không làm chậm việc vẽ, nên không cắt gì vì nó.</string>
     <string name="max_perf_owner">Do Hiệu năng tối đa đặt</string>
+    <string name="automix_same_album">Mix bài trong album</string>
+    <string name="automix_same_album_subtitle">Mix cả các bài liên tiếp cùng album thay vì phát liền mạch</string>
 </resources>

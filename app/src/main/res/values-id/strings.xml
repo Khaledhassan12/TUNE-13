@@ -2172,4 +2172,6 @@
     <string name="max_perf_note_hot">Ponselnya panas, jadi kecepatan refresh dibiarkan apa adanya.</string>
     <string name="max_perf_note_storage">Sisa ruang sedikit. Itu tidak memperlambat gambar, jadi tidak ada yang dipotong karenanya.</string>
     <string name="max_perf_owner">Disetel oleh Performa Maksimal</string>
+    <string name="automix_same_album">Mix lagu album</string>
+    <string name="automix_same_album_subtitle">Mix juga lagu berurutan dari album yang sama, bukan memutarnya tanpa jeda</string>
 </resources>
