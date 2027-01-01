@@ -2175,5 +2175,5 @@
     <string name="max_perf_owner">由最高性能设置</string>
     <string name="automix_same_album">混音同专辑曲目</string>
     <string name="automix_same_album_subtitle">同一专辑的连续歌曲也进行混音，而不是无缝播放</string>
-    <string name="liquid_glass_turned_off">Turned off by itself: the app stopped on a start while it was on. Turn it back on here if you want to try it.</string>
+    <string name="liquid_glass_skipped_this_start">Opened without it this time, because the last start stopped before it could draw. It is still on - turn it off and on again to try it now.</string>
 </resources>
