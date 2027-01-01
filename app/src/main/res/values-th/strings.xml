@@ -2181,4 +2181,5 @@
     <string name="max_perf_owner">ตั้งค่าโดยประสิทธิภาพสูงสุด</string>
     <string name="automix_same_album">มิกซ์เพลงในอัลบั้ม</string>
     <string name="automix_same_album_subtitle">มิกซ์เพลงที่ต่อกันจากอัลบั้มเดียวกันด้วย แทนการเล่นแบบไม่มีช่องว่าง</string>
+    <string name="liquid_glass_turned_off">Turned off by itself: the app stopped on a start while it was on. Turn it back on here if you want to try it.</string>
 </resources>
