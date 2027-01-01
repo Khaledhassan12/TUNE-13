@@ -168,8 +168,11 @@ def reach_home():
                 tap(xe, ye, 1.5)
                 adb("input", "text", "Tune13")
                 time.sleep(1.5)
-            xc, yc, _ = find(tag, "Continue") if False else (None, None, [])
-            tap_label("continue", tag + "-c", 4)
+            # The first-run button is labelled "Next" on this page; "Continue" is the label on
+            # later ones. Both are tried, in that order, and the frame is kept either way.
+            if not tap_label("next", tag + "-n", 4):
+                tap_label("continue", tag + "-c", 4)
+            time.sleep(3)
             continue
         if tap_label("skip sign in", tag + "-s", 5):
             note("skipped sign-in")
