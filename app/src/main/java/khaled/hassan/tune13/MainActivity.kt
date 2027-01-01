@@ -541,8 +541,8 @@ class MainActivity : AppCompatActivity() {
                 khaled.hassan.tune13.data.crash.SafeStart.previousStartFailed(this)
             }.getOrDefault(false)
         ) {
-            runCatching { AppSettings.setLiquidGlass(false) }
-            runCatching { AppSettings.noteGlassTurnedOffByGuard() }
+            // This session only: his saved switch is left exactly as it is.
+            runCatching { AppSettings.skipGlassThisSession() }
         }
         runCatching { khaled.hassan.tune13.data.crash.SafeStart.markStarting(this) }
         // Up means a frame was drawn and the app was still here a few seconds
@@ -556,6 +556,9 @@ class MainActivity : AppCompatActivity() {
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
             val highPerformance by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
             val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
+            // Set once at start when the last start died before it drew; the
+            // saved switch is never touched. See [SafeStart].
+            val glassSkipped by AppSettings.glassSkippedThisSession.collectAsStateWithLifecycle()
             val iosOverscrollFactory = rememberIosOverscrollFactory()
             val performanceRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
             val composeView = LocalView.current
@@ -587,7 +590,7 @@ class MainActivity : AppCompatActivity() {
                 val appBackdrop = rememberLayerBackdrop(onDraw = paintBackdrop)
                 CompositionLocalProvider(
                     LocalOverscrollFactory provides iosOverscrollFactory,
-                    LocalLiquidGlassEnabled provides liquidGlassEnabled,
+                    LocalLiquidGlassEnabled provides (liquidGlassEnabled && !glassSkipped),
                     LocalAppBackdrop provides appBackdrop,
                 ) {
                 // The window's width, measured rather than asked for.
