@@ -1048,6 +1048,8 @@ fun SettingsScreen(
                     .collectAsStateWithLifecycle()
                 val karaokeShortfalls by khaled.hassan.tune13.playback.karaoke.KaraokeDevice.shortfalls
                     .collectAsStateWithLifecycle()
+                val karaokeStemModelMissing by khaled.hassan.tune13.playback.karaoke.KaraokeDevice.stemModelMissing
+                    .collectAsStateWithLifecycle()
                 val karaokeForce by khaled.hassan.tune13.playback.karaoke.KaraokeDevice.forceStems
                     .collectAsStateWithLifecycle()
                 val karaokeGaveUp by khaled.hassan.tune13.playback.karaoke.KaraokeDevice.gaveUp
@@ -1062,6 +1064,9 @@ fun SettingsScreen(
                     subtitle = stringResource(
                         when {
                             karaokeUnsupported -> R.string.karaoke_setting_unsupported
+                            // The model, not the phone: the row says which, because a phone
+                            // that is fast enough would otherwise be told it is not.
+                            karaokeStemModelMissing -> R.string.karaoke_setting_stem_model_missing
                             karaokeVocalsOnly -> R.string.karaoke_setting_vocals_only
                             else -> R.string.karaoke_setting_subtitle
                         },
@@ -1095,7 +1100,9 @@ fun SettingsScreen(
                 // Under the row, on a phone the checks turned down: the way to the four
                 // parts is his own say-so. Only where Karaoke can actually run them, so it
                 // never shows on a phone that has them or on one that can't run Karaoke.
-                if (karaokeFeature && !karaokeUnsupported && (karaokeVocalsOnly || karaokeForce)) {
+                if (karaokeFeature && !karaokeUnsupported && !karaokeStemModelMissing &&
+                    (karaokeVocalsOnly || karaokeForce)
+                ) {
                     SettingsSubRow(
                         title = stringResource(R.string.karaoke_force_row),
                         // What is happening, not why the row exists: printing the reason under a

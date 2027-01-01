@@ -677,6 +677,7 @@
     <string name="karaoke_reason_32bit">‏32 סיביות בלבד (נדרש 64 סיביות)</string>
     <string name="karaoke_reason_too_slow">מהירות: פי %1$s מההשמעה ב-%2$d תהליכונים (נדרש פי %3$s)</string>
     <string name="karaoke_reason_too_slow_untimed">איטי מדי כדי לעמוד בקצב ההשמעה</string>
+    <string name="karaoke_setting_stem_model_missing">קריוקי פועל על הקול בלבד: המודל לארבעת הערוצים עדיין לא זמין</string>
     <string name="karaoke_enable_title">להפעיל קריוקי?</string>
     <string name="karaoke_enable_warning">Automix מושהה כל עוד הקריוקי פועל. הקריוקי מפריד כל שיר בטלפון בזמן הניגון, ולכן הטלפון עלול להתחמם, וייתכן שהוא לא יעבוד בטלפונים מהביניים או בסיסיים.</string>
     <string name="karaoke_enable">הפעלה</string>
