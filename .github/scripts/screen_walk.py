@@ -462,20 +462,22 @@ def canary_home():
     focus = ""
     component = resolve_launcher()
     target = component or f"{PKG}/.MainActivity"
+    launch_log = []
     for attempt in range(4):
         started = adb("shell", "am", "start", "-W", "-n", target)
-        # keep the launcher's own answer in the log: it is the thing that has been missing
-        note("am start said: " + " | ".join(l.strip() for l in started.splitlines() if l.strip())[:300])
+        text = " | ".join(l.strip() for l in started.splitlines() if l.strip())[:400]
+        launch_log.append("am start: " + (text or "(no output)"))
+        note("am start said: " + (text or "(no output)"))
         time.sleep(6)
         focus = focused_package()
-        note(f"focus after start {attempt}: {focus}")
+        note(f"focus after start {attempt}: {focus or '(window manager said nothing)'}")
         if PKG in focus:
             time.sleep(2)
             adb("shell", "cmd", "statusbar", "collapse")
             time.sleep(1)
             focus = focused_package()
             if PKG in focus:
-                return "covered", focus
+                return "covered", focus, launch_log
         # something took the screen: clear it and try once more
         path = dump(f"canary-{attempt}")
         if shade_is_open(path):
@@ -483,7 +485,16 @@ def canary_home():
         else:
             clear_system_dialogs(f"canary-{attempt}")
         time.sleep(2)
-    return "not-reached", f"the app never held focus; window manager said: {focus}"
+    # Nothing launched it: try the launcher intent itself and keep its answer too.
+    monkey = adb("shell", "monkey", "-p", PKG, "-c", "android.intent.category.LAUNCHER", "1")
+    mtext = " | ".join(l.strip() for l in monkey.splitlines() if l.strip())[:400]
+    launch_log.append("monkey: " + (mtext or "(no output)"))
+    note("monkey said: " + (mtext or "(no output)"))
+    time.sleep(8)
+    focus = focused_package()
+    if PKG in focus:
+        return "covered", focus, launch_log
+    return "not-reached", f"neither am start nor monkey put the app in front; window manager said: {focus or '(nothing)'}", launch_log
 
 
 def main():
@@ -493,10 +504,12 @@ def main():
         return 2
     if wanted == ["home"]:
         # the canary path: no onboarding walk, no label gating
-        status, reason = canary_home()
+        status, reason, launch_log = canary_home()
         shot("home")
         dump("home-after")
-        results.append({"screen": "home", "status": status, "reason": reason})
+        results.append({"screen": "home", "status": status, "reason": reason,
+                        "launch_output": launch_log,
+                        "front_window": focused_package()})
         note(f"canary -> {status}: {reason}")
         json.dump(results, open(f"{OUT}/results.json", "w"), indent=1)
         open(f"{OUT}/walk.log", "w").write("\n".join(log_lines) + "\n")
