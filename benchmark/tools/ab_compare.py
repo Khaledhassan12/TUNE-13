@@ -65,13 +65,7 @@ def frames(path: str) -> dict[str, list[float]]:
     collected: dict[str, list[float]] = {name: [] for name in METRICS}
     for bench in data.get("benchmarks", []):
         for name in METRICS:
-            # Frame metrics are sampled, one list per iteration, and live under
-            # sampledMetrics. Startup timing is one value per iteration and lives
-            # under metrics. Reading only the first made every launch row print
-            # "this metric is not in the result files" while the number sat in the
-            # file the tool had just opened.
-            metric = (bench.get("sampledMetrics", {}).get(name)
-                      or bench.get("metrics", {}).get(name))
+            metric = bench.get("sampledMetrics", {}).get(name)
             if not metric:
                 continue
             for run in metric.get("runs", []):

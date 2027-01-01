@@ -140,6 +140,9 @@ jobs:
       # The benchmark module sets androidx.benchmark.suppressErrors=EMULATOR in
       # its own build file; a number from one machine, before and after, is the
       # whole point of this route.
+      # This branch exists to answer one question: does the tab test find the bar
+      # when it is the only test in the run? The Home test runs first in a full
+      # run and the tab test has never yet been measured on its own.
       - name: Run the benchmark
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -152,7 +155,7 @@ jobs:
           disable-animations: false
           emulator-boot-timeout: 900
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full -gpu swiftshader_indirect
-          script: ./gradlew :benchmark:connectedBenchmarkAndroidTest
+          script: ./gradlew :benchmark:connectedBenchmarkAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=khaled.hassan.tune13.benchmark.TabReturnBenchmark
 
       - name: Read the numbers out of the result file
         if: always()
