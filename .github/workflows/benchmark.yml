@@ -313,10 +313,14 @@ jobs:
 
       # The action runs each line of `script` in its own shell, so a multi-line
       # script has to be a file. This one is benchmark/tools/compare-launch.sh.
+      #
+      # Twenty rounds because six could not separate a 7.5% gap from a +/-20%
+      # spread: the launches are paired, so what decides it is how often the sign
+      # repeats, not how wide one app's range is.
       - name: Measure, alternating
         uses: reactivecircus/android-emulator-runner@v2
         env:
-          ROUNDS: "6"
+          ROUNDS: "20"
         with:
           api-level: 34
           target: google_apis
@@ -343,40 +347,54 @@ jobs:
               parts = line.split()
               if len(parts) < 3 or not parts[2].isdigit():
                   continue
-              rows.append((parts[0], int(parts[1]), int(parts[2]), int(parts[3]) if len(parts) > 3 and parts[3].isdigit() else None))
+              rows.append((parts[0], int(parts[1]), int(parts[2])))
           if not rows:
               print("::error::No usable launch times.")
               raise SystemExit(1)
-          apps = ["tune13", "bitchord"]
-          lines = ["| round | app | TotalTime (ms) | WaitTime (ms) |", "| --- | --- | --- | --- |"]
-          for app, rnd, total, wait in rows:
-              lines.append("| {} | {} | {} | {} |".format(rnd, app, total, wait if wait is not None else "-"))
-          stats = {}
-          for app in apps:
-              vals = [r[2] for r in rows if r[0] == app]
-              if vals:
-                  stats[app] = (len(vals), statistics.median(vals), min(vals), max(vals))
-          lines.append("")
-          lines.append("| app | launches | median TotalTime (ms) | min | max | spread |")
-          lines.append("| --- | --- | --- | --- | --- | --- |")
-          for app, (n, med, lo, hi) in stats.items():
-              lines.append("| {} | {} | {:.0f} | {} | {} | +/-{:.1f}% |".format(
-                  app, n, med, lo, hi, ((hi - lo) / 2.0) / med * 100.0))
-          if len(stats) == 2:
-              a = stats["tune13"][1]; b = stats["bitchord"][1]
-              floor = max(((stats[x][3] - stats[x][2]) / 2.0) / stats[x][1] * 100.0 for x in apps)
-              delta = (a - b) / b * 100.0
-              verdict = ("TUNE-13 is {:.1f}% slower to first frame than BitChord".format(delta) if delta > 0
-                         else "TUNE-13 is {:.1f}% faster to first frame than BitChord".format(-delta))
-              if abs(delta) <= floor:
-                  verdict = "inside the noise floor of +/-{:.1f}% - not a difference this route can resolve".format(floor)
-              lines.append("")
-              lines.append("**{}**, against a noise floor of +/-{:.1f}%.".format(verdict, floor))
+
+          by_round = {}
+          for app, rnd, total in rows:
+              by_round.setdefault(rnd, {})[app] = total
+
+          lines = ["| round | TUNE-13 (ms) | BitChord (ms) | difference (ms) |", "| --- | --- | --- | --- |"]
+          for rnd in sorted(by_round):
+              d = by_round[rnd]
+              if "tune13" in d and "bitchord" in d:
+                  lines.append("| {} | {} | {} | {:+.0f} |".format(rnd, d["tune13"], d["bitchord"], d["tune13"] - d["bitchord"]))
+              else:
+                  lines.append("| {} | {} | {} | - |".format(rnd, d.get("tune13", "-"), d.get("bitchord", "-")))
+
+          def summary(app):
+              vals = sorted(t for a, r, t in rows if a == app)
+              if not vals:
+                  return None
+              return (len(vals), statistics.median(vals), vals[len(vals) // 4], vals[(3 * len(vals)) // 4])
+
+          lines += ["", "| app | launches | median (ms) | lower quartile | upper quartile |", "| --- | --- | --- | --- | --- |"]
+          for app in ("tune13", "bitchord"):
+              s = summary(app)
+              if s:
+                  lines.append("| {} | {} | {:.0f} | {} | {} |".format(app, s[0], s[1], s[2], s[3]))
+
+          pairs = [(d["tune13"], d["bitchord"]) for d in by_round.values() if "tune13" in d and "bitchord" in d]
+          if pairs:
+              diffs = [a - b for a, b in pairs]
+              slower = sum(1 for x in diffs if x > 0)
+              med_t = statistics.median([a for a, b in pairs])
+              med_b = statistics.median([b for a, b in pairs])
+              med_d = statistics.median(diffs)
+              lines += ["", "**Paired rounds: TUNE-13 was slower in {} of {}. Median launch: TUNE-13 {:.0f} ms, BitChord {:.0f} ms, median paired difference {:+.0f} ms ({:+.1f}%).**".format(
+                  slower, len(pairs), med_t, med_b, med_d, med_d / med_b * 100.0)]
+              share = max(slower, len(pairs) - slower) / len(pairs)
+              if share >= 0.9:
+                  lines.append("The sign holds in {:.0f}% of the paired rounds, so the direction survives the noise on single launches.".format(share * 100))
+              else:
+                  lines.append("The sign holds in only {:.0f}% of the paired rounds, so this route cannot call a winner.".format(share * 100))
           table = "\n".join(lines)
           print(table)
-          summary = os.environ.get("GITHUB_STEP_SUMMARY")
-          if summary:
-              with open(summary, "a", encoding="utf-8") as handle:
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as handle:
                   handle.write("## TUNE-13 vs BitChord, cold launch\n\n" + table + "\n")
           PYREPORT
 
