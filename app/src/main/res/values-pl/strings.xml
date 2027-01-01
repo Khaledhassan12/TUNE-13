@@ -2261,8 +2261,8 @@
     <string name="effects_light_heap">Wyłączone na tym telefonie: daje aplikacjom tylko %1$d MB pamięci. Możesz to włączyć ponownie.</string>
     <string name="effects_light_frames">Wyłączone na tym telefonie: gubił klatki. Możesz to włączyć ponownie.</string>
     <string name="playback_killed_notice">Muzyka zatrzymała się ostatnim razem, bo telefon zamknął aplikację. Dotknij, aby grała dalej w tle.</string>
-    <string name="holiday_effects">Christmas effects</string>
-    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="holiday_effects">Efekty świąteczne</string>
+    <string name="holiday_effects_subtitle">Czapka na logo i śnieg na ekranie głównym. Włączone przez cały sezon i zawsze, gdy je włączysz.</string>
     <string name="playback_record">Zapis odtwarzania</string>
     <string name="playback_record_subtitle">Dlaczego muzyka się zatrzymała i kiedy</string>
     <string name="playback_record_empty">Nic jeszcze nie zatrzymało odtwarzania.</string>
@@ -2281,4 +2281,6 @@
     <string name="max_perf_note_hot">Telefon był rozgrzany, więc częstotliwość odświeżania została bez zmian.</string>
     <string name="max_perf_note_storage">Zostało mało miejsca. To nie spowalnia rysowania, więc niczego przez to nie wycięto.</string>
     <string name="max_perf_owner">Ustawione przez Maksymalną wydajność</string>
+    <string name="automix_same_album">Miksuj utwory z albumu</string>
+    <string name="automix_same_album_subtitle">Miksuj też kolejne utwory z tego samego albumu zamiast odtwarzać je bez przerw</string>
 </resources>

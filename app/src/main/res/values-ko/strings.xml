@@ -2014,8 +2014,8 @@
     <string name="effects_light_heap">이 휴대전화에서는 꺼짐: 앱에 %1$d MB의 메모리만 줍니다. 다시 켤 수 있습니다.</string>
     <string name="effects_light_frames">이 휴대전화에서는 꺼짐: 프레임이 끊겼습니다. 다시 켤 수 있습니다.</string>
     <string name="playback_killed_notice">지난번에는 휴대전화가 앱을 닫아서 음악이 멈췄습니다. 백그라운드에서 계속 재생하려면 탭하세요.</string>
-    <string name="holiday_effects">Christmas effects</string>
-    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="holiday_effects">크리스마스 효과</string>
+    <string name="holiday_effects_subtitle">로고 위의 모자와 홈의 눈. 시즌 내내, 그리고 켤 때마다 표시됩니다.</string>
     <string name="playback_record">재생 기록</string>
     <string name="playback_record_subtitle">음악이 멈춘 이유와 시각</string>
     <string name="playback_record_empty">아직 재생을 멈춘 일이 없습니다.</string>
@@ -2034,4 +2034,6 @@
     <string name="max_perf_note_hot">휴대폰이 뜨거워서 주사율은 그대로 두었습니다.</string>
     <string name="max_perf_note_storage">남은 공간이 적습니다. 그건 그리기를 느리게 하지 않아서 그것 때문에 줄인 것은 없습니다.</string>
     <string name="max_perf_owner">최대 성능이 설정함</string>
+    <string name="automix_same_album">앨범 트랙 믹스</string>
+    <string name="automix_same_album_subtitle">같은 앨범의 연속된 곡도 갭리스 재생 대신 믹스합니다</string>
 </resources>

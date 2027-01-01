@@ -2092,8 +2092,8 @@
     <string name="effects_light_heap">Đã tắt trên máy này: máy chỉ cấp %1$d MB bộ nhớ cho ứng dụng. Bạn có thể bật lại.</string>
     <string name="effects_light_frames">Đã tắt trên máy này: máy bị rớt khung hình. Bạn có thể bật lại.</string>
     <string name="playback_killed_notice">Lần trước nhạc dừng vì điện thoại đã đóng ứng dụng. Chạm để nhạc tiếp tục chạy nền.</string>
-    <string name="holiday_effects">Christmas effects</string>
-    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="holiday_effects">Hiệu ứng Giáng sinh</string>
+    <string name="holiday_effects_subtitle">Chiếc mũ trên logo và tuyết trên Trang chủ. Bật suốt mùa lễ và mỗi khi bạn bật.</string>
     <string name="playback_record">Bản ghi phát nhạc</string>
     <string name="playback_record_subtitle">Vì sao nhạc dừng, và khi nào</string>
     <string name="playback_record_empty">Chưa có gì dừng việc phát nhạc.</string>
@@ -2112,4 +2112,6 @@
     <string name="max_perf_note_hot">Máy đang nóng, nên tần số quét được giữ nguyên.</string>
     <string name="max_perf_note_storage">Còn ít dung lượng. Điều đó không làm chậm việc vẽ, nên không cắt gì vì nó.</string>
     <string name="max_perf_owner">Do Hiệu năng tối đa đặt</string>
+    <string name="automix_same_album">Mix bài trong album</string>
+    <string name="automix_same_album_subtitle">Mix cả các bài liên tiếp cùng album thay vì phát liền mạch</string>
 </resources>

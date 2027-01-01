@@ -2193,8 +2193,8 @@
     <string name="effects_light_heap">Desativado neste telefone: dá só %1$d MB de memória aos apps. Você pode ativar de novo.</string>
     <string name="effects_light_frames">Desativado neste telefone: estava perdendo quadros. Você pode ativar de novo.</string>
     <string name="playback_killed_notice">A música parou da última vez porque o telefone fechou o app. Toque para ela continuar em segundo plano.</string>
-    <string name="holiday_effects">Christmas effects</string>
-    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="holiday_effects">Efeitos de Natal</string>
+    <string name="holiday_effects_subtitle">O gorro sobre o logotipo e a neve no Início. Ativos durante a temporada e sempre que você os ativar.</string>
     <string name="playback_record">Registro de reprodução</string>
     <string name="playback_record_subtitle">Por que a música parou, e quando</string>
     <string name="playback_record_empty">Ainda nada parou a reprodução.</string>
@@ -2213,4 +2213,6 @@
     <string name="max_perf_note_hot">O telefone estava quente, então a taxa de atualização ficou como estava.</string>
     <string name="max_perf_note_storage">Pouco espaço livre. Isso não deixa o desenho mais lento, então nada foi cortado por causa disso.</string>
     <string name="max_perf_owner">Definido pelo Desempenho máximo</string>
+    <string name="automix_same_album">Mixar faixas do álbum</string>
+    <string name="automix_same_album_subtitle">Mixar também músicas seguidas do mesmo álbum em vez de tocá-las sem pausas</string>
 </resources>

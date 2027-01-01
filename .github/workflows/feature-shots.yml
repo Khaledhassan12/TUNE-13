@@ -1,0 +1,481 @@
+name: Feature shots
+
+# A photograph of one screen, on a real Android image, from the very APK the
+# release job builds. Dispatch it with the screen you want to look at.
+#
+# This exists because the acceptance question for a feature is "what does he
+# see", and that cannot be answered from a passing test: it has to be the
+# release build, installed, walked to the screen, and photographed. Nothing here
+# is on main's path: no tag, no release, no pull request. The PNGs go to a
+# scratch branch so they can be read at full size without an artifact download.
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: Which screen to photograph
+        required: true
+        default: automix
+        type: choice
+        options:
+          - automix
+          - glass-off
+          - tv-remote
+          - karaoke
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feature-shots-${{ github.workflow }}-${{ github.event.inputs.scenario }}
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    name: The ${{ github.event.inputs.scenario }} screen, on an emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Write local.properties
+        run: |
+          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" > local.properties
+          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> local.properties
+          echo "LISTEN_TOGETHER_SERVER=${{ secrets.LISTEN_TOGETHER_SERVER }}" >> local.properties
+
+      - name: Restore the release keystore
+        env:
+          KS_B64: ${{ secrets.TUNE13_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.TUNE13_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS_B64" ] || [ -z "$KS_PASS" ]; then
+            echo "::error::Repository secrets TUNE13_KEYSTORE_B64 and TUNE13_KEYSTORE_PASSWORD are not set."
+            exit 1
+          fi
+          echo "$KS_B64" | base64 -d > tune13-release.jks
+          {
+            echo "storeFile=tune13-release.jks"
+            echo "storePassword=$KS_PASS"
+            echo "keyAlias=tune13"
+            echo "keyPassword=$KS_PASS"
+          } > keystore.properties
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
+
+      - name: Build the signed prod Release APK
+        run: >-
+          ./gradlew --no-daemon --stacktrace
+          -Ptune13.universalDebugOnly=true
+          :app:assembleProdRelease
+
+      - name: Stage exactly one APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_DIR="app/build/outputs/apk/prod/release"
+          mapfile -t APKS < <(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' -print)
+          if [[ "${#APKS[@]}" -ne 1 ]]; then
+            echo "::error::Expected exactly one prod Release APK, found ${#APKS[@]}."
+            printf '%s\n' "${APKS[@]}"
+            exit 1
+          fi
+          mkdir -p apk
+          cp "${APKS[0]}" apk/TUNE-13-release.apk
+          ls -lh apk/TUNE-13-release.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Write the walkthrough
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/t"
+          cat > "$RUNNER_TEMP/t/findnode.py" <<'PY'
+          import re
+          import sys
+          import xml.etree.ElementTree as ET
+
+          # Prints the centre of a node, addressed three ways:
+          #   =Settings        its label is exactly this
+          #   class:edittext   its class contains this
+          #   Settings         its label is exactly this first, then contains it
+          path, needle = sys.argv[1], sys.argv[2].strip()
+          mode = 'label'
+          if needle.lower().startswith('class:'):
+              mode, needle = 'class', needle[6:].strip().lower()
+          elif needle.startswith('='):
+              mode, needle = 'exact', needle[1:].strip().lower()
+          else:
+              needle = needle.lower()
+          try:
+              root = ET.parse(path).getroot()
+          except Exception:
+              sys.exit(1)
+          nodes = []
+          for node in root.iter('node'):
+              label = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip().lower()
+              klass = (node.get('class') or '').lower()
+              match = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+              if not match:
+                  continue
+              left, top, right, bottom = (int(v) for v in match.groups())
+              nodes.append((label, klass, (left + right) // 2, (top + bottom) // 2, top, bottom))
+          for label, klass, x, y, _, _ in nodes:
+              if mode == 'class' and needle in klass:
+                  print(x, y); sys.exit(0)
+              if mode == 'exact' and label == needle:
+                  print(x, y); sys.exit(0)
+          for label, klass, x, y, _, _ in nodes:
+              if mode == 'label' and needle in label:
+                  print(x, y); sys.exit(0)
+          sys.exit(1)
+          PY
+          cat > "$RUNNER_TEMP/t/switchstate.py" <<'PY'
+          import re
+          import sys
+          import xml.etree.ElementTree as ET
+
+          # The switch that belongs to a labelled row: "on", "off" or "none".
+          # The row's label and its switch share a vertical band; the switch is
+          # the checkable node inside it.
+          path, needle = sys.argv[1], sys.argv[2].strip().lower()
+          try:
+              root = ET.parse(path).getroot()
+          except Exception:
+              print('none'); sys.exit(0)
+          bands = []
+          checks = []
+          for node in root.iter('node'):
+              label = ((node.get('text') or '') + ' ' + (node.get('content-desc') or '')).strip().lower()
+              match = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+              if not match:
+                  continue
+              left, top, right, bottom = (int(v) for v in match.groups())
+              if needle in label:
+                  bands.append((top, bottom))
+              if (node.get('checkable') or '').lower() == 'true':
+                  checks.append(((top + bottom) // 2, (node.get('checked') or '').lower()))
+          for top, bottom in bands:
+              for y, checked in checks:
+                  if top <= y <= bottom:
+                      print('on' if checked == 'true' else 'off'); sys.exit(0)
+          print('none')
+          PY
+          cat > "$RUNNER_TEMP/t/walk.sh" <<'SH'
+          set -u
+          PKG="${PKG:-khaled.hassan.tune13}"
+          OUT="${OUT:-shots}"
+          SCENARIO="${SCENARIO:-automix}"
+          FIND="$RUNNER_TEMP/t/findnode.py"
+          STATE="$RUNNER_TEMP/t/switchstate.py"
+          mkdir -p "$OUT/shots" "$OUT/ui"
+          note() { echo "[$SCENARIO] $*"; }
+          shot() { sleep 1; adb exec-out screencap -p > "$OUT/shots/$1.png" 2>/dev/null || true; }
+          dump() {
+            adb shell rm -f /sdcard/ui.xml >/dev/null 2>&1
+            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+            adb pull /sdcard/ui.xml "$OUT/ui/$1.xml" >/dev/null 2>&1 || true
+          }
+          labels() { grep -oE 'text="[^"]{1,60}"' "$OUT/ui/$1.xml" 2>/dev/null | sed 's/text=//' | tr '\n' ' '; }
+          coords=""
+          locate() {
+            dump "$2"
+            coords=""
+            [ -s "$OUT/ui/$2.xml" ] || return 1
+            coords=$(python3 "$FIND" "$OUT/ui/$2.xml" "$1" 2>/dev/null)
+            [ -n "$coords" ]
+          }
+          tapcoords() { set -- $coords; adb shell input tap "$1" "$2" >/dev/null 2>&1; sleep 3; }
+          scroll_up() { adb shell input swipe 540 1700 540 800 250 >/dev/null 2>&1; sleep 2; }
+          scroll_down() { adb shell input swipe 540 800 540 1700 250 >/dev/null 2>&1; sleep 2; }
+          state_of() { python3 "$STATE" "$OUT/ui/$1.xml" "$2" 2>/dev/null; }
+          forward() {
+            for label in "next" "continue" "skip" "get started" "done" "allow" "not now"; do
+              if locate "$label" "$1"; then
+                note "tapping \"$label\""
+                tapcoords
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          note "installing the release APK"
+          if ! adb install -r -g apk/TUNE-13-release.apk; then
+            echo "the release APK would not install" > "$OUT/FAILED.txt"
+            exit 1
+          fi
+          adb shell pm list packages | grep -i tune13 | tee "$OUT/packages.txt"
+          adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1
+          sleep 10
+
+          note "walking to the home screen"
+          reached=0
+          i=0
+          while [ "$i" -lt 14 ]; do
+            n="step-$(printf %02d "$i")"
+            dump "$n"
+            echo "$n: $(labels "$n")" >> "$OUT/walk.log"
+            if locate "what should we call you" "$n"; then
+              note "the first-run name page"
+              if locate "class:edittext" "$n"; then
+                tapcoords
+                adb shell input text "Tune13" >/dev/null 2>&1
+                sleep 2
+              fi
+              if locate "=next" "$n"; then tapcoords; else forward "$n" || true; fi
+              sleep 4
+              i=$((i+1))
+              continue
+            fi
+            if locate "skip sign in" "$n"; then
+              note "the sign-in page: skipping it"
+              tapcoords
+              sleep 5
+              i=$((i+1))
+              continue
+            fi
+            if locate "=Home" "$n" || locate "=Search" "$n"; then
+              note "home screen"
+              shot "05-home"
+              if locate "=Settings" "$n"; then
+                tapcoords
+                sleep 5
+                reached=1
+                break
+              fi
+              if locate "switch account" "$n"; then
+                note "opening the account menu for Settings"
+                tapcoords
+                sleep 4
+                if locate "settings" "account-menu"; then
+                  tapcoords
+                  sleep 5
+                  reached=1
+                  break
+                fi
+              fi
+              i=$((i+1))
+              continue
+            fi
+            if [ "$i" -gt 2 ]; then forward "$n" || true; fi
+            sleep 4
+            i=$((i+1))
+          done
+
+          if [ "$reached" -ne 1 ]; then
+            echo "the app never reached a Settings screen, so this screen is NOT TESTED" > "$OUT/FAILED.txt"
+            shot "00-not-settings"
+            exit 1
+          fi
+          shot "10-settings-top"
+
+          # Scrolls the settings page until the label is on screen. Prints the
+          # coords, empty when it never appeared.
+          find_scrolling() {
+            local needle="$1" tag="$2" i=0
+            while [ "$i" -lt 14 ]; do
+              if locate "$needle" "$tag-$i"; then
+                echo "$coords"
+                return 0
+              fi
+              echo "$tag-$i: $(labels "$tag-$i")" >> "$OUT/walk.log"
+              scroll_up
+              i=$((i+1))
+            done
+            return 1
+          }
+
+          case "$SCENARIO" in
+            automix)
+              note "looking for the Automix section"
+              row=$(find_scrolling "automix" automix) || row=""
+              if [ -z "$row" ]; then
+                echo "the Automix section was not found in Settings" > "$OUT/FAILED.txt"
+                shot "11-automix-missing"
+                exit 1
+              fi
+              # The album row only exists while Automix is on, which is upstream's
+              # placement: it is a sub-row of the Automix section.
+              if ! locate "mix album tracks" "automix-on"; then
+                note "Automix is off: turning it on to see its sub-rows"
+                set -- $row
+                adb shell input tap "$1" "$2" >/dev/null 2>&1
+                sleep 3
+              fi
+              note "scrolling the album row into view"
+              found=$(find_scrolling "mix album tracks" album-row) || found=""
+              if [ -z "$found" ]; then
+                echo "the \"Mix album tracks\" row was not in Settings with Automix on" > "$OUT/FAILED.txt"
+                shot "12-album-row-missing"
+                exit 1
+              fi
+              # The row can rest under the bottom bar; lift it clear before the shot.
+              set -- $found
+              if [ "$2" -gt 1800 ]; then
+                adb shell input swipe 540 1500 540 1050 250 >/dev/null 2>&1
+                sleep 2
+                if locate "mix album tracks" "album-row-lifted"; then found="$coords"; fi
+              fi
+              shot "20-automix-album-row"
+              {
+                echo "the \"Mix album tracks\" row is in the Automix section, on the release build"
+                echo "row at: $found"
+                echo "switch: $(state_of album-row "mix album tracks")"
+                echo "screenshots: 10-settings-top.png, 20-automix-album-row.png"
+              } > "$OUT/OK.txt"
+              ;;
+
+            glass-off)
+              note "looking for the Liquid Glass row"
+              row=$(find_scrolling "liquid glass" glass) || row=""
+              if [ -z "$row" ]; then
+                echo "the Liquid Glass row was not found in Settings" > "$OUT/FAILED.txt"
+                shot "11-glass-missing"
+                exit 1
+              fi
+              shot "11-glass-row"
+              state=$(state_of glass-0 "liquid glass")
+              [ -n "$state" ] || state=$(state_of glass "liquid glass")
+              note "Liquid Glass is $state"
+              if [ "$state" = "on" ]; then
+                set -- $row
+                adb shell input tap "$1" "$2" >/dev/null 2>&1
+                sleep 4
+                shot "12-glass-turned-off"
+              fi
+              # Back to the top of Settings: the acceptance frame is the whole
+              # page with the bar under it, not the row that switches it.
+              i=0
+              while [ "$i" -lt 12 ]; do scroll_down; i=$((i+1)); done
+              sleep 2
+              shot "20-settings-glass-off"
+              dump "settings-glass-off"
+              {
+                echo "Liquid Glass was $state and is now $(state_of settings-glass-off "liquid glass")"
+                echo "the frame to look at is 20-settings-glass-off.png: the whole Settings page with the bottom bar under it"
+                echo "screenshots: 10-settings-top.png, 11-glass-row.png, 20-settings-glass-off.png"
+              } > "$OUT/OK.txt"
+              ;;
+
+            tv-remote)
+              note "looking for the TV remote"
+              row=$(find_scrolling "tv remote" tv) || row=""
+              if [ -z "$row" ]; then
+                echo "no TV remote row was found in Settings" > "$OUT/FAILED.txt"
+                shot "11-tv-missing"
+                exit 1
+              fi
+              shot "11-tv-row"
+              set -- $row
+              adb shell input tap "$1" "$2" >/dev/null 2>&1
+              sleep 5
+              shot "20-tv-remote"
+              dump "tv-remote"
+              {
+                echo "the TV remote row was in Settings and was opened"
+                echo "row at: $row"
+                echo "page: $(labels tv-remote)"
+                echo "screenshots: 11-tv-row.png, 20-tv-remote.png"
+              } > "$OUT/OK.txt"
+              ;;
+
+            karaoke)
+              note "looking for the Karaoke row"
+              row=$(find_scrolling "karaoke" karaoke) || row=""
+              if [ -z "$row" ]; then
+                echo "no Karaoke row was found in Settings" > "$OUT/FAILED.txt"
+                shot "11-karaoke-missing"
+                exit 1
+              fi
+              shot "11-karaoke-row"
+              set -- $row
+              adb shell input tap "$1" "$2" >/dev/null 2>&1
+              sleep 6
+              shot "20-karaoke"
+              dump "karaoke"
+              {
+                echo "the Karaoke row was in Settings and was opened"
+                echo "row at: $row"
+                echo "page: $(labels karaoke)"
+                echo "screenshots: 11-karaoke-row.png, 20-karaoke.png"
+              } > "$OUT/OK.txt"
+              ;;
+
+            *)
+              echo "unknown scenario: $SCENARIO" > "$OUT/FAILED.txt"
+              exit 1
+              ;;
+          esac
+
+          if [ -f "$OUT/FAILED.txt" ]; then
+            note "FAILED: $(cat "$OUT/FAILED.txt")"
+            exit 1
+          fi
+          note "done: $(cat "$OUT/OK.txt")"
+          SH
+          chmod +x "$RUNNER_TEMP/t/walk.sh"
+
+      - name: Install it and photograph the screen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 3072M
+          cores: 2
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full
+          script: |
+            adb wait-for-device
+            PKG=khaled.hassan.tune13 OUT=shots SCENARIO=${{ github.event.inputs.scenario }} bash "$RUNNER_TEMP/t/walk.sh"
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: feature-shots-${{ github.event.inputs.scenario }}
+          path: shots/
+          retention-days: 14
+
+      - name: The walk log in the run summary
+        if: always()
+        run: |
+          {
+            echo "### ${{ github.event.inputs.scenario }}"
+            if [ -f shots/OK.txt ]; then echo '```'; cat shots/OK.txt; echo '```'; fi
+            if [ -f shots/FAILED.txt ]; then echo '**Failed:**'; echo '```'; cat shots/FAILED.txt; echo '```'; fi
+            if [ -f shots/walk.log ]; then echo '```'; tail -40 shots/walk.log; echo '```'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The PNGs at full size, without an artifact download: same scratch-branch
+      # route the runtime audit and the Wear row use.
+      - name: Commit the screenshots to the audit/feature-shots scratch branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd shots
+          git init -q .
+          git config user.name "feature-shots"
+          git config user.email "feature-shots@users.noreply.github.com"
+          git add -A
+          git commit -q -m "${{ github.event.inputs.scenario }} on ${{ github.sha }}"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/audit/feature-shots

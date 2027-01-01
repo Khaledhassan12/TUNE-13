@@ -2183,8 +2183,8 @@
     <string name="effects_light_heap">Auf diesem Telefon ausgeschaltet: Apps bekommen hier nur %1$d MB Arbeitsspeicher. Du kannst es wieder einschalten.</string>
     <string name="effects_light_frames">Auf diesem Telefon ausgeschaltet: es hat Bilder ausgelassen. Du kannst es wieder einschalten.</string>
     <string name="playback_killed_notice">Die Musik hat letztes Mal aufgehört, weil das Telefon die App geschlossen hat. Tippen, damit sie im Hintergrund weiterläuft.</string>
-    <string name="holiday_effects">Christmas effects</string>
-    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="holiday_effects">Weihnachtseffekte</string>
+    <string name="holiday_effects_subtitle">Die Mütze auf dem Logo und der Schnee über Start. Während der Saison an, und immer wenn du sie einschaltest.</string>
     <string name="playback_record">Wiedergabeprotokoll</string>
     <string name="playback_record_subtitle">Warum die Musik aufhörte und wann</string>
     <string name="playback_record_empty">Bisher hat nichts die Wiedergabe gestoppt.</string>
@@ -2203,4 +2203,6 @@
     <string name="max_perf_note_hot">Das Telefon war heiß, daher blieb die Bildwiederholrate, wie sie war.</string>
     <string name="max_perf_note_storage">Wenig Platz übrig. Das bremst die Darstellung nicht, daher wurde dafür nichts gekürzt.</string>
     <string name="max_perf_owner">Durch Maximale Leistung gesetzt</string>
+    <string name="automix_same_album">Albumtitel mixen</string>
+    <string name="automix_same_album_subtitle">Auch aufeinanderfolgende Songs desselben Albums überblenden, statt sie lückenlos abzuspielen</string>
 </resources>

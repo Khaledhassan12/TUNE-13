@@ -2153,8 +2153,8 @@
     <string name="effects_light_heap">この端末ではオフです: アプリに割り当てるメモリは %1$d MB です。いつでもオンに戻せます。</string>
     <string name="effects_light_frames">この端末ではオフです: フレームが落ちていました。いつでもオンに戻せます。</string>
     <string name="playback_killed_notice">前回はスマホがアプリを閉じたため音楽が止まりました。バックグラウンドで再生し続けるにはタップしてください。</string>
-    <string name="holiday_effects">Christmas effects</string>
-    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="holiday_effects">クリスマスエフェクト</string>
+    <string name="holiday_effects_subtitle">ロゴの帽子とホームの雪。シーズンの間ずっと、スイッチを入れたときにも表示されます。</string>
     <string name="playback_record">再生の記録</string>
     <string name="playback_record_subtitle">音楽が止まった理由と時刻</string>
     <string name="playback_record_empty">まだ再生を止めたものはありません。</string>
@@ -2173,4 +2173,6 @@
     <string name="max_perf_note_hot">端末が熱くなっていたため、リフレッシュレートはそのままにしました。</string>
     <string name="max_perf_note_storage">空き容量が少なくなっています。描画は遅くならないので、そのために削ったものはありません。</string>
     <string name="max_perf_owner">最大パフォーマンスによる設定</string>
+    <string name="automix_same_album">アルバム曲をミックス</string>
+    <string name="automix_same_album_subtitle">同じアルバムの連続した曲もギャップレス再生せずにミックスします</string>
 </resources>

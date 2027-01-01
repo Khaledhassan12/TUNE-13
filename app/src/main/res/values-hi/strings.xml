@@ -2183,8 +2183,8 @@
     <string name="effects_light_heap">इस फ़ोन पर बंद: यह ऐप्स को सिर्फ़ %1$d MB मेमोरी देता है। आप इसे फिर चालू कर सकते हैं।</string>
     <string name="effects_light_frames">इस फ़ोन पर बंद: यह फ़्रेम छोड़ रहा था। आप इसे फिर चालू कर सकते हैं।</string>
     <string name="playback_killed_notice">पिछली बार संगीत इसलिए रुका क्योंकि फ़ोन ने ऐप बंद कर दिया। बैकग्राउंड में चलते रहने के लिए टैप करें।</string>
-    <string name="holiday_effects">Christmas effects</string>
-    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="holiday_effects">क्रिसमस इफ़ेक्ट</string>
+    <string name="holiday_effects_subtitle">लोगो पर टोपी और होम पर बर्फ़। पूरे सीज़न चालू, और जब भी आप इसे चालू करें।</string>
     <string name="playback_record">प्लेबैक रिकॉर्ड</string>
     <string name="playback_record_subtitle">संगीत क्यों रुका और कब</string>
     <string name="playback_record_empty">अभी तक किसी चीज़ ने प्लेबैक नहीं रोका।</string>
@@ -2203,4 +2203,6 @@
     <string name="max_perf_note_hot">फ़ोन गरम था, इसलिए रिफ़्रेश रेट वैसा ही रहने दिया।</string>
     <string name="max_perf_note_storage">जगह कम बची है। इससे ड्रॉइंग धीमी नहीं होती, इसलिए इसके लिए कुछ काटा नहीं गया।</string>
     <string name="max_perf_owner">अधिकतम परफ़ॉर्मेंस द्वारा सेट</string>
+    <string name="automix_same_album">एल्बम ट्रैक मिक्स करें</string>
+    <string name="automix_same_album_subtitle">एक ही एल्बम के लगातार गानों को भी बिना अंतराल चलाने के बजाय मिक्स करें</string>
 </resources>

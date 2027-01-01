@@ -1965,8 +1965,8 @@
     <string name="effects_light_heap">Avstängt på den här telefonen: appar får bara %1$d MB minne. Du kan slå på det igen.</string>
     <string name="effects_light_frames">Avstängt på den här telefonen: den tappade bildrutor. Du kan slå på det igen.</string>
     <string name="playback_killed_notice">Musiken stoppades förra gången för att telefonen stängde appen. Tryck för att den ska fortsätta i bakgrunden.</string>
-    <string name="holiday_effects">Christmas effects</string>
-    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="holiday_effects">Juleffekter</string>
+    <string name="holiday_effects_subtitle">Mössan på logotypen och snön över Hem. På under säsongen, och när du slår på dem.</string>
     <string name="playback_record">Uppspelningslogg</string>
     <string name="playback_record_subtitle">Varför musiken stannade, och när</string>
     <string name="playback_record_empty">Inget har stoppat uppspelningen än.</string>
@@ -1985,4 +1985,6 @@
     <string name="max_perf_note_hot">Telefonen var varm, så uppdateringsfrekvensen lämnades som den var.</string>
     <string name="max_perf_note_storage">Lite plats kvar. Det gör inte ritandet långsammare, så inget skars bort för det.</string>
     <string name="max_perf_owner">Inställt av Maximal prestanda</string>
+    <string name="automix_same_album">Mixa albumspår</string>
+    <string name="automix_same_album_subtitle">Mixa även låtar i följd från samma album i stället för att spela dem utan uppehåll</string>
 </resources>

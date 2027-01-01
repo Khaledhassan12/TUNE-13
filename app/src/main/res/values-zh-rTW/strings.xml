@@ -2152,8 +2152,8 @@
     <string name="effects_light_heap">已在此手機上關閉：只給應用程式 %1$d MB 記憶體。你可以隨時重新開啟。</string>
     <string name="effects_light_frames">已在此手機上關閉：手機在掉幀。你可以隨時重新開啟。</string>
     <string name="playback_killed_notice">上次音樂停止是因為手機關閉了應用程式。點按可讓它在背景下繼續播放。</string>
-    <string name="holiday_effects">Christmas effects</string>
-    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="holiday_effects">聖誕效果</string>
+    <string name="holiday_effects_subtitle">標誌上的帽子和首頁的雪花。整個節日期間開啟，你打開開關時也會出現。</string>
     <string name="playback_record">播放記錄</string>
     <string name="playback_record_subtitle">音樂為什麼停下來，以及何時</string>
     <string name="playback_record_empty">目前還沒有任何東西讓播放停下來。</string>
@@ -2172,4 +2172,6 @@
     <string name="max_perf_note_hot">手機當時很熱，所以更新率保持原樣。</string>
     <string name="max_perf_note_storage">剩餘空間不多。這不影響繪製速度，所以沒有因此刪減任何東西。</string>
     <string name="max_perf_owner">由最高效能設定</string>
+    <string name="automix_same_album">混音同專輯曲目</string>
+    <string name="automix_same_album_subtitle">同一專輯的連續歌曲也進行混音，而不是無縫播放</string>
 </resources>
