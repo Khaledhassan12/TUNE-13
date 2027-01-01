@@ -215,15 +215,21 @@ def r_settings():
     return run
 
 
-def r_settings_row(row, name):
+def r_settings_row(rows, name):
+    """rows: one label or several candidates, tried in order. The label comes from
+    strings.xml, so it is the text actually drawn, not a guess."""
+    if isinstance(rows, str):
+        rows = [rows]
+
     def run():
         if not open_settings():
             return "not-reached", "Settings was not reachable"
-        x, y = find_scrolling(row, f"settings-{name}")
-        if x is None:
-            return "not-reached", f"no row labelled {row} after scrolling the whole settings page"
-        tap(x, y, 4)
-        return "covered", ""
+        for row in rows:
+            x, y = find_scrolling(row, f"settings-{name}")
+            if x is not None:
+                tap(x, y, 4)
+                return "covered", ""
+        return "not-reached", f"none of {rows} appeared after scrolling the whole settings page"
     return run
 
 
@@ -247,14 +253,14 @@ RECIPES = {
     "search": r_search(),
     "settings": r_settings,
     # batch 2: settings subpages, by the row that opens them
-    "settings-appearance": r_settings_row("Appearance", "appearance"),
-    "settings-playback": r_settings_row("Playback", "playback"),
+    "settings-appearance": r_settings_row(["Appearance", "Theme"], "appearance"),
+    "settings-playback": r_settings_row(["Playback", "Player"], "playback"),
     "settings-downloads": r_settings_row("Downloads", "downloads"),
     "settings-storage": r_settings_row("Storage", "storage"),
     "settings-network": r_settings_row("Network", "network"),
-    "settings-language": r_settings_row("Language", "language"),
-    "settings-tabs": r_settings_row("Tab bar", "tabs"),
-    "settings-your-data": r_settings_row("Your data", "your-data"),
+    "settings-language": r_settings_row(["Language", "Languages"], "language"),
+    "settings-tabs": r_settings_row(["Bottom bar", "Tab bar", "Tabs"], "tabs"),
+    "settings-your-data": r_settings_row(["Your data", "Data", "Privacy"], "your-data"),
     "settings-about": r_settings_row("About", "about"),
     # batch 3: inside the Library
     "history": r_library_row("History", "history"),
@@ -262,6 +268,18 @@ RECIPES = {
     "local-folder": r_library_row("Local", "local"),
     "audiobooks": r_library_row("Books", "books"),
     "podcasts": r_library_row("Podcasts", "podcasts"),
+    # batch 4: settings pages that open a screen of their own
+    "settings-equalizer": r_settings_row(["Equalizer"], "equalizer"),
+    "settings-sources": r_settings_row(["Sources"], "sources"),
+    "settings-about": r_settings_row(["About"], "about"),
+    "settings-max-performance": r_settings_row(["Maximum Performance"], "max-perf"),
+    "settings-karaoke": r_settings_row(["Karaoke"], "karaoke"),
+    "settings-crash-reports": r_settings_row(["Crash reports"], "crash"),
+    "settings-reset": r_settings_row(["Reset settings"], "reset"),
+    "settings-listen-together": r_settings_row(["Listen Together"], "listen-together"),
+    "settings-drive": r_settings_row(["Drive backup", "Backup"], "drive"),
+    "settings-discord": r_settings_row(["Discord"], "discord"),
+    "settings-account": r_settings_row(["Account", "Scrobbling"], "account"),
 }
 
 BATCHES = {
@@ -269,6 +287,9 @@ BATCHES = {
     "2": ["settings-appearance", "settings-playback", "settings-downloads", "settings-storage",
           "settings-network", "settings-language", "settings-tabs", "settings-your-data", "settings-about"],
     "3": ["history", "downloads-record", "local-folder", "audiobooks", "podcasts"],
+    "4": ["settings-equalizer", "settings-sources", "settings-about", "settings-max-performance",
+          "settings-karaoke", "settings-crash-reports", "settings-reset", "settings-listen-together",
+          "settings-drive", "settings-discord", "settings-account"],
 }
 
 
