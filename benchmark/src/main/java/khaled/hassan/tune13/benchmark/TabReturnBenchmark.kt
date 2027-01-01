@@ -195,6 +195,22 @@ class TabReturnBenchmark {
         error("$why. texts=$texts packages=$packages")
     }
 
+    /** Taps a tab on the bar and waits for the page it opened to settle. */
+    private fun tapTab(scope: MacrobenchmarkScope, label: String) {
+        settle(scope)
+        var tab = scope.device.wait(Until.findObject(By.text(label)), TAB_TIMEOUT_MS)
+        if (tab == null) {
+            // The bar draws no labels while it is collapsed, and a tap on it is
+            // what expands it. Try that once before giving up.
+            scope.device.click(scope.device.displayWidth / 2, scope.device.displayHeight - 90)
+            scope.device.waitForIdle()
+            tab = scope.device.wait(Until.findObject(By.text(label)), TAB_TIMEOUT_MS)
+        }
+        if (tab == null) fail(scope, "the tab bar has no \"$label\" tab")
+        tab.click()
+        scope.device.waitForIdle()
+    }
+
     private companion object {
         /** The prod flavour's benchmark build: release shape, its own package. */
         const val PACKAGE = "khaled.hassan.tune13.benchmark"
