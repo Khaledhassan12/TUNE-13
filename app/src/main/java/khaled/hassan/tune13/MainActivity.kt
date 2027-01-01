@@ -3606,7 +3606,14 @@ private fun Tune13App(
                         // which is the rule [coveredByPlayer] keeps for the
                         // player. On the way in and out it draws at the page's
                         // own fade.
-                        .alpha(tabAlpha)
+                        //
+                        // The alpha is a graphics layer, and a layer here sits
+                        // between the page and the haze source that owns the
+                        // glass - the boundary a driver can fault on. At full
+                        // strength there is nothing to fade, so no layer is
+                        // asked for at all: the tab draws straight into the
+                        // source, as it did before this host existed.
+                        .then(if (tabAlpha < 1f) Modifier.alpha(tabAlpha) else Modifier)
                         .drawWithContent { if (tabAlpha > 0f) drawContent() },
                 ) { tab ->
                     CompositionLocalProvider(
