@@ -2037,4 +2037,5 @@
     <string name="max_perf_owner">최대 성능이 설정함</string>
     <string name="automix_same_album">앨범 트랙 믹스</string>
     <string name="automix_same_album_subtitle">같은 앨범의 연속된 곡도 갭리스 재생 대신 믹스합니다</string>
+    <string name="liquid_glass_turned_off">Turned off by itself: the app stopped on a start while it was on. Turn it back on here if you want to try it.</string>
 </resources>
