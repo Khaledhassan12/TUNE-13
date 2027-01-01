@@ -160,18 +160,46 @@ audit.
 
 ## Phase 2 - Performance
 
-**Three of five slices are in 1.22.0. The two that matter most to how the app
-feels have never been measured, and neither is in the release.**
+**Four of the six slices are in. The tab-entry fix went in on 1 January and is
+built on a real measurement from Khaled's own phone; the after is not taken yet.
+Cold start has now been measured and does not pay. Playback start is still an
+open PR.**
 
 | Slice | State | Number |
 |---|---|---|
 | 1 Home's first scroll (#113) | in 1.22.0 | none that measures the scroll: the runner has no feed, so the benchmark's scroll is not a measurement of Home |
-| 2 Cold start (#116) | open draft, 22 commits behind main | none has ever existed: nothing in the repo recorded a launch duration |
+| 2 Cold start (#116) | measured, and it does not pay; PR still open | on the A/B, `+1.0%` against a `+/-4.0%` floor, p=0.663: no difference |
 | 3 Playback start, tap to first audio frame (#138, taken off #136) | open | taken on the branch, with the harness that takes it |
 | 4 Karaoke memory (#147) | in 1.22.0 | before and after on the same harness, below |
 | 5 The gate's own speed (#119, #140) | in 1.22.0 | 11m00s to 14m13s before, 8m37s on the release commit |
+| 6 Tab entry: a kept tab is a re-attach, not a rebuild (#152, was #115) | in main on 1 January (`879beecc`) | before: measured on Khaled's phone, below. After: not yet, taken on the same phone once it is in a build |
 
 ### What is measured, and what the numbers are
+
+**Tab entry, slice 6.** Measured by Khaled on his own phone, on the shipped
+1.22.0, before any change:
+
+| | |
+|---|---|
+| Switches | 78 |
+| Median frame | 34.4 ms against a 16.7 ms budget (60 Hz screen) |
+| Over budget | 77 of 78 |
+| GPU work | 11 ms typical, 21-22 ms at p90 |
+| After every tap | the app draws continuously at about 58 fps for three seconds |
+| Where the cost sits | the draw side, about 5 to 1 over slow UI-thread frames |
+
+The change keeps the most recent tabs composed instead of rebuilding the page
+from nothing on every return, which is where those three seconds of drawing come
+from. `TabKeepAliveTest` proves the mechanism by counting composition entries -
+the old host shape builds Home twice, the new one builds it once - and that test,
+not a benchmark, is what makes the change safe.
+
+**The after is not measured.** It gets taken on the same phone, with the same
+procedure, once this is in a build. And a kept tab holds bitmaps the cover cache
+may no longer reclaim, so peak memory with the keep-alive in place is a device
+check with the next release: the rule is three tabs at a 256 MB memory class and
+above, two below it or on any low-RAM device, with the cache's own share not
+raised to pay for it.
 
 **Karaoke memory, slice 4.** Two ONNX models are bundled and loaded for beat and
 vocal separation. Measured before and after #147 on the same harness:
@@ -195,6 +223,12 @@ retry, which took the rest of the flakiness out of the same path.
 
 **Everything else.** No number. Not a small one, not an approximate one.
 
+**Cold start, slice 2.** Measured after this file first said it had never been:
+the A/B on main against #116, three interleaved rounds a side, 15 launches each.
+Round level 4006 ms vs 4048 ms, `+1.0%` against a `+/-4.0%` noise floor; pooled,
+Mann-Whitney p=0.663. The PR as it stands does not move cold start. That is an
+answer, and the answer is no.
+
 ### The rule about numbers, and what the emulator route can carry
 
 A slice is done when three things are true: its change is in, its tests prove the
@@ -214,10 +248,10 @@ The instrument that can resolve a change is the interleaved A/B (#139): one
 runner, one device, A then B then A then B, with the baseline's own spread
 printed as a noise floor next to every delta. Interleaved inside one job, two
 runs of identical code sat within **plus or minus 1.1%**. That is the only
-comparison this repository can trust, and #139 is still open, so **no perf claim
-can be proven on CI until it lands.** The tool also refuses a verdict below
-three rounds a side, after it called a 1.3% P90 difference a win between two
-heads whose app code was identical.
+comparison this repository can trust. **#139 is on main** (`1695087d`), so a
+before/after is one dispatch now, and the tool compares the launch metric as
+well as frames. It refuses a verdict below three rounds a side, after it called a
+1.3% P90 difference a win between two heads whose app code was identical.
 
 ### What every worker hands back
 
@@ -365,7 +399,7 @@ programme's real to-do list.
 | # | What cannot be proven, or does not hold | State |
 |---|---|---|
 | 1 | This file contradicted the claims: it still said phases 2, 4, 5 and 6 never started, and called #120 a draft | Fixed by this rewrite |
-| 2 | Cold start and tab switching have no number, and neither change is in 1.22.0 | #116 and #115 open; the first cold-start measurement is running now |
+| 2 | Cold start and tab switching had no number, and neither change was in 1.22.0 | Closed since: cold start measured and does not pay; the tab fix is on main (`879beecc`) with a phone baseline before it and the after still to take |
 | 3 | Home's first scroll has no usable number, because the runner has no feed | Needs a device, not CI |
 | 4 | Lint debt is measured but not delivered; the shipped build keeps the 140-error baseline | #127 and #133 open |
 | 5 | Karaoke's fallback still fails: if the stem model cannot be fetched, karaoke sits at "getting ready" | #128 open; the asset is now on the release, which narrows it |
@@ -374,7 +408,7 @@ programme's real to-do list.
 | 8 | Some suite counts in this file could not be reproduced from the tree | Said plainly under Phase 1 |
 | 9 | The dependency upgrades are not in 1.22.0; main is ahead of what users have | By design: they go out with the next release and their own notes |
 | 10 | Product superiority is a plan: seven ranked gaps, nothing built, nothing measured on a device | Needs Khaled's decision on what "superior" means |
-| 11 | The only instrument that can prove a perf change on CI is still open, so no future perf claim can be proven until it lands | #139 open, green on its own head |
+| 11 | The only instrument that can prove a perf change on CI was still open, so no perf claim could be proven until it landed | Closed since: #139 is on main (`1695087d`) |
 
 One item carried separately, because it is a device check and not a CI one:
 **Coil 3.4.0 sits on top of #113's 20% image-cache heap cap** on low-memory
