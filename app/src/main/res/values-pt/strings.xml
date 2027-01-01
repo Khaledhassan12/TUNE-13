@@ -2214,4 +2214,6 @@
     <string name="max_perf_note_hot">O telefone estava quente, então a taxa de atualização ficou como estava.</string>
     <string name="max_perf_note_storage">Pouco espaço livre. Isso não deixa o desenho mais lento, então nada foi cortado por causa disso.</string>
     <string name="max_perf_owner">Definido pelo Desempenho máximo</string>
+    <string name="automix_same_album">Mixar faixas do álbum</string>
+    <string name="automix_same_album_subtitle">Mixar também músicas seguidas do mesmo álbum em vez de tocá-las sem pausas</string>
 </resources>

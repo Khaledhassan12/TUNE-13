@@ -1267,6 +1267,10 @@ class CrossfadeController(
             fadeSeconds = fallbackSeconds,
             mode = CrossfadeMode.SMART,
             advanced = advanced,
+            // Two tracks in a row from one album run gapless: an album is a piece, and a
+            // gap in the middle of it is the one place a listener does not want AutoMix.
+            // "Mix album tracks" in Settings hands them to the planner like any other pair.
+            albumSequential = !AppSettings.automixSameAlbum.value,
         )
         // One line per distinct verdict rather than one per 250ms tick, so the
         // log says what the planner decided for this pair without burying it.

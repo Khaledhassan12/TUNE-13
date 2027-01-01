@@ -2074,4 +2074,6 @@
     <string name="max_perf_note_hot">The phone was hot, so the refresh rate was left where it was.</string>
     <string name="max_perf_note_storage">Little space left. That does not make the app slower, so nothing was cut for it.</string>
     <string name="max_perf_owner">Set by Maximum Performance</string>
+    <string name="automix_same_album">Mix album tracks</string>
+    <string name="automix_same_album_subtitle">Blend songs in a row from the same album too, instead of playing them gapless</string>
 </resources>
