@@ -2155,8 +2155,8 @@
     <string name="effects_light_heap">Desactivado en este teléfono: da solo %1$d MB de memoria a las apps. Puedes volver a activarlo.</string>
     <string name="effects_light_frames">Desactivado en este teléfono: estaba perdiendo fotogramas. Puedes volver a activarlo.</string>
     <string name="playback_killed_notice">La música se detuvo la última vez porque el teléfono cerró la app. Toca para que siga en segundo plano.</string>
-    <string name="holiday_effects">Christmas effects</string>
-    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="holiday_effects">Efectos navideños</string>
+    <string name="holiday_effects_subtitle">El gorro sobre el logo y la nieve en Inicio. Activos durante la temporada y siempre que los actives.</string>
     <string name="playback_record">Registro de reproducción</string>
     <string name="playback_record_subtitle">Por qué se paró la música y cuándo</string>
     <string name="playback_record_empty">Todavía nada ha detenido la reproducción.</string>

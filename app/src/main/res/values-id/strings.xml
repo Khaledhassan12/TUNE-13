@@ -2152,8 +2152,8 @@
     <string name="effects_light_heap">Dimatikan di ponsel ini: hanya memberi aplikasi %1$d MB memori. Kamu bisa menyalakannya lagi.</string>
     <string name="effects_light_frames">Dimatikan di ponsel ini: ponsel ini melewatkan frame. Kamu bisa menyalakannya lagi.</string>
     <string name="playback_killed_notice">Musik berhenti terakhir kali karena ponsel menutup aplikasinya. Ketuk agar tetap berjalan di latar belakang.</string>
-    <string name="holiday_effects">Christmas effects</string>
-    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="holiday_effects">Efek Natal</string>
+    <string name="holiday_effects_subtitle">Topi di logo dan salju di Beranda. Aktif sepanjang musim, dan kapan pun kamu menyalakannya.</string>
     <string name="playback_record">Catatan pemutaran</string>
     <string name="playback_record_subtitle">Kenapa musik berhenti, dan kapan</string>
     <string name="playback_record_empty">Belum ada yang menghentikan pemutaran.</string>

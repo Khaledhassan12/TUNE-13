@@ -2158,8 +2158,8 @@
     <string name="effects_light_heap">ปิดบนเครื่องนี้: ให้หน่วยความจำแอปเพียง %1$d MB คุณเปิดกลับได้ทุกเมื่อ</string>
     <string name="effects_light_frames">ปิดบนเครื่องนี้: เครื่องทำเฟรมหลุด คุณเปิดกลับได้ทุกเมื่อ</string>
     <string name="playback_killed_notice">ครั้งก่อนเพลงหยุดเพราะมือถือปิดแอป แตะเพื่อให้เล่นต่อในเบื้องหลัง</string>
-    <string name="holiday_effects">Christmas effects</string>
-    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="holiday_effects">เอฟเฟกต์คริสต์มาส</string>
+    <string name="holiday_effects_subtitle">หมวกบนโลโก้และหิมะบนหน้าแรก เปิดตลอดเทศกาล และทุกครั้งที่คุณเปิด</string>
     <string name="playback_record">บันทึกการเล่น</string>
     <string name="playback_record_subtitle">ทำไมเพลงหยุด และเมื่อไร</string>
     <string name="playback_record_empty">ยังไม่มีอะไรหยุดการเล่น</string>

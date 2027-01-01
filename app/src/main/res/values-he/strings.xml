@@ -2224,8 +2224,8 @@
     <string name="effects_light_heap">כבוי במכשיר הזה: הוא נותן לאפליקציות %1$d מ״ב זיכרון. אפשר להפעיל אותו שוב.</string>
     <string name="effects_light_frames">כבוי במכשיר הזה: הוא פספס פריימים. אפשר להפעיל אותו שוב.</string>
     <string name="playback_killed_notice">המוזיקה נעצרה בפעם הקודמת כי הטלפון סגר את האפליקציה. הקש כדי שתישאר פועלת ברקע.</string>
-    <string name="holiday_effects">Christmas effects</string>
-    <string name="holiday_effects_subtitle">The cap on the mark and the snow over Home. On through the season, and whenever you switch it on.</string>
+    <string name="holiday_effects">אפקטי כריסמס</string>
+    <string name="holiday_effects_subtitle">הכובע על הלוגו והשלג מעל בית. פועלים לאורך העונה, ובכל פעם שתפעיל אותם.</string>
     <string name="playback_record">יומן נגינה</string>
     <string name="playback_record_subtitle">למה המוזיקה נעצרה ומתי</string>
     <string name="playback_record_empty">עוד לא משהו עצר את הנגינה.</string>
