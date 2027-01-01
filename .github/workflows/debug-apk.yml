@@ -605,30 +605,53 @@ jobs:
 
           shot "10-settings-top"
           # He runs with Liquid Glass ON, and a fresh install has it OFF, so a
-          # frame of Settings without this shows a state he never sees. Turn it
-          # on first, photograph the same screen, and only then look for the row.
-          note "turning Liquid Glass on, the way he runs it"
-          glass=""
-          gi=0
-          while [ "$gi" -lt 12 ]; do
-            if locate "liquid glass" "glass-$gi"; then
-              glass="$coords"
+          # frame without this shows a state he never sees. The glass rows live
+          # in Appearance, not in Settings itself: open it, turn the glass on,
+          # photograph the screen he photographed, then come back.
+          note "opening Appearance to turn Liquid Glass on, the way he runs it"
+          app=""
+          ai=0
+          while [ "$ai" -lt 12 ]; do
+            if locate "appearance" "app-$ai"; then
+              app="$coords"
               break
             fi
-            echo "glass-$gi: $(labels "glass-$gi")" >> "$OUT/walk.log"
+            echo "app-$ai: $(labels "app-$ai")" >> "$OUT/walk.log"
             adb shell input swipe 540 1600 540 700 250 >/dev/null 2>&1
             sleep 2
-            gi=$((gi+1))
+            ai=$((ai+1))
           done
-          if [ -n "$glass" ]; then
-            note "the Liquid Glass row is at $glass; tapping it"
+          if [ -n "$app" ]; then
+            note "Appearance is at $app; opening it"
             tapcoords
-            sleep 5
-            shot "20-glass-on"
-            dump "glass-on"
-            echo "glass-on: $(labels glass-on)" >> "$OUT/walk.log"
+            sleep 3
+            shot "19-appearance"
+            glass=""
+            gi=0
+            while [ "$gi" -lt 10 ]; do
+              if locate "liquid glass" "glass-$gi"; then
+                glass="$coords"
+                break
+              fi
+              echo "glass-$gi: $(labels "glass-$gi")" >> "$OUT/walk.log"
+              adb shell input swipe 540 1600 540 800 250 >/dev/null 2>&1
+              sleep 2
+              gi=$((gi+1))
+            done
+            if [ -n "$glass" ]; then
+              note "the Liquid Glass row is at $glass; tapping it"
+              tapcoords
+              sleep 5
+              shot "20-glass-on"
+              dump "glass-on"
+              echo "glass-on: $(labels glass-on)" >> "$OUT/walk.log"
+            else
+              echo "the Liquid Glass row was not found inside Appearance" >> "$OUT/walk.log"
+            fi
+            adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1
+            sleep 2
           else
-            echo "the Liquid Glass row was not found in Settings" >> "$OUT/walk.log"
+            echo "the Appearance row was not found in Settings" >> "$OUT/walk.log"
           fi
           note "scrolling Settings for the Wear OS row"
           wear=""
