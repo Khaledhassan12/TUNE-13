@@ -82,16 +82,41 @@ class TabReturnBenchmark {
      */
     private fun passOnboarding(scope: MacrobenchmarkScope) {
         val next = scope.device.wait(Until.findObject(By.text(NEXT)), ONBOARDING_TIMEOUT_MS)
-            ?: return
-        scope.device.findObject(By.clazz("android.widget.EditText"))?.text = ONBOARDING_NAME
+        if (next == null) {
+            // Either the flow was already passed on this install, or it never
+            // appeared. Say which, with the hierarchy, instead of failing later
+            // on a missing tab.
+            dump(scope, "no \"$NEXT\" button after ${ONBOARDING_TIMEOUT_MS}ms")
+            return
+        }
+        val field = scope.device.findObject(By.clazz("android.widget.EditText"))
+        if (field == null) {
+            dump(scope, "the welcome page has no text field to put a name in")
+            return
+        }
+        field.text = ONBOARDING_NAME
         scope.device.waitForIdle()
         next.click()
         scope.device.waitForIdle()
-        scope.device.wait(Until.findObject(By.text(SKIP_SIGN_IN)), ONBOARDING_TIMEOUT_MS)?.click()
+        val skip = scope.device.wait(Until.findObject(By.text(SKIP_SIGN_IN)), ONBOARDING_TIMEOUT_MS)
+        if (skip == null) {
+            dump(scope, "the second welcome page has no \"$SKIP_SIGN_IN\" button")
+            return
+        }
+        skip.click()
         scope.device.waitForIdle()
         // The welcome animates out over the app; the bar is only readable once
         // it has gone.
-        scope.device.wait(Until.hasObject(By.text(HOME)), ONBOARDING_TIMEOUT_MS)
+        if (!scope.device.wait(Until.hasObject(By.text(HOME)), ONBOARDING_TIMEOUT_MS)) {
+            dump(scope, "the welcome is gone but no \"$HOME\" tab is readable")
+        }
+    }
+
+    /** Prints what is actually on the screen, so a failure names its own cause. */
+    private fun dump(scope: MacrobenchmarkScope, why: String) {
+        scope.device.executeShellCommand("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
+        val xml = scope.device.executeShellCommand("cat /sdcard/ui.xml").replace('\n', ' ')
+        println("UI_DUMP[$why]: ${xml.take(6000)}")
     }
 
     /** Taps a tab on the bar and waits for the page it opened to settle. */
