@@ -82,6 +82,16 @@ jobs:
 
       # The Maximum Performance row in its three states, so it can be looked at
       # before the switch ships rather than after.
+      # The queue's headings, photographed from the queue's own composables: evidence for
+      # where the Continue playing line and the action line sit, and for nothing else.
+      - name: Upload the queue heading render
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: queue-render
+          path: app/build/outputs/queue-render/**
+          if-no-files-found: warn
+
       - name: Upload the Maximum Performance render
         if: always()
         uses: actions/upload-artifact@v4
