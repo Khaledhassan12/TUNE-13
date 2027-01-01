@@ -52,6 +52,12 @@ jobs:
           - name: Windows
             os: windows-latest
             target: --win
+          # A macOS runner is metered, and this account's Actions budget is
+          # $0, so the job queues and is cancelled after 15 minutes without a
+          # runner ever being assigned. It stays in the matrix so a Mac build
+          # appears the day the budget allows one, but it does not fail the
+          # run: otherwise every desktop build ends red and a real failure is
+          # easy to miss.
           - name: macOS
             os: macos-latest
             target: --mac
@@ -59,6 +65,7 @@ jobs:
             os: ubuntu-latest
             target: --linux
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.name == 'macOS' }}
     permissions:
       # Attaching the installers to a release.
       contents: write
