@@ -2145,5 +2145,5 @@
     <string name="max_perf_owner">Impostato da Prestazioni massime</string>
     <string name="automix_same_album">Mixa brani dell\'album</string>
     <string name="automix_same_album_subtitle">Mixa anche brani consecutivi dello stesso album invece di riprodurli senza pause</string>
-    <string name="liquid_glass_turned_off">Turned off by itself: the app stopped on a start while it was on. Turn it back on here if you want to try it.</string>
+    <string name="liquid_glass_skipped_this_start">Opened without it this time, because the last start stopped before it could draw. It is still on - turn it off and on again to try it now.</string>
 </resources>
