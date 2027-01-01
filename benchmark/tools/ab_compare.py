@@ -8,6 +8,10 @@ session. This script computes that spread from the data itself, prints it next
 to every delta, and says "below what this route can resolve" instead of calling
 a small difference a win.
 
+Cold launch is compared as timeToInitialDisplayMs (milliseconds from the start
+call to the first frame), which is the app-opening number; the frame metrics are
+compared alongside it because the same run also scrolls Home once.
+
 Usage:
     python3 benchmark/tools/ab_compare.py <results-dir>
 
@@ -24,7 +28,21 @@ import re
 import statistics
 import sys
 
-METRICS = ("frameDurationCpuMs", "frameOverrunMs")
+METRICS = (
+    "timeToInitialDisplayMs",
+    "timeToFullDisplayMs",
+    "frameDurationCpuMs",
+    "frameOverrunMs",
+)
+
+# (metric, percentile, the label printed for it)
+ROWS = (
+    ("timeToInitialDisplayMs", 50, "timeToInitialDisplayMs P50 (cold launch, ms)"),
+    ("timeToInitialDisplayMs", 90, "timeToInitialDisplayMs P90 (cold launch, ms)"),
+    ("frameDurationCpuMs", 50, "frameDurationCpuMs P50"),
+    ("frameDurationCpuMs", 90, "frameDurationCpuMs P90"),
+    ("frameOverrunMs", 50, "frameOverrunMs P50"),
+)
 
 
 def percentile(values: list[float], pct: float) -> float:
@@ -41,13 +59,19 @@ def percentile(values: list[float], pct: float) -> float:
 
 
 def frames(path: str) -> dict[str, list[float]]:
-    """Every frame of every metric in one result file, flattened."""
+    """Every sample of every metric in one result file, flattened."""
     with open(path, "r", encoding="utf-8") as handle:
         data = json.load(handle)
     collected: dict[str, list[float]] = {name: [] for name in METRICS}
     for bench in data.get("benchmarks", []):
         for name in METRICS:
-            metric = bench.get("sampledMetrics", {}).get(name)
+            # Frame metrics are sampled, one list per iteration, and live under
+            # sampledMetrics. Startup timing is one value per iteration and lives
+            # under metrics. Reading only the first made every launch row print
+            # "this metric is not in the result files" while the number sat in the
+            # file the tool had just opened.
+            metric = (bench.get("sampledMetrics", {}).get(name)
+                      or bench.get("metrics", {}).get(name))
             if not metric:
                 continue
             for run in metric.get("runs", []):
@@ -88,34 +112,50 @@ def main(argv: list[str]) -> int:
         return 1
 
     lines: list[str] = []
-    lines.append("| side | round | frames | CPU P50 | CPU P90 | overrun P50 |")
-    lines.append("| --- | --- | --- | --- | --- | --- |")
-    per_round: dict[str, dict[str, list[float]]] = {"A": {}, "B": {}}
+    lines.append("| side | round | frames | launch P50 | launch P90 | CPU P50 | CPU P90 | overrun P50 |")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- | --- |")
+    per_round: dict[str, dict[int, dict[str, float]]] = {"A": {}, "B": {}}
     for side in ("A", "B"):
         for number in sorted(rounds[side]):
             data = rounds[side][number]
             cpu = data["frameDurationCpuMs"]
             over = data["frameOverrunMs"]
+            launch = data["timeToInitialDisplayMs"]
             per_round[side][number] = {
+                "launch_p50": percentile(launch, 50),
+                "launch_p90": percentile(launch, 90),
                 "cpu_p50": percentile(cpu, 50),
                 "cpu_p90": percentile(cpu, 90),
                 "over_p50": percentile(over, 50),
             }
             lines.append(
-                "| {} | {} | {} | {:.1f} | {:.1f} | {:.1f} |".format(
+                "| {} | {} | {} | {:.1f} | {:.1f} | {:.1f} | {:.1f} | {:.1f} |".format(
                     side, number, len(cpu),
+                    per_round[side][number]["launch_p50"],
+                    per_round[side][number]["launch_p90"],
                     per_round[side][number]["cpu_p50"],
                     per_round[side][number]["cpu_p90"],
                     per_round[side][number]["over_p50"],
                 )
             )
 
+    keys = (
+        ("launch_p50", "timeToInitialDisplayMs P50 (cold launch, ms)"),
+        ("launch_p90", "timeToInitialDisplayMs P90 (cold launch, ms)"),
+        ("cpu_p50", "frameDurationCpuMs P50"),
+        ("cpu_p90", "frameDurationCpuMs P90"),
+        ("over_p50", "frameOverrunMs P50"),
+    )
+
     verdicts: list[str] = []
-    for key, title in (("cpu_p50", "frameDurationCpuMs P50"),
-                       ("cpu_p90", "frameDurationCpuMs P90"),
-                       ("over_p50", "frameOverrunMs P50")):
+    for key, title in keys:
         a_values = [per_round["A"][n][key] for n in per_round["A"]]
         b_values = [per_round["B"][n][key] for n in per_round["B"]]
+        if not a_values or not b_values:
+            continue
+        if any(v != v for v in a_values + b_values):  # NaN: the metric is absent
+            verdicts.append("| {} | no samples | no samples | - | - | this metric is not in the result files |".format(title))
+            continue
         a_median = statistics.median(a_values)
         b_median = statistics.median(b_values)
         # The noise floor is the spread the same code shows across its own
