@@ -745,7 +745,6 @@
     <string name="karaoke_reason_32bit">Только 32 бита (нужно 64 бита)</string>
     <string name="karaoke_reason_too_slow">Скорость: %1$s× от воспроизведения на %2$d потоках (нужно %3$s×)</string>
     <string name="karaoke_reason_too_slow_untimed">Слишком медленно, чтобы успевать за воспроизведением</string>
-    <string name="karaoke_setting_stem_model_missing">Караоке работает только с вокалом: модель из четырёх дорожек пока недоступна</string>
     <string name="karaoke_enable_title">Включить караоке?</string>
     <string name="karaoke_enable_warning">Пока караоке включено, Automix не работает. Караоке разделяет каждую песню прямо на телефоне во время воспроизведения, поэтому телефон может нагреваться, а на телефонах среднего и бюджетного класса караоке может не работать.</string>
     <string name="karaoke_enable">Включить</string>
@@ -2262,6 +2261,4 @@
     <string name="max_perf_note_hot">Телефон был горячим, поэтому частоту обновления не трогали.</string>
     <string name="max_perf_note_storage">Осталось мало места. Это не замедляет отрисовку, поэтому ради него ничего не урезали.</string>
     <string name="max_perf_owner">Задано Максимальной производительностью</string>
-    <string name="automix_same_album">Сводить треки альбома</string>
-    <string name="automix_same_album_subtitle">Сводить и идущие подряд песни одного альбома, а не воспроизводить их без пауз</string>
 </resources>

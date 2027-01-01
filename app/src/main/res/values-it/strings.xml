@@ -770,7 +770,6 @@
     <string name="karaoke_reason_32bit">Solo 32 bit (servono 64 bit)</string>
     <string name="karaoke_reason_too_slow">Velocità: %1$s× la riproduzione con %2$d thread (serve %3$s×)</string>
     <string name="karaoke_reason_too_slow_untimed">Troppo lento per stare al passo con la riproduzione</string>
-    <string name="karaoke_setting_stem_model_missing">Karaoke usa solo la voce: il modello per le quattro parti non è ancora disponibile</string>
     <string name="karaoke_enable_title">Attivare il karaoke?</string>
     <string name="karaoke_enable_warning">Automix si ferma finché il karaoke è attivo. Il karaoke separa ogni brano sul telefono mentre suona, quindi il telefono può scaldarsi e potrebbe non funzionare su telefoni di fascia media o economica.</string>
     <string name="karaoke_enable">Attiva</string>
@@ -2143,6 +2142,4 @@
     <string name="max_perf_note_hot">Il telefono era caldo, quindi la frequenza di aggiornamento è rimasta com\'era.</string>
     <string name="max_perf_note_storage">Resta poco spazio. Non rallenta il disegno, quindi non è stato tagliato nulla per questo.</string>
     <string name="max_perf_owner">Impostato da Prestazioni massime</string>
-    <string name="automix_same_album">Mixa brani dell\'album</string>
-    <string name="automix_same_album_subtitle">Mixa anche brani consecutivi dello stesso album invece di riprodurli senza pause</string>
 </resources>

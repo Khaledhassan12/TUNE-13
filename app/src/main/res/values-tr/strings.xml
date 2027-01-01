@@ -756,7 +756,6 @@
     <string name="karaoke_reason_32bit">Yalnızca 32 bit (64 bit gerekir)</string>
     <string name="karaoke_reason_too_slow">Hız: %2$d iş parçacığıyla oynatmanın %1$s katı (%3$s kat gerekir)</string>
     <string name="karaoke_reason_too_slow_untimed">Oynatmaya yetişemeyecek kadar yavaş</string>
-    <string name="karaoke_setting_stem_model_missing">Karaoke yalnızca vokalle çalışıyor: dört parçalı model henüz kullanılamıyor</string>
     <string name="karaoke_enable_title">Karaoke açılsın mı?</string>
     <string name="karaoke_enable_warning">Karaoke açıkken Automix durur. Karaoke her şarkıyı çalarken telefonunuzda ayırır; bu yüzden telefon ısınabilir ve orta seviye ya da giriş seviyesi telefonlarda çalışmayabilir.</string>
     <string name="karaoke_enable">Aç</string>
@@ -2161,6 +2160,4 @@
     <string name="max_perf_note_hot">Telefon sıcaktı, bu yüzden yenileme hızı olduğu gibi bırakıldı.</string>
     <string name="max_perf_note_storage">Az yer kaldı. Bu çizimi yavaşlatmıyor, bu yüzden bunun için bir şey kısılmadı.</string>
     <string name="max_perf_owner">Maksimum Performans tarafından ayarlandı</string>
-    <string name="automix_same_album">Albüm parçalarını miksle</string>
-    <string name="automix_same_album_subtitle">Aynı albümden art arda gelen şarkıları da boşluksuz çalmak yerine miksle</string>
 </resources>

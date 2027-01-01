@@ -1742,7 +1742,6 @@
     <string name="karaoke_reason_32bit">32 بت بس (محتاج 64 بت)</string>
     <string name="karaoke_reason_too_slow">السرعة: %1$s× من سرعة التشغيل على %2$d مسارات (محتاج %3$s×)</string>
     <string name="karaoke_reason_too_slow_untimed">بطيء أكتر من إنه يلحق التشغيل</string>
-    <string name="karaoke_setting_stem_model_missing">الكاريوكي شغال على الصوت لوحده: موديل الأربع مسارات لسه مش متاح</string>
     <string name="keep_screen_on">الشاشة تفضل شغّالة</string>
     <string name="keep_screen_on_subtitle">بيسيب الشاشة منوّرة طول ما «بيتشغّل دلوقتي» مفتوح؛ مهلة الشاشة بتاعتك زي ما هي</string>
     <string name="lastfm_continue_in_browser">كمّل على Last.fm</string>
@@ -2084,6 +2083,4 @@
     <string name="max_perf_note_hot">التليفون كان سخن، فمعدل التحديث سيبته زي ما هو.</string>
     <string name="max_perf_note_storage">المساحة قليلة، بس ده مش بيبطّأ التطبيق، فمفيش حاجة اتشالت عشانه.</string>
     <string name="max_perf_owner">اتظبط من الأداء الأقصى</string>
-    <string name="automix_same_album">امزج أغاني الألبوم</string>
-    <string name="automix_same_album_subtitle">بيمزج كمان الأغاني المتتالية من نفس الألبوم، بدل ما تتشغّل متصلة من غير فاصل</string>
 </resources>

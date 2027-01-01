@@ -1089,46 +1089,6 @@ private fun QueueSourceHeading(
     }
 }
 
-/**
- * The queue's own headings, drawn on their own, for the render test that photographs them.
- *
- * The heading is the one part of the queue whose geometry is a decision rather than a
- * consequence: the "Continue playing" line and the album it belongs to sit on the left, and
- * the actions sit on a fixed line on the right, so neither moves as the list scrolls. This
- * draws them with the same composables the queue uses - not a copy - so a picture of it is a
- * picture of the queue's heading, and it cannot drift away from the real one.
- */
-@Composable
-fun QueueHeadingsForRender(modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().background(Color.Black).padding(horizontal = 16.dp, vertical = 12.dp)) {
-        QueueSourceHeading(
-            source = "Abbey Road · The Beatles",
-            primary = true,
-            reduceAnimation = true,
-            trailing = { animate ->
-                QueueHeadingAction(true, animate) { interactive ->
-                    IconButton(onClick = {}, enabled = interactive) {
-                        Icon(Icons.Rounded.Close, contentDescription = null, tint = Color.White)
-                    }
-                }
-            },
-        )
-        QueueSourceHeading(
-            source = "Discovery · Daft Punk",
-            primary = false,
-            reduceAnimation = true,
-            subtitleMaxLines = 2,
-            trailing = { animate ->
-                QueueHeadingAction(true, animate) { interactive ->
-                    IconButton(onClick = {}, enabled = interactive) {
-                        Icon(Icons.Rounded.DragHandle, contentDescription = null, tint = Color.White)
-                    }
-                }
-            },
-        )
-    }
-}
-
 @Composable
 private fun QueueSectionHeadingActions(
     select: Boolean,
