@@ -406,8 +406,19 @@ object CrashReporter {
                 val head = ExitReports.firstLine(exit.reason, exit.pss, exit.rss, exit.importance)
                 val report = CrashReport(
                     stack = if (body.isEmpty()) head else head + "\n" + body,
-                    breadcrumbs = breadcrumbs.snapshot(),
-                    screen = screen,
+                    // Empty on purpose: the breadcrumbs ring and the screen name
+                    // belong to the process reading this record, which is not the
+                    // one that died. Filling them in would put this session's
+                    // last few actions under a crash that happened before it
+                    // existed, which reads as evidence and is not.
+                    breadcrumbs = emptyList(),
+                    screen = null,
+                    // The version that WROTE this, which is the build running
+                    // now. Android's exit record carries no version, so after an
+                    // update the first stops reported belong to the build before
+                    // it: a `stop` row whose app_version is one newer than the
+                    // fault is that, not a bug in the new build. Read a stop's
+                    // version as "at or after".
                     appVersion = appVersion(context),
                     versionCode = versionCode(context),
                     device = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
