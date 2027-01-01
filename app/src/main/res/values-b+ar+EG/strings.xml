@@ -102,7 +102,7 @@
     <string name="disable_blend_effects">إيقاف تأثيرات المزج</string>
     <string name="liquid_glass">زجاج سائل</string>
     <string name="liquid_glass_unavailable">محتاج اندرويد 12 أو أحدث</string>
-    <string name="liquid_glass_turned_off">اتقفل لوحده: التطبيق وقف وهو بيبدأ وكان شغال. تقدر تشغله تاني من هنا لو عايز تجربه.</string>
+    <string name="liquid_glass_skipped_this_start">اتفتح من غيره المرة دي، لأن آخر مرة التطبيق وقف قبل ما يفتح. لسه شغال - اقفله وشغله تاني لو عايز تجربه دلوقتي.</string>
     <string name="glass_controls_off_hint">شغّل الجلاس من فوق الأول، وبعدها تظبط شكله من هنا.</string>
     <string name="full_screen_cover_art">غلاف الألبوم بملء الشاشة</string>
     <string name="player_theme">سمة المشغّل</string>
