@@ -309,6 +309,7 @@ fun SettingsScreen(
     // Why the app turned any of the three off for this phone; empty where it did not.
     val heavyEffectReasons by HeavyEffects.reasons.collectAsStateWithLifecycle()
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
+    val glassTurnedOffByGuard by AppSettings.glassTurnedOffByGuard.collectAsStateWithLifecycle()
     val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
     val glassTransparency by AppSettings.glassTransparency.collectAsStateWithLifecycle()
     val glassBlur by AppSettings.glassBlur.collectAsStateWithLifecycle()
@@ -1742,7 +1743,11 @@ fun SettingsScreen(
                     icon = SfIcons.AutoAwesome,
                     title = liquidGlassTitle,
                     subtitle = stringResource(
-                        if (liquidGlassSupported) {
+                        if (!liquidGlassSupported) {
+                            R.string.liquid_glass_unavailable
+                        } else if (glassTurnedOffByGuard) {
+                            R.string.liquid_glass_turned_off
+                        } else if (liquidGlassSupported) {
                             R.string.liquid_glass_subtitle
                         } else {
                             R.string.liquid_glass_unavailable
