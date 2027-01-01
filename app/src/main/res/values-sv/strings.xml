@@ -1988,4 +1988,5 @@
     <string name="max_perf_owner">Inställt av Maximal prestanda</string>
     <string name="automix_same_album">Mixa albumspår</string>
     <string name="automix_same_album_subtitle">Mixa även låtar i följd från samma album i stället för att spela dem utan uppehåll</string>
+    <string name="liquid_glass_turned_off">Turned off by itself: the app stopped on a start while it was on. Turn it back on here if you want to try it.</string>
 </resources>
