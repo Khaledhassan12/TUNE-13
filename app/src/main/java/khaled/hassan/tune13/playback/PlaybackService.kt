@@ -1034,6 +1034,13 @@ class PlaybackService : MediaLibraryService() {
     private var boundedContextWindow: QueueWindow? = null
     private var boundedContextToken: String? = null
     private var boundedContextSource: QueueSource? = null
+
+    /**
+     * Whether that queue is one album played through, decided when it was built
+     * ([isAlbumQueue]): the one thing AutoMix needs before it may join two tracks
+     * of an album gapless.
+     */
+    private var boundedContextIsAlbum: Boolean = false
     private var boundedContextRequest: BoundedContextRequests.Request? = null
     private var boundedCanonicalJob: Job? = null
     private var boundedContinuationJob: Job? = null
@@ -2707,6 +2714,9 @@ class PlaybackService : MediaLibraryService() {
             scope,
             active = { requireNotNull(player) },
             standby = { requireNotNull(spare) },
+            // Read fresh on every plan, like the two players above: the queue
+            // changes without the controller being rebuilt.
+            queueIsAlbum = { boundedContextIsAlbum },
             onHandoff = ::adoptPlayer,
             analysisFor = { item -> trackAnalyzer.analysisFor(item.mediaId) },
             requestAnalysis = { item, durationMs ->
@@ -4203,6 +4213,7 @@ class PlaybackService : MediaLibraryService() {
         boundedContextWindow = window
         boundedContextToken = contextToken
         boundedContextSource = source
+        boundedContextIsAlbum = isAlbumQueue(registered.songs, shuffle)
         boundedContextRequest = request
         BoundedContextRequests.publish(request, registered)
 
@@ -4275,6 +4286,7 @@ class PlaybackService : MediaLibraryService() {
         boundedContextWindow = null
         boundedContextToken = null
         boundedContextSource = null
+        boundedContextIsAlbum = false
         boundedContextRequest = null
         QueueShuffle.clearCanonicalContext()
     }
