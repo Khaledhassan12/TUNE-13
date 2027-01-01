@@ -309,7 +309,7 @@ fun SettingsScreen(
     // Why the app turned any of the three off for this phone; empty where it did not.
     val heavyEffectReasons by HeavyEffects.reasons.collectAsStateWithLifecycle()
     val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
-    val glassTurnedOffByGuard by AppSettings.glassTurnedOffByGuard.collectAsStateWithLifecycle()
+    val glassSkipped by AppSettings.glassSkippedThisSession.collectAsStateWithLifecycle()
     val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
     val glassTransparency by AppSettings.glassTransparency.collectAsStateWithLifecycle()
     val glassBlur by AppSettings.glassBlur.collectAsStateWithLifecycle()
@@ -1745,8 +1745,8 @@ fun SettingsScreen(
                     subtitle = stringResource(
                         if (!liquidGlassSupported) {
                             R.string.liquid_glass_unavailable
-                        } else if (glassTurnedOffByGuard) {
-                            R.string.liquid_glass_turned_off
+                        } else if (glassSkipped) {
+                            R.string.liquid_glass_skipped_this_start
                         } else if (liquidGlassSupported) {
                             R.string.liquid_glass_subtitle
                         } else {
