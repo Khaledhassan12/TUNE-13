@@ -720,6 +720,7 @@
     <string name="karaoke_reason_32bit">सिर्फ़ 32-बिट (चाहिए 64-बिट)</string>
     <string name="karaoke_reason_too_slow">रफ़्तार: %2$d थ्रेड पर प्लेबैक की %1$s× (चाहिए %3$s×)</string>
     <string name="karaoke_reason_too_slow_untimed">प्लेबैक के साथ चलने के लिए बहुत धीमा</string>
+    <string name="karaoke_setting_stem_model_missing">कराओके सिर्फ़ आवाज़ पर चलता है: चार हिस्सों वाला मॉडल अभी उपलब्ध नहीं है</string>
     <string name="karaoke_enable_title">कराओके चालू करें?</string>
     <string name="karaoke_enable_warning">कराओके चालू रहने पर Automix रुक जाता है। कराओके हर गाने को बजते समय आपके फ़ोन पर ही अलग करता है, इसलिए फ़ोन गर्म हो सकता है, और मिड-रेंज या बजट फ़ोन पर यह शायद काम न करे।</string>
     <string name="karaoke_enable">चालू करें</string>
