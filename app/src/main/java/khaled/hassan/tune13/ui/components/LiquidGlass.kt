@@ -242,6 +242,16 @@ fun Modifier.liquidGlass(
     surfaceTint: Color? = null,
 ): Modifier {
     if (!isGlassSupported()) return this
+    // The switch, not only the API level. With Liquid Glass off, MainActivity
+    // never records the backdrop this surface samples (see its `glassActive`),
+    // so the sample is empty and all that survives is the theme tint at the
+    // transparency alpha - a pane the page reads straight through. Off draws
+    // the same solid surface and edge the reduce-blur branch draws, which is
+    // what a bar with no glass has always been meant to look like.
+    if (!LocalLiquidGlassEnabled.current) {
+        return background(MaterialTheme.colorScheme.surface, shape)
+            .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
+    }
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     if (reduceDynamicBlur) {
         return background(MaterialTheme.colorScheme.surface, shape)
