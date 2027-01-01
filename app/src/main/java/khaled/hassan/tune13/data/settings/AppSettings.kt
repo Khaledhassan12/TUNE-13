@@ -820,6 +820,15 @@ object AppSettings {
     val liquidGlass = MutableStateFlow(false)
 
     /**
+     * Set when [khaled.hassan.tune13.data.crash.SafeStart] turned Liquid Glass
+     * off because a start died before it could draw a frame with it on.
+     *
+     * The row in Settings reads it to say why the switch is off rather than
+     * leaving him to wonder, and it clears the moment he turns glass back on.
+     */
+    val glassTurnedOffByGuard = MutableStateFlow(false)
+
+    /**
      * Frosts the glass instead of refracting it, for phones the lens shader is too
      * much for: the bar's rim, shadow, tint and motion all stay. A Liquid Glass
      * option, honoured only while [liquidGlass] is on.
@@ -1651,6 +1660,7 @@ object AppSettings {
         reduceDynamicBlur.value = prefs.getBoolean(KEY_REDUCE_BLUR, false)
         disableBlendEffects.value = prefs.getBoolean(KEY_DISABLE_BLEND_EFFECTS, false)
         liquidGlass.value = prefs.getBoolean(KEY_LIQUID_GLASS, false)
+        glassTurnedOffByGuard.value = prefs.getBoolean(KEY_GLASS_GUARD, false)
         glassPerformance.value = prefs.getBoolean(KEY_GLASS_PERFORMANCE, false)
         glassTransparency.value = prefs.getFloat(KEY_GLASS_TRANSPARENCY, DEFAULT_GLASS_TRANSPARENCY)
             .coerceIn(0f, 1f)
@@ -2478,6 +2488,22 @@ object AppSettings {
     fun setLiquidGlass(value: Boolean) {
         liquidGlass.value = value
         prefs.edit().putBoolean(KEY_LIQUID_GLASS, value).apply()
+        // He chose; the guard's note has done its job.
+        if (value && glassTurnedOffByGuard.value) {
+            glassTurnedOffByGuard.value = false
+            prefs.edit().putBoolean(KEY_GLASS_GUARD, false).apply()
+        }
+    }
+
+    /**
+     * The guard's own switch-off: glass off, and the row in Settings says why.
+     * Written through the same preference the switch writes, so a process that
+     * dies again before Settings opens still finds it off.
+     */
+    fun noteGlassTurnedOffByGuard() {
+        liquidGlass.value = false
+        glassTurnedOffByGuard.value = true
+        prefs.edit().putBoolean(KEY_LIQUID_GLASS, false).putBoolean(KEY_GLASS_GUARD, true).apply()
     }
 
     fun setGlassPerformance(value: Boolean) {
@@ -3453,6 +3479,7 @@ object AppSettings {
     internal const val KEY_REDUCE_BLUR = "reduce_dynamic_blur"
     internal const val KEY_DISABLE_BLEND_EFFECTS = "disable_blend_effects"
     internal const val KEY_LIQUID_GLASS = "liquid_glass"
+    private const val KEY_GLASS_GUARD = "glass_turned_off_by_guard"
     private const val KEY_GLASS_PERFORMANCE = "glass_performance"
     private const val KEY_GLASS_TRANSPARENCY = "glass_transparency"
     private const val KEY_GLASS_BLUR = "glass_blur"
