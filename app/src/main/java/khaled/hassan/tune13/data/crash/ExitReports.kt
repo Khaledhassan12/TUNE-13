@@ -63,7 +63,53 @@ internal object ExitReports {
     const val HEAD_LINES = 120
     const val MAX_CHARS = 32768
 
+    /**
+     * How much of a native tombstone is kept. Larger than [MAX_CHARS] because a
+     * tombstone's most useful part - the memory map that names every loaded
+     * library - is at the end, and 32 KB of it is not enough to reach it.
+     */
+    private const val NATIVE_MAX_CHARS = 36000
+
     private const val OUR_PACKAGE = "khaled.hassan.tune13"
+
+    /**
+     * The body of a stop report, from the trace Android kept for us.
+     *
+     * A Java crash's trace is text. A native crash's is not: on Android 12 and
+     * up `ApplicationExitInfo.getTraceInputStream` hands back the tombstone as a
+     * protobuf, and reading that as text turned it into a wall of half-words -
+     * the frames, the thread that faulted and the list of loaded libraries all
+     * went with it. So a native trace is reduced to the printable strings it
+     * carries, which is where the symbols and the library paths live, and it is
+     * not trimmed by line count: the map that names the libraries sits at the
+     * end of it.
+     */
+    fun bodyFor(reason: Int, trace: ByteArray?): String {
+        if (trace == null || trace.isEmpty()) return ""
+        return if (reason == REASON_CRASH_NATIVE) {
+            val text = printableStrings(trace)
+            if (text.length <= NATIVE_MAX_CHARS) text else text.substring(0, NATIVE_MAX_CHARS)
+        } else {
+            trimTrace(String(trace, Charsets.UTF_8))
+        }
+    }
+
+    /** Every run of printable text in [bytes], one per line. */
+    private fun printableStrings(bytes: ByteArray, minimum: Int = 4): String {
+        val out = StringBuilder(bytes.size / 3)
+        val run = StringBuilder(128)
+        for (byte in bytes) {
+            val code = byte.toInt() and 0xFF
+            if (code in 0x20..0x7E || code == 0x09) {
+                run.append(code.toChar())
+            } else {
+                if (run.length >= minimum) out.append(run).append('\n')
+                run.setLength(0)
+            }
+        }
+        if (run.length >= minimum) out.append(run).append('\n')
+        return out.toString()
+    }
 
     fun trimTrace(trace: String): String {
         if (trace.isEmpty()) return ""
