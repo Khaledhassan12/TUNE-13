@@ -432,6 +432,19 @@ BATCHES = {
 }
 
 
+def resolve_launcher():
+    """The component the package manager itself calls the launcher for this package.
+
+    The app ships twelve activity-aliases for the icon picker, so asking for one fixed component is
+    what has been failing; this asks the system which one is the entry point right now.
+    """
+    out = adb("shell", "cmd", "package", "resolve-activity", "--brief",
+              "-c", "android.intent.category.LAUNCHER", PKG)
+    lines = [l.strip() for l in out.splitlines() if l.strip()]
+    note(f"resolve-activity said: {lines[-1] if lines else '(nothing)'}")
+    return lines[-1] if lines else ""
+
+
 def canary_home():
     """The canary: put the app's own window in front and photograph it, no label matching.
 
@@ -447,8 +460,12 @@ def canary_home():
     adb("shell", "am", "force-stop", PKG)
     time.sleep(1)
     focus = ""
+    component = resolve_launcher()
+    target = component or f"{PKG}/.MainActivity"
     for attempt in range(4):
-        adb("shell", "am", "start", "-W", "-n", f"{PKG}/.MainActivity")
+        started = adb("shell", "am", "start", "-W", "-n", target)
+        # keep the launcher's own answer in the log: it is the thing that has been missing
+        note("am start said: " + " | ".join(l.strip() for l in started.splitlines() if l.strip())[:300])
         time.sleep(6)
         focus = focused_package()
         note(f"focus after start {attempt}: {focus}")
