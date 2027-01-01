@@ -318,9 +318,19 @@ object CrashReporter {
         }
     }
 
-    /** The report a jank sample becomes. Visible for tests, the only builder there is. */
-    internal fun jankReport(context: Context?, jank: JankWatch.Jank, trigger: String): CrashReport =
-        report(context, jank.line() + " (" + trigger + ")", kind = KIND_JANK)
+    /**
+     * The report a jank sample becomes. Visible for tests, the only builder there is.
+     *
+     * The stage breakdown goes between the frame numbers and the trigger: the
+     * line still opens with the numbers and still ends with the trigger, and a
+     * reader gets the explanation in the middle where it belongs. A window with
+     * no breakdown is the line exactly as it was.
+     */
+    internal fun jankReport(context: Context?, jank: JankWatch.Jank, trigger: String): CrashReport {
+        val stages = jank.stages
+        val line = if (stages == null) jank.line() else jank.line() + " · " + stages.describe()
+        return report(context, line + " (" + trigger + ")", kind = KIND_JANK)
+    }
 
     /**
      * Sends whatever is waiting, on the calling thread.

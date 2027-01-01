@@ -22,12 +22,24 @@ internal class JankWatch(
 ) {
 
     private val durations = ArrayDeque<Long>(window)
+
+    /**
+     * Where each frame in the same window went, when the platform said.
+     *
+     * Kept beside the durations rather than inside them so a frame whose stages
+     * were not read still counts towards the window: the rule about what is bad
+     * is unchanged, and only the explanation is new.
+     */
+    private val stages = ArrayDeque<FrameStages>(window)
+
     private var reported = false
 
     /** One frame as the window measured it. Returns a report only on the onset. */
-    fun add(durationNanos: Long): Jank? {
+    fun add(durationNanos: Long, frame: FrameStages = FrameStages.NONE): Jank? {
         if (durations.size == window) durations.removeFirst()
         durations.addLast(durationNanos)
+        if (stages.size == window) stages.removeFirst()
+        stages.addLast(frame)
         if (durations.size < window) return null
 
         val late = durations.count { it > budgetNanos * LATE_MULTIPLIER }
@@ -49,11 +61,39 @@ internal class JankWatch(
             p95Ms = sorted[(sorted.size * 95) / 100] / NANOS_PER_MS,
             worstMs = sorted.last() / NANOS_PER_MS,
             budgetMs = budgetNanos / NANOS_PER_MS,
+            stages = medianStages(),
+        )
+    }
+
+    /**
+     * The middle frame's stages, across the window that was reported.
+     *
+     * The median rather than the mean: one 400 ms entry frame would drag a mean
+     * far enough to describe a frame nobody had, and the question here is what a
+     * typical frame of this bad window spent its time on.
+     *
+     * Null when no frame in the window carried a breakdown, so a report never
+     * claims a zero.
+     */
+    private fun medianStages(): FrameStages? {
+        val measured = stages.filter { it != FrameStages.NONE }
+        if (measured.isEmpty()) return null
+        fun median(pick: (FrameStages) -> Long): Long {
+            val sorted = measured.map(pick).sorted()
+            return sorted[sorted.size / 2]
+        }
+        return FrameStages(
+            layoutNanos = median { it.layoutNanos },
+            drawNanos = median { it.drawNanos },
+            syncNanos = median { it.syncNanos },
+            commandNanos = median { it.commandNanos },
+            gpuNanos = median { it.gpuNanos },
         )
     }
 
     fun reset() {
         durations.clear()
+        stages.clear()
         reported = false
     }
 
@@ -66,6 +106,8 @@ internal class JankWatch(
         val p95Ms: Long,
         val worstMs: Long,
         val budgetMs: Long,
+        /** Where the middle frame of this window went, when the platform said. */
+        val stages: FrameStages? = null,
     ) {
         /** One line, in the app's own words, for the report's stack field. */
         fun line(): String =
