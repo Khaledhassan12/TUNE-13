@@ -670,7 +670,13 @@ jobs:
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full
           script: |
             adb wait-for-device
-            PKG=khaled.hassan.tune13 OUT=wear-row bash "$RUNNER_TEMP/t/walk.sh"
+            PKG=khaled.hassan.tune13 OUT=wear-row bash "$RUNNER_TEMP/t/walk.sh" || true
+            echo "=== the crash buffer ==="
+            adb logcat -d -b crash | tail -400 || true
+            echo "=== FATAL lines from the main buffer ==="
+            adb logcat -d | grep -E "FATAL EXCEPTION|AndroidRuntime|khaled\.hassan\.tune13" | tail -400 || true
+            echo "=== is the app process alive ==="
+            adb shell pidof khaled.hassan.tune13 || echo "the app process is gone"
 
       - name: Keep the screenshots
         if: always()
