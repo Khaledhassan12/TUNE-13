@@ -136,15 +136,9 @@ jobs:
           emulator-options: ${{ github.event.inputs.snapshot == 'yes' && '-no-window -no-audio -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full' || '-no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full' }}
           script: |
             adb wait-for-device
-            # A restored snapshot carries whatever was installed when it was saved; the frame
-            # must come from this run's APK with no leftover state.
             adb install -r -g apk/TUNE-13-release.apk
             adb shell pm clear khaled.hassan.tune13 || true
-            BATCH="${{ github.event.inputs.batch }}" \
-            SCREENS="${{ github.event.inputs.screens }}" \
-            PKG=khaled.hassan.tune13 \
-            OUT=shots \
-            python3 .github/scripts/screen_walk.py || true
+            BATCH="${{ github.event.inputs.batch }}" SCREENS="${{ github.event.inputs.screens }}" PKG=khaled.hassan.tune13 OUT=shots python3 .github/scripts/screen_walk.py || true
 
       - name: Keep the screenshots and the dumps
         if: always()
@@ -160,14 +154,7 @@ jobs:
           {
             echo "### Batch ${{ github.event.inputs.batch }}"
             if [ -f shots/results.json ]; then
-              python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import json
-          rows = json.load(open("shots/results.json"))
-          print("| screen | status | reason |")
-          print("|---|---|---|")
-          for r in rows:
-              print(f"| `{r['screen']}` | {r['status']} | {r.get('reason','')} |")
-          PY
+              python3 -c "import json;rows=json.load(open('shots/results.json'));print('| screen | status | reason |');print('|---|---|---|');[print('| %s | %s | %s |'%(r['screen'],r['status'],r.get('reason',''))) for r in rows]"
             else
               echo "no results.json: the walk did not start"
             fi
