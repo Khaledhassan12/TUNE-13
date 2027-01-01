@@ -63,7 +63,18 @@ internal object CrashFields {
 internal object CrashScrubber {
     private val email = Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}""")
     private val filePath = Regex("""(?:file|content|smb|webdav)://\S+""")
-    private val absolutePath = Regex("""/(?:[\w.-]+/)+[\w.-]*""")
+
+    /**
+     * The listener's own files, and only those.
+     *
+     * A native crash's trace is a tombstone, and the one thing in it that can
+     * name the fault is the list of loaded libraries - `libhwui.so`,
+     * `libGLES_mali.so`, and the path each was loaded from. Redacting every
+     * absolute path took those with it and left a report that could not say
+     * which library died, so only the places his own files live are redacted
+     * now: shared storage, and an app's data directory.
+     */
+    private val userPath = Regex("""/(?:storage|sdcard|mnt/sdcard|data/user/\d+|data/data|data/media)\S*""")
 
     /** A whole header line: `Authorization: Bearer …`, `Cookie: …`. */
     private val header = Regex(
@@ -98,7 +109,7 @@ internal object CrashScrubber {
         .replace(urlCredentials, "\$1[credentials]@")
         .replace(email, "[address]")
         .replace(filePath, "[path]")
-        .replace(absolutePath, "[path]")
+        .replace(userPath, "[path]")
 }
 
 /** The one kind every report is until another capture path fills in its own. */
