@@ -54,6 +54,8 @@ internal object ExitReports {
     /**
      * What the report says about the process that died, in megabytes.
      *
+     * The platform's own figures are longs; they are megabytes here.
+     *
      * Android's exit record keeps the killed process's own memory, which is the
      * only figure that can explain an eviction: the process writing this report
      * has a heap of its own and quoting that instead would say nothing about the
@@ -61,7 +63,7 @@ internal object ExitReports {
      * the platform did not keep them, so a report never carries a zero that
      * would be read as "it was holding nothing".
      */
-    fun megabytes(kilobytes: Int): Int = if (kilobytes <= 0) -1 else kilobytes / 1024
+    fun megabytes(kilobytes: Long): Int = if (kilobytes <= 0L) -1 else (kilobytes / 1024L).toInt()
 
     /**
      * How important the dead process was, in words.
@@ -93,7 +95,7 @@ internal object ExitReports {
      * than printed as -1, because a line that says "pss -1MB" invites somebody
      * to believe it.
      */
-    fun firstLine(reason: Int, pssKb: Int, rssKb: Int, importance: Int): String {
+    fun firstLine(reason: Int, pssKb: Long, rssKb: Long, importance: Int): String {
         val head = "app stopped: " + nameFor(reason)
         val pss = megabytes(pssKb)
         val rss = megabytes(rssKb)

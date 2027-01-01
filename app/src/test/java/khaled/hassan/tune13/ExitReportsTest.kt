@@ -32,7 +32,7 @@ class ExitReportsTest {
 
     @Test
     fun `an eviction says what the killed process was holding`() {
-        val line = ExitReports.firstLine(reason = 3, pssKb = 236_544, rssKb = 254_000, importance = 170)
+        val line = ExitReports.firstLine(reason = 3, pssKb = 236_544L, rssKb = 254_000L, importance = 170)
 
         assertTrue(line, line.startsWith("app stopped: killed for memory"))
         assertTrue(line, line.contains("pss 231MB"))
@@ -42,16 +42,16 @@ class ExitReportsTest {
 
     @Test
     fun `a figure the platform did not give is left out, not printed as minus one`() {
-        val line = ExitReports.firstLine(reason = 3, pssKb = -1, rssKb = 0, importance = -1)
+        val line = ExitReports.firstLine(reason = 3, pssKb = -1L, rssKb = 0L, importance = -1)
 
         assertEquals("app stopped: killed for memory", line)
     }
 
     @Test
     fun `a process holding nothing reads as unknown rather than as zero`() {
-        assertEquals(-1, ExitReports.megabytes(0))
-        assertEquals(-1, ExitReports.megabytes(-5))
-        assertEquals(231, ExitReports.megabytes(236_544))
+        assertEquals(-1, ExitReports.megabytes(0L))
+        assertEquals(-1, ExitReports.megabytes(-5L))
+        assertEquals(231, ExitReports.megabytes(236_544L))
     }
 
     @Test
