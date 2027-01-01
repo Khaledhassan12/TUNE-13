@@ -66,9 +66,12 @@ object KaraokeDevice {
     val shortfalls: StateFlow<List<Shortfall>> = _shortfalls.asStateFlow()
 
     /**
-     * The stem model is not on this phone and could not be fetched, so the four stems are out
-     * of reach here until a build can fetch them. Kept per version, like the verdict: a later
-     * release may carry the asset.
+     * The stem model is not on this phone and the last fetch did not bring it, so the four stems
+     * are out of reach for now and Karaoke runs the vocals.
+     *
+     * Deliberately not stored: a fetch that failed once can succeed on the next attempt, and a
+     * flag kept for the life of a version would park Karaoke on the vocals until the listener
+     * updated the app. Each launch asks again, and the model arriving clears it at once.
      */
     private val _stemModelMissing = MutableStateFlow(false)
     val stemModelMissing: StateFlow<Boolean> = _stemModelMissing.asStateFlow()
@@ -146,10 +149,7 @@ object KaraokeDevice {
         }
         _forceStems.value = stored.getBoolean(KEY_FORCE_STEMS, false)
         forceWarningSeen = stored.getBoolean(KEY_FORCE_WARNING, false)
-        // A fetch that failed under an older build is forgotten on the same terms as the
-        // verdict: a new version may be the one that carries the model.
-        _stemModelMissing.value = stored.getInt(KEY_VERSION, -1) == BuildConfig.VERSION_CODE &&
-            stored.getBoolean(KEY_STEM_MODEL_FAILED, false)
+        // Nothing to restore: see [_stemModelMissing]. A new process asks for the model again.
         stemThreads = if (timedHere) stored.getInt(KEY_THREADS, THREADS) else THREADS
         bestSpeed = stored.getFloat(KEY_SPEED, -1f).takeIf { timedHere && it > 0f }?.toDouble()
         bestThreads = if (timedHere) stored.getInt(KEY_SPEED_THREADS, THREADS) else THREADS
@@ -244,10 +244,6 @@ object KaraokeDevice {
         if (_stemModelMissing.value) return
         Log.w(TAG, "the stem model could not be fetched: Karaoke goes back to the vocals")
         _stemModelMissing.value = true
-        prefs?.edit()
-            ?.putBoolean(KEY_STEM_MODEL_FAILED, true)
-            ?.putInt(KEY_VERSION, BuildConfig.VERSION_CODE)
-            ?.apply()
         settleEngine()
     }
 
@@ -255,7 +251,6 @@ object KaraokeDevice {
     fun clearStemModelMissing() {
         if (!_stemModelMissing.value) return
         _stemModelMissing.value = false
-        prefs?.edit()?.putBoolean(KEY_STEM_MODEL_FAILED, false)?.apply()
         settleEngine()
     }
 
@@ -374,7 +369,6 @@ object KaraokeDevice {
     private const val KEY_RULES = "rules"
     private const val KEY_FORCE_STEMS = "force_stems"
     private const val KEY_FORCE_WARNING = "force_warning"
-    private const val KEY_STEM_MODEL_FAILED = "stem_model_failed"
 
     /** The rules a stored verdict was reached by; raise it to have every phone timed again. */
     private const val RULES = 2

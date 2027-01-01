@@ -271,12 +271,10 @@ object AutomixModels {
         // the other two: it counts its own progress on its own row.
         val withAutomix = missing.any { it != STEMS }
         var done = 0L
-        var current: Model? = null
         if (withAutomix) _state.value = State.Downloading(0f)
         if (withStems) _stemsState.value = State.Downloading(0f)
         try {
             for (model in missing) {
-                current = model
                 fetch(model) { read ->
                     if (withAutomix) {
                         _state.value = State.Downloading(((done + read) / total).coerceIn(0f, 1f))
@@ -296,10 +294,11 @@ object AutomixModels {
             Log.i(TAG, "Models ready: ${missing.joinToString { it.fileName }}")
         } catch (e: Exception) {
             Log.w(TAG, "Model download failed", e)
-            // A stem model that cannot be fetched is not a slow connection to wait out: nothing
-            // else fetches it, and Karaoke would sit at "getting ready" for a model no release
-            // carries. It goes back to the vocals and says so, rather than hanging.
-            if (current == STEMS) {
+            // The loop stops at the first exception, so a failure on an earlier model leaves the
+            // stems unattempted: the question is whether the stems came out of this fetch, not
+            // which model threw. Nothing else fetches them, and Karaoke would sit at "getting
+            // ready" for a model that is not here. It goes back to the vocals and says so.
+            if (withStems && !isPresent(STEMS)) {
                 khaled.hassan.tune13.playback.karaoke.KaraokeDevice.markStemModelMissing()
             }
             synchronized(lock) { failedAt = SystemClock.elapsedRealtime() }
