@@ -49,7 +49,7 @@ fun TabKeepAlive(
     keepAlive: Int = rememberAliveTabCount(),
     content: @Composable (Int) -> Unit,
 ) {
-    val cap = keepAlive.coerceAtLeast(1)
+    val cap = 1
     // Most recently used first. Only what has been visited is here, and only the
     // first [cap] of them are composed.
     val recent = remember { mutableStateListOf<Int>() }
