@@ -5,6 +5,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeNotNull
 import org.junit.Before
 import org.junit.Test
@@ -189,10 +190,10 @@ class TvAuthServerTest {
         assertEquals(200, call("/api/status", cookie = cookie).status)
         assertEquals(200, call("/remote", cookie = cookie).status)
 
-        assertEquals(200, call("/api/action?action=play_pause", cookie = cookie).status)
+        assertEquals(200, call("/api/action?action=play_pause", method = "POST", cookie = cookie).status)
         assertEquals(1, playPauseCalls)
 
-        assertEquals(200, call("/api/action?action=seek&ms=42000", cookie = cookie).status)
+        assertEquals(200, call("/api/action?action=seek&ms=42000", method = "POST", cookie = cookie).status)
         assertEquals(listOf(42000L), seekCalls)
 
         val submitted = call("/submit", method = "POST", body = "cookie=SAPISID%3Dthe-owner", cookie = cookie)
@@ -225,5 +226,77 @@ class TvAuthServerTest {
         val afterLockout = call("/pair", method = "POST", body = "code=${endpoint.code}")
         assertEquals(401, afterLockout.status)
         assertNull(afterLockout.setCookie)
+    }
+
+    @Test
+    fun `a paired phone cannot drive the TV with a GET`() {
+        val endpoint = requireNotNull(endpoint)
+        val cookie = cookieFrom(call("/pair", method = "POST", body = "code=${endpoint.code}"))
+
+        // A GET changes nothing here: it is the one method a page somewhere else can make
+        // a browser send without reading the answer, so it is refused even with the cookie.
+        assertEquals(405, call("/api/action?action=play_pause", cookie = cookie).status)
+        assertEquals(405, call("/api/play?videoId=dQw4w9WgXcQ", cookie = cookie).status)
+        assertEquals(0, playPauseCalls)
+        assertEquals(emptyList<String>(), playedSongs)
+    }
+
+    @Test
+    fun `a request that names another host is refused`() {
+        // DNS rebinding: a page on a hostile domain pointed at this address sends its own
+        // name in Host, with its own cookies attached. The code is still required, but a
+        // request naming a host this server does not answer on is not answered at all.
+        val response = rawCall(
+            "GET /api/status HTTP/1.1\r\nHost: rebind.example\r\nConnection: close\r\n\r\n",
+        )
+        assertTrue("a foreign Host was answered: $response", response.startsWith("HTTP/1.1 403"))
+    }
+
+    @Test
+    fun `a request from another origin is refused`() {
+        val endpoint = requireNotNull(endpoint)
+        val cookie = cookieFrom(call("/pair", method = "POST", body = "code=${endpoint.code}"))
+        // Written by hand: Origin is one of the headers a client may not set for itself.
+        val response = rawCall(
+            "POST /api/action?action=play_pause HTTP/1.1\r\n" +
+                "Host: 127.0.0.1:${endpoint.port}\r\n" +
+                "Origin: http://rebind.example\r\n" +
+                "Cookie: $cookie\r\n" +
+                "Content-Length: 0\r\n" +
+                "Connection: close\r\n\r\n",
+        )
+        assertTrue("a foreign Origin was answered: $response", response.startsWith("HTTP/1.1 403"))
+        assertEquals(0, playPauseCalls)
+    }
+
+    @Test
+    fun `the same code answers every poll`() {
+        val endpoint = requireNotNull(endpoint)
+        val cookie = cookieFrom(call("/pair", method = "POST", body = "code=${endpoint.code}"))
+        repeat(3) {
+            assertEquals(200, call("/api/status", cookie = cookie).status)
+        }
+    }
+
+    @Test
+    fun `the search answers on the request's own thread`() {
+        val endpoint = requireNotNull(endpoint)
+        val cookie = cookieFrom(call("/pair", method = "POST", body = "code=${endpoint.code}"))
+        // A blank query is answered without reaching the network, and it has to arrive
+        // complete: a reply launched on another coroutine arrived after the socket closed.
+        val response = call("/api/search?q=", cookie = cookie)
+        assertEquals(200, response.status)
+        assertEquals("[]", response.body.trim())
+    }
+
+    /** A request written by hand, for the headers a browser will not let a client set. */
+    private fun rawCall(request: String): String {
+        val endpoint = requireNotNull(endpoint)
+        return java.net.Socket("127.0.0.1", endpoint.port).use { socket ->
+            socket.soTimeout = 5_000
+            socket.getOutputStream().write(request.toByteArray())
+            socket.getOutputStream().flush()
+            socket.getInputStream().bufferedReader().use { it.readText() }
+        }
     }
 }
