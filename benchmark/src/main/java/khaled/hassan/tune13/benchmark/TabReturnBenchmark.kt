@@ -117,15 +117,23 @@ class TabReturnBenchmark {
      * in the message rather than printed.
      */
     private fun fail(scope: MacrobenchmarkScope, why: String): Nothing {
-        scope.device.executeShellCommand("uiautomator dump /sdcard/ui.xml >/dev/null 2>&1")
-        val xml = scope.device.executeShellCommand("cat /sdcard/ui.xml").replace('\n', ' ')
-        error("$why. Screen: ${xml.take(3000)}")
+        val out = java.io.ByteArrayOutputStream()
+        val dumped = runCatching { scope.device.dumpWindowHierarchy(out) }.isSuccess
+        val xml = out.toString("UTF-8").replace('\n', ' ')
+        error("$why. dumped=$dumped Screen: ${xml.take(3000)}")
     }
 
     /** Taps a tab on the bar and waits for the page it opened to settle. */
     private fun tapTab(scope: MacrobenchmarkScope, label: String) {
-        val tab = scope.device.wait(Until.findObject(By.text(label)), TAB_TIMEOUT_MS)
-            ?: fail(scope, "the tab bar has no \"$label\" tab")
+        var tab = scope.device.wait(Until.findObject(By.text(label)), TAB_TIMEOUT_MS)
+        if (tab == null) {
+            // The bar draws no labels while it is collapsed, and a tap on it is
+            // what expands it. Try that once before giving up.
+            scope.device.click(scope.device.displayWidth / 2, scope.device.displayHeight - 90)
+            scope.device.waitForIdle()
+            tab = scope.device.wait(Until.findObject(By.text(label)), TAB_TIMEOUT_MS)
+        }
+        if (tab == null) fail(scope, "the tab bar has no \"$label\" tab")
         tab.click()
         scope.device.waitForIdle()
     }
