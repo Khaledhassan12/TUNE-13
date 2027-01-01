@@ -46,6 +46,7 @@ on:
         options:
           - linux-kvm
           - ab
+          - welcome
           - macos-arm64
           - linux-tcg
         default: linux-kvm
@@ -275,6 +276,64 @@ jobs:
         with:
           name: benchmark-ab-results
           path: /tmp/ab-results
+          if-no-files-found: warn
+
+  welcome:
+    name: Does the shipped app survive the welcome flow
+    if: inputs.route == 'welcome'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Give the runner user access to /dev/kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then echo "kvm usable"; else exit 1; fi
+
+      # The build users get, not the benchmark variant.
+      - name: Fetch the shipped release APK
+        run: |
+          set -euo pipefail
+          mkdir -p apks
+          base=https://github.com/Khaledhassan12/TUNE-13/releases/download/release-latest
+          curl -sSL -o apks/tune13-release.apk "$base/TUNE-13-release.apk"
+          curl -sSL -o apks/version.json "$base/version.json"
+          echo "version.json says: $(cat apks/version.json)"
+          ls -l apks
+          sha256sum apks/tune13-release.apk
+
+      - name: Free the disk the emulator and the install need
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc 2>/dev/null || true
+          df -h /
+
+      # The action runs each line of `script` in its own shell, so the work is a
+      # file: benchmark/tools/welcome-check.sh.
+      - name: Install, drive the welcome flow, and read the process
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          ram-size: 3072M
+          cores: 2
+          disable-animations: false
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -netdelay none -netspeed full -gpu swiftshader_indirect
+          script: bash benchmark/tools/welcome-check.sh
+
+      - name: Keep every reading
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: welcome-readings
+          path: /tmp/welcome
           if-no-files-found: warn
 
   macos-arm64:
