@@ -37,7 +37,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: screen-shots-${{ github.event.inputs.batch }}
+  group: screen-shots-${{ github.event.inputs.batch }}-${{ github.event.inputs.screens }}
   cancel-in-progress: true
 
 jobs:
