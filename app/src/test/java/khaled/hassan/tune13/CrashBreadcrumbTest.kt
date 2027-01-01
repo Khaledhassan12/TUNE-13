@@ -36,10 +36,11 @@ class CrashBreadcrumbTest {
         )
         assertEquals("route:Settings", payload.getString("screen"))
         assertTrue(
-            "the report is the nine allowed fields and nothing else",
+            "the report is the allowed fields and nothing else",
             payload.keys().asSequence().toList().sorted() ==
                 listOf(
                     "appVersion", "breadcrumbs", "device", "deviceClass",
+                    "exitImportance", "exitPssMb", "exitRssMb",
                     "foreground", "freeMemoryMb", "heapUsedMb", "kind", "locale",
                     "memoryClassMb", "occurredAt", "osVersion", "screen",
                     "sessionAgeMs", "stack", "versionCode",

@@ -21,7 +21,7 @@ Measured between 1.21.7 (main at `018e38c`) and this branch.
 
 | What | Before | After |
 |---|---|---|
-| Fields on a crash report | 9 | 16: adds kind, device class, memory class, free memory, heap in use, foreground, session age |
+| Fields on a crash report | 9 | 16: adds kind, device class, memory class, free memory, heap in use, foreground, session age. 19 since 1 January: adds the dead process's own PSS, RSS and importance, which is the only record of what an evicted process was holding |
 | Screen on a report | always `unknown`, because nothing ever called `CrashReporter.screen` | the page on display |
 | Breadcrumbs | always empty | playback start, pause, a failed stream, a failed load |
 | ANR | not captured | kind `anr`, from Android's own exit record |
@@ -58,7 +58,24 @@ Measured between 1.21.7 (main at `018e38c`) and this branch.
   network keeps everything, the switch stops the walk), `ExitReportsTest` (which
   exit reasons are faults and how much of an ANR trace survives), `JankWatchTest`
   (the jank rule), `JankReportTest` (the jank payload), `StartupFailuresTest`
-  (the startup buffer).
+  (the startup buffer). Verification found all eight present on the shipped
+  commit, and `CrashFields.all` at 16 entries on 1.22.0; it is 19 on the branch
+  `perf/memory-from-reports`, which also teaches the intake to keep the five it
+  was dropping.
+
+### What the record does not show
+
+Four merge commits on main have no workflow run of their own: `e0cecc3` (crash
+intake), `12e1ccc` (party surface), `faf4498` (canvas bridge), `0c95b0d` (addon
+credentials). Two more show Check cancelled. Their green evidence is the PR
+head, not the main commit. Every merge after the gate split (#119) does have a
+run on the main commit, including the release commit, so this is a gap in the
+record for the early merges, not an open failure.
+
+The suite counts in this file are the numbers those runs reported. Verification
+could not reproduce all of them from the tree, and the intake file has 30
+`check()` calls where this file says 24. Treat a count here as the report it
+came from rather than as an independently confirmed figure.
 
 ### The TV pairing server, found by the on-disk audit (#123)
 
