@@ -533,6 +533,24 @@ class MainActivity : AppCompatActivity() {
         JamInviteLink.consume(intent)
         // Likewise for a link tapped or shared from another app — see [MusicLink].
         MusicLink.consume(intent)
+        // A start that never reached a drawn frame leaves a marker behind, and
+        // the one setting known to kill a frame is Liquid Glass. It is turned
+        // off here, before the composition, because the first frame is the one
+        // that would crash: see [khaled.hassan.tune13.data.crash.SafeStart].
+        if (runCatching {
+                khaled.hassan.tune13.data.crash.SafeStart.previousStartFailed(this)
+            }.getOrDefault(false)
+        ) {
+            runCatching { AppSettings.setLiquidGlass(false) }
+            runCatching { AppSettings.noteGlassTurnedOffByGuard() }
+        }
+        runCatching { khaled.hassan.tune13.data.crash.SafeStart.markStarting(this) }
+        // Up means a frame was drawn and the app was still here a few seconds
+        // later. Until this runs, the marker says the start did not finish.
+        window.decorView.postDelayed(
+            { khaled.hassan.tune13.data.crash.SafeStart.markUp(this) },
+            khaled.hassan.tune13.data.crash.SafeStart.SETTLE_MS,
+        )
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
