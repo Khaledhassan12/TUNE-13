@@ -701,6 +701,7 @@
     <string name="karaoke_reason_32bit">仅支持 32 位（需要 64 位）</string>
     <string name="karaoke_reason_too_slow">速度：%2$d 个线程下为播放速度的 %1$s 倍（需要 %3$s 倍）</string>
     <string name="karaoke_reason_too_slow_untimed">太慢，跟不上播放</string>
+    <string name="karaoke_setting_stem_model_missing">卡拉OK 仅使用人声：四轨模型尚不可用</string>
     <string name="karaoke_enable_title">要开启卡拉 OK 吗？</string>
     <string name="karaoke_enable_warning">开启卡拉 OK 时 Automix 会停止。卡拉 OK 会在播放时于手机上分离每首歌，因此手机可能发热，在中端或入门手机上可能无法使用。</string>
     <string name="karaoke_enable">开启</string>

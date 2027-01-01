@@ -736,6 +736,7 @@
     <string name="karaoke_reason_32bit">32 บิตเท่านั้น (ต้องการ 64 บิต)</string>
     <string name="karaoke_reason_too_slow">ความเร็ว: %1$s เท่าของการเล่นด้วย %2$d เธรด (ต้องการ %3$s เท่า)</string>
     <string name="karaoke_reason_too_slow_untimed">ช้าเกินกว่าจะตามการเล่นทัน</string>
+    <string name="karaoke_setting_stem_model_missing">คาราโอเกะใช้เฉพาะเสียงร้อง: โมเดลสี่แทร็กยังใช้ไม่ได้</string>
     <string name="karaoke_enable_title">เปิดคาราโอเกะไหม</string>
     <string name="karaoke_enable_warning">Automix จะหยุดทำงานขณะเปิดคาราโอเกะ คาราโอเกะจะแยกเสียงแต่ละเพลงบนโทรศัพท์ของคุณขณะเล่น โทรศัพท์จึงอาจร้อน และอาจใช้งานไม่ได้บนโทรศัพท์ระดับกลางหรือระดับเริ่มต้น</string>
     <string name="karaoke_enable">เปิด</string>

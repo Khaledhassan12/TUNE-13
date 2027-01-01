@@ -757,6 +757,7 @@
     <string name="karaoke_reason_32bit">Chỉ 32-bit (cần 64-bit)</string>
     <string name="karaoke_reason_too_slow">Tốc độ: %1$s× tốc độ phát trên %2$d luồng (cần %3$s×)</string>
     <string name="karaoke_reason_too_slow_untimed">Quá chậm để theo kịp khi phát</string>
+    <string name="karaoke_setting_stem_model_missing">Karaoke chỉ dùng giọng hát: mô hình bốn phần chưa có sẵn</string>
     <string name="karaoke_enable_title">Bật Karaoke?</string>
     <string name="karaoke_enable_warning">Automix sẽ dừng khi Karaoke đang bật. Karaoke tách từng bài hát ngay trên điện thoại khi phát, nên điện thoại có thể nóng lên và có thể không hoạt động trên điện thoại tầm trung hoặc giá rẻ.</string>
     <string name="karaoke_enable">Bật</string>
