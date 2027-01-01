@@ -36,6 +36,17 @@ package khaled.hassan.tune13.ui.components
  */
 internal object TabKeepAliveRules {
 
+    /**
+     * Whether a visited tab stays composed at all.
+     *
+     * Off in this build. A kept tab is drawn under the page, inside the box
+     * that owns the haze source, and that extra wrapper is the one thing this
+     * release added to the draw path the glass samples - the path that stops
+     * the app on a phone whose driver faults there. The feature comes back when
+     * it can be done without sitting between the page and the blur.
+     */
+    const val KEEP_ALIVE_ENABLED = false
+
     /** Kept on a phone with room: the tab on screen and the two before it. */
     const val ROOMY = 3
 
