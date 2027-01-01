@@ -2161,4 +2161,6 @@
     <string name="max_perf_note_hot">Telefon sıcaktı, bu yüzden yenileme hızı olduğu gibi bırakıldı.</string>
     <string name="max_perf_note_storage">Az yer kaldı. Bu çizimi yavaşlatmıyor, bu yüzden bunun için bir şey kısılmadı.</string>
     <string name="max_perf_owner">Maksimum Performans tarafından ayarlandı</string>
+    <string name="automix_same_album">Albüm parçalarını miksle</string>
+    <string name="automix_same_album_subtitle">Aynı albümden art arda gelen şarkıları da boşluksuz çalmak yerine miksle</string>
 </resources>

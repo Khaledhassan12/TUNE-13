@@ -2245,4 +2245,6 @@
     <string name="max_perf_note_hot">הטלפון היה חם, לכן קצב הרענון נשאר כפי שהיה.</string>
     <string name="max_perf_note_storage">נשאר מעט מקום. זה לא מאט את הציור, לכן לא נחתך דבר בגלל זה.</string>
     <string name="max_perf_owner">נקבע על ידי ביצועים מרביים</string>
+    <string name="automix_same_album">מיקס רצועות מאלבום</string>
+    <string name="automix_same_album_subtitle">למקסס גם שירים רצופים מאותו אלבום במקום לנגן אותם ללא הפסקה</string>
 </resources>

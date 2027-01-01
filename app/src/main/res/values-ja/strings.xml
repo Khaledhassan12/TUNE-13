@@ -2174,4 +2174,6 @@
     <string name="max_perf_note_hot">端末が熱くなっていたため、リフレッシュレートはそのままにしました。</string>
     <string name="max_perf_note_storage">空き容量が少なくなっています。描画は遅くならないので、そのために削ったものはありません。</string>
     <string name="max_perf_owner">最大パフォーマンスによる設定</string>
+    <string name="automix_same_album">アルバム曲をミックス</string>
+    <string name="automix_same_album_subtitle">同じアルバムの連続した曲もギャップレス再生せずにミックスします</string>
 </resources>

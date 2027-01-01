@@ -2084,4 +2084,6 @@
     <string name="max_perf_note_hot">التليفون كان سخن، فمعدل التحديث سيبته زي ما هو.</string>
     <string name="max_perf_note_storage">المساحة قليلة، بس ده مش بيبطّأ التطبيق، فمفيش حاجة اتشالت عشانه.</string>
     <string name="max_perf_owner">اتظبط من الأداء الأقصى</string>
+    <string name="automix_same_album">امزج أغاني الألبوم</string>
+    <string name="automix_same_album_subtitle">بيمزج كمان الأغاني المتتالية من نفس الألبوم، بدل ما تتشغّل متصلة من غير فاصل</string>
 </resources>

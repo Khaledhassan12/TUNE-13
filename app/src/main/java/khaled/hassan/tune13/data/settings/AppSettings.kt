@@ -387,6 +387,15 @@ object AppSettings {
     val smartFadeEnabled = MutableStateFlow(false)
 
     /**
+     * Blend the tracks of one album instead of playing them gapless.
+     *
+     * An album is meant to run as one piece, so two tracks in a row from the same album are
+     * gapless by default (see the planner's albumSequential). Turning this on hands them to
+     * AutoMix like any other pair, for an album that is really a playlist.
+     */
+    val automixSameAlbum = MutableStateFlow(false)
+
+    /**
      * BitChord's own haptic switch. On by default, like the controls that were
      * already buzzing; the system touch-feedback switch still has to be on too.
      */
@@ -1501,6 +1510,7 @@ object AppSettings {
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
+        automixSameAlbum.value = prefs.getBoolean(KEY_AUTOMIX_SAME_ALBUM, false)
         hapticFeedbackEnabled.value = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
         HapticsSettings.enabled = hapticFeedbackEnabled.value
         _autoMixArtwork.value = AutoMixArtworkPreferences(
@@ -1930,6 +1940,11 @@ object AppSettings {
         }
         smartFadeEnabled.value = value
         prefs.edit().putBoolean(KEY_SMART_FADE, value).apply()
+    }
+
+    fun setAutomixSameAlbum(value: Boolean) {
+        automixSameAlbum.value = value
+        prefs.edit().putBoolean(KEY_AUTOMIX_SAME_ALBUM, value).apply()
     }
 
     fun setHapticFeedbackEnabled(value: Boolean) {
@@ -3345,6 +3360,7 @@ object AppSettings {
     private const val KEY_HAPTIC_FEEDBACK = "haptic_feedback_enabled"
     private const val KEY_AUTOMIX_ART_TRANSITION = "automix_art_transition"
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
+    private const val KEY_AUTOMIX_SAME_ALBUM = "automix_same_album"
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"

@@ -1986,4 +1986,6 @@
     <string name="max_perf_note_hot">Telefonen var varm, så uppdateringsfrekvensen lämnades som den var.</string>
     <string name="max_perf_note_storage">Lite plats kvar. Det gör inte ritandet långsammare, så inget skars bort för det.</string>
     <string name="max_perf_owner">Inställt av Maximal prestanda</string>
+    <string name="automix_same_album">Mixa albumspår</string>
+    <string name="automix_same_album_subtitle">Mixa även låtar i följd från samma album i stället för att spela dem utan uppehåll</string>
 </resources>

@@ -2210,4 +2210,6 @@
     <string name="max_perf_note_hot">Le téléphone était chaud, donc la fréquence d\'affichage n\'a pas été touchée.</string>
     <string name="max_perf_note_storage">Il reste peu d\'espace. Cela ne ralentit pas l\'affichage, donc rien n\'a été coupé pour ça.</string>
     <string name="max_perf_owner">Réglé par Performances maximales</string>
+    <string name="automix_same_album">Mixer les titres d\'un album</string>
+    <string name="automix_same_album_subtitle">Mixer aussi les titres consécutifs d\'un même album au lieu de les enchaîner sans blanc</string>
 </resources>

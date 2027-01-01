@@ -2173,4 +2173,6 @@
     <string name="max_perf_note_hot">手机当时很热，所以刷新率保持原样。</string>
     <string name="max_perf_note_storage">剩余空间不多。这不影响绘制速度，所以没有因此削减任何东西。</string>
     <string name="max_perf_owner">由最高性能设置</string>
+    <string name="automix_same_album">混音同专辑曲目</string>
+    <string name="automix_same_album_subtitle">同一专辑的连续歌曲也进行混音，而不是无缝播放</string>
 </resources>

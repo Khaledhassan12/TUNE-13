@@ -2143,4 +2143,6 @@
     <string name="max_perf_note_hot">Il telefono era caldo, quindi la frequenza di aggiornamento è rimasta com\'era.</string>
     <string name="max_perf_note_storage">Resta poco spazio. Non rallenta il disegno, quindi non è stato tagliato nulla per questo.</string>
     <string name="max_perf_owner">Impostato da Prestazioni massime</string>
+    <string name="automix_same_album">Mixa brani dell\'album</string>
+    <string name="automix_same_album_subtitle">Mixa anche brani consecutivi dello stesso album invece di riprodurli senza pause</string>
 </resources>

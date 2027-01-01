@@ -2173,4 +2173,6 @@
     <string name="max_perf_note_hot">手機當時很熱，所以更新率保持原樣。</string>
     <string name="max_perf_note_storage">剩餘空間不多。這不影響繪製速度，所以沒有因此刪減任何東西。</string>
     <string name="max_perf_owner">由最高效能設定</string>
+    <string name="automix_same_album">混音同專輯曲目</string>
+    <string name="automix_same_album_subtitle">同一專輯的連續歌曲也進行混音，而不是無縫播放</string>
 </resources>
