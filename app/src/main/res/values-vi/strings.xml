@@ -2115,4 +2115,5 @@
     <string name="max_perf_owner">Do Hiệu năng tối đa đặt</string>
     <string name="automix_same_album">Mix bài trong album</string>
     <string name="automix_same_album_subtitle">Mix cả các bài liên tiếp cùng album thay vì phát liền mạch</string>
+    <string name="liquid_glass_turned_off">Turned off by itself: the app stopped on a start while it was on. Turn it back on here if you want to try it.</string>
 </resources>
