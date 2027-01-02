@@ -244,6 +244,41 @@ def hide_keyboard(tag):
     return True
 
 
+def tap_permission_dialog(path):
+    """A runtime permission prompt, drawn by the permission controller over the app.
+
+    Downloads and Local music ask for access to music and audio the moment they open, so the frame
+    that was supposed to show the page showed the prompt instead.
+    """
+    try:
+        text = open(path, encoding="utf-8", errors="ignore").read()
+    except OSError:
+        return False
+    if "permissioncontroller" not in text and "Allow TUNE 13" not in text:
+        return False
+    for label in ("Allow", "While using the app", "Allow all"):
+        x, y = lookup_exact(path, label)
+        if x is not None:
+            tap(x, y, 2)
+            return True
+    return False
+
+
+def settle_screen(name):
+    """Let a system prompt or the keyboard clear before the frame is taken."""
+    for attempt in range(3):
+        path = dump(f"{name}-settle-{attempt}")
+        if tap_permission_dialog(path):
+            note("allowed a system permission prompt")
+            time.sleep(2)
+            continue
+        if keyboard_up(path):
+            adb("input", "keyevent", "4")
+            time.sleep(1.5)
+            continue
+        return
+
+
 def dismiss_anr(tag):
     """The emulator's own launcher or system_server can ANR on a cold boot and sit over the app.
 
@@ -357,6 +392,15 @@ def launch_and_wait(tag_prefix, tries=12):
         clear_system_dialogs(f"{tag_prefix}-dlg-{i}")
         time.sleep(2)
     return PKG in focused_package()
+
+
+def grant_permissions():
+    """The Downloads and Local music pages ask for access; granting it up front keeps the frame of
+    those pages free of a dialog."""
+    for perm in ("android.permission.READ_MEDIA_AUDIO", "android.permission.READ_MEDIA_VIDEO",
+                 "android.permission.POST_NOTIFICATIONS"):
+        adb("pm", "grant", PKG, perm)
+    note("granted the app's media permissions")
 
 
 def reach_home():
@@ -627,6 +671,24 @@ def r_home_chip(label, name):
     return run
 
 
+def r_history():
+    """Listening history: the clock button on the Library, whose label is "Listening history".
+
+    Searching for "History" matched the sentence "Sign in to your Google account to see your liked
+    songs, playlists, and YouTube Music history", which is not a button, so the 04:43 run tapped a
+    sentence and photographed the Library again.
+    """
+    def run():
+        if not ensure_tab("Library"):
+            return "not-reached", "the Library tab is not on the bar"
+        x, y = lookup_exact(dump("library-history"), "Listening history")
+        if x is None:
+            return "not-reached", "no Listening history button on the Library"
+        tap(x, y, 4)
+        return "covered", ""
+    return run
+
+
 def r_library_row(row, name):
     def run():
         if not ensure_tab("Library"):
@@ -659,7 +721,7 @@ RECIPES = {
     "settings-your-data": r_settings_row(["Your data", "Data", "Privacy"], "your-data"),
     "settings-about": r_settings_row("About", "about"),
     # batch 3: inside the Library
-    "history": r_library_row("History", "history"),
+    "history": r_history(),
     "downloads-record": r_library_row("Downloads", "downloads"),
     "local-folder": r_library_row("Local", "local"),
     "audiobooks": r_library_row("Books", "books"),
@@ -781,6 +843,7 @@ def main():
         json.dump(results, open(f"{OUT}/results.json", "w"), indent=1)
         open(f"{OUT}/walk.log", "w").write("\n".join(log_lines) + "\n")
         return 0
+    grant_permissions()
     if not reach_home():
         shot("00-no-home")
         results.append({"screen": "*", "status": "not-reached",
@@ -800,6 +863,7 @@ def main():
             status, reason = recipe()
         except Exception as error:  # a broken recipe must not lose the rest
             status, reason = "not-reached", f"the recipe raised {type(error).__name__}: {error}"
+        settle_screen(name)
         shot(name)
         x, y, ns = find(f"{name}-after", "=Home")
         results.append({"screen": name, "status": status, "reason": reason,
