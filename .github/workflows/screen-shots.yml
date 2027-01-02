@@ -139,6 +139,21 @@ jobs:
             adb wait-for-device
             adb install -r -g apk/TUNE-13-release.apk
             adb shell pm clear khaled.hassan.tune13 || true
+            # These runs must never file a crash or jank report. The intake keeps only the newest
+            # 200 reports, and a walk files a jank report for each screen it photographs, so
+            # emulator frames were pushing real user reports out. Point the intake host at the
+            # loopback address on the device itself: the app can still write its own report file,
+            # but nothing it writes can leave the emulator.
+            adb root || true
+            sleep 4
+            adb wait-for-device
+            adb remount || adb shell "mount -o rw,remount /system" || true
+            INTAKE=tune13-crash-intake.khaledhassan12.workers.dev
+            adb shell "grep -q $INTAKE /system/etc/hosts 2>/dev/null || echo '127.0.0.1 $INTAKE' >> /system/etc/hosts" || true
+            echo "=== device hosts file:"; adb shell cat /system/etc/hosts || true
+            echo "=== intake resolution:"; adb shell "ping -c 1 -W 2 $INTAKE" 2>&1 | head -3 || true
+            echo "=== intake connection attempt (must fail):"
+            adb shell "toybox nc -w 3 $INTAKE 443 </dev/null >/dev/null 2>&1; echo nc_exit=\$?" || true
             BATCH="${{ github.event.inputs.batch }}" SCREENS="${{ github.event.inputs.screens }}" PKG=khaled.hassan.tune13 OUT=shots python3 .github/scripts/screen_walk.py || true
 
       - name: Keep the screenshots and the dumps
