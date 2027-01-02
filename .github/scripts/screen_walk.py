@@ -578,6 +578,22 @@ def search_settings(row, tag):
     return False
 
 
+def page_signature(path):
+    """The first few labels a screen draws: enough to tell one page from another.
+
+    Comparing this before and after a tap is how the walk knows a row actually opened
+    something. Settings' own signature text scrolls off the root page, so asking "is this still
+    the root" is not reliable: the 05:39 run reported About, Downloads and Bottom bar as covered
+    while their frames were the Settings root, scrolled.
+    """
+    try:
+        text = open(path, encoding="utf-8", errors="ignore").read()
+    except OSError:
+        return ()
+    labels = re.findall(r'text="([^"]+)"', text)
+    return tuple(labels[:6])
+
+
 def r_settings_row(rows, name):
     """rows: one label or several candidates, tried in order. The label comes from
     strings.xml, so it is the text actually drawn, not a guess."""
@@ -591,20 +607,22 @@ def r_settings_row(rows, name):
         # leaves the Settings root on screen and used to be reported as covered. Settings itself has
         # a signature of its own, so a page that really opened is easy to tell apart: look again and
         # tap again while the root is still what is showing.
+        before = page_signature(dump(f"settings-{name}-root"))
         for attempt in range(3):
             for row in rows:
                 x, y = find_scrolling(row, f"settings-{name}-{attempt}")
                 if x is None:
                     continue
                 tap(x, y, 4)
-                if not settings_up():
+                after = page_signature(dump(f"settings-{name}-page-{attempt}"))
+                if after and after != before:
                     return "covered", ""
-                note(f"tapping {row} left the Settings root on screen; trying again")
+                note(f"tapping {row} did not change the page; trying again")
                 break
         # scrolling did not open it: the page has a search field, so ask it
         for row in rows:
             if search_settings(row, f"search-{name}"):
-                if not settings_up():
+                if page_signature(dump(f"search-{name}-page")) != before:
                     return "covered", ""
         return "not-reached", f"none of {rows} opened a page from the settings root"
     return run
