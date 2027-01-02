@@ -613,7 +613,7 @@ def r_glass(on: bool):
             tap(ax, ay, 4)
             # the category page has to be in front before its rows can be read
             for attempt in range(2):
-                tx, ty = find(f"appearance-open-{attempt}", "Theme")
+                tx, ty, _ = find(f"appearance-open-{attempt}", "Theme")
                 if tx is not None:
                     break
                 tap(ax, ay, 4)
