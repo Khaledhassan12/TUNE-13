@@ -70,5 +70,5 @@ internal object TabKeepAliveRules {
      * a tap is tested against it first. Only the value changed - from a layer above the app to
      * the app's own.
      */
-    fun tabLayer(onScreen: Boolean): Float = if (onScreen) 1f else 0f
+    fun tabLayer(onScreen: Boolean): Float = if (onScreen) 0f else -1f
 }
