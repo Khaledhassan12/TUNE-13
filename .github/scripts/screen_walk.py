@@ -609,6 +609,24 @@ def r_glass(on: bool):
     return run
 
 
+def r_home_chip(label, name):
+    """A chip on the home screen ("Podcasts", "Relax", "Sleep", ...), which opens its own screen.
+
+    The Library has Playlists, Audiobooks, Downloads and Local music and no Podcasts row at all, so
+    the 04:43 run's "no row labelled Podcasts in the Library" was the recipe looking in the wrong
+    place, not the app missing a screen.
+    """
+    def run():
+        if not reach_home():
+            return "not-reached", "the home screen was not reachable"
+        x, y = find_scrolling(label, f"chip-{name}", tries=3)
+        if x is None:
+            return "not-reached", f"no {label} chip on the home screen"
+        tap(x, y, 5)
+        return "covered", ""
+    return run
+
+
 def r_library_row(row, name):
     def run():
         if not ensure_tab("Library"):
@@ -627,7 +645,7 @@ RECIPES = {
     "explore": r_tab("Explore"),
     "library": r_tab("Library"),
     "search": r_search(),
-    "settings": r_settings,
+    "settings": r_settings(),
     # batch 2: settings subpages, by the row that opens them
     "settings-appearance": r_settings_row(["Appearance", "Theme"], "appearance"),
     "settings-glass-on": r_glass(True),
@@ -645,7 +663,7 @@ RECIPES = {
     "downloads-record": r_library_row("Downloads", "downloads"),
     "local-folder": r_library_row("Local", "local"),
     "audiobooks": r_library_row("Books", "books"),
-    "podcasts": r_library_row("Podcasts", "podcasts"),
+    "podcasts": r_home_chip("Podcasts", "podcasts"),
     # batch 4: settings pages that open a screen of their own
     "settings-equalizer": r_settings_row(["Equalizer"], "equalizer"),
     "settings-sources": r_settings_row(["Sources"], "sources"),
