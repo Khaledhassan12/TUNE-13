@@ -626,6 +626,23 @@ def r_library_row(row, name):
     return run
 
 
+def r_explore_scrolled():
+    """Explore, scrolled, so the top bar sits over content: the app's other Haze surface.
+
+    The bottom bar and this top fade are the same material, drawn by the same helper. If the
+    top strip frosts and the bar does not, the bar's own state is the problem; if neither draws
+    anything, the renderer cannot draw the material at all.
+    """
+    def run():
+        if not ensure_tab("Explore"):
+            return "not-reached", "the Explore tab is not on the bar"
+        for _ in range(3):
+            scroll(1, up=True)
+        time.sleep(2)
+        return "covered", "scrolled so the top bar sits over content"
+    return run
+
+
 RECIPES = {
     # batch 1: the tab screens and the settings page itself
     "home": r_home,
@@ -633,6 +650,7 @@ RECIPES = {
     "library": r_tab("Library"),
     "search": r_search(),
     "settings": r_settings,
+    "explore-scrolled": r_explore_scrolled,
     # batch 2: settings subpages, by the row that opens them
     "settings-appearance": r_settings_row(["Appearance", "Theme"], "appearance"),
     "settings-glass-on": r_glass(True),
