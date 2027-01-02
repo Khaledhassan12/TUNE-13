@@ -172,23 +172,55 @@ def find_scrolling(needle, tag, tries=12):
 
 
 def dismiss_anr(tag):
-    """The emulator's own launcher can ANR on a cold boot and sit over the app.
+    """The emulator's own launcher or system_server can ANR on a cold boot and sit over the app.
 
     That is not the app failing: the dialog is the system's, and the walk has to clear it before it
-    can see anything. "Wait" keeps the launcher alive; closing it would take the home screen with it.
+    can see anything. "Wait" keeps the process alive; closing it would take the home screen with it.
+    A single tap was not enough: the 02:56 run tapped Wait on every one of its 22 steps and the same
+    dialog was still there in the last frame, so each tap is now confirmed against a fresh dump and
+    retried, and the dialog's own disappearance is the only thing that counts as cleared.
     """
-    x, y, ns = find(tag, "isn't responding")
-    if x is None:
-        x, y, ns = find(tag + "-a", "not responding")
-    if x is None:
-        return False
-    for label in ("Wait", "wait"):
-        xw, yw, _ = find(tag + "-w", label)
-        if xw is not None:
-            tap(xw, yw, 3)
+    for attempt in range(3):
+        x, y, ns = find(f"{tag}-look{attempt}", "isn't responding")
+        if x is None:
+            x, y, ns = find(f"{tag}-look{attempt}-a", "not responding")
+        if x is None:
+            return attempt > 0
+        tapped = False
+        for label in ("Wait", "wait"):
+            xw, yw, _ = find(f"{tag}-w{attempt}", label)
+            if xw is not None:
+                tap(xw, yw, 3)
+                tapped = True
+                break
+        if not tapped:
+            back()
+            time.sleep(2)
+            continue
+        path = dump(f"{tag}-gone{attempt}")
+        still = "isn't responding" in open(path, encoding="utf-8", errors="ignore").read() if path else True
+        if not still:
             return True
-    back()
-    return True
+        note(f"the ANR dialog was still up after tapping Wait (attempt {attempt + 1})")
+    return False
+
+
+def wait_for_boot():
+    """Let the device finish booting before anything is started on it.
+
+    The walk used to begin the moment adb answered, while system_server and the launcher were still
+    starting; that is when both of them ANR and put their dialogs over the app. The system's own
+    error dialogs are hidden as well, so a slow process cannot cover the frame even if it does ANR.
+    """
+    for _ in range(60):
+        if "1" in adb("getprop", "sys.boot_completed"):
+            break
+        time.sleep(3)
+    adb("settings", "put", "global", "hide_error_dialogs", "1")
+    adb("settings", "put", "global", "window_animation_scale", "0")
+    time.sleep(12)
+    adb("cmd", "statusbar", "collapse")
+    note("boot complete; system error dialogs hidden")
 
 
 SYSTEM_DIALOG_WORDS = ("isn't responding", "not responding", "keeps stopping", "has stopped",
@@ -604,6 +636,7 @@ def main():
     if not wanted:
         print(f"no screens for batch {BATCH}", file=sys.stderr)
         return 2
+    wait_for_boot()
     if wanted == ["home"]:
         # the canary path: no onboarding walk, no label gating
         status, reason, launch_log = canary_home()
@@ -621,6 +654,7 @@ def main():
         results.append({"screen": "*", "status": "not-reached",
                         "reason": "the app never reached the home screen", "labels": labels(find("fail", "=Home")[2])})
         json.dump(results, open(f"{OUT}/results.json", "w"), indent=1)
+        open(f"{OUT}/walk.log", "w").write("\n".join(log_lines) + "\n")
         return 1
     for name in wanted:
         recipe = RECIPES.get(name)
