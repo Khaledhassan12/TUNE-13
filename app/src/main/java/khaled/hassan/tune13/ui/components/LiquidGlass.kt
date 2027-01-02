@@ -17,6 +17,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -24,6 +26,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -279,14 +282,27 @@ fun Modifier.liquidGlass(
     // pane the page reads straight through. Both draw the solid surface the
     // reduce-blur branch draws, which is what a bar with no glass has always been
     // meant to look like.
+    //
+    // And a surface that has not been measured yet is not sampled either. The blur
+    // and the lens are a RenderEffect on this node's own RenderNode, and one built
+    // for a node with no size - the first composition pass, before layout - is the
+    // shape of a native abort in HWUI rather than an exception we could catch. The
+    // recognition sheet, which is the only modal surface that samples the live
+    // layer, died that way every time it opened on 1.23.12 to 1.23.17. The
+    // fallback is drawn for that one frame instead, and nothing about the surface
+    // looks different a frame later.
+    var measured by remember { mutableStateOf(false) }
+    val sizing = this.onSizeChanged { measured = it.width > 0 && it.height > 0 }
     val backdropReady by glassBackdropReady.collectAsStateWithLifecycle()
-    if (!glassShouldSample(LocalLiquidGlassEnabled.current, isGlassSupported(), backdropReady)) {
-        return background(MaterialTheme.colorScheme.surface, shape)
+    if (!measured ||
+        !glassShouldSample(LocalLiquidGlassEnabled.current, isGlassSupported(), backdropReady)
+    ) {
+        return sizing.background(MaterialTheme.colorScheme.surface, shape)
             .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
     }
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     if (reduceDynamicBlur) {
-        return background(MaterialTheme.colorScheme.surface, shape)
+        return sizing.background(MaterialTheme.colorScheme.surface, shape)
             .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
     }
     val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
@@ -308,7 +324,7 @@ fun Modifier.liquidGlass(
     }
     val surfaceTintColor = surfaceTint ?: themeTint.copy(alpha = glassTintAlpha(glassTransparency))
 
-    return drawBackdrop(
+    return sizing.drawBackdrop(
         backdrop = backdrop,
         shape = { shape },
         effects = {
