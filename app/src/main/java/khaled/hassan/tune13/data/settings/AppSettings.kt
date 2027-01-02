@@ -387,14 +387,10 @@ object AppSettings {
     val smartFadeEnabled = MutableStateFlow(false)
 
     /**
-     * Blend the tracks of one album instead of playing them gapless.
-     *
-     * On by default, which is what every listener already has: the planner's albumSequential
-     * flag was never passed before this row existed, so two tracks in a row from one album have
-     * always been blended. Turning it off is the choice - an album that is meant to run as one
-     * piece then plays gapless, the way upstream has it.
+     * Automix blends two songs in a row from the same album too. Off by
+     * default: an album runs gapless, the way it was mastered.
      */
-    val automixSameAlbum = MutableStateFlow(true)
+    val automixSameAlbum = MutableStateFlow(false)
 
     /**
      * BitChord's own haptic switch. On by default, like the controls that were
@@ -1511,7 +1507,7 @@ object AppSettings {
         downloadLikedSongs.value = prefs.getBoolean(KEY_DOWNLOAD_LIKED_SONGS, false)
         crossfadeSeconds.value = prefs.getInt(KEY_CROSSFADE, 0)
         smartFadeEnabled.value = prefs.getBoolean(KEY_SMART_FADE, false)
-        automixSameAlbum.value = prefs.getBoolean(KEY_AUTOMIX_SAME_ALBUM, true)
+        automixSameAlbum.value = prefs.getBoolean(KEY_AUTOMIX_SAME_ALBUM, false)
         hapticFeedbackEnabled.value = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
         HapticsSettings.enabled = hapticFeedbackEnabled.value
         _autoMixArtwork.value = AutoMixArtworkPreferences(
