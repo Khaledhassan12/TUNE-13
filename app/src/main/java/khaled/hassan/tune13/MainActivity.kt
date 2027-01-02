@@ -3600,12 +3600,7 @@ private fun Tune13App(
                         // player. On the way in and out it draws at the page's
                         // own fade.
                         //
-                        // At full strength there is nothing to fade, so no alpha layer is
-                        // asked for at all: a graphics layer here would sit between the
-                        // page and the haze source the glass samples, which is the extra
-                        // wrapper this host must never leave in the draw path.
-                        .then(if (tabAlpha < 1f) Modifier.alpha(tabAlpha) else Modifier)
-                        .drawWithContent { if (tabAlpha > 0f) drawContent() },
+                        ,
                 ) { tab ->
                     CompositionLocalProvider(
                         LocalPlayingBarsMotion provides (artworkMotion && tab == selectedTab && !pageOnTop),
