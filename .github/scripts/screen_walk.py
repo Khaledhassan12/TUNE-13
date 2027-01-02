@@ -414,14 +414,21 @@ def crash_reports_off():
         note("could not reach Settings to turn crash reports off")
         return False
     root = page_signature(dump("crash-off-root"))
-    x, y = find_scrolling("Your data", "crash-off-yourdata", tries=10)
+    # The group's own string is "Backup and Restore", not "Your data": that is the name of the
+    # constant, not the label on screen, which is why two runs searched for a row that does not
+    # exist and reported the switch missing.
+    x, y = None, None
+    for label in ("Backup and Restore", "Your data"):
+        x, y = find_scrolling(label, "crash-off-yourdata", tries=10)
+        if x is not None:
+            break
     if x is None:
-        if not search_settings("Your data", "crash-off-yourdata-search"):
-            note("the Your data row was not found")
+        if not search_settings("Backup and Restore", "crash-off-yourdata-search"):
+            note("the Backup and Restore row was not found")
             return False
-        x, y = find("crash-off-yourdata2", "Your data")
+        x, y = find("crash-off-yourdata2", "Backup and Restore")
         if x is None:
-            note("the Your data row was not found even by searching")
+            note("the Backup and Restore row was not found even by searching")
             return False
     tap(x, y, 4)
     page = dump("crash-off-yourdata-page")
