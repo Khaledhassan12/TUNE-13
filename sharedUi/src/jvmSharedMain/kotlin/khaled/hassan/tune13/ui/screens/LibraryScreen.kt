@@ -154,7 +154,7 @@ fun LibraryScreen(
                 }
             }
             if (signedIn && state is UiState.Success) {
-                item(key = "chips") {
+                item(key = "chips", contentType = "chips") {
                     LibraryFilterChips(
                         shelves = state.data.shelves,
                         onOpen = { shelf ->

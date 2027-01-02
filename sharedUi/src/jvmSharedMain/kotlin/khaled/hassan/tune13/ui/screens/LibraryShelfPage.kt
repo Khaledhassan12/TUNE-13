@@ -145,7 +145,7 @@ internal fun LibraryShelfPage(
             modifier = Modifier.padding(horizontal = if (gridView) PAGE_GUTTER else 0.dp),
         ) {
             val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
-            item(key = "search", span = full) {
+            item(key = "search", span = full, contentType = "search") {
                 LibrarySearchField(
                     query = query,
                     onQueryChange = { query = it },
@@ -156,7 +156,7 @@ internal fun LibraryShelfPage(
                     ),
                 )
             }
-            item(key = "controls", span = full) {
+            item(key = "controls", span = full, contentType = "controls") {
                 LibrarySortViewRow(
                     sort = sort,
                     onSortChange = onSortChange,
@@ -167,7 +167,7 @@ internal fun LibraryShelfPage(
                 )
             }
             if (onNewPlaylist != null && query.isBlank()) {
-                item(key = "leading", span = if (gridView) null else full) {
+                item(key = "leading", span = if (gridView) null else full, contentType = "leading") {
                     if (gridView) {
                         Box(Modifier.padding(top = GRID_ROW_GAP)) {
                             NewShelfCard(
@@ -184,11 +184,15 @@ internal fun LibraryShelfPage(
                 }
             }
             if (filtered.isEmpty() && query.isNotBlank()) {
-                item(key = "empty", span = full) { LibraryNoMatches(query) }
+                item(key = "empty", span = full, contentType = "empty") { LibraryNoMatches(query) }
             }
             // Prefixed so no title can collide with the fixed rows above
             // ("search", "controls", ...): a repeated key crashes the grid.
-            items(filtered, key = { "item:" + (it.browseId ?: it.title) }) { item ->
+            items(
+                filtered,
+                key = { "item:" + (it.browseId ?: it.title) },
+                contentType = { "shelf-item" },
+            ) { item ->
                 val pinned = item.browseId != null && item.browseId in pinnedPlaylists
                 if (gridView) {
                     Box(Modifier.padding(top = GRID_ROW_GAP)) {
@@ -529,7 +533,7 @@ internal fun LibraryFilterChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
     ) {
-        items(chips, key = { it.title }) { shelf ->
+        items(chips, key = { it.title }, contentType = { "chip" }) { shelf ->
             val label = when (shelf.title.trim().lowercase()) {
                 "playlists" -> stringResource(Res.string.playlists)
                 "albums" -> stringResource(Res.string.albums)
