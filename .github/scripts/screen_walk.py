@@ -590,6 +590,23 @@ def scroll_to_top(times=14):
         time.sleep(0.6)
 
 
+def nudge_until_clear(needle, tag, max_y=1750, tries=5):
+    """A row that sits under the floating bar cannot be tapped where it is.
+
+    The Liquid Glass row is the last thing on the Appearance page, and when the glass is off it
+    lands in the strip the bar covers: the 02:04 run found it, tapped the bar instead, and read
+    the switch as unchanged. A short swipe - not a fling - lifts it clear, and the label is looked
+    up again each time so a stale coordinate can never be tapped.
+    """
+    for i in range(tries):
+        x, y, ns = find(f"{tag}-{i}", needle)
+        if x is not None and y <= max_y:
+            return x, y
+        adb("input", "swipe", "540", "1600", "540", "1150", "220")
+        time.sleep(1.4)
+    return None, None
+
+
 def r_glass(on: bool):
     """Settings photographed with Liquid Glass on or off - the bar under the page is the point.
 
@@ -617,9 +634,9 @@ def r_glass(on: bool):
                 if tx is not None:
                     break
                 tap(ax, ay, 4)
-            x, y = find_scrolling("Liquid Glass", "glass-row")
+            x, y = nudge_until_clear("Liquid Glass", "glass-row")
         if x is None:
-            return "not-reached", "no Liquid Glass row inside Appearance"
+            return "not-reached", "no Liquid Glass row clear of the bar inside Appearance"
         state = glass_switch_state("glass-state", "liquid glass")
         if state is None:
             return "not-reached", "the Liquid Glass row was found but its switch could not be read"
