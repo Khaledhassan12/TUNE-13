@@ -189,11 +189,9 @@ import khaled.hassan.tune13.ui.components.optimizedHazeEffect
 import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
 
 /** Collapsed-header geometry, shared by the layout and its animation. */
@@ -410,14 +408,6 @@ private fun PlayerMeshBackdrop(
 @Composable
 private fun reduceAnimationNow(): Boolean =
     PlayerSettings.reduceAnimation.collectAsStateWithLifecycle().value
-
-/**
- * How far the artwork leans while the player is being pulled up from the mini
- * player, in degrees. Small on purpose: the card is being lifted at its top
- * edge, so it tips away from the finger by a few degrees and comes level as it
- * locks. Nothing at either end of the trip, so it is never tilted at rest.
- */
-private const val DOCK_LEAN_DEGREES = 4f
 
 /** The legacy theme's backdrop, in a scope of its own for the same reason. */
 @Composable
@@ -3964,9 +3954,6 @@ fun NowPlayingScreen(
                         // [sleeveRect]. Separate from the slot below, which keeps the
                         // card's place for the stats line and the gestures: a banner
                         // is not where the stats sit, nor where a drag should start.
-                        // The lean is read once here rather than per frame: it only
-                        // decides whether the sleeve's own layer is allowed to rotate.
-                        val leanAllowed = !reduceAnimationNow()
                         Box(
                             modifier = Modifier
                                 // Measured and placed at layout time rather than in
@@ -4024,14 +4011,6 @@ fun NowPlayingScreen(
                                     scaleX = scale
                                     scaleY = scale
                                     translationX = swipeSettle.value * (1f - p()) * (1f - share) * t
-                                    // The lean: nothing at either end of the trip, and
-                                    // at its most a few degrees past halfway up, so the
-                                    // card reads as being lifted rather than as being
-                                    // tilted. Never with the motion switch off, and never
-                                    // once the player is open.
-                                    if (leanAllowed && t < 1f) {
-                                        rotationZ = -DOCK_LEAN_DEGREES * sin(PI.toFloat() * t)
-                                    }
                                 }
                                 // Haze must observe the drawable layer itself, the
                                 // banner included — a source on the surrounding layout
@@ -4618,6 +4597,11 @@ fun NowPlayingScreen(
                                 // away: with it up, the screen is the player again and the
                                 // glyph is its menu. A pick in progress keeps its Close
                                 // whichever way the controls are.
+                                // Deliberate branding difference: upstream draws its own thin
+                                // Share vector here, ours is Material's IosShare like every other
+                                // glyph in the row. One hand-drawn outline among Material icons
+                                // reads as a mistake rather than a decision, so this one stays
+                                // ours - noted here so a future alignment pass does not "fix" it.
                                 val lyricsShareGlyphVisible = lyricsOpen && collapseDone && lyricsShareEnabled &&
                                     !lyrics.isNullOrEmpty() && (!lyricsControlsOpen || lyricPicker.picking)
                                 CircleGlyph(

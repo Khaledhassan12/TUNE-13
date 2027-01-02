@@ -350,6 +350,38 @@ object Tune13Icons {
     internal val QueueRepeat: ImageVector by lazy { queueRepeatGlyph("bc_queue_repeat", one = false) }
     internal val QueueRepeatOne: ImageVector by lazy { queueRepeatGlyph("bc_queue_repeat_one", one = true) }
 
+    /**
+     * The queue's glyphs share one weight and footprint with [Infinity] and
+     * [QueueAutoMix] beside them: about 18 x 13 including the stroke, at
+     * [QUEUE_MODE_STROKE]. Shuffle and repeat carry more lines than the
+     * lemniscate, so at the family's [STROKE] they read heavier than it.
+     */
+    private const val QUEUE_MODE_STROKE = 2f
+
+    /** [Shuffle] drawn to the queue's playback-mode footprint and weight. Upstream's. */
+    internal val QueueShuffle: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "bc_queue_shuffle",
+            defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = stroke,
+                strokeLineWidth = QUEUE_MODE_STROKE,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                // Strand that crosses downwards, with its arrow head
+                moveTo(4f, 8.4f); lineTo(7.4f, 8.4f); lineTo(15.6f, 15.6f); lineTo(20f, 15.6f)
+                moveTo(17.9f, 13.5f); lineTo(20f, 15.6f); lineTo(17.9f, 17.7f)
+                // Strand that crosses upwards, broken around the intersection
+                moveTo(4f, 15.6f); lineTo(7.4f, 15.6f); lineTo(9.9f, 13.4f)
+                moveTo(13.1f, 10.6f); lineTo(15.6f, 8.4f); lineTo(20f, 8.4f)
+                moveTo(17.9f, 6.3f); lineTo(20f, 8.4f); lineTo(17.9f, 10.5f)
+            }
+        }.build()
+    }
+
     /** The queue's rounded counter-running arrows; One shortens the top run for the numeral. */
     private fun queueRepeatGlyph(name: String, one: Boolean): ImageVector =
         ImageVector.Builder(

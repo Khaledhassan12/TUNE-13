@@ -157,23 +157,9 @@ internal fun MeshGradientBackground(
     // unless the backdrop is being held still, in which case colours snap
     // straight to target.
     val colorSpec: AnimationSpec<Color> = if (directStill || still || !animated) snap() else tween(colorFadeMillis)
-    // A track change spills its colours down out of the sleeve: the two slots at
-    // the top of the backdrop arrive first and the two at the bottom follow, so
-    // the new colours read as running down the page instead of the whole
-    // backdrop changing its mind at once. A surface that cycles on a timer keeps
-    // the even fade it was built around, and a still backdrop still snaps.
-    val spilling = !continuous && animated && !still && !directStill
-    fun slotSpec(index: Int): AnimationSpec<Color> = when {
-        !spilling -> colorSpec
-        else -> tween(
-            durationMillis = MESH_SPILL_FADE_MS,
-            delayMillis = (((MESH_ANCHORS[index].y - MESH_ANCHOR_TOP) / MESH_ANCHOR_SPAN) *
-                MESH_SPILL_DELAY_MS).toInt(),
-        )
-    }
     val (animatedColors, baseColor) = key(snapKey) {
         val slots = tuned.mapIndexed { index, color ->
-            animateColorAsState(color, slotSpec(index), label = "meshColor$index")
+            animateColorAsState(color, colorSpec, label = "meshColor$index")
         }
         slots to animateColorAsState(held?.base ?: tuned.first().dimmed(), colorSpec, label = "meshBase")
     }
@@ -306,18 +292,6 @@ private val MESH_ANCHORS = listOf(
     Offset(0.75f, 0.80f),
     Offset(0.25f, 0.75f),
 )
-
-/** The top row's height, and how far the bottom row sits below it. */
-private const val MESH_ANCHOR_TOP = 0.20f
-private const val MESH_ANCHOR_SPAN = 0.60f
-
-/**
- * How long the lowest slot waits before it starts, and how long each slot then
- * takes: a track change is 600ms from the first colour to the last, which is
- * quick enough to feel like the sleeve emptying rather than a slow wash.
- */
-private const val MESH_SPILL_DELAY_MS = 180
-private const val MESH_SPILL_FADE_MS = 420
 
 /**
  * How long each palette in a [cyclingMeshPalette] is held, which is also how

@@ -333,6 +333,16 @@ private const val ALIGNMENT_HEAD_TIMEOUT_MS = 20_000L
  */
 private const val ALIGNMENT_MEASURE_TIMEOUT_MS = 30_000L
 
+/**
+ * How long the service may stay in the foreground, paused, while the watch plays.
+ *
+ * Upstream's constant and upstream's ask, taken back as they are. media3 clamps a
+ * paused session to its own ten minutes, so nothing audible changes; a divergence
+ * with no effect is only debt, and his rule is that where upstream is sound ours
+ * matches theirs.
+ */
+private const val WATCH_SESSION_FOREGROUND_MS = 6 * 60 * 60 * 1000L
+
 private fun Song.canStartStation(): Boolean =
     videoId.isNotBlank() &&
         !videoId.startsWith("content://") &&
@@ -672,17 +682,19 @@ class PlaybackService : MediaLibraryService() {
         cards
     }
 
-    private fun snapshotRecents(): List<Song> = cachedRecents?.second.orEmpty()
-    private fun snapshotQuickPicks(): List<Song> = cachedQuickPicks?.second.orEmpty()
-    private fun snapshotLiked(): List<Song> {
-        val cookie = khaled.hassan.tune13.data.innertube.Innertube.identity
-        return if (cookie != null && cookie == cachedLikedCookie) cachedLiked?.second.orEmpty() else emptyList()
-    }
-    private fun snapshotPlaylistCards(): List<ShelfItem> {
-        val cookie = khaled.hassan.tune13.data.innertube.Innertube.identity
-        return if (cookie != null && cookie == cachedPlaylistCookie) cachedPlaylistCards?.second.orEmpty() else emptyList()
-    }
-    private fun snapshotHome(): khaled.hassan.tune13.data.model.HomeFeed? = cachedHome?.second
+    // After an account switch the old account's lists are not shown, even briefly.
+    private fun snapshotRecents(): List<Song> =
+        ofAccount(cachedRecents?.second, cachedRecentsCookie, khaled.hassan.tune13.data.innertube.Innertube.identity).orEmpty()
+    private fun snapshotQuickPicks(): List<Song> =
+        ofAccount(cachedQuickPicks?.second, cachedQuickPicksCookie, khaled.hassan.tune13.data.innertube.Innertube.identity).orEmpty()
+    // Signed out has no Liked songs or playlists of its own.
+    private fun snapshotLiked(): List<Song> =
+        khaled.hassan.tune13.data.innertube.Innertube.identity?.let { ofAccount(cachedLiked?.second, cachedLikedCookie, it) }.orEmpty()
+    private fun snapshotPlaylistCards(): List<ShelfItem> =
+        khaled.hassan.tune13.data.innertube.Innertube.identity?.let { ofAccount(cachedPlaylistCards?.second, cachedPlaylistCookie, it) }.orEmpty()
+    // Any age is fine for an offline fallback; another account's feed is not.
+    private fun snapshotHome(): khaled.hassan.tune13.data.model.HomeFeed? =
+        ofAccount(cachedHome?.second, cachedHomeCookie, khaled.hassan.tune13.data.innertube.Innertube.identity)
 
     private fun isFresh(at: Long, ttlMs: Long): Boolean =
         SystemClock.elapsedRealtime() - at < ttlMs
@@ -1840,12 +1852,17 @@ class PlaybackService : MediaLibraryService() {
                 .build()
                 .apply { setSmallIcon(R.drawable.ic_notification_logo) },
         )
-        // A paused session stays in the foreground for ten minutes and no longer: media3 clamps
-        // its own foreground timeout to that maximum (MediaSessionService's
-        // DEFAULT_FOREGROUND_SERVICE_TIMEOUT_MS), so nothing this service passes in can hold a
-        // paused session up for longer. It used to ask for six hours while the watch was the
-        // speaker and was silently given ten minutes; it never mattered, because a session that
-        // is playing keeps its foreground state on its own, watch or not.
+        // While the watch is the speaker this process serves its audio, and a
+        // paused service drops out of the foreground after ten minutes — after
+        // which Android may freeze the process mid-stream. Held up for the
+        // length of the session instead, as upstream does.
+        scope.launch {
+            WearBridge.watchSession.collect { onWatch ->
+                setForegroundServiceTimeoutMs(
+                    if (onWatch) WATCH_SESSION_FOREGROUND_MS else DEFAULT_FOREGROUND_SERVICE_TIMEOUT_MS,
+                )
+            }
+        }
 
         // Both the player screen and notification route their Shuffle command
         // here. Observe its state so either surface's icon follows the queue
@@ -5276,8 +5293,6 @@ class PlaybackService : MediaLibraryService() {
         upgradeJob?.cancel()
     }
 
-    private class ManifestSourceRequired : java.io.IOException("Playback requires a manifest source")
-
     // ── Smart Track Buffering ───────────────────────────────────────────────
 
     /** The background copy of the playing track, if one is being filled. */
@@ -6995,7 +7010,21 @@ class PlaybackService : MediaLibraryService() {
         // ```
         if (buffered >= wantedThrough || audition.bufferedPercentage >= 100) {
             // Measured: "buffered through 23466ms" with 2.7kB actually cached, and the swap then looped.
-            if (bytesLoaded < MIN_PROVEN_LOAD_BYTES) return Audition.Waiting
+            // A short track (or the short tail left of one) can be wholly
+            // buffered in under a megabyte, and holding it to the full floor
+            // meant it could never finish upgrading. Fully buffered, the floor
+            // shrinks with what is left to play, at a bitrate no real stream
+            // falls below, so a few kilobytes claiming a whole song still wait.
+            // Upstream's floor, taken as it is: theirs is tuned per track, ours
+            // was one flat number.
+            val minBytes = if (audition.bufferedPercentage >= 100) {
+                val remainingMs = (length - (player?.currentPosition ?: 0L)).coerceAtLeast(0L)
+                (remainingMs * MIN_SHORT_TRACK_BYTES_PER_SECOND / 1000)
+                    .coerceIn(MIN_SHORT_TRACK_BYTES, MIN_PROVEN_LOAD_BYTES)
+            } else {
+                MIN_PROVEN_LOAD_BYTES
+            }
+            if (bytesLoaded < minBytes) return Audition.Waiting
             return Audition.Ready(buffered)
         }
         return Audition.Waiting
@@ -12881,6 +12910,15 @@ class PlaybackService : MediaLibraryService() {
 
         /** Loaded media bytes an audition needs before its buffered position is believed. */
         const val MIN_PROVEN_LOAD_BYTES = UPGRADE_HEADER_BYTES
+
+        /**
+         * The floor a wholly buffered track is held to instead, when what is left
+         * to play is shorter than [MIN_PROVEN_LOAD_BYTES] buys: the bytes left at a
+         * bitrate no real stream falls below, and never under [MIN_SHORT_TRACK_BYTES].
+         * Upstream's two figures.
+         */
+        const val MIN_SHORT_TRACK_BYTES_PER_SECOND = 4_000L
+        const val MIN_SHORT_TRACK_BYTES = 16L * 1024
 
         /**
          * Opening fetched after an upgrade so the track stays analysable. Four
