@@ -289,7 +289,7 @@ internal fun LazyListScope.localFolderItems(
     // nothing to read, and the empty state under each of them would blame the
     // listener for a page that is not actually empty.
     if (folder.recordUnreadable) {
-        item(key = "folder-record-banner") {
+        item(key = "folder-record-banner", contentType = "banner") {
             DownloadRecordBanner(palette, folder.onStartNewDownloadList)
         }
     }
