@@ -196,6 +196,32 @@ def find_scrolling(needle, tag, tries=12):
     return None, None
 
 
+def lookup_exact(path, label):
+    """A node whose whole label is this text. Substring matching is what made "Later" match the
+    sentence under the first-run name field, "You can change it later in Settings"."""
+    n = label.strip().lower()
+    for item in nodes(path):
+        if item["label"].strip().lower() == n:
+            return item["x"], item["y"]
+    return None, None
+
+
+def dismiss_update_prompt(path):
+    """The app's own "an update is available" sheet lands on top of whatever it was showing.
+
+    The 03:09 cold-boot run launched the app and then spent the whole walk behind that sheet: the
+    dump says "TUNE 13 1.23.7 is available to download", with "Download Now" and "Remind Me Later".
+    Nothing in the driver knew it. "Remind Me Later" leaves the app where it is; downloading a
+    release is not this task's business.
+    """
+    for label in ("Remind Me Later", "Not now", "Later"):
+        x, y = lookup_exact(path, label)
+        if x is not None:
+            tap(x, y, 3)
+            return True
+    return False
+
+
 def dismiss_anr(tag):
     """The emulator's own launcher or system_server can ANR on a cold boot and sit over the app.
 
@@ -329,6 +355,10 @@ def reach_home():
             time.sleep(2)
             adb("am", "start", "-n", f"{PKG}/.MainActivity")
             time.sleep(4)
+            continue
+        if dismiss_update_prompt(path):
+            note("dismissed the in-app update prompt")
+            time.sleep(3)
             continue
         if dismiss_anr(tag):
             note("cleared a system dialog over the app")
@@ -658,6 +688,9 @@ def canary_home():
             time.sleep(1)
             focus = focused_package()
             if PKG in focus:
+                if dismiss_update_prompt(dump(f"canary-{attempt}-sheet")):
+                    note("dismissed the in-app update prompt")
+                    time.sleep(3)
                 return "covered", focus, launch_log
         # something took the screen: clear it and try once more
         path = dump(f"canary-{attempt}")
@@ -705,7 +738,8 @@ def main():
     if not reach_home():
         shot("00-no-home")
         results.append({"screen": "*", "status": "not-reached",
-                        "reason": "the app never reached the home screen", "labels": labels(find("fail", "=Home")[2])})
+                        "reason": "the app never reached the home screen", "labels": labels(find("fail", "=Home")[2]),
+                        "adb_commands": COMMANDS[-80:]})
         json.dump(results, open(f"{OUT}/results.json", "w"), indent=1)
         open(f"{OUT}/walk.log", "w").write("\n".join(log_lines) + "\n")
         return 1
