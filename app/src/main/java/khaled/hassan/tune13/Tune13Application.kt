@@ -97,7 +97,15 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
         // underneath — settings, the Canvas decoder, outputs, the party.
         AndroidStreamHooks.installEarly()
         PlayerPlatform.install(AndroidPlayerHost(this))
+        // The home page's speed-dial shelf reads this flow rather than the
+        // setting, so the two are joined here by reference: the switch in
+        // Settings then moves the shelf without this line running again.
+        khaled.hassan.tune13.ui.screens.SpeedDialSetting.enabled = AppSettings.homeSpeedDial
         khaled.hassan.tune13.ui.AppUi.install(khaled.hassan.tune13.ui.AndroidAppUiHost)
+        // Connect to PC: the desktop app on the same network finds this phone
+        // while the process is up. Keys are read lazily off disk here; the
+        // server itself starts on IO.
+        khaled.hassan.tune13.connect.LanConnect.init(this)
         // The shared data layer (lyrics, the YouTube Music client) logs to
         // logcat on debug builds only, as the app's own DebugLog always has.
         if (BuildConfig.DEBUG) {
