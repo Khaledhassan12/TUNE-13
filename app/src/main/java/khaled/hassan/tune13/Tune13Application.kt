@@ -437,6 +437,11 @@ class Tune13Application : Application(), SingletonImageLoader.Factory, Configura
      * kills the app in the background for — the worst thing that can happen to
      * a listener who left the app to answer a call. So a low-memory device
      * keeps Coil's 20%, and only a device with room holds more of the feed.
+     *
+     * Deliberate divergence from upstream, decided on 2027-01-02: BitChord holds
+     * a flat 20% and caps its disk cache lower. Ours stays as it is because he
+     * would rather keep the larger cap, so a future alignment pass must not
+     * quietly lower this to match them.
      */
     private fun imageCacheHeapShare(context: PlatformContext): Double {
         val memoryClass = (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)

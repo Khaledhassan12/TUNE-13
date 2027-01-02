@@ -9,8 +9,9 @@ import org.junit.Test
 import org.junit.runners.MethodSorters
 
 /**
- * Settings' "Mix album tracks" switch, at the settings layer: it starts on for
- * everyone, and its one key is written and read the way every other switch's is.
+ * Settings' "Mix album tracks" switch, at the settings layer: it starts off, so an
+ * album runs gapless the way it was mastered, and its one key is written and read
+ * the way every other switch's is.
  *
  * The rule the switch feeds is proved next to the planner
  * ([khaled.hassan.tune13.playback.smart.AlbumSequentialTest]); this is the
@@ -33,17 +34,17 @@ class AutomixAlbumRowTest {
     }
 
     @Test
-    fun aItStartsOn() {
-        // On, so nothing changes for anyone who never opens Settings: every
-        // listener already has the blend.
-        assertEquals(true, AppSettings.automixSameAlbum.value)
+    fun aItStartsOff() {
+        // Off, as upstream has it: two tracks in a row from one album are one
+        // piece, and the gap in the middle of it is the thing nobody wants.
+        assertEquals(false, AppSettings.automixSameAlbum.value)
     }
 
     @Test
     fun bTurningItOffWritesItsKey() {
         AppSettings.setAutomixSameAlbum(false)
 
-        assertEquals(false, prefs.getBoolean("automix_same_album", true))
+        assertEquals(false, prefs.getBoolean("automix_same_album", false))
         assertEquals(false, AppSettings.automixSameAlbum.value)
     }
 

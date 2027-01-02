@@ -2062,7 +2062,7 @@ fun SettingsScreen(
                 if (!hide && !syncedLyrics) AppSettings.setSyncedLyrics(true)
             }
             val hideLyricsTitle = stringResource(R.string.hide_lyrics_preview)
-            row(hideLyricsTitle, "lyrics", "hide", "synced", "translation", "lrclib", "musixmatch") {
+            row(hideLyricsTitle, "lyrics", "hide", "preview", "synced", "translation", "lrclib") {
                 SettingsRow(
                     icon = SfIcons.VisibilityOff,
                     title = hideLyricsTitle,
@@ -2100,7 +2100,7 @@ fun SettingsScreen(
                     )
                 }
                 val lyricsSourcesTitle = stringResource(R.string.lyrics_sources)
-                row(lyricsSourcesTitle, "lyrics", "lrclib", "musixmatch") {
+                row(lyricsSourcesTitle, "lyrics", "lrclib") {
                     SettingsRow(
                         icon = SfIcons.Language,
                         title = lyricsSourcesTitle,
@@ -2234,7 +2234,7 @@ fun SettingsScreen(
                     title = lockScreenClockTitle,
                     subtitle = stringResource(R.string.lock_screen_clock_subtitle),
                 )
-                PillSegmentedControl(
+                SegmentedControl(
                     options = listOf(
                         stringResource(R.string.lock_screen_clock_large),
                         stringResource(R.string.lock_screen_clock_compact),
@@ -3861,7 +3861,7 @@ internal fun SettingsRow(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
-            .alpha(if (enabled) 1f else 0.38f)
+            .alpha(if (enabled) 1f else 0.45f)
             .heightIn(min = 52.dp)
             .padding(horizontal = ROW_INSET, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -3987,7 +3987,7 @@ internal fun SettingsSubRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
-            .alpha(if (enabled) 1f else 0.38f)
+            .alpha(if (enabled) 1f else 0.45f)
             .padding(
                 start = ROW_INSET + indent,
                 end = ROW_INSET,
@@ -4084,7 +4084,7 @@ internal fun SliderRow(
     Column(
         Modifier
             .padding(start = ROW_INSET, end = ROW_INSET, top = 12.dp, bottom = 4.dp)
-            .alpha(if (enabled) 1f else 0.38f),
+            .alpha(if (enabled) 1f else 0.45f),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
