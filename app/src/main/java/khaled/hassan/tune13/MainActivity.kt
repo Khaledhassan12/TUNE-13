@@ -78,6 +78,8 @@ import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
 import khaled.hassan.tune13.data.listentogether.ServerConnectionState
 import khaled.hassan.tune13.ui.components.SongRecognitionDialog
+import khaled.hassan.tune13.ui.components.glassBackdropReady
+import khaled.hassan.tune13.ui.components.TabKeepAlive
 import khaled.hassan.tune13.ui.components.VoiceSearchAlert
 import khaled.hassan.tune13.ui.components.rememberVoiceSearch
 import khaled.hassan.tune13.ui.haptics.Haptic
@@ -100,6 +102,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -113,6 +116,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -687,6 +691,18 @@ private fun Tune13App(
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val glassSamplesBackdrop = glassActive && !reduceDynamicBlur
+    // The start guard's other half: a glass surface may only sample a backdrop that
+    // has been recorded. The recording happens in a draw pass, so the flag is raised
+    // two frames after sampling starts and lowered the moment it stops, which leaves
+    // the bar solid rather than see-through in between.
+    LaunchedEffect(glassSamplesBackdrop) {
+        glassBackdropReady.value = false
+        if (glassSamplesBackdrop) {
+            withFrameNanos { }
+            withFrameNanos { }
+            glassBackdropReady.value = true
+        }
+    }
     // What folds [GlassNavBar] between its expanded and inline shapes. Held here
     // rather than inside the bar because the page's scroll is what drives it,
     // and the page is a sibling of the bar rather than a child.
@@ -3115,7 +3131,488 @@ private fun Tune13App(
                 .fillMaxSize()
                 .snapshotBackdropSource(pageBackdrop, floor = MaterialTheme.colorScheme.background),
         ) {
-            Box(Modifier.weight(1f).fillMaxHeight()) {
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .hazeSource(hazeState)
+                    .then(
+                        if (glassActive) {
+                            Modifier
+                                // Not under "reduce dynamic blur": nothing
+                                // samples the layer then, and recording a
+                                // whole page into one for no reader is the
+                                // cost that setting exists to remove.
+                                .then(
+                                    if (glassSamplesBackdrop) {
+                                        Modifier.layerBackdrop(appBackdrop)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                // Every page's scroll passes through here, so
+                                // the glass bar collapses on all of them
+                                // without each one having to know about it.
+                                .nestedScroll(navBarScroll)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    // Portrait keeps the page running to the screen edge,
+                    // under the glass, which is the design. A short window
+                    // holds it clear of the bar: see [SHORT_WINDOW_HEIGHT].
+                    .padding(bottom = if (shortWindow) floatingBarsInset else 0.dp)
+                    // While the welcome covers the app, the page under it is
+                    // not there for anyone: cleared out of the semantics tree
+                    // rather than left for a screen reader to announce, and
+                    // for a tap to land on something nobody can see.
+                    .then(if (onboardingVisible) Modifier.clearAndSetSemantics {} else Modifier),
+            ) {
+                // A page is drawn over the tab, never beside it: with one on
+                // top the tab is not on screen, and this is what says so.
+                val pageOnTop = visibleEntry != null || detail != null
+                // A tab is built once and kept. Leaving one and coming back
+                // re-attaches it rather than building the page again: its
+                // composition, the rows it laid out and the covers it asked
+                // Coil for all stay as they were left. [TabKeepAlive] holds the
+                // most recent few — how many is a memory decision, and it says
+                // why.
+                val tabContent: @Composable (Int) -> Unit = { tab ->
+                    // A tab that is not the one on screen keeps its composition
+                    // but not its motion: artwork loops running behind a page
+                    // nobody is looking at are frames spent for nothing.
+                    val onScreen = tab == selectedTab && !pageOnTop
+                    when (tab) {
+                        TAB_HOME -> {
+                            // The Christmas decoration, if the season or the
+                            // switch says so; the page decides for itself
+                            // whether the snow may move, since that is the
+                            // same pair of switches it already answers to.
+                            val holidayOn by AppSettings.holidayEffects.collectAsStateWithLifecycle()
+                            HomeScreen(
+                                santaCap = holidayOn,
+                                state = if (selectedHomeChip != null) visibleHomeChipFeed else visibleHomeState,
+                                listState = homeListState,
+                                currentSong = player.song,
+                                isPlaying = player.isPlaying,
+                                title = stringResource(R.string.listen_now),
+                                signedIn = signedIn,
+                                onSignIn = { webSession = WebSessionMode.SIGN_IN },
+                                onItemClick = { item, shelfTitle ->
+                                    val song = shelfSong(item)
+                                    // Hoisted because ShelfItem lives in :shared, and
+                                    // Kotlin will not smart-cast a public nullable
+                                    // property declared in another module.
+                                    val browseId = item.browseId
+                                    when {
+                                        song != null -> playRadio(
+                                            song,
+                                            QueueSource(shelfTitle, PlaybackSourceType.HOME),
+                                        )
+                                        browseId != null -> viewModel.openDetail(
+                                            browseId = browseId,
+                                            title = item.title,
+                                            subtitle = item.subtitle,
+                                            thumbnailUrl = item.thumbnailUrl,
+                                        )
+                                    }
+                                },
+                                onItemLongPress = onShelfLongPress,
+                                onRetry = {
+                                    selectedHomeChip?.let(viewModel::selectHomeChip) ?: viewModel.loadHome()
+                                },
+                                refreshing = MainViewModel.Feed.HOME in refreshing,
+                                onRefresh = { viewModel.refresh(MainViewModel.Feed.HOME) },
+                                pullState = homePull,
+                                contentPadding = listPadding,
+                                onLoadMore = if (selectedHomeChip != null) viewModel::loadMoreHomeChip else viewModel::loadMoreHome,
+                                loadingMore = if (selectedHomeChip != null) homeChipLoadingMore else homeLoadingMore,
+                                loadMoreError = if (selectedHomeChip != null) homeChipLoadMoreError else homeLoadMoreError,
+                                onRetryLoadMore = if (selectedHomeChip != null) viewModel::retryLoadMoreHomeChip
+                                else viewModel::retryLoadMoreHome,
+                                chips = homeChips,
+                                selectedChip = selectedHomeChip,
+                                onChipSelect = if (hideHomeChips) null else { chip ->
+                                    viewModel.selectHomeChip(chip)
+                                    // The chip row is at the head of the feed; a new feed starts there.
+                                    scope.launch { homeListState.scrollToItem(0) }
+                                },
+                                recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideRecents,
+                                topPicks = topPicks,
+                                topPicksLoading = topPicksLoading,
+                                listenerName = account?.name,
+                                // Neither shelf is drawn without its callback.
+                                onTopPickClick = openTopPick.takeUnless { hideTopPicks },
+                                onMoodClick = playMood.takeUnless { hideHomeMoods },
+                                onMoodsShowAll = { navigator.push(AppRoute.Moods) },
+                                // Nothing on Home is seen while the greeting covers it.
+                                artworkMotion = artworkMotion && onScreen,
+                                replayYear = replayRing,
+                                onOpenRecognition = { showSongRecognition = true },
+                                homeLayout = homeLayout,
+                                luckActions = luck.actions,
+                                onTopPickLongPress = { pick ->
+                                    pick.browseId?.let { browseId ->
+                                        onShelfLongPress(
+                                            ShelfItem(
+                                                title = pick.title,
+                                                subtitle = pick.artistName.orEmpty(),
+                                                thumbnailUrl = pick.images.firstOrNull(),
+                                                videoId = null,
+                                                browseId = browseId,
+                                            ),
+                                        )
+                                    }
+                                },
+                            )
+                            // The match is a search, and results live on
+                            // Search, so the tab comes with them.
+                            SongRecognitionSheet(
+                                show = showSongRecognition,
+                                onDismiss = { showSongRecognition = false },
+                                onSearch = { heard ->
+                                    showSongRecognition = false
+                                    navigator.clear()
+                                    searchEntryFrom = selectedTab.takeIf { it != TAB_SEARCH }
+                                    selectedTab = TAB_SEARCH
+                                    viewModel.searchFor(heard)
+                                },
+                            )
+                        }
+                        TAB_EXPLORE -> selectedMoodGenre?.let { category ->
+                            MoodGenrePlaylistsScreen(
+                                title = category.title,
+                                state = moodGenreShelves,
+                                listState = moodGenreListState,
+                                onItemClick = { item ->
+                                    item.videoId?.let { videoId ->
+                                        playRadio(
+                                            Song(
+                                                videoId = videoId,
+                                                title = item.title,
+                                                artist = InnertubeParser.artistFromSubtitle(item.subtitle),
+                                                thumbnailUrl = item.thumbnailUrl,
+                                                isVideo = item.isVideo,
+                                            ),
+                                            QueueSource(
+                                                category.title,
+                                                PlaybackSourceType.EXPLORE,
+                                                category.browseId,
+                                            ),
+                                        )
+                                    } ?: item.browseId?.let { browseId ->
+                                        viewModel.openDetail(
+                                            browseId = browseId,
+                                            title = item.title,
+                                            subtitle = item.subtitle,
+                                            thumbnailUrl = item.thumbnailUrl,
+                                        )
+                                    }
+                                },
+                                onRetry = { viewModel.openMoodGenre(category) },
+                                contentPadding = listPadding,
+                            )
+                        } ?: ExploreScreen(
+                            state = exploreState,
+                            listState = exploreListState,
+                            onCategoryClick = viewModel::openMoodGenre,
+                            onRetry = viewModel::loadExplore,
+                            refreshing = MainViewModel.Feed.EXPLORE in refreshing,
+                            onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
+                            pullState = explorePull,
+                            contentPadding = listPadding,
+                        )
+                        TAB_SEARCH -> SearchScreen(
+                            query = query,
+                            onQueryChange = viewModel::onQueryChange,
+                            filter = filter,
+                            currentSong = player.song,
+                            isPlaying = player.isPlaying,
+                            onFilterChange = viewModel::onFilterChange,
+                            results = results,
+                            loadingMore = searchLoadingMore,
+                            onLoadMore = viewModel::loadMoreSearchResults,
+                            onRetry = viewModel::retrySearch,
+                            loadMoreError = searchLoadMoreError,
+                            onRetryLoadMore = viewModel::retryLoadMoreSearch,
+                            listState = searchListState,
+                            scrollResetTrigger = searchScrollReset,
+                            focusRequested = searchFocusRequested,
+                            onFocusHandled = { searchFocusRequested = false },
+                            // Search hits are alternatives to each other, not a running
+                            // order — play the one tapped and build a station from it.
+                            onSongClick = { songs, index ->
+                                songs.getOrNull(index)?.let { song ->
+                                    viewModel.recordEntity(SearchHistoryEntity(
+                                        id = song.videoId,
+                                        title = song.title,
+                                        subtitle = song.artist.ifEmpty { "" },
+                                        artworkUrl = song.thumbnailUrl,
+                                        entityType = EntityType.TRACK,
+                                    ))
+                                    playRadio(song, QueueSource(searchLabel, PlaybackSourceType.SEARCH))
+                                }
+                            },
+                            onSongLongPress = openSongMenu,
+                            onSongSwipe = onSongSwipe,
+                            onTopResultPlay = { song ->
+                                viewModel.recordEntity(SearchHistoryEntity(
+                                    id = song.videoId,
+                                    title = song.title,
+                                    subtitle = song.artist.ifEmpty { "" },
+                                    artworkUrl = song.thumbnailUrl,
+                                    entityType = EntityType.TRACK,
+                                ))
+                                playRadio(song, QueueSource(searchLabel, PlaybackSourceType.SEARCH))
+                            },
+                            onTopResultPlaylist = { song ->
+                                viewModel.recordEntity(SearchHistoryEntity(
+                                    id = song.videoId,
+                                    title = song.title,
+                                    subtitle = song.artist.ifEmpty { "" },
+                                    artworkUrl = song.thumbnailUrl,
+                                    entityType = EntityType.TRACK,
+                                ))
+                                viewModel.loadPlaylists()
+                                playlistTarget = song
+                            },
+                            onBrowseClick = { item ->
+                                viewModel.recordEntity(SearchHistoryEntity(
+                                    id = item.browseId ?: "",
+                                    title = item.title,
+                                    subtitle = item.subtitle.ifBlank { "" },
+                                    artworkUrl = item.thumbnailUrl,
+                                    entityType = when (item.type) {
+                                        BrowseType.ALBUM -> EntityType.ALBUM
+                                        BrowseType.ARTIST -> EntityType.ARTIST
+                                        BrowseType.PLAYLIST -> EntityType.PLAYLIST
+                                        BrowseType.OTHER -> EntityType.OTHER
+                                    },
+                                ))
+                                viewModel.openDetail(
+                                    browseId = item.browseId,
+                                    title = item.title,
+                                    subtitle = item.subtitle,
+                                    thumbnailUrl = item.thumbnailUrl,
+                                    type = item.type,
+                                )
+                            },
+                            onBrowseLongPress = { item ->
+                                // A search row does say what it is, so its own type is
+                                // better than what the browse id can be read to mean.
+                                if (item.type != BrowseType.ARTIST) {
+                                    openBrowseMenu(
+                                        BrowseTarget(
+                                            browseId = item.browseId,
+                                            title = item.title,
+                                            subtitle = item.subtitle,
+                                            thumbnailUrl = item.thumbnailUrl,
+                                            type = item.type,
+                                            downloadId = downloadIdFor(item.browseId),
+                                        ),
+                                    )
+                                }
+                            },
+                            history = searchHistory,
+                            suggestions = searchSuggestions,
+                            typeaheadResults = viewModel.typeaheadResults.collectAsStateWithLifecycle().value,
+                            onSubmit = viewModel::submitSearch,
+                            // Suggestions land in search history via searchFor → recordSearch.
+                            // History items (onHistoryClick) navigate/play without re-logging.
+                            onSuggestionClick = viewModel::searchFor,
+                            onHistoryClick = { entity ->
+                                // Tap a history entity: navigate to it or play it directly.
+                                // Do NOT recordEntity here — tapping an existing history item
+                                // must not update its timestamp and push it to the top.
+                                when (entity.entityType) {
+                                    EntityType.TRACK -> {
+                                        // Play the track by its video id
+                                        playRadio(
+                                            khaled.hassan.tune13.data.model.Song(
+                                                videoId = entity.id,
+                                                title = entity.title,
+                                                artist = entity.subtitle,
+                                                thumbnailUrl = entity.artworkUrl,
+                                            ),
+                                            QueueSource(entity.title, PlaybackSourceType.SEARCH),
+                                        )
+                                    }
+                                    EntityType.ALBUM, EntityType.ARTIST, EntityType.PLAYLIST, EntityType.OTHER -> {
+                                        viewModel.openDetail(
+                                            browseId = entity.id,
+                                            title = entity.title,
+                                            subtitle = entity.subtitle,
+                                            thumbnailUrl = entity.artworkUrl,
+                                        )
+                                    }
+                                }
+                            },
+                            onHistoryRemove = viewModel::removeSearch,
+                            onHistoryClear = viewModel::clearSearchHistory,
+                            onTypeaheadLongPress = openSongMenu,
+                            contentPadding = listPadding,
+                            // Snug under the bar rather than a page's breathing
+                            // gap below it: the field is in the bar (see the bar's
+                            // accessory), so what comes next is the field's own
+                            // suggestions and filters, and a gap reads as a break.
+                            topPadding = topBarHeight() + 4.dp,
+                            showField = false,
+                            // The settings page's own two-state selector, so the
+                            // app has one look for "pick one of these".
+                            sourceSwitcher = {
+                                SegmentedControl(
+                                    options = listOf(
+                                        stringResource(R.string.search_source_youtube),
+                                        stringResource(R.string.library),
+                                        stringResource(R.string.search_source_addons),
+                                    ),
+                                    selectedIndex = searchSource.ordinal,
+                                    onSelect = { index -> onSearchSourceChange(SearchSource.entries[index]) },
+                                )
+                            },
+                            searchingLibrary = searchSource == SearchSource.LIBRARY,
+                            libraryResults = libraryResults,
+                            searchingAddons = searchSource == SearchSource.ADDONS,
+                            addonResults = addonResults,
+                            isBlocked = { song ->
+                                val configId = SourceRegistry.parseTrackKey(song.videoId)?.first
+                                !SourceRegistry.permitsForPlayback(configId, addonCeiling)
+                            },
+                            onBlockedSongClick = { song -> blockedAddonSong = song },
+                            addonHistory =viewModel.addonSearchHistory.collectAsStateWithLifecycle().value,
+                            onAddonHistoryClick = { term ->
+                                viewModel.onQueryChange(term)
+                                viewModel.submitSearch()
+                            },
+                            onAddonHistoryRemove = viewModel::removeAddonSearch,
+                            onAddonHistoryClear = viewModel::clearAddonSearchHistory,
+                            // The same queue opening the Local Music folder and
+                            // tapping the row there would give.
+                            onLibrarySongClick = { songs, index ->
+                                playFrom(
+                                    songs,
+                                    index,
+                                    if (searchSource == SearchSource.ADDONS) {
+                                        QueueSource(
+                                            context.getString(R.string.search_source_addons),
+                                            PlaybackSourceType.BROWSE,
+                                            "addons:search",
+                                        )
+                                    } else {
+                                        QueueSource(
+                                            context.getString(R.string.local_music),
+                                            PlaybackSourceType.BROWSE,
+                                            "local:all",
+                                        )
+                                    },
+                                )
+                            },
+                        )
+                        TAB_RADIO -> MixesScreen(
+                            title = radioLabel,
+                            state = mixesState,
+                            signedIn = signedIn,
+                            listState = mixesListState,
+                            // A mix opens as the playlist it is, as its card
+                            // does on Home and in the web player.
+                            onItemClick = { item ->
+                                item.browseId?.let { browseId ->
+                                    viewModel.openDetail(
+                                        browseId = browseId,
+                                        title = item.title,
+                                        subtitle = item.subtitle,
+                                        thumbnailUrl = item.thumbnailUrl,
+                                    )
+                                }
+                            },
+                            onItemLongPress = onShelfLongPress,
+                            onRetry = viewModel::loadMixes,
+                            onSignIn = { webSession = WebSessionMode.SIGN_IN },
+                            refreshing = MainViewModel.Feed.MIXES in refreshing,
+                            onRefresh = { viewModel.refresh(MainViewModel.Feed.MIXES) },
+                            pullState = mixesPull,
+                            contentPadding = listPadding,
+                        )
+                        TAB_BOOKS -> AudiobooksScreen(
+                            onPlay = { chapters, index, positionMs -> playAudiobook(chapters, index, positionMs) },
+                            modifier = Modifier.fillMaxSize(),
+                            hazeState = hazeState,
+                            appBarInset = chromeTop,
+                            onRootChange = { booksAtRoot = it },
+                            pullState = booksPull,
+                            refreshing = booksRefreshing,
+                            onRefreshing = { booksRefreshing = it },
+                        )
+                        else -> LibraryScreen(
+                            signedIn = signedIn,
+                            state = libraryState,
+                            listState = libraryListState,
+                            onShelfItemClick = onLibraryItemClick,
+                            // Every shelf here has a menu behind it now — the account's
+                            // own playlists get rename and delete on top of what a saved
+                            // album or a Liked Music card gets. Holding an artist still
+                            // does nothing; see [onBrowseLongPress].
+                            onShelfItemLongPress = onBrowseLongPress,
+                            onNewPlaylist = { creatingPlaylist = true },
+                            onImportPlaylist = { showPlaylistImportDialog = true },
+                            onShowAll = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
+                            replay = {
+                                LibraryReplayEntry(
+                                    cards = replayCards,
+                                    loading = replay.loading,
+                                    holder = account?.name.orEmpty(),
+                                    memberSince = replay.memberSince,
+                                    onOpenReplay = { page ->
+                                        replayLandingPage = page
+                                        navigator.push(AppRoute.Replay)
+                                    },
+                                )
+                            },
+                            onSignIn = { webSession = WebSessionMode.SIGN_IN },
+                            onRetry = viewModel::loadLibrary,
+                            refreshing = MainViewModel.Feed.LIBRARY in refreshing,
+                            onRefresh = { viewModel.refresh(MainViewModel.Feed.LIBRARY) },
+                            pullState = libraryPull,
+                            contentPadding = listPadding,
+                            links = libraryLinks(),
+                            deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
+                            podcasts = { libraryPodcasts(onLibraryItemClick) },
+                        )
+                    }
+                }
+
+                // The page fades in over the tab and the tab fades out under
+                // it, as the two slots of one host used to; with no page on
+                // top the tab is at full strength and the fade is a no-op.
+                val tabAlpha by animateFloatAsState(
+                    targetValue = if (pageOnTop) 0f else 1f,
+                    animationSpec = tween(180),
+                    label = "tab",
+                )
+                TabKeepAlive(
+                    selected = selectedTab,
+                    blocked = pageOnTop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // A tab with a page over it draws nothing at all: a
+                        // whole page of GPU time per frame for nobody to see,
+                        // which is the rule [coveredByPlayer] keeps for the
+                        // player. On the way in and out it draws at the page's
+                        // own fade.
+                        //
+                        // At full strength there is nothing to fade, so no alpha layer is
+                        // asked for at all: a graphics layer here would sit between the
+                        // page and the haze source the glass samples, which is the extra
+                        // wrapper this host must never leave in the draw path.
+                        .then(if (tabAlpha < 1f) Modifier.alpha(tabAlpha) else Modifier)
+                        .drawWithContent { if (tabAlpha > 0f) drawContent() },
+                ) { tab ->
+                    CompositionLocalProvider(
+                        LocalPlayingBarsMotion provides (artworkMotion && tab == selectedTab && !pageOnTop),
+                    ) {
+                        tabContent(tab)
+                    }
+                }
                 AnimatedContent(
                     // Whatever is on top of the back stack — see [AppNavigator].
                     targetState = when {
@@ -3160,41 +3657,13 @@ private fun Tune13App(
                             fadeIn(tween(180)) togetherWith fadeOut(tween(180))
                         }
                     },
-                    modifier = Modifier
-                        .hazeSource(hazeState)
-                        .then(
-                            if (glassActive) {
-                                Modifier
-                                    // Not under "reduce dynamic blur": nothing
-                                    // samples the layer then, and recording a
-                                    // whole page into one for no reader is the
-                                    // cost that setting exists to remove.
-                                    .then(
-                                        if (glassSamplesBackdrop) {
-                                            Modifier.layerBackdrop(appBackdrop)
-                                        } else {
-                                            Modifier
-                                        },
-                                    )
-                                    // Every page's scroll passes through here, so
-                                    // the glass bar collapses on all of them
-                                    // without each one having to know about it.
-                                    .nestedScroll(navBarScroll)
-                            } else {
-                                Modifier
-                            },
-                        )
-                        // Portrait keeps the page running to the screen edge,
-                        // under the glass, which is the design. A short window
-                        // holds it clear of the bar: see [SHORT_WINDOW_HEIGHT].
-                        .padding(bottom = if (shortWindow) floatingBarsInset else 0.dp)
-                        // While the welcome covers the app, the page under it is
-                        // not there for anyone: cleared out of the semantics tree
-                        // rather than left for a screen reader to announce, and
-                        // for a tap to land on something nobody can see.
-                        .then(if (onboardingVisible) Modifier.clearAndSetSemantics {} else Modifier),
+                    modifier = Modifier.fillMaxSize(),
                     label = "content",
                 ) { destination ->
+                    // A tab is drawn by the keep-alive host above this slot. A
+                    // slot of its own would be a second copy of the same page,
+                    // composed and thrown away on every switch.
+                    if (destination is AppDestination.Tab) return@AnimatedContent
                     // Every branch below reads `destination` rather than the
                     // stack that produced it. The two are the same thing only
                     // for the page being entered: the one on its way out is
@@ -3752,420 +4221,23 @@ private fun Tune13App(
                                     null
                                 },
                             )
-                        } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
-                            TAB_HOME -> {
-                                // The Christmas decoration, if the season or the
-                                // switch says so; the page decides for itself
-                                // whether the snow may move, since that is the
-                                // same pair of switches it already answers to.
-                                val holidayOn by AppSettings.holidayEffects.collectAsStateWithLifecycle()
-                                HomeScreen(
-                                    santaCap = holidayOn,
-                                    state = if (selectedHomeChip != null) visibleHomeChipFeed else visibleHomeState,
-                                    listState = homeListState,
-                                    currentSong = player.song,
-                                    isPlaying = player.isPlaying,
-                                    title = stringResource(R.string.listen_now),
-                                    signedIn = signedIn,
-                                    onSignIn = { webSession = WebSessionMode.SIGN_IN },
-                                    onItemClick = { item, shelfTitle ->
-                                        val song = shelfSong(item)
-                                        // Hoisted because ShelfItem lives in :shared, and
-                                        // Kotlin will not smart-cast a public nullable
-                                        // property declared in another module.
-                                        val browseId = item.browseId
-                                        when {
-                                            song != null -> playRadio(
-                                                song,
-                                                QueueSource(shelfTitle, PlaybackSourceType.HOME),
-                                            )
-                                            browseId != null -> viewModel.openDetail(
-                                                browseId = browseId,
-                                                title = item.title,
-                                                subtitle = item.subtitle,
-                                                thumbnailUrl = item.thumbnailUrl,
-                                            )
-                                        }
-                                    },
-                                    onItemLongPress = onShelfLongPress,
-                                    onRetry = {
-                                        selectedHomeChip?.let(viewModel::selectHomeChip) ?: viewModel.loadHome()
-                                    },
-                                    refreshing = MainViewModel.Feed.HOME in refreshing,
-                                    onRefresh = { viewModel.refresh(MainViewModel.Feed.HOME) },
-                                    pullState = homePull,
-                                    contentPadding = listPadding,
-                                    onLoadMore = if (selectedHomeChip != null) viewModel::loadMoreHomeChip else viewModel::loadMoreHome,
-                                    loadingMore = if (selectedHomeChip != null) homeChipLoadingMore else homeLoadingMore,
-                                    loadMoreError = if (selectedHomeChip != null) homeChipLoadMoreError else homeLoadMoreError,
-                                    onRetryLoadMore = if (selectedHomeChip != null) viewModel::retryLoadMoreHomeChip
-                                    else viewModel::retryLoadMoreHome,
-                                    chips = homeChips,
-                                    selectedChip = selectedHomeChip,
-                                    onChipSelect = if (hideHomeChips) null else { chip ->
-                                        viewModel.selectHomeChip(chip)
-                                        // The chip row is at the head of the feed; a new feed starts there.
-                                        scope.launch { homeListState.scrollToItem(0) }
-                                    },
-                                    recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideRecents,
-                                    topPicks = topPicks,
-                                    topPicksLoading = topPicksLoading,
-                                    listenerName = account?.name,
-                                    // Neither shelf is drawn without its callback.
-                                    onTopPickClick = openTopPick.takeUnless { hideTopPicks },
-                                    onMoodClick = playMood.takeUnless { hideHomeMoods },
-                                    onMoodsShowAll = { navigator.push(AppRoute.Moods) },
-                                    // Nothing on Home is seen while the greeting covers it.
-                                    artworkMotion = artworkMotion,
-                                    replayYear = replayRing,
-                                    onOpenRecognition = { showSongRecognition = true },
-                                    homeLayout = homeLayout,
-                                    luckActions = luck.actions,
-                                    onTopPickLongPress = { pick ->
-                                        pick.browseId?.let { browseId ->
-                                            onShelfLongPress(
-                                                ShelfItem(
-                                                    title = pick.title,
-                                                    subtitle = pick.artistName.orEmpty(),
-                                                    thumbnailUrl = pick.images.firstOrNull(),
-                                                    videoId = null,
-                                                    browseId = browseId,
-                                                ),
-                                            )
-                                        }
-                                    },
-                                )
-                                // The match is a search, and results live on
-                                // Search, so the tab comes with them.
-                                SongRecognitionSheet(
-                                    show = showSongRecognition,
-                                    onDismiss = { showSongRecognition = false },
-                                    onSearch = { heard ->
-                                        showSongRecognition = false
-                                        navigator.clear()
-                                        searchEntryFrom = selectedTab.takeIf { it != TAB_SEARCH }
-                                        selectedTab = TAB_SEARCH
-                                        viewModel.searchFor(heard)
-                                    },
-                                )
-                            }
-                            TAB_EXPLORE -> selectedMoodGenre?.let { category ->
-                                MoodGenrePlaylistsScreen(
-                                    title = category.title,
-                                    state = moodGenreShelves,
-                                    listState = moodGenreListState,
-                                    onItemClick = { item ->
-                                        item.videoId?.let { videoId ->
-                                            playRadio(
-                                                Song(
-                                                    videoId = videoId,
-                                                    title = item.title,
-                                                    artist = InnertubeParser.artistFromSubtitle(item.subtitle),
-                                                    thumbnailUrl = item.thumbnailUrl,
-                                                    isVideo = item.isVideo,
-                                                ),
-                                                QueueSource(
-                                                    category.title,
-                                                    PlaybackSourceType.EXPLORE,
-                                                    category.browseId,
-                                                ),
-                                            )
-                                        } ?: item.browseId?.let { browseId ->
-                                            viewModel.openDetail(
-                                                browseId = browseId,
-                                                title = item.title,
-                                                subtitle = item.subtitle,
-                                                thumbnailUrl = item.thumbnailUrl,
-                                            )
-                                        }
-                                    },
-                                    onRetry = { viewModel.openMoodGenre(category) },
-                                    contentPadding = listPadding,
-                                )
-                            } ?: ExploreScreen(
-                                state = exploreState,
-                                listState = exploreListState,
-                                onCategoryClick = viewModel::openMoodGenre,
-                                onRetry = viewModel::loadExplore,
-                                refreshing = MainViewModel.Feed.EXPLORE in refreshing,
-                                onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
-                                pullState = explorePull,
-                                contentPadding = listPadding,
-                            )
-                            TAB_SEARCH -> SearchScreen(
-                                query = query,
-                                onQueryChange = viewModel::onQueryChange,
-                                filter = filter,
-                                currentSong = player.song,
-                                isPlaying = player.isPlaying,
-                                onFilterChange = viewModel::onFilterChange,
-                                results = results,
-                                loadingMore = searchLoadingMore,
-                                onLoadMore = viewModel::loadMoreSearchResults,
-                                onRetry = viewModel::retrySearch,
-                                loadMoreError = searchLoadMoreError,
-                                onRetryLoadMore = viewModel::retryLoadMoreSearch,
-                                listState = searchListState,
-                                scrollResetTrigger = searchScrollReset,
-                                focusRequested = searchFocusRequested,
-                                onFocusHandled = { searchFocusRequested = false },
-                                // Search hits are alternatives to each other, not a running
-                                // order — play the one tapped and build a station from it.
-                                onSongClick = { songs, index ->
-                                    songs.getOrNull(index)?.let { song ->
-                                        viewModel.recordEntity(SearchHistoryEntity(
-                                            id = song.videoId,
-                                            title = song.title,
-                                            subtitle = song.artist.ifEmpty { "" },
-                                            artworkUrl = song.thumbnailUrl,
-                                            entityType = EntityType.TRACK,
-                                        ))
-                                        playRadio(song, QueueSource(searchLabel, PlaybackSourceType.SEARCH))
-                                    }
-                                },
-                                onSongLongPress = openSongMenu,
-                                onSongSwipe = onSongSwipe,
-                                onTopResultPlay = { song ->
-                                    viewModel.recordEntity(SearchHistoryEntity(
-                                        id = song.videoId,
-                                        title = song.title,
-                                        subtitle = song.artist.ifEmpty { "" },
-                                        artworkUrl = song.thumbnailUrl,
-                                        entityType = EntityType.TRACK,
-                                    ))
-                                    playRadio(song, QueueSource(searchLabel, PlaybackSourceType.SEARCH))
-                                },
-                                onTopResultPlaylist = { song ->
-                                    viewModel.recordEntity(SearchHistoryEntity(
-                                        id = song.videoId,
-                                        title = song.title,
-                                        subtitle = song.artist.ifEmpty { "" },
-                                        artworkUrl = song.thumbnailUrl,
-                                        entityType = EntityType.TRACK,
-                                    ))
-                                    viewModel.loadPlaylists()
-                                    playlistTarget = song
-                                },
-                                onBrowseClick = { item ->
-                                    viewModel.recordEntity(SearchHistoryEntity(
-                                        id = item.browseId ?: "",
-                                        title = item.title,
-                                        subtitle = item.subtitle.ifBlank { "" },
-                                        artworkUrl = item.thumbnailUrl,
-                                        entityType = when (item.type) {
-                                            BrowseType.ALBUM -> EntityType.ALBUM
-                                            BrowseType.ARTIST -> EntityType.ARTIST
-                                            BrowseType.PLAYLIST -> EntityType.PLAYLIST
-                                            BrowseType.OTHER -> EntityType.OTHER
-                                        },
-                                    ))
-                                    viewModel.openDetail(
-                                        browseId = item.browseId,
-                                        title = item.title,
-                                        subtitle = item.subtitle,
-                                        thumbnailUrl = item.thumbnailUrl,
-                                        type = item.type,
-                                    )
-                                },
-                                onBrowseLongPress = { item ->
-                                    // A search row does say what it is, so its own type is
-                                    // better than what the browse id can be read to mean.
-                                    if (item.type != BrowseType.ARTIST) {
-                                        openBrowseMenu(
-                                            BrowseTarget(
-                                                browseId = item.browseId,
-                                                title = item.title,
-                                                subtitle = item.subtitle,
-                                                thumbnailUrl = item.thumbnailUrl,
-                                                type = item.type,
-                                                downloadId = downloadIdFor(item.browseId),
-                                            ),
-                                        )
-                                    }
-                                },
-                                history = searchHistory,
-                                suggestions = searchSuggestions,
-                                typeaheadResults = viewModel.typeaheadResults.collectAsStateWithLifecycle().value,
-                                onSubmit = viewModel::submitSearch,
-                                // Suggestions land in search history via searchFor → recordSearch.
-                                // History items (onHistoryClick) navigate/play without re-logging.
-                                onSuggestionClick = viewModel::searchFor,
-                                onHistoryClick = { entity ->
-                                    // Tap a history entity: navigate to it or play it directly.
-                                    // Do NOT recordEntity here — tapping an existing history item
-                                    // must not update its timestamp and push it to the top.
-                                    when (entity.entityType) {
-                                        EntityType.TRACK -> {
-                                            // Play the track by its video id
-                                            playRadio(
-                                                khaled.hassan.tune13.data.model.Song(
-                                                    videoId = entity.id,
-                                                    title = entity.title,
-                                                    artist = entity.subtitle,
-                                                    thumbnailUrl = entity.artworkUrl,
-                                                ),
-                                                QueueSource(entity.title, PlaybackSourceType.SEARCH),
-                                            )
-                                        }
-                                        EntityType.ALBUM, EntityType.ARTIST, EntityType.PLAYLIST, EntityType.OTHER -> {
-                                            viewModel.openDetail(
-                                                browseId = entity.id,
-                                                title = entity.title,
-                                                subtitle = entity.subtitle,
-                                                thumbnailUrl = entity.artworkUrl,
-                                            )
-                                        }
-                                    }
-                                },
-                                onHistoryRemove = viewModel::removeSearch,
-                                onHistoryClear = viewModel::clearSearchHistory,
-                                onTypeaheadLongPress = openSongMenu,
-                                contentPadding = listPadding,
-                                // Snug under the bar rather than a page's breathing
-                                // gap below it: the field is in the bar (see the bar's
-                                // accessory), so what comes next is the field's own
-                                // suggestions and filters, and a gap reads as a break.
-                                topPadding = topBarHeight() + 4.dp,
-                                showField = false,
-                                // The settings page's own two-state selector, so the
-                                // app has one look for "pick one of these".
-                                sourceSwitcher = {
-                                    SegmentedControl(
-                                        options = listOf(
-                                            stringResource(R.string.search_source_youtube),
-                                            stringResource(R.string.library),
-                                            stringResource(R.string.search_source_addons),
-                                        ),
-                                        selectedIndex = searchSource.ordinal,
-                                        onSelect = { index -> onSearchSourceChange(SearchSource.entries[index]) },
-                                    )
-                                },
-                                searchingLibrary = searchSource == SearchSource.LIBRARY,
-                                libraryResults = libraryResults,
-                                searchingAddons = searchSource == SearchSource.ADDONS,
-                                addonResults = addonResults,
-                                isBlocked = { song ->
-                                    val configId = SourceRegistry.parseTrackKey(song.videoId)?.first
-                                    !SourceRegistry.permitsForPlayback(configId, addonCeiling)
-                                },
-                                onBlockedSongClick = { song -> blockedAddonSong = song },
-                                addonHistory =viewModel.addonSearchHistory.collectAsStateWithLifecycle().value,
-                                onAddonHistoryClick = { term ->
-                                    viewModel.onQueryChange(term)
-                                    viewModel.submitSearch()
-                                },
-                                onAddonHistoryRemove = viewModel::removeAddonSearch,
-                                onAddonHistoryClear = viewModel::clearAddonSearchHistory,
-                                // The same queue opening the Local Music folder and
-                                // tapping the row there would give.
-                                onLibrarySongClick = { songs, index ->
-                                    playFrom(
-                                        songs,
-                                        index,
-                                        if (searchSource == SearchSource.ADDONS) {
-                                            QueueSource(
-                                                context.getString(R.string.search_source_addons),
-                                                PlaybackSourceType.BROWSE,
-                                                "addons:search",
-                                            )
-                                        } else {
-                                            QueueSource(
-                                                context.getString(R.string.local_music),
-                                                PlaybackSourceType.BROWSE,
-                                                "local:all",
-                                            )
-                                        },
-                                    )
-                                },
-                            )
-                            TAB_RADIO -> MixesScreen(
-                                title = radioLabel,
-                                state = mixesState,
-                                signedIn = signedIn,
-                                listState = mixesListState,
-                                // A mix opens as the playlist it is, as its card
-                                // does on Home and in the web player.
-                                onItemClick = { item ->
-                                    item.browseId?.let { browseId ->
-                                        viewModel.openDetail(
-                                            browseId = browseId,
-                                            title = item.title,
-                                            subtitle = item.subtitle,
-                                            thumbnailUrl = item.thumbnailUrl,
-                                        )
-                                    }
-                                },
-                                onItemLongPress = onShelfLongPress,
-                                onRetry = viewModel::loadMixes,
-                                onSignIn = { webSession = WebSessionMode.SIGN_IN },
-                                refreshing = MainViewModel.Feed.MIXES in refreshing,
-                                onRefresh = { viewModel.refresh(MainViewModel.Feed.MIXES) },
-                                pullState = mixesPull,
-                                contentPadding = listPadding,
-                            )
-                            TAB_BOOKS -> AudiobooksScreen(
-                                onPlay = { chapters, index, positionMs -> playAudiobook(chapters, index, positionMs) },
-                                modifier = Modifier.fillMaxSize(),
-                                hazeState = hazeState,
-                                appBarInset = chromeTop,
-                                onRootChange = { booksAtRoot = it },
-                                pullState = booksPull,
-                                refreshing = booksRefreshing,
-                                onRefreshing = { booksRefreshing = it },
-                            )
-                            else -> LibraryScreen(
-                                signedIn = signedIn,
-                                state = libraryState,
-                                listState = libraryListState,
-                                onShelfItemClick = onLibraryItemClick,
-                                // Every shelf here has a menu behind it now — the account's
-                                // own playlists get rename and delete on top of what a saved
-                                // album or a Liked Music card gets. Holding an artist still
-                                // does nothing; see [onBrowseLongPress].
-                                onShelfItemLongPress = onBrowseLongPress,
-                                onNewPlaylist = { creatingPlaylist = true },
-                                onImportPlaylist = { showPlaylistImportDialog = true },
-                                onShowAll = { shelf -> navigator.push(AppRoute.LibraryShowAll(shelf)) },
-                                replay = {
-                                    LibraryReplayEntry(
-                                        cards = replayCards,
-                                        loading = replay.loading,
-                                        holder = account?.name.orEmpty(),
-                                        memberSince = replay.memberSince,
-                                        onOpenReplay = { page ->
-                                            replayLandingPage = page
-                                            navigator.push(AppRoute.Replay)
-                                        },
-                                    )
-                                },
-                                onSignIn = { webSession = WebSessionMode.SIGN_IN },
-                                onRetry = viewModel::loadLibrary,
-                                refreshing = MainViewModel.Feed.LIBRARY in refreshing,
-                                onRefresh = { viewModel.refresh(MainViewModel.Feed.LIBRARY) },
-                                pullState = libraryPull,
-                                contentPadding = listPadding,
-                                links = libraryLinks(),
-                                deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems,
-                                podcasts = { libraryPodcasts(onLibraryItemClick) },
-                            )
                         }
+                        // A tab is drawn by the keep-alive host above, not from
+                        // here: this slot is for the pages pushed over it.
                     }
                     // A pushed page keeps its saved state — a scroll position,
                     // a search typed into Settings — for as long as it is on
                     // the stack, so coming back to it finds it as it was left.
-                    // Tabs keep theirs hoisted above, as they always have.
+                    // A tab needs nothing saved: it is still composed, up in the
+                    // keep-alive host, with everything it had.
                     //
                     // The playing bars hold still with the player up, the app in
                     // the background, or this page on its way out: each frame of
                     // them redraws the page under the glass, for nobody.
                     val barsMotion = artworkMotion && transition.targetState == EnterExitState.Visible
                     CompositionLocalProvider(LocalPlayingBarsMotion provides barsMotion) {
-                        if (destination is AppDestination.Tab) {
-                            pageContent()
-                        } else {
-                            pageKeysSeen += key
-                            pageStates.SaveableStateProvider(key, pageContent)
-                        }
+                        pageKeysSeen += key
+                        pageStates.SaveableStateProvider(key, pageContent)
                     }
                 }
 

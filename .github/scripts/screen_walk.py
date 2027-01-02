@@ -372,6 +372,59 @@ def r_settings_row(rows, name):
     return run
 
 
+def glass_switch_state(tag, label="liquid glass"):
+    """What the switch on a labelled row reads: True, False, or None when it cannot be read."""
+    path = dump(tag)
+    try:
+        root = ET.parse(path).getroot()
+    except Exception:
+        return None
+    bands, checks = [], []
+    for node in root.iter("node"):
+        text = ((node.get("text") or "") + " " + (node.get("content-desc") or "")).strip().lower()
+        m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds") or "")
+        if not m:
+            continue
+        top, bottom = int(m.group(2)), int(m.group(4))
+        if label in text:
+            bands.append((top, bottom))
+        if (node.get("checkable") or "").lower() == "true":
+            checks.append(((top + bottom) // 2, (node.get("checked") or "").lower() == "true"))
+    for top, bottom in bands:
+        for y, on in checks:
+            if top <= y <= bottom:
+                return on
+    return None
+
+
+def r_glass(on: bool):
+    """Settings photographed with Liquid Glass on or off - the bar under the page is the point."""
+    def run():
+        if not open_settings():
+            return "not-reached", "Settings was not reachable"
+        if not search_settings("Liquid Glass", "glass-search"):
+            return "not-reached", "the Liquid Glass row was not found, by scrolling or by searching"
+        state = glass_switch_state("glass-state", "liquid glass")
+        if state is None:
+            return "not-reached", "the Liquid Glass row was found but its switch could not be read"
+        if state != on:
+            x, y, _ = find("glass-row", "liquid glass")
+            if x is None:
+                return "not-reached", "the Liquid Glass switch could not be tapped"
+            tap(x, y, 3)
+            state = glass_switch_state("glass-state-2", "liquid glass")
+        if state != on:
+            return "empty", f"the switch would not move to {'on' if on else 'off'}; it reads {state}"
+        # Back to the page the bar sits under: the frame is the page with the bar on it, not the
+        # search result that switched it.
+        back()
+        time.sleep(2)
+        return "covered", f"liquid glass {'on' if on else 'off'}"
+
+
+    return run
+
+
 def r_library_row(row, name):
     def run():
         if not ensure_tab("Library"):
@@ -393,6 +446,8 @@ RECIPES = {
     "settings": r_settings,
     # batch 2: settings subpages, by the row that opens them
     "settings-appearance": r_settings_row(["Appearance", "Theme"], "appearance"),
+    "settings-glass-on": r_glass(True),
+    "settings-glass-off": r_glass(False),
     "settings-playback": r_settings_row(["Playback", "Player"], "playback"),
     "settings-downloads": r_settings_row("Downloads", "downloads"),
     "settings-storage": r_settings_row("Storage", "storage"),

@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.MutableStateFlow
 import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.ui.components.backdrop.Backdrop
 import khaled.hassan.tune13.ui.components.backdrop.backdrops.LayerBackdrop
@@ -45,6 +46,27 @@ val LocalLiquidGlassEnabled = staticCompositionLocalOf { false }
 
 /** The backdrop content (app UI) that a liquid glass surface samples from. */
 val LocalAppBackdrop = staticCompositionLocalOf<Backdrop> { error("No AppBackdrop provided") }
+
+/**
+ * Whether the backdrop a [liquidGlass] surface samples has been recorded since the
+ * glass was last switched on.
+ *
+ * The recording happens in a draw pass, so the first frames after the switch comes
+ * on have nothing to sample. A surface drawn then is the theme tint at the
+ * transparency alpha: a pane the page reads straight through, which is exactly the
+ * bar he photographed with the glass off. [Modifier.liquidGlass] draws the solid
+ * surface until this is true, so the bar can only ever be glass over a backdrop
+ * that exists.
+ */
+val glassBackdropReady = MutableStateFlow(false)
+
+/**
+ * Whether a glass surface may sample at all: the switch, a phone that supports it,
+ * and a backdrop that has been recorded. The one place that rule is written, so the
+ * surface and its test cannot drift apart.
+ */
+internal fun glassShouldSample(enabled: Boolean, supported: Boolean, backdropReady: Boolean): Boolean =
+    enabled && supported && backdropReady
 
 /**
  * Where a [liquidGlass] surface composed under it also records the glass it
@@ -242,6 +264,18 @@ fun Modifier.liquidGlass(
     surfaceTint: Color? = null,
 ): Modifier {
     if (!isGlassSupported()) return this
+    // The switch, and the start guard. With Liquid Glass off nothing records the
+    // backdrop this surface samples; and for the first frames after it is switched
+    // on, the recording has not happened yet either. Either way the sample is
+    // empty and all that survives is the theme tint at the transparency alpha - a
+    // pane the page reads straight through. Both draw the solid surface the
+    // reduce-blur branch draws, which is what a bar with no glass has always been
+    // meant to look like.
+    val backdropReady by glassBackdropReady.collectAsStateWithLifecycle()
+    if (!glassShouldSample(LocalLiquidGlassEnabled.current, isGlassSupported(), backdropReady)) {
+        return background(MaterialTheme.colorScheme.surface, shape)
+            .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
+    }
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     if (reduceDynamicBlur) {
         return background(MaterialTheme.colorScheme.surface, shape)
