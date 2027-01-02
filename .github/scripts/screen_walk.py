@@ -663,6 +663,70 @@ def r_explore_scrolled():
     return run
 
 
+def r_scroll_check():
+    """Does a tab come back to where it was left, or to the top?
+
+    One switch per tab: scroll the page, note the labels at the top of it, go to
+    another tab, come back, and compare. The verdict is written into the reason so
+    the run's results.json says which tabs kept their place and which did not,
+    without anyone having to read two dumps side by side.
+    """
+    def top_labels(tag):
+        return [i["label"] for i in nodes(dump(tag)) if i["label"]][:8]
+
+    def run():
+        verdicts = []
+        for tab, steps in (("Home", 4), ("Explore", 4), ("Library", 4)):
+            if not ensure_tab(tab):
+                verdicts.append(f"{tab}: tab not on the bar")
+                continue
+            time.sleep(2)
+            for _ in range(steps):
+                scroll(1, up=True)
+            time.sleep(2)
+            before = top_labels(f"scroll-{tab}-before")
+            other = "Explore" if tab != "Explore" else "Home"
+            if not ensure_tab(other):
+                verdicts.append(f"{tab}: no second tab")
+                continue
+            time.sleep(3)
+            if not ensure_tab(tab):
+                verdicts.append(f"{tab}: could not return")
+                continue
+            time.sleep(3)
+            after = top_labels(f"scroll-{tab}-after")
+            kept = before[:6] == after[:6]
+            verdicts.append(f"{tab}: {'kept' if kept else 'RESET'}")
+            note(f"{tab} before={before[:4]} after={after[:4]}")
+        # Search: a query, scrolled, left and returned to
+        if ensure_tab("Search"):
+            if tap_label("search", "sc-field", 2) or tap_label("class:EditText", "sc-field2", 2):
+                adb("input", "text", "Coldplay")
+                adb("input", "keyevent", "66")
+                time.sleep(6)
+                for _ in range(3):
+                    scroll(1, up=True)
+                time.sleep(2)
+                before = top_labels("scroll-Search-before")
+                if ensure_tab("Home"):
+                    time.sleep(3)
+                    if ensure_tab("Search"):
+                        time.sleep(4)
+                        after = top_labels("scroll-Search-after")
+                        verdicts.append(f"Search: {'kept' if before[:6] == after[:6] else 'RESET'}")
+                        note(f"Search before={before[:4]} after={after[:4]}")
+                    else:
+                        verdicts.append("Search: could not return")
+                else:
+                    verdicts.append("Search: could not leave")
+            else:
+                verdicts.append("Search: no field")
+        else:
+            verdicts.append("Search: tab not on the bar")
+        return "covered", " | ".join(verdicts)
+    return run
+
+
 RECIPES = {
     # batch 1: the tab screens and the settings page itself
     "home": r_home,
@@ -671,6 +735,7 @@ RECIPES = {
     "search": r_search(),
     "settings": r_settings,
     "explore-scrolled": r_explore_scrolled,
+    "scroll-check": r_scroll_check,
     # batch 2: settings subpages, by the row that opens them
     "settings-appearance": r_settings_row(["Appearance", "Theme"], "appearance"),
     "settings-glass-on": r_glass(True),
