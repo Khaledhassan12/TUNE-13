@@ -587,16 +587,26 @@ def r_settings_row(rows, name):
     def run():
         if not open_settings():
             return "not-reached", "Settings was not reachable"
-        for row in rows:
-            x, y = find_scrolling(row, f"settings-{name}")
-            if x is not None:
+        # A tap that lands after a scroll can use the position from before the page settled, which
+        # leaves the Settings root on screen and used to be reported as covered. Settings itself has
+        # a signature of its own, so a page that really opened is easy to tell apart: look again and
+        # tap again while the root is still what is showing.
+        for attempt in range(3):
+            for row in rows:
+                x, y = find_scrolling(row, f"settings-{name}-{attempt}")
+                if x is None:
+                    continue
                 tap(x, y, 4)
-                return "covered", ""
-        # scrolling did not find it: the page has a search field, so ask it
+                if not settings_up():
+                    return "covered", ""
+                note(f"tapping {row} left the Settings root on screen; trying again")
+                break
+        # scrolling did not open it: the page has a search field, so ask it
         for row in rows:
             if search_settings(row, f"search-{name}"):
-                return "covered", ""
-        return "not-reached", f"none of {rows} was found by scrolling or by searching the settings page"
+                if not settings_up():
+                    return "covered", ""
+        return "not-reached", f"none of {rows} opened a page from the settings root"
     return run
 
 
@@ -663,11 +673,17 @@ def r_home_chip(label, name):
     def run():
         if not reach_home():
             return "not-reached", "the home screen was not reachable"
-        x, y = find_scrolling(label, f"chip-{name}", tries=3)
-        if x is None:
-            return "not-reached", f"no {label} chip on the home screen"
-        tap(x, y, 5)
-        return "covered", ""
+        for attempt in range(3):
+            x, y = find_scrolling(label, f"chip-{name}-{attempt}", tries=3)
+            if x is None:
+                return "not-reached", f"no {label} chip on the home screen"
+            tap(x, y, 5)
+            text = open(dump(f"chip-{name}-after-{attempt}"), encoding="utf-8",
+                        errors="ignore").read().lower()
+            if "your luck today" not in text:
+                return "covered", ""
+            note(f"the {label} chip left the home screen in place; tapping again")
+        return "not-reached", f"the {label} chip never opened a screen of its own"
     return run
 
 
