@@ -187,13 +187,23 @@ def scroll(times=1, up=True):
         time.sleep(1.6)
 
 
-def find_scrolling(needle, tag, tries=12):
+def find_scrolling(needle, tag, tries=12, max_y=1900):
+    """Scroll until the label is on screen and clear of the floating bottom bar.
+
+    A hit in the last strip of the screen is behind the app's own bar, and a tap there lands on the
+    bar instead of the row: the 04:25 run found "Appearance" at y 2301 of 2340 and tapped the bar.
+    A hit that stays low after the page stops moving is still returned, so a last-row match is not
+    lost.
+    """
+    best = None
     for i in range(tries):
         x, y, ns = find(f"{tag}-{i}", needle)
         if x is not None:
-            return x, y
+            best = (x, y)
+            if max_y is None or y <= max_y:
+                return x, y
         scroll(1)
-    return None, None
+    return best if best else (None, None)
 
 
 def lookup_exact(path, label):
@@ -581,6 +591,12 @@ def r_glass(on: bool):
             if ax is None:
                 return "not-reached", "no Appearance category on the settings page"
             tap(ax, ay, 4)
+            # the category page has to be in front before its rows can be read
+            for attempt in range(2):
+                tx, ty = find(f"appearance-open-{attempt}", "Theme")
+                if tx is not None:
+                    break
+                tap(ax, ay, 4)
             x, y = find_scrolling("Liquid Glass", "glass-row")
         if x is None:
             return "not-reached", "no Liquid Glass row inside Appearance"
