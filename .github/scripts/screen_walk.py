@@ -553,6 +553,13 @@ def glass_switch_state(tag, label="liquid glass"):
     return None
 
 
+def scroll_to_top(times=14):
+    """Back to the top of a settings page, after a search scrolled it to the bottom."""
+    for _ in range(times):
+        adb("input", "swipe", "540", "800", "540", "1700", "200")
+        time.sleep(0.6)
+
+
 def r_glass(on: bool):
     """Settings photographed with Liquid Glass on or off - the bar under the page is the point.
 
@@ -566,7 +573,17 @@ def r_glass(on: bool):
             return "not-reached", "Settings was not reachable"
         x, y = find_scrolling("Liquid Glass", "glass-row")
         if x is None:
-            return "not-reached", "no Liquid Glass row in Settings, scrolling down the whole page"
+            # The settings landing page is a list of category cards; Liquid Glass is inside
+            # APPEARANCE, not on the landing page. The 04:07 run scrolled the landing page to its
+            # bottom and back looking for the row itself.
+            scroll_to_top()
+            ax, ay = find_scrolling("Appearance", "appearance-card")
+            if ax is None:
+                return "not-reached", "no Appearance category on the settings page"
+            tap(ax, ay, 4)
+            x, y = find_scrolling("Liquid Glass", "glass-row")
+        if x is None:
+            return "not-reached", "no Liquid Glass row inside Appearance"
         state = glass_switch_state("glass-state", "liquid glass")
         if state is None:
             return "not-reached", "the Liquid Glass row was found but its switch could not be read"
