@@ -418,30 +418,50 @@ def settings_up():
 
 
 def open_settings():
-    """Settings, from the home screen's own entry or the account menu, and confirmed open."""
+    """Settings, from the home screen's own entry or the account menu, and confirmed open.
+
+    Home has no node labelled "Settings": the way in is the avatar, whose content-desc is
+    "Switch account", and the menu it opens carries "Settings". The old path tapped the avatar
+    once and looked for the menu immediately, so a menu that took a moment to appear read as no
+    settings at all - which is the "Settings was not reachable" that kept the glass frames from
+    being taken. Every step is retried now, and the relaunch path repeats the avatar too.
+    """
     if settings_up():
         return True
-    x, y, ns = find("home-menu", "=Settings")
-    if x is not None:
-        tap(x, y, 4)
-        if settings_up():
-            return True
-    if tap_label("switch account", "home-account", 3):
-        if tap_label("settings", "account-menu", 4):
+    for attempt in range(3):
+        x, y, ns = find(f"home-menu-{attempt}", "=Settings")
+        if x is not None:
+            tap(x, y, 4)
             if settings_up():
                 return True
-    # Last resort: start clean, then the direct path once more. The 03:32 run opened Settings for
-    # the first recipe and then reported it unreachable for the second, after the walk had pressed
-    # back out of it; a fresh launch is cheaper than guessing which page it was left on.
+        ax, ay, _ = find(f"home-account-{attempt}", "switch account")
+        if ax is not None:
+            tap(ax, ay, 3)
+            for k in range(4):
+                sx, sy, _ = find(f"account-menu-{attempt}-{k}", "settings")
+                if sx is not None:
+                    tap(sx, sy, 4)
+                    if settings_up():
+                        return True
+                    break
+                time.sleep(2)
+        time.sleep(2)
+    # Last resort: start clean, then the avatar path once more. A fresh launch is cheaper than
+    # guessing which page the walk was left on.
     adb("am", "force-stop", PKG)
     time.sleep(2)
     adb("am", "start", "-n", f"{PKG}/.MainActivity")
     time.sleep(9)
-    x, y, ns = find("home-menu2", "=Settings")
-    if x is not None:
-        tap(x, y, 4)
+    ax, ay, _ = find("home-account-final", "switch account")
+    if ax is None:
+        return False
+    tap(ax, ay, 3)
+    for k in range(4):
+        sx, sy, _ = find(f"account-menu-final-{k}", "settings")
+        if sx is not None:
+            tap(sx, sy, 4)
+            return settings_up()
         time.sleep(2)
-        return settings_up()
     return False
 
 
