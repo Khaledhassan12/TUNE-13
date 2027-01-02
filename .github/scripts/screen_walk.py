@@ -26,6 +26,10 @@ os.makedirs(f"{OUT}/shots", exist_ok=True)
 os.makedirs(f"{OUT}/ui", exist_ok=True)
 log_lines = []
 results = []
+# Every adb command the walk runs, kept for the results file: a frame with no command log
+# cannot be told apart from a frame the walk never took. Declared here because adb() records
+# into it on the first call, including the very first launch.
+COMMANDS = []
 
 
 def sh(*args):
