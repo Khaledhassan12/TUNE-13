@@ -222,6 +222,28 @@ def dismiss_update_prompt(path):
     return False
 
 
+def keyboard_up(path):
+    """The soft keyboard belongs to the input method's package, not the app's, and it covers the
+    bottom of the screen: on the 04:20 run the tab bar was under the keyboard left open by typing a
+    name on the first-run page, so every tab recipe reported "the tab is not on the bar"."""
+    try:
+        text = open(path, encoding="utf-8", errors="ignore").read()
+    except OSError:
+        return False
+    return "inputmethod" in text.lower()
+
+
+def hide_keyboard(tag):
+    """BACK closes the keyboard when one is up; it does not leave the app in that state."""
+    path = dump(tag)
+    if not keyboard_up(path):
+        return False
+    adb("input", "keyevent", "4")
+    time.sleep(1.5)
+    note("closed the keyboard")
+    return True
+
+
 def dismiss_anr(tag):
     """The emulator's own launcher or system_server can ANR on a cold boot and sit over the app.
 
@@ -356,6 +378,11 @@ def reach_home():
             adb("am", "start", "-n", f"{PKG}/.MainActivity")
             time.sleep(4)
             continue
+        if keyboard_up(path):
+            note("the keyboard was over the app; closing it")
+            adb("input", "keyevent", "4")
+            time.sleep(1.5)
+            continue
         if dismiss_update_prompt(path):
             note("dismissed the in-app update prompt")
             time.sleep(3)
@@ -383,6 +410,7 @@ def reach_home():
             if not tap_label("next", tag + "-n", 4):
                 tap_label("continue", tag + "-c", 4)
             time.sleep(3)
+            hide_keyboard(tag + "-kb")
             continue
         xs, ys, _ = lookup(path, "skip sign in")
         if xs is not None:
@@ -759,10 +787,18 @@ def main():
         results.append({"screen": name, "status": status, "reason": reason,
                         "labels": labels(ns) if status != "covered" else []})
         note(f"  -> {status}{': ' + reason if reason else ''}")
-        # back to a known place for the next screen
+        # back to a known place for the next screen: close the keyboard first, then unwind, then
+        # put the app itself back in front, because three BACK presses can walk out to the launcher
+        hide_keyboard(f"{name}-kb")
         for _ in range(3):
             back()
-        if find(f"{name}-back", "=Home")[0] is None:
+        back_path = dump(f"{name}-back")
+        if not (dump_shows_pkg(back_path) and not shade_is_open(back_path)):
+            note("the app was not in front any more; starting it again")
+            adb("am", "start", "-n", f"{PKG}/.MainActivity")
+            time.sleep(6)
+            hide_keyboard(f"{name}-back-kb")
+        if find(f"{name}-home", "=Home")[0] is None:
             reach_home()
     json.dump(results, open(f"{OUT}/results.json", "w"), indent=1)
     open(f"{OUT}/walk.log", "w").write("\n".join(log_lines) + "\n")
