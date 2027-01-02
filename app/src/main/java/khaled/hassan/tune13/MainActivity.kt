@@ -78,6 +78,7 @@ import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Upgrade
 import khaled.hassan.tune13.data.listentogether.ServerConnectionState
 import khaled.hassan.tune13.ui.components.SongRecognitionDialog
+import khaled.hassan.tune13.ui.components.glassBackdropReady
 import khaled.hassan.tune13.ui.components.VoiceSearchAlert
 import khaled.hassan.tune13.ui.components.rememberVoiceSearch
 import khaled.hassan.tune13.ui.haptics.Haptic
@@ -100,6 +101,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -687,6 +689,25 @@ private fun Tune13App(
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val glassSamplesBackdrop = glassActive && !reduceDynamicBlur
+    // The start guard's other half: a glass surface may only sample a backdrop that
+    // has been recorded. The recording happens in a draw pass, so the flag is raised
+    // two frames after sampling starts and lowered the moment it stops, which leaves
+    // the bar solid rather than see-through in between.
+    //
+    // This is the only writer of [glassBackdropReady] in the app. It was lost once
+    // already - the 1.23.9 rollback took the keep-alive out and deleted this block
+    // with it, leaving the flag and its reader in [Modifier.liquidGlass] behind, and
+    // every glass surface in the app quietly drew its solid fallback for three
+    // releases. GlassStartGuardTest now asserts a writer exists, so a reader can
+    // never be left without one again.
+    LaunchedEffect(glassSamplesBackdrop) {
+        glassBackdropReady.value = false
+        if (glassSamplesBackdrop) {
+            withFrameNanos { }
+            withFrameNanos { }
+            glassBackdropReady.value = true
+        }
+    }
     // What folds [GlassNavBar] between its expanded and inline shapes. Held here
     // rather than inside the bar because the page's scroll is what drives it,
     // and the page is a sibling of the bar rather than a child.
