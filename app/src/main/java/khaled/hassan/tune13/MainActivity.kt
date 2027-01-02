@@ -1163,7 +1163,6 @@ private fun Tune13App(
     val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
     val searchSuggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val searchLoadingMore by viewModel.searchLoadingMore.collectAsStateWithLifecycle()
-    val searchLoadMoreError by viewModel.searchLoadMoreError.collectAsStateWithLifecycle()
     val searchScrollReset by viewModel.searchScrollReset.collectAsStateWithLifecycle()
     val releaseLibrary by viewModel.releaseLibrary.collectAsStateWithLifecycle()
     // Local Music, Downloads and the other device folders draw as release
@@ -3824,9 +3823,6 @@ private fun Tune13App(
                                     contentPadding = listPadding,
                                     onLoadMore = if (selectedHomeChip != null) viewModel::loadMoreHomeChip else viewModel::loadMoreHome,
                                     loadingMore = if (selectedHomeChip != null) homeChipLoadingMore else homeLoadingMore,
-                                    loadMoreError = if (selectedHomeChip != null) homeChipLoadMoreError else homeLoadMoreError,
-                                    onRetryLoadMore = if (selectedHomeChip != null) viewModel::retryLoadMoreHomeChip
-                                    else viewModel::retryLoadMoreHome,
                                     chips = homeChips,
                                     selectedChip = selectedHomeChip,
                                     onChipSelect = if (hideHomeChips) null else { chip ->
@@ -3929,9 +3925,6 @@ private fun Tune13App(
                                 results = results,
                                 loadingMore = searchLoadingMore,
                                 onLoadMore = viewModel::loadMoreSearchResults,
-                                onRetry = viewModel::retrySearch,
-                                loadMoreError = searchLoadMoreError,
-                                onRetryLoadMore = viewModel::retryLoadMoreSearch,
                                 listState = searchListState,
                                 scrollResetTrigger = searchScrollReset,
                                 focusRequested = searchFocusRequested,
