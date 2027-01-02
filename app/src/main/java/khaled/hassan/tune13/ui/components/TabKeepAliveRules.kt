@@ -53,4 +53,22 @@ internal object TabKeepAliveRules {
 
     fun aliveTabs(lowRamDevice: Boolean, memoryClassMb: Int): Int =
         if (lowRamDevice || memoryClassMb < ROOMY_HEAP_MB) TIGHT else ROOMY
+
+    /**
+     * The layer a tab is drawn on: the tab on screen on the app's own, a tab that is not on
+     * screen behind it.
+     *
+     * It must never be above the app's own layer. The floating bars are Haze surfaces that
+     * sample the page through the source the page is drawn into, and Haze only samples what
+     * sits at or below the effect that reads it. A tab lifted to a higher layer takes the whole
+     * page out of the bars' reach, and a Haze surface with nothing to sample draws nothing at
+     * all - not even its own fill - so the bars came out with no surface: the page read straight
+     * through them, at full colour, unblurred. That is the transparent bar 1.23.0 shipped, and
+     * the keep-alive brought it back in 1.23.7.
+     *
+     * Ordering is still what it was: the tab on screen is above the tabs it is kept beside, and
+     * a tap is tested against it first. Only the value changed - from a layer above the app to
+     * the app's own.
+     */
+    fun tabLayer(onScreen: Boolean): Float = if (onScreen) 0f else -1f
 }

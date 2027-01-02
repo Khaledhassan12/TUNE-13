@@ -2,6 +2,7 @@ package khaled.hassan.tune13
 
 import khaled.hassan.tune13.ui.components.TabKeepAliveRules
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -34,5 +35,23 @@ class TabKeepAliveRulesTest {
     @Test
     fun `a phone that will not say what it has is treated as the smaller one`() {
         assertEquals(2, TabKeepAliveRules.aliveTabs(lowRamDevice = false, memoryClassMb = 0))
+    }
+
+    @Test
+    fun `the tab on screen is never drawn above the app's own layer`() {
+        // The floating bars sample the page through Haze, and Haze refuses to sample anything
+        // above the effect reading it: a tab lifted above the app's layer leaves the bars with
+        // nothing to draw, which is a bar with no surface at all. 1.23.0 shipped exactly that.
+        assertTrue(
+            "the on-screen tab must sit at or below the app's own layer",
+            TabKeepAliveRules.tabLayer(onScreen = true) <= 0f,
+        )
+    }
+
+    @Test
+    fun `a tab that is not on screen is drawn behind the one that is`() {
+        assertTrue(
+            TabKeepAliveRules.tabLayer(onScreen = false) < TabKeepAliveRules.tabLayer(onScreen = true),
+        )
     }
 }

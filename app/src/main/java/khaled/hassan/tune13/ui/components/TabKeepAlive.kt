@@ -79,9 +79,12 @@ fun TabKeepAlive(
                 Box(
                     Modifier
                         .fillMaxSize()
-                        // The tab on screen is the one drawn last, and the one a
-                        // tap is tested against first.
-                        .zIndex(if (onScreen) 1f else 0f)
+                        // The tab on screen is above the tabs it is kept beside, and the
+                        // one a tap is tested against first - but on the app's own layer,
+                        // never above it: the floating bars sample this page through Haze,
+                        // and Haze draws nothing at all for content lifted above it. See
+                        // [TabKeepAliveRules.tabLayer].
+                        .zIndex(TabKeepAliveRules.tabLayer(onScreen))
                         // A tab off screen draws nothing. Its composition stays
                         // — that is the whole point — but nothing of it reaches
                         // the frame, the way a page under the player is skipped.
