@@ -144,16 +144,23 @@ jobs:
             # emulator frames were pushing real user reports out. Point the intake host at the
             # loopback address on the device itself: the app can still write its own report file,
             # but nothing it writes can leave the emulator.
-            adb root || true
-            sleep 4
-            adb wait-for-device
-            adb remount || adb shell "mount -o rw,remount /system" || true
+            # Every one of these is bounded: adb root restarts adbd, and an unbounded wait after
+            # it stalled two runs for most of an hour on 2026-01-02. If any step here fails the
+            # walk still runs, and the log says which one failed.
             INTAKE=tune13-crash-intake.khaledhassan12.workers.dev
-            adb shell "grep -q $INTAKE /system/etc/hosts 2>/dev/null || echo '127.0.0.1 $INTAKE' >> /system/etc/hosts" || true
-            echo "=== device hosts file:"; adb shell cat /system/etc/hosts || true
-            echo "=== intake resolution:"; adb shell "ping -c 1 -W 2 $INTAKE" 2>&1 | head -3 || true
+            timeout 25 adb root || echo "adb root: not permitted or timed out"
+            sleep 3
+            timeout 60 adb wait-for-device || echo "wait-for-device after root: timed out"
+            timeout 30 adb remount || echo "remount: refused (fine, the hosts edit may still work)"
+            timeout 20 adb shell "grep -q $INTAKE /system/etc/hosts 2>/dev/null || echo '127.0.0.1 $INTAKE' >> /system/etc/hosts" || echo "hosts edit: failed"
+            echo "=== device hosts file:"
+            timeout 20 adb shell cat /system/etc/hosts || echo "hosts read: failed"
+            echo "=== intake resolution:"
+            timeout 20 adb shell "ping -c 1 -W 2 $INTAKE" 2>&1 | head -3 || true
             echo "=== intake connection attempt (must fail):"
-            adb shell "toybox nc -w 3 $INTAKE 443 </dev/null >/dev/null 2>&1; echo nc_exit=\$?" || true
+            timeout 25 adb shell "toybox nc -w 3 $INTAKE 443 </dev/null >/dev/null 2>&1; echo nc_exit=\$?" || echo "nc: timed out"
+            echo "=== device still answers:"
+            timeout 20 adb shell echo ok || echo "DEVICE UNRESPONSIVE"
             BATCH="${{ github.event.inputs.batch }}" SCREENS="${{ github.event.inputs.screens }}" PKG=khaled.hassan.tune13 OUT=shots python3 .github/scripts/screen_walk.py || true
 
       - name: Keep the screenshots and the dumps
