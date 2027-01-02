@@ -152,16 +152,10 @@ jobs:
             # What the emulator draws with, next to the frames it drew: Haze and every
             # RenderEffect blur need a real GL path, and on a software renderer they paint
             # nothing at all, which is indistinguishable from a bar with no material.
-            {
-              echo "--- emulator command line"
-              tr '\0' ' ' < /proc/$(pgrep -f qemu-system | head -1)/cmdline 2>/dev/null | tr ' ' '\n' | grep -i -E 'gpu|gles' || true
-              echo "--- device"
-              adb shell getprop | grep -i -E 'egl|gles|hwui|qemu.gles|opengl' || true
-              echo "--- SurfaceFlinger"
-              adb shell dumpsys SurfaceFlinger | grep -i -m 5 -E 'GLES|RenderEngine|Vulkan' || true
-              echo "--- hwui renderer"
-              adb shell getprop debug.hwui.renderer || true
-            } > shots/gpu.txt 2>&1 || true
+            adb shell getprop > shots/device-props.txt 2>&1 || true
+            adb shell dumpsys SurfaceFlinger > shots/surfaceflinger.txt 2>&1 || true
+            grep -i -E 'egl|gles|hwui|opengl' shots/device-props.txt > shots/gpu.txt 2>&1 || true
+            grep -i -m 5 -E 'GLES|RenderEngine|Vulkan' shots/surfaceflinger.txt >> shots/gpu.txt 2>&1 || true
             BATCH="${{ github.event.inputs.batch }}" SCREENS="${{ github.event.inputs.screens }}" PKG=khaled.hassan.tune13 OUT=shots python3 .github/scripts/screen_walk.py || true
 
       - name: Keep the screenshots and the dumps
