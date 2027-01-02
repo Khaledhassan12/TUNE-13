@@ -74,6 +74,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CastConnected
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.Laptop
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Headphones
@@ -106,7 +108,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Color
@@ -811,11 +815,11 @@ internal fun PlayerActionRow(
     val showPartyButton by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val inParty = rememberPartyBadge().inParty
     // Just the output glyph in the middle.
-    val compact = !queueOpen && !showPartyButton && !inParty
+    val compact = !showPartyButton && !inParty
     val (badgeIcon, badgeStatus) = when {
-        repeatMode == RepeatModes.ONE -> Tune13Icons.Repeat to Res.string.repeat_one
-        shuffleEnabled -> Tune13Icons.Shuffle to Res.string.shuffle_on
-        repeatMode == RepeatModes.ALL -> Tune13Icons.Repeat to Res.string.repeat_all
+        repeatMode == RepeatModes.ONE -> Tune13Icons.QueueRepeatOne to Res.string.repeat_one
+        shuffleEnabled -> Tune13Icons.QueueShuffle to Res.string.shuffle_on
+        repeatMode == RepeatModes.ALL -> Tune13Icons.QueueRepeat to Res.string.repeat_all
         else -> null to null
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -918,21 +922,20 @@ internal fun PlayerActionRow(
 }
 
 @Composable
-internal fun rememberQueueAutoplayBadgePresence(queueOpen: Boolean, autoplayEnabled: Boolean): State<Float> {
-    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val target = if (!queueOpen && autoplayEnabled) 1f else 0f
-    if (reduceAnimation) return rememberUpdatedState(target)
-    return animateFloatAsState(
-        targetValue = target,
-        animationSpec = tween(180, easing = FastOutSlowInEasing),
-        label = "queueAutoplayBadge",
-    )
-}
-
-@Composable
 internal fun rememberQueueRepeatBadgePresence(queueOpen: Boolean, repeatMode: Int, shuffleEnabled: Boolean): State<Float> {
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val showBadge = !queueOpen && (shuffleEnabled || repeatMode == RepeatModes.ALL || repeatMode == RepeatModes.ONE)
+    return rememberQueueBadgePresence(showBadge, "queueRepeatBadge")
+}
+
+/** The AutoPlay mark in the queue glyph's lower corner, while AutoPlay is on. */
+@Composable
+internal fun rememberQueueAutoplayBadgePresence(queueOpen: Boolean, autoplayEnabled: Boolean): State<Float> =
+    rememberQueueBadgePresence(!queueOpen && autoplayEnabled, "queueAutoplayBadge")
+
+@Composable
+private fun rememberQueueBadgePresence(showBadge: Boolean, label: String): State<Float> {
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     // Follow selection rather than deck visibility. Keep the animation above the
     // deck so it can be in flight when the deck reappears on Back from the queue.
     val target = if (showBadge) 1f else 0f
@@ -940,7 +943,7 @@ internal fun rememberQueueRepeatBadgePresence(queueOpen: Boolean, repeatMode: In
     return animateFloatAsState(
         targetValue = target,
         animationSpec = tween(180, easing = FastOutSlowInEasing),
-        label = "queueRepeatBadge",
+        label = label,
     )
 }
 
@@ -1021,7 +1024,7 @@ internal fun QueuePlaybackControls(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             QueuePlaybackPill(
-                icon = Tune13Icons.Shuffle,
+                icon = Tune13Icons.QueueShuffle,
                 label = stringResource(Res.string.queue_shuffle),
                 state = stringResource(if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off),
                 active = shuffleEnabled,
@@ -1031,7 +1034,7 @@ internal fun QueuePlaybackControls(
                 tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
             )
             QueuePlaybackPill(
-                icon = if (repeatMode == RepeatModes.ONE) Tune13Icons.Repeat else Tune13Icons.Repeat,
+                icon = if (repeatMode == RepeatModes.ONE) Tune13Icons.QueueRepeatOne else Tune13Icons.QueueRepeat,
                 label = stringResource(Res.string.queue_repeat),
                 state = when (repeatMode) {
                     RepeatModes.ONE -> stringResource(Res.string.repeat_one)
@@ -1427,7 +1430,7 @@ internal fun TransportGlyph(
 }
 
 /** The skip glyphs' width, and their touch box, beside the larger play button. */
-private val PLAYER_SKIP_ICON_SIZE = 53.dp
+internal val PLAYER_SKIP_ICON_SIZE = 53.dp
 private val PLAYER_SKIP_TOUCH_SIZE = 53.dp
 
 /** Draw-only diameter shared by expanded playback controls; hit targets stay unchanged. */
@@ -1445,10 +1448,12 @@ private val BOTTOM_ACTION_SIZE = 44.dp
 private val BOTTOM_ICON_SIZE = 26.dp
 
 /**
- * The lit lyrics/queue disc: the glyph fills about three quarters of it, and
- * the tint lets the artwork still colour it.
+ * The lit lyrics/queue tile, measured off Apple Music's: the glyph fills about
+ * three quarters of it, its corners about a fifth, and it is the tint at a
+ * little over half strength so the artwork still colours it.
  */
 private val BOTTOM_ACTIVE_TILE_SIZE = 35.dp
+private val BOTTOM_ACTIVE_TILE_CORNER = 7.dp
 private const val BOTTOM_ACTIVE_TILE_ALPHA = 0.62f
 
 /**
@@ -1617,11 +1622,17 @@ private fun OutputPartyPill(
 private fun rememberOutputGlyph(): OutputGlyph {
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
     val watch by PlayerPlatform.host.watchOutput.collectAsStateWithLifecycle()
+    val pcs by PlayerPlatform.host.connectOutputs.collectAsStateWithLifecycle()
+    val pc = pcs.firstOrNull { it.active }
     val networkSpeakers by PlayerPlatform.host.networkSpeakers.collectAsStateWithLifecycle()
     val active = rememberAudioOutputs().firstOrNull { it.isActive }
     return when {
         cast.connectedName != null -> OutputGlyph(Icons.Rounded.CastConnected, PILL_OUTPUT_WIDE_SIZE)
         watch.active -> OutputGlyph(Icons.Rounded.Watch, PILL_OUTPUT_TALL_SIZE)
+        pc != null -> OutputGlyph(
+            if (pc.form == "desktop") Icons.Rounded.Computer else Icons.Rounded.Laptop,
+            PILL_OUTPUT_WIDE_SIZE,
+        )
         networkSpeakers.any { it.active } -> OutputGlyph(Icons.Rounded.Speaker, PILL_OUTPUT_TALL_SIZE)
         else -> when (active?.kind) {
             // No active row is the phone too — the caption under the pill
@@ -1772,6 +1783,8 @@ internal fun OutputCaption(
 ) {
     val badge = rememberPartyBadge()
     val outputName = rememberAudioOutputName(accountName)
+    val pcs by PlayerPlatform.host.connectOutputs.collectAsStateWithLifecycle()
+    val pc = pcs.firstOrNull { it.active }
     val outputFormat by PlayerPlatform.host.outputFormat.collectAsStateWithLifecycle()
     // The shine means one thing: the DAC has this track to itself, bit-perfect
     // or at the most the DAC can take. Anything weaker — a hi-res stream on a
@@ -1786,7 +1799,7 @@ internal fun OutputCaption(
         .fillMaxWidth(0.65f)
         .additiveChrome(LocalPlayerChrome.current)
         .clickable { if (badge.inParty) onOpenMembers() else onOpenOutput() }
-    if (!badge.inParty && (outputFormat.bitPerfect || outputFormat.dacLimited)) {
+    if (!badge.inParty && pc == null && (outputFormat.bitPerfect || outputFormat.dacLimited)) {
         ShimmerText(
             text = outputName,
             style = MaterialTheme.typography.labelSmall.copy(
@@ -1898,7 +1911,7 @@ internal fun BottomGlyph(
     Box(
         modifier = Modifier
             .size(BOTTOM_ACTION_SIZE)
-            // Lit: a circular fill with the glyph cut out of it, the
+            // Lit: a rounded tile with the glyph cut out of it, the
             // artwork showing through. The glyph is drawn first and the tile over
             // it with SrcOut, which keeps the tile only where the glyph is not.
             // Offscreen only while lit, so an unlit glyph costs no extra layer.
@@ -1915,9 +1928,13 @@ internal fun BottomGlyph(
                     )
                         .drawWithContent {
                             drawContent()
-                            drawCircle(
+                            val side = BOTTOM_ACTIVE_TILE_SIZE.toPx()
+                            val corner = BOTTOM_ACTIVE_TILE_CORNER.toPx()
+                            drawRoundRect(
                                 color = tileColor,
-                                radius = BOTTOM_ACTIVE_TILE_SIZE.toPx() / 2f,
+                                topLeft = Offset((size.width - side) / 2f, (size.height - side) / 2f),
+                                size = Size(side, side),
+                                cornerRadius = CornerRadius(corner, corner),
                                 blendMode = BlendMode.SrcOut,
                             )
                         }
