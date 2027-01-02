@@ -1576,6 +1576,12 @@ private fun Tune13App(
     // the page is on the stack and dropped as it leaves it, so the next visit
     // to the same route starts fresh.
     val pageStates = rememberSaveableStateHolder()
+    // Each tab's saved state, held for the whole session. A tab is not a page
+    // that leaves the stack, it is one of a fixed set, so nothing drops it. The
+    // selected tab is still the only one composed; this is what brings its own
+    // saved state back with it, without keeping a page alive above the bars
+    // that sample the page.
+    val tabStates = rememberSaveableStateHolder()
     val pageKeysSeen = remember { mutableSetOf<String>() }
     val livePageKeys = navigator.entries.map { AppDestination.Route(it).key } +
         detailStack.map { AppDestination.Release(it.browseId).key }
@@ -4153,7 +4159,9 @@ private fun Tune13App(
                     // A pushed page keeps its saved state — a scroll position,
                     // a search typed into Settings — for as long as it is on
                     // the stack, so coming back to it finds it as it was left.
-                    // Tabs keep theirs hoisted above, as they always have.
+                    // A tab keeps its own for the session, keyed by its number:
+                    // the scroll is hoisted above this host, and this carries
+                    // the rest of it across a tab switch.
                     //
                     // The playing bars hold still with the player up, the app in
                     // the background, or this page on its way out: each frame of
@@ -4161,7 +4169,7 @@ private fun Tune13App(
                     val barsMotion = artworkMotion && transition.targetState == EnterExitState.Visible
                     CompositionLocalProvider(LocalPlayingBarsMotion provides barsMotion) {
                         if (destination is AppDestination.Tab) {
-                            pageContent()
+                            tabStates.SaveableStateProvider("tab-${destination.index}", pageContent)
                         } else {
                             pageKeysSeen += key
                             pageStates.SaveableStateProvider(key, pageContent)

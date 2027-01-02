@@ -55,6 +55,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -193,8 +194,17 @@ fun SearchScreen(
     // Search keeps one list state while its contents change. Reset it for each
     // new request so choosing a recent search cannot inherit the history's
     // previous scroll position (or a previous result page's position).
+    //
+    // Against the last trigger this screen has acted on, not against zero: the
+    // counter lives in the view model and stays above zero once you have
+    // searched, so a composition thrown away when the tab is left would come
+    // back, fire this once, and put the results at the top on every return.
+    val handledReset = remember { mutableIntStateOf(scrollResetTrigger) }
     LaunchedEffect(scrollResetTrigger) {
-        if (scrollResetTrigger > 0) listState.scrollToItem(0)
+        if (scrollResetTrigger != handledReset.intValue) {
+            handledReset.intValue = scrollResetTrigger
+            listState.scrollToItem(0)
+        }
     }
     // A non-empty suggestion list means the field is mid-edit — see
     // MainViewModel.suggestions. Nothing below it is worth showing while it is
