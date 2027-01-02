@@ -856,7 +856,9 @@ private fun HomeTitle(
             }
             replayYear?.hint?.let { text ->
                 Spacer(Modifier.width(9.dp))
-                ReplayRingHint(text)
+                // Rolls again while there is still something unwatched to draw him
+                // back to; a year with every chapter watched gets one roll and stops.
+                ReplayRingHint(text, loop = replayYear.unwatched > 0)
             }
         }
         // "Listen now" is hidden for now; the wordmark above stays.

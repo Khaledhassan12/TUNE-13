@@ -22,6 +22,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -200,19 +201,35 @@ private fun DrawScope.drawReplayRing(chapters: Int, unwatched: Int, diameter: Fl
  * "62'YALPER" in Arabic.
  */
 @Composable
-fun ReplayRingHint(text: String) {
+fun ReplayRingHint(text: String, loop: Boolean = true) {
     val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val pieces = remember(text) { hintPieces(text) }
     val rollIn = remember(text) { Animatable(0f) }
+    val rollOut = remember(text) { Animatable(0f) }
     val span = pieces.size * GLYPH_STAGGER + GLYPH_MS
+    val outSpan = pieces.size * OUT_STAGGER + OUT_MS
 
-    LaunchedEffect(text, reduceMotion) {
+    // Upstream's loop, on our line: in, hold, out, in again. `loop` is false once
+    // there is nothing left to draw him back to - a fully watched year has no hint
+    // at all, but the guard is explicit so a future caller cannot leave it running
+    // for its own sake. Reduce-animation stops it after the first roll, the same as
+    // everywhere else in the app.
+    LaunchedEffect(text, reduceMotion, loop) {
+        rollOut.snapTo(0f)
         if (reduceMotion) {
             rollIn.snapTo(span)
             return@LaunchedEffect
         }
         rollIn.snapTo(0f)
         rollIn.animateTo(span, tween(span.toInt(), easing = LinearEasing))
+        if (!loop) return@LaunchedEffect
+        while (true) {
+            delay(LOOP_PAUSE_MS)
+            rollOut.animateTo(outSpan, tween(outSpan.toInt(), easing = LinearEasing))
+            rollIn.snapTo(0f)
+            rollOut.snapTo(0f)
+            rollIn.animateTo(span, tween(span.toInt(), easing = LinearEasing))
+        }
     }
 
     TextDirectional(text) {
@@ -235,7 +252,8 @@ fun ReplayRingHint(text: String) {
                     modifier = Modifier.graphicsLayer {
                         val travel = size.height + 4.dp.toPx()
                         val p = window(rollIn.value, index * GLYPH_STAGGER, GLYPH_MS)
-                        translationY = from * travel * (1f - backOut(p))
+                        val q = window(rollOut.value, index * OUT_STAGGER, OUT_MS)
+                        translationY = from * travel * (1f - backOut(p)) - from * travel * q * q
                     },
                 )
             }
@@ -275,6 +293,11 @@ private fun backOut(x: Float): Float {
 
 private const val GLYPH_STAGGER = 45f
 private const val GLYPH_MS = 380f
+
+/** The loop's other half: how long the line rests before it rolls out and in again. */
+private const val LOOP_PAUSE_MS = 5_000L
+private const val OUT_STAGGER = 30f
+private const val OUT_MS = 240f
 
 /** ic_logo's viewport, 730 x 484. */
 private const val LOGO_VIEWPORT_ASPECT = 730f / 484f
