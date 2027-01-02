@@ -196,12 +196,30 @@ SYSTEM_DIALOG_WORDS = ("isn't responding", "not responding", "keeps stopping", "
 
 
 def focused_package():
-    """The window manager's own answer to "what is in front", not a guess from a dump."""
+    """What is actually in front, asked twice.
+
+    API 35's emulator image no longer prints an mCurrentFocus line in "dumpsys window windows":
+    the 02:16 run launched the app, then read the screen as empty for exactly that reason. The
+    activity manager still prints the top resumed activity, so ask it as well.
+    """
     out = adb("dumpsys", "window", "windows")
     for line in out.splitlines():
         if "mCurrentFocus" in line or "mFocusedApp" in line:
             return line.strip()
+    act = adb("dumpsys", "activity", "activities")
+    for line in act.splitlines():
+        if "topResumedActivity" in line or "ResumedActivity" in line:
+            return line.strip()
     return ""
+
+
+def dump_shows_pkg(path):
+    """The view hierarchy names the package that drew it: the last word on what is in front."""
+    try:
+        text = open(path, encoding="utf-8", errors="ignore").read()
+    except OSError:
+        return False
+    return f'package="{PKG}"' in text
 
 
 def clear_system_dialogs(tag):
@@ -228,6 +246,8 @@ def launch_and_wait(tag_prefix, tries=12):
         adb("shell", "am", "start", "-n", f"{PKG}/.MainActivity")
         time.sleep(4)
         if PKG in focused_package():
+            return True
+        if dump_shows_pkg(dump(f"{tag_prefix}-front-{i}")):
             return True
         clear_system_dialogs(f"{tag_prefix}-dlg-{i}")
         time.sleep(2)
@@ -556,6 +576,10 @@ def canary_home():
                 return "covered", focus, launch_log
         # something took the screen: clear it and try once more
         path = dump(f"canary-{attempt}")
+        if dump_shows_pkg(path) and not shade_is_open(path):
+            return ("covered",
+                    f"the app's own view hierarchy is on screen ({PKG}); the window manager printed no focus line",
+                    launch_log)
         if shade_is_open(path):
             adb("shell", "cmd", "statusbar", "collapse")
         else:
@@ -570,6 +594,8 @@ def canary_home():
     focus = focused_package()
     if PKG in focus:
         return "covered", focus, launch_log
+    if dump_shows_pkg(dump("canary-monkey")):
+        return "covered", f"the app's own view hierarchy is on screen ({PKG}) after monkey", launch_log
     return "not-reached", f"neither am start nor monkey put the app in front; window manager said: {focus or '(nothing)'}", launch_log
 
 
