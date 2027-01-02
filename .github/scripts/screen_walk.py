@@ -33,7 +33,24 @@ def sh(*args):
 
 
 def adb(*args):
-    return sh("adb", "shell", *args)
+    """Run one adb shell command and keep everything it said.
+
+    stdout only was the bug that hid three failures: adb reports its errors on stderr, so a command
+    that failed and a command that succeeded quietly looked identical. Every call now records stdout,
+    stderr and the exit code, and anything on stderr goes straight into the run log.
+    """
+    # Every caller gets one "shell": this helper adds it. Ten call sites also passed it themselves,
+    # so adb ran "adb shell shell am start ..." and the device answered
+    # "/system/bin/sh: shell: inaccessible or not found" with exit code 127. Nothing launched.
+    args = tuple(args[1:]) if args and args[0] == "shell" else tuple(args)
+    result = subprocess.run(["adb", "shell", *args], capture_output=True, text=True)
+    out = (result.stdout or "").strip()
+    err = (result.stderr or "").strip()
+    COMMANDS.append({"cmd": " ".join(args)[:200], "stdout": out[:400], "stderr": err[:400],
+                     "code": result.returncode})
+    if err:
+        note(f"adb {' '.join(args)[:50]} stderr: {err[:200]}")
+    return out
 
 
 def note(msg):
