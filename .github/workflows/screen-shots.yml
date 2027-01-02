@@ -139,6 +139,16 @@ jobs:
             adb wait-for-device
             adb install -r -g apk/TUNE-13-release.apk
             adb shell pm clear khaled.hassan.tune13 || true
+            # A photographed screen must never file a report. The crash store keeps only the
+            # newest 200, and these runs were filling it with emulator jank - 71 of 200 at one
+            # point, 38 in half an hour - pushing real reports out before anyone read them.
+            # Point the intake at the device itself, which costs the frames nothing: the walk
+            # needs no network, and only that one host is redirected.
+            adb root >/dev/null 2>&1 || true
+            adb wait-for-device
+            adb remount >/dev/null 2>&1 || true
+            adb shell "grep -q tune13-crash-intake /etc/hosts || echo '127.0.0.1 tune13-crash-intake.khaledhassan12.workers.dev' >> /etc/hosts" || true
+            adb shell "cat /etc/hosts" || true
             # What the emulator draws with, next to the frames it drew: Haze and every
             # RenderEffect blur need a real GL path, and on a software renderer they paint
             # nothing at all, which is indistinguishable from a bar with no material.
