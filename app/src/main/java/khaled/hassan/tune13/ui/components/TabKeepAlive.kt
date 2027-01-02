@@ -85,10 +85,7 @@ fun TabKeepAlive(
                         // and Haze draws nothing at all for content lifted above it. See
                         // [TabKeepAliveRules.tabLayer].
                         .zIndex(TabKeepAliveRules.tabLayer(onScreen))
-                        // A tab off screen draws nothing. Its composition stays
-                        // — that is the whole point — but nothing of it reaches
-                        // the frame, the way a page under the player is skipped.
-                        .drawWithContent { if (onScreen) drawContent() }
+
                         // And it answers nothing, to a finger or to a screen
                         // reader: its controls are still composed, so a tap
                         // that misses every control of the page above it must
