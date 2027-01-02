@@ -367,15 +367,41 @@ def reach_home():
     return False
 
 
+def settings_up():
+    """Is the Settings page itself in front? Its title alone is not enough: the word appears on
+    the home screen's own menu too, so a settings row has to be there with it."""
+    x, y, ns = find("settings-up", "=Settings")
+    if x is None:
+        return False
+    text = " ".join(i["label"].lower() for i in ns)
+    return "audio quality" in text or "account & integrations" in text
+
+
 def open_settings():
-    """Settings, from the home screen's own entry or the account menu."""
+    """Settings, from the home screen's own entry or the account menu, and confirmed open."""
+    if settings_up():
+        return True
     x, y, ns = find("home-menu", "=Settings")
     if x is not None:
         tap(x, y, 4)
-        return True
+        if settings_up():
+            return True
     if tap_label("switch account", "home-account", 3):
         if tap_label("settings", "account-menu", 4):
-            return True
+            if settings_up():
+                return True
+    # Last resort: start clean, then the direct path once more. The 03:32 run opened Settings for
+    # the first recipe and then reported it unreachable for the second, after the walk had pressed
+    # back out of it; a fresh launch is cheaper than guessing which page it was left on.
+    adb("am", "force-stop", PKG)
+    time.sleep(2)
+    adb("am", "start", "-n", f"{PKG}/.MainActivity")
+    time.sleep(9)
+    x, y, ns = find("home-menu2", "=Settings")
+    if x is not None:
+        tap(x, y, 4)
+        time.sleep(2)
+        return settings_up()
     return False
 
 
@@ -434,7 +460,9 @@ def search_settings(row, tag):
     Scrolling the settings page is not enough: it has a search field at the top and the sections
     are behind it, which is the failure the first feature-shots walk hit on this page.
     """
-    for candidate in ("Search settings", "Search", "class:EditText"):
+    # "Search" on its own is the app's global search icon, which leaves Settings altogether; only a
+    # field that names itself as the settings search is used.
+    for candidate in ("Search settings", "class:EditText"):
         x, y, ns = find(f"{tag}-field", candidate)
         if x is not None:
             tap(x, y, 1.5)
@@ -496,30 +524,30 @@ def glass_switch_state(tag, label="liquid glass"):
 
 
 def r_glass(on: bool):
-    """Settings photographed with Liquid Glass on or off - the bar under the page is the point."""
+    """Settings photographed with Liquid Glass on or off - the bar under the page is the point.
+
+    The row lives under APPEARANCE, several screens down the settings list, so the walk scrolls to
+    it. The settings page has no search field of its own: the magnifier at the top is the app's
+    global search, and tapping it left Settings for the home screen, which is what the 03:32 run did
+    before reporting the row missing. The frame stays on the settings page the switch lives on.
+    """
     def run():
         if not open_settings():
             return "not-reached", "Settings was not reachable"
-        if not search_settings("Liquid Glass", "glass-search"):
-            return "not-reached", "the Liquid Glass row was not found, by scrolling or by searching"
+        x, y = find_scrolling("Liquid Glass", "glass-row")
+        if x is None:
+            return "not-reached", "no Liquid Glass row in Settings, scrolling down the whole page"
         state = glass_switch_state("glass-state", "liquid glass")
         if state is None:
             return "not-reached", "the Liquid Glass row was found but its switch could not be read"
         if state != on:
-            x, y, _ = find("glass-row", "liquid glass")
-            if x is None:
-                return "not-reached", "the Liquid Glass switch could not be tapped"
             tap(x, y, 3)
             state = glass_switch_state("glass-state-2", "liquid glass")
         if state != on:
             return "empty", f"the switch would not move to {'on' if on else 'off'}; it reads {state}"
-        # Back to the page the bar sits under: the frame is the page with the bar on it, not the
-        # search result that switched it.
-        back()
+        # settle, then keep the page the switch is on in frame
         time.sleep(2)
         return "covered", f"liquid glass {'on' if on else 'off'}"
-
-
     return run
 
 
