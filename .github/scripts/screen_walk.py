@@ -414,7 +414,9 @@ def crash_reports_off():
     if not open_settings():
         note("could not reach Settings to turn crash reports off")
         return False
-    x, y = find_scrolling("Crash reports", "crash-off-row", tries=10)
+    # It lives under Miscellaneous, near the bottom: ten scrolls stopped at that heading, which is
+    # why the first attempt reported the row as missing.
+    x, y = find_scrolling("Crash reports", "crash-off-row", tries=28)
     if x is None:
         if not search_settings("Crash reports", "crash-off-search"):
             note("the Crash reports row was not found")
