@@ -206,7 +206,7 @@ def lookup_exact(path, label):
     return None, None
 
 
-def dismiss_update_prompt(path):
+def dismiss_update_prompt(path, tag=None):
     """The app's own "an update is available" sheet lands on top of whatever it was showing.
 
     The 03:09 cold-boot run launched the app and then spent the whole walk behind that sheet: the
@@ -214,12 +214,26 @@ def dismiss_update_prompt(path):
     Nothing in the driver knew it. "Remind Me Later" leaves the app where it is; downloading a
     release is not this task's business.
     """
-    for label in ("Remind Me Later", "Not now", "Later"):
-        x, y = lookup_exact(path, label)
-        if x is not None:
-            tap(x, y, 3)
+    # The 09:08 run tapped this sheet twenty-two times and it was still there: one tap is not
+    # always enough, and the sheet comes back while the app settles. Tap, look again, and fall back
+    # to BACK, which closes a sheet whatever it is.
+    dismissed = False
+    for attempt in range(3):
+        x = y = None
+        for label in ("Remind Me Later", "Not now", "Later"):
+            x, y = lookup_exact(path, label)
+            if x is not None:
+                break
+        if x is None:
+            return dismissed
+        tap(x, y, 3)
+        dismissed = True
+        if tag is None:
             return True
-    return False
+        path = dump(f"{tag}-sheet-{attempt}")
+    back()
+    time.sleep(2)
+    return dismissed
 
 
 def keyboard_up(path):
@@ -477,7 +491,7 @@ def reach_home():
             adb("input", "keyevent", "4")
             time.sleep(1.5)
             continue
-        if dismiss_update_prompt(path):
+        if dismiss_update_prompt(path, tag):
             note("dismissed the in-app update prompt")
             time.sleep(3)
             continue
@@ -894,7 +908,7 @@ def canary_home():
             time.sleep(1)
             focus = focused_package()
             if PKG in focus:
-                if dismiss_update_prompt(dump(f"canary-{attempt}-sheet")):
+                if dismiss_update_prompt(dump(f"canary-{attempt}-sheet"), f"canary-{attempt}"):
                     note("dismissed the in-app update prompt")
                     time.sleep(3)
                 return "covered", focus, launch_log
