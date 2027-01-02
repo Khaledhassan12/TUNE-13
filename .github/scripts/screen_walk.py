@@ -572,13 +572,18 @@ def glass_switch_state(tag, label="liquid glass"):
         if not m:
             continue
         top, bottom = int(m.group(2)), int(m.group(4))
-        if label in text:
+        # Exact, not contains: "Turn Liquid Glass on above to adjust how the glass looks."
+        # contains the row's own words and sits at the top of the page, so a contains match read
+        # the note as the row and looked for a switch 1,800 pixels away from it.
+        if text == label:
             bands.append((top, bottom))
         if (node.get("checkable") or "").lower() == "true":
             checks.append(((top + bottom) // 2, (node.get("checked") or "").lower() == "true"))
     for top, bottom in bands:
         for y, on in checks:
-            if top <= y <= bottom:
+            # The switch is drawn level with the row, and its box is taller than the title's, so
+            # the band is the row rather than the line of text.
+            if top - 60 <= y <= bottom + 140:
                 return on
     return None
 
@@ -634,7 +639,7 @@ def r_glass(on: bool):
                 if tx is not None:
                     break
                 tap(ax, ay, 4)
-            x, y = nudge_until_clear("Liquid Glass", "glass-row")
+            x, y = nudge_until_clear("=Liquid Glass", "glass-row")
         if x is None:
             return "not-reached", "no Liquid Glass row clear of the bar inside Appearance"
         state = glass_switch_state("glass-state", "liquid glass")
