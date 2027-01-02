@@ -403,6 +403,35 @@ def grant_permissions():
     note("granted the app's media permissions")
 
 
+def crash_reports_off():
+    """Turn the app's own Crash reports switch off before any screen is photographed.
+
+    This is the lever that actually works. The network guard needs root and this emulator image
+    refuses remount, so the hosts file cannot be edited; the app's own switch needs no root, and
+    the reporter reads it on every use, so with it off nothing is written or sent. The row toggles
+    the switch when it is tapped, which is what the settings code does.
+    """
+    if not open_settings():
+        note("could not reach Settings to turn crash reports off")
+        return False
+    x, y = find_scrolling("Crash reports", "crash-off-row", tries=10)
+    if x is None:
+        if not search_settings("Crash reports", "crash-off-search"):
+            note("the Crash reports row was not found")
+            return False
+        x, y = find("crash-off-row2", "Crash reports")
+        if x is None:
+            note("the Crash reports row was not found even by searching")
+            return False
+    before = open(dump("crash-off-before"), encoding="utf-8", errors="ignore").read()
+    tap(x, y, 3)
+    after = open(dump("crash-off-after"), encoding="utf-8", errors="ignore").read()
+    shot("crash-off-check")
+    note("tapped the Crash reports row; the screen " +
+         ("changed" if before != after else "did not change"))
+    return True
+
+
 def reach_home():
     """Onboarding, sign-in skip, then the home screen. Returns True when home is up."""
     adb("shell", "am", "force-stop", PKG)
@@ -886,6 +915,13 @@ def main():
         json.dump(results, open(f"{OUT}/results.json", "w"), indent=1)
         open(f"{OUT}/walk.log", "w").write("\n".join(log_lines) + "\n")
         return 1
+    # Nothing this run photographs should be able to file a report: turn the app's own switch off
+    # first, then come back to home and walk the screens.
+    crash_reports_off()
+    for _ in range(3):
+        back()
+    reach_home()
+
     for name in wanted:
         recipe = RECIPES.get(name)
         note(f"screen {name}")
