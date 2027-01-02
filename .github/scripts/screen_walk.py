@@ -93,15 +93,38 @@ def nodes(path):
     return out
 
 
+def selector(needle):
+    """Split a selector into (what to look for, exact only, class match).
+
+    Callers have always written "=Home" for an exact label and "class:EditText" for a class, and
+    both prefixes were being searched for literally: the 03:17 run stood on a home screen whose dump
+    said Home, Search, Library, Explore and still reported that the app never reached home, because
+    it looked for a label equal to "=home". The prefixes are read here, once, for every caller.
+    """
+    n = needle.strip()
+    if n.startswith("="):
+        return n[1:].strip().lower(), True, False
+    if n.lower().startswith("class:"):
+        return n[6:].strip().lower(), False, True
+    return n.lower(), False, False
+
+
+def _matches(item, n, exact, by_class):
+    hay = item["klass"].lower() if by_class else item["label"].strip().lower()
+    return hay == n if exact else n in hay
+
+
 def lookup(path, needle):
     """Match inside an existing dump. Same rules as find(), without taking a new dump."""
     ns = nodes(path)
-    n = needle.strip().lower()
+    n, exact, by_class = selector(needle)
     for item in ns:
-        if item["label"].strip().lower() == n:
+        if _matches(item, n, exact, by_class):
             return item["x"], item["y"], ns
+    if exact:
+        return None, None, ns
     for item in ns:
-        if n in item["label"].lower():
+        if _matches(item, n, False, by_class):
             return item["x"], item["y"], ns
     return None, None, ns
 
@@ -121,12 +144,14 @@ def find(tag, needle):
     """(x, y) of the node whose label matches, exact first then contains."""
     path = dump(tag)
     ns = nodes(path)
-    n = needle.strip().lower()
+    n, exact, by_class = selector(needle)
     for item in ns:
-        if item["label"].strip().lower() == n:
+        if _matches(item, n, exact, by_class):
             return item["x"], item["y"], ns
+    if exact:
+        return None, None, ns
     for item in ns:
-        if n in item["label"].lower():
+        if _matches(item, n, False, by_class):
             return item["x"], item["y"], ns
     return None, None, ns
 
