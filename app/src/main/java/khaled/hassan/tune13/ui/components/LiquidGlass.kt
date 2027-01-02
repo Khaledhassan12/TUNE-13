@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.flow.MutableStateFlow
 import khaled.hassan.tune13.data.settings.AppSettings
 import khaled.hassan.tune13.ui.components.backdrop.Backdrop
 import khaled.hassan.tune13.ui.components.backdrop.backdrops.LayerBackdrop
@@ -48,25 +47,23 @@ val LocalLiquidGlassEnabled = staticCompositionLocalOf { false }
 val LocalAppBackdrop = staticCompositionLocalOf<Backdrop> { error("No AppBackdrop provided") }
 
 /**
- * Whether the backdrop a [liquidGlass] surface samples has been recorded since the
- * glass was last switched on.
+ * Whether a glass surface may sample at all: the switch and a phone that supports
+ * it. The one place that rule is written, so the surface and its test cannot drift
+ * apart.
  *
- * The recording happens in a draw pass, so the first frames after the switch comes
- * on have nothing to sample. A surface drawn then is the theme tint at the
- * transparency alpha: a pane the page reads straight through, which is exactly the
- * bar he photographed with the glass off. [Modifier.liquidGlass] draws the solid
- * surface until this is true, so the bar can only ever be glass over a backdrop
- * that exists.
+ * Upstream's rule, and nothing more. This used to carry a third term - a global
+ * `glassBackdropReady` flag raised elsewhere once the backdrop had been recorded -
+ * so that the first frames after the switch came on drew the solid surface instead
+ * of a pane with nothing behind it. BitChord has no such guard: their
+ * [Modifier.liquidGlass] samples [LocalAppBackdrop] from the first frame, and their
+ * pages paint no background either (their `paintBackdrop` lays the window's
+ * background down as the floor, exactly as ours does). The guard was ours alone, it
+ * lived outside the composition where a deleted writer could disable it forever,
+ * and it did: 1.23.9 to 1.23.11 shipped with the switch inert. Removed rather than
+ * repaired, so the surface matches theirs.
  */
-val glassBackdropReady = MutableStateFlow(false)
-
-/**
- * Whether a glass surface may sample at all: the switch, a phone that supports it,
- * and a backdrop that has been recorded. The one place that rule is written, so the
- * surface and its test cannot drift apart.
- */
-internal fun glassShouldSample(enabled: Boolean, supported: Boolean, backdropReady: Boolean): Boolean =
-    enabled && supported && backdropReady
+internal fun glassShouldSample(enabled: Boolean, supported: Boolean): Boolean =
+    enabled && supported
 
 /**
  * Where a [liquidGlass] surface composed under it also records the glass it
@@ -264,15 +261,17 @@ fun Modifier.liquidGlass(
     surfaceTint: Color? = null,
 ): Modifier {
     if (!isGlassSupported()) return this
-    // The switch, and the start guard. With Liquid Glass off nothing records the
-    // backdrop this surface samples; and for the first frames after it is switched
-    // on, the recording has not happened yet either. Either way the sample is
-    // empty and all that survives is the theme tint at the transparency alpha - a
-    // pane the page reads straight through. Both draw the solid surface the
-    // reduce-blur branch draws, which is what a bar with no glass has always been
-    // meant to look like.
-    val backdropReady by glassBackdropReady.collectAsStateWithLifecycle()
-    if (!glassShouldSample(LocalLiquidGlassEnabled.current, isGlassSupported(), backdropReady)) {
+    // The switch, and nothing else: with Liquid Glass off nothing records the
+    // backdrop this surface samples, so the sample would be empty and all that
+    // would survive is the theme tint at the transparency alpha - a pane the page
+    // reads straight through. It draws the solid surface the reduce-blur branch
+    // draws, which is what a bar with no glass has always been meant to look like.
+    //
+    // With the switch on it samples straight away, as upstream does. For the first
+    // frames after it is switched on the recording may not have happened yet, and
+    // the bar reads through for a moment: theirs does the same, and this follows
+    // them rather than carrying a guard of its own.
+    if (!glassShouldSample(LocalLiquidGlassEnabled.current, isGlassSupported())) {
         return background(MaterialTheme.colorScheme.surface, shape)
             .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
     }
