@@ -406,28 +406,35 @@ def grant_permissions():
 def crash_reports_off():
     """Turn the app's own Crash reports switch off before any screen is photographed.
 
-    This is the lever that actually works. The network guard needs root and this emulator image
-    refuses remount, so the hosts file cannot be edited; the app's own switch needs no root, and
-    the reporter reads it on every use, so with it off nothing is written or sent. The row toggles
-    the switch when it is tapped, which is what the settings code does.
+    The row is not on the Settings root: the settings source puts it inside the Your data group,
+    after Replay and Work out genres, which is why scrolling the root to its bottom never found it.
+    The reporter reads the switch on every use, so with it off nothing is written or sent.
     """
     if not open_settings():
         note("could not reach Settings to turn crash reports off")
         return False
-    # It lives under Miscellaneous, near the bottom: ten scrolls stopped at that heading, which is
-    # why the first attempt reported the row as missing.
-    x, y = find_scrolling("Crash reports", "crash-off-row", tries=28)
+    root = page_signature(dump("crash-off-root"))
+    x, y = find_scrolling("Your data", "crash-off-yourdata", tries=10)
     if x is None:
-        if not search_settings("Crash reports", "crash-off-search"):
-            note("the Crash reports row was not found")
+        if not search_settings("Your data", "crash-off-yourdata-search"):
+            note("the Your data row was not found")
             return False
-        x, y = find("crash-off-row2", "Crash reports")
+        x, y = find("crash-off-yourdata2", "Your data")
         if x is None:
-            note("the Crash reports row was not found even by searching")
+            note("the Your data row was not found even by searching")
             return False
-    before = open(dump("crash-off-before"), encoding="utf-8", errors="ignore").read()
+    tap(x, y, 4)
+    page = dump("crash-off-yourdata-page")
+    if page_signature(page) == root:
+        note("Your data did not open")
+        return False
+    x, y = find_scrolling("Crash reports", "crash-off-row", tries=6)
+    if x is None:
+        note("the Crash reports row is not on the Your data page")
+        return False
+    before = page_signature(dump("crash-off-before"))
     tap(x, y, 3)
-    after = open(dump("crash-off-after"), encoding="utf-8", errors="ignore").read()
+    after = page_signature(dump("crash-off-after"))
     shot("crash-off-check")
     note("tapped the Crash reports row; the screen " +
          ("changed" if before != after else "did not change"))
