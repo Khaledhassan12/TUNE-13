@@ -318,9 +318,19 @@ object CrashReporter {
         }
     }
 
-    /** The report a jank sample becomes. Visible for tests, the only builder there is. */
-    internal fun jankReport(context: Context?, jank: JankWatch.Jank, trigger: String): CrashReport =
-        report(context, jank.line() + " (" + trigger + ")", kind = KIND_JANK)
+    /**
+     * The report a jank sample becomes. Visible for tests, the only builder there is.
+     *
+     * The stage breakdown goes between the frame numbers and the trigger: the
+     * line still opens with the numbers and still ends with the trigger, and a
+     * reader gets the explanation in the middle where it belongs. A window with
+     * no breakdown is the line exactly as it was.
+     */
+    internal fun jankReport(context: Context?, jank: JankWatch.Jank, trigger: String): CrashReport {
+        val stages = jank.stages
+        val line = if (stages == null) jank.line() else jank.line() + " · " + stages.describe()
+        return report(context, line + " (" + trigger + ")", kind = KIND_JANK)
+    }
 
     /**
      * Sends whatever is waiting, on the calling thread.
@@ -363,9 +373,14 @@ object CrashReporter {
      * asked for, and the newest timestamp seen is kept on disk, so a stop is
      * reported once and never again on every launch afterwards.
      *
-     * The memory fields are left unknown here on purpose: they would describe
-     * this process, not the one that died, and a number that is almost right is
-     * worse than one that says it is missing.
+     * What cannot be borrowed is the heap: [CrashReport.heapUsedMb] and
+     * [CrashReport.freeMemoryMb] are read from the process that is running now,
+     * so they are left at -1 here rather than passed off as the dead one's. The
+     * phone's memory class is a different thing - it is a property of the phone,
+     * so it describes both - and the dead process's own memory comes from
+     * Android's record, which is the only place it survives. Until this, every
+     * eviction arrived as `unknown` with no figures at all, which is why a
+     * memory problem could be counted but never located.
      */
     private fun recordStops(context: Context) {
         if (!isEnabled()) return
@@ -377,6 +392,10 @@ object CrashReporter {
             val seen = runCatching { seenFile.readText().trim().toLong() }.getOrDefault(0L)
             var newest = seen
             val exits = manager.getHistoricalProcessExitReasons(null, 0, STOP_LOOKBACK) ?: return@runCatching
+            // The phone's own memory class, read once: it is the same for the
+            // process that died as for this one, so filling it here is honest
+            // rather than borrowed.
+            val phoneMemory = memory(context)
             for (exit in exits) {
                 val kind = ExitReports.kindFor(exit.reason) ?: continue
                 if (exit.timestamp <= seen) continue
@@ -384,11 +403,22 @@ object CrashReporter {
                     exit.traceInputStream?.use { stream -> stream.bufferedReader().readText() }
                 }.getOrNull()
                 val body = ExitReports.trimTrace(trace.orEmpty())
+                val head = ExitReports.firstLine(exit.reason, exit.pss, exit.rss, exit.importance)
                 val report = CrashReport(
-                    stack = if (body.isEmpty()) "app stopped: " + ExitReports.nameFor(exit.reason)
-                    else "app stopped: " + ExitReports.nameFor(exit.reason) + "\n" + body,
-                    breadcrumbs = breadcrumbs.snapshot(),
-                    screen = screen,
+                    stack = if (body.isEmpty()) head else head + "\n" + body,
+                    // Empty on purpose: the breadcrumbs ring and the screen name
+                    // belong to the process reading this record, which is not the
+                    // one that died. Filling them in would put this session's
+                    // last few actions under a crash that happened before it
+                    // existed, which reads as evidence and is not.
+                    breadcrumbs = emptyList(),
+                    screen = null,
+                    // The version that WROTE this, which is the build running
+                    // now. Android's exit record carries no version, so after an
+                    // update the first stops reported belong to the build before
+                    // it: a `stop` row whose app_version is one newer than the
+                    // fault is that, not a bug in the new build. Read a stop's
+                    // version as "at or after".
                     appVersion = appVersion(context),
                     versionCode = versionCode(context),
                     device = "${Build.MANUFACTURER} ${Build.MODEL}".trim(),
@@ -396,14 +426,23 @@ object CrashReporter {
                     locale = Locale.getDefault().toLanguageTag(),
                     occurredAt = Instant.ofEpochMilli(exit.timestamp).toString(),
                     kind = kind,
+                    deviceClass = phoneMemory?.deviceClass ?: "unknown",
+                    memoryClassMb = phoneMemory?.memoryClassMb ?: -1,
+                    exitPssMb = ExitReports.megabytes(exit.pss),
+                    exitRssMb = ExitReports.megabytes(exit.rss),
+                    exitImportance = exit.importance,
                 )
                 val folder = pendingFolder(context)
                 folder.mkdirs()
                 File(folder, exit.timestamp.toString() + ".json").writeText(report.toJson().toString())
                 newest = maxOf(newest, exit.timestamp)
+                // The marker moves as each report is written, not once at the end
+                // of the walk. A start that threw halfway through used to leave it
+                // behind and report the same stops again on the next start, which
+                // is how fifty rows arrived for thirty exits.
+                if (newest > seen) runCatching { seenFile.writeText(newest.toString()) }
             }
             PendingReports.prune(pendingFolder(context))
-            if (newest > seen) runCatching { seenFile.writeText(newest.toString()) }
         }
     }
 

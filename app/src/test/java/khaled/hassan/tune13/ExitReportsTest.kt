@@ -31,6 +31,37 @@ class ExitReportsTest {
     }
 
     @Test
+    fun `an eviction says what the killed process was holding`() {
+        val line = ExitReports.firstLine(reason = 3, pssKb = 236_544L, rssKb = 254_000L, importance = 170)
+
+        assertTrue(line, line.startsWith("app stopped: killed for memory"))
+        assertTrue(line, line.contains("pss 231MB"))
+        assertTrue(line, line.contains("rss 248MB"))
+        assertTrue(line, line.contains("importance 170 (foreground service)"))
+    }
+
+    @Test
+    fun `a figure the platform did not give is left out, not printed as minus one`() {
+        val line = ExitReports.firstLine(reason = 3, pssKb = -1L, rssKb = 0L, importance = -1)
+
+        assertEquals("app stopped: killed for memory", line)
+    }
+
+    @Test
+    fun `a process holding nothing reads as unknown rather than as zero`() {
+        assertEquals(-1, ExitReports.megabytes(0L))
+        assertEquals(-1, ExitReports.megabytes(-5L))
+        assertEquals(231, ExitReports.megabytes(236_544L))
+    }
+
+    @Test
+    fun `an importance Android has not defined is still printed with its number`() {
+        assertEquals("unknown", ExitReports.importanceName(4_242))
+        assertEquals("foreground", ExitReports.importanceName(100))
+        assertEquals("cached", ExitReports.importanceName(300))
+    }
+
+    @Test
     fun `a trace keeps its head and our own frames and drops the rest`() {
         val head = (1..ExitReports.HEAD_LINES).map { "head line $it" }
         val foreign = (1..50).map { "unrelated frame $it" }

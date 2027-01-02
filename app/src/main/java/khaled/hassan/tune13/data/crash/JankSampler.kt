@@ -64,7 +64,7 @@ internal object JankSampler {
         rule = JankWatch()
         reportedThisScreen = false
         val frames = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
-            onFrame(activity, metrics.getMetric(FrameMetrics.TOTAL_DURATION))
+            onFrame(activity, metrics)
         }
         listener = frames
         listening = activity.window.also { it.addOnFrameMetricsAvailableListener(frames, handler) }
@@ -80,9 +80,18 @@ internal object JankSampler {
         rule.reset()
     }
 
-    private fun onFrame(activity: Activity, durationNanos: Long) {
+    private fun onFrame(activity: Activity, metrics: FrameMetrics) {
         if (!CrashReporter.reportsAllowed()) return
-        val jank = rule.add(durationNanos) ?: return
+        // The stage breakdown is read here, off the render path, on the handler
+        // thread the listener already owns: it costs five reads of numbers the
+        // platform has finished with, and it is what turns "22 ms" into a cause.
+        val stages = FrameStages(
+            layoutNanos = metrics.getMetric(FrameMetrics.LAYOUT_MEASURE_DURATION),
+            drawNanos = metrics.getMetric(FrameMetrics.DRAW_DURATION),
+            syncNanos = metrics.getMetric(FrameMetrics.SYNC_DURATION),
+            gpuNanos = metrics.getMetric(FrameMetrics.GPU_DURATION),
+        )
+        val jank = rule.add(metrics.getMetric(FrameMetrics.TOTAL_DURATION), stages) ?: return
         val trigger = if (reportedThisScreen) "on screen" else "screen entry"
         reportedThisScreen = true
         runCatching { CrashReporter.jank(activity.applicationContext, jank, trigger) }

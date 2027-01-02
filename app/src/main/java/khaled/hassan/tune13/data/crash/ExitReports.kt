@@ -52,6 +52,62 @@ internal object ExitReports {
     }
 
     /**
+     * What the report says about the process that died, in megabytes.
+     *
+     * The platform's own figures are longs; they are megabytes here.
+     *
+     * Android's exit record keeps the killed process's own memory, which is the
+     * only figure that can explain an eviction: the process writing this report
+     * has a heap of its own and quoting that instead would say nothing about the
+     * one that was taken. Both arrive in kilobytes and both are read as -1 when
+     * the platform did not keep them, so a report never carries a zero that
+     * would be read as "it was holding nothing".
+     */
+    fun megabytes(kilobytes: Long): Int = if (kilobytes <= 0L) -1 else (kilobytes / 1024L).toInt()
+
+    /**
+     * How important the dead process was, in words.
+     *
+     * The number is ActivityManager.RunningAppProcessInfo's own scale, and it is
+     * the difference between an app killed while it was playing in the
+     * background service the listener asked for and one killed after being left
+     * alone: a music player that is taken at `visible` is a different bug from
+     * one taken at `cached`, and the number alone does not say which.
+     */
+    fun importanceName(importance: Int): String = when (importance) {
+        100 -> "foreground"
+        125 -> "visible"
+        170 -> "foreground service"
+        180 -> "bound foreground service"
+        200 -> "perceptible"
+        230 -> "bound"
+        250 -> "service"
+        300 -> "cached"
+        else -> "unknown"
+    }
+
+    /**
+     * The first line of a stop report: why it stopped, and what it was holding.
+     *
+     * The first colon keeps the reason where the grouped read can find it (see
+     * the intake's fingerprint), and the figures follow in a form a person can
+     * read down a column. A figure the platform did not give is left out rather
+     * than printed as -1, because a line that says "pss -1MB" invites somebody
+     * to believe it.
+     */
+    fun firstLine(reason: Int, pssKb: Long, rssKb: Long, importance: Int): String {
+        val head = "app stopped: " + nameFor(reason)
+        val pss = megabytes(pssKb)
+        val rss = megabytes(rssKb)
+        val parts = buildList {
+            if (pss >= 0) add("pss " + pss + "MB")
+            if (rss >= 0) add("rss " + rss + "MB")
+            if (importance >= 0) add("importance " + importance + " (" + importanceName(importance) + ")")
+        }
+        return if (parts.isEmpty()) head else head + "; " + parts.joinToString(", ")
+    }
+
+    /**
      * How much of a trace is kept.
      *
      * An ANR trace is every thread in the process and can run to hundreds of

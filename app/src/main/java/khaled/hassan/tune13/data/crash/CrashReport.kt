@@ -41,11 +41,31 @@ internal object CrashFields {
     const val FOREGROUND = "foreground"
     const val SESSION_AGE_MS = "sessionAgeMs"
 
+    /**
+     * The process that died, when Android kept the record and we did not.
+     *
+     * A crash goes through our own handler and can be described from the inside.
+     * A process the system killed for room, one that died on a native signal and
+     * one that stopped answering cannot: it is gone before any of our code runs,
+     * and the only record is Android's. These three fields are that record's own
+     * numbers about the process that died, and they are what makes an eviction
+     * explainable at all - how much the app was holding when it was taken, and
+     * whether it was in front at the time.
+     *
+     * They are not [HEAP_USED_MB] and [FREE_MEMORY_MB], which describe the
+     * process writing the report. Reading the new process's heap as the dead
+     * one's is the mistake that made every eviction until now read `unknown`.
+     */
+    const val EXIT_PSS_MB = "exitPssMb"
+    const val EXIT_RSS_MB = "exitRssMb"
+    const val EXIT_IMPORTANCE = "exitImportance"
+
     val all = listOf(
         STACK, BREADCRUMBS, SCREEN, APP_VERSION,
         VERSION_CODE, DEVICE, OS_VERSION, LOCALE, OCCURRED_AT,
         KIND, DEVICE_CLASS, MEMORY_CLASS_MB, FREE_MEMORY_MB,
         HEAP_USED_MB, FOREGROUND, SESSION_AGE_MS,
+        EXIT_PSS_MB, EXIT_RSS_MB, EXIT_IMPORTANCE,
     )
 }
 
@@ -131,6 +151,10 @@ internal data class CrashReport(
     /** Whether an activity was in front of the listener when this was recorded. */
     val foreground: Boolean = false,
     val sessionAgeMs: Long = -1,
+    /** The dead process's own PSS, RSS and importance. -1 when nothing died. */
+    val exitPssMb: Int = -1,
+    val exitRssMb: Int = -1,
+    val exitImportance: Int = -1,
 ) {
     /**
      * The JSON that leaves the phone, built from [CrashFields.all] and nothing
@@ -154,6 +178,9 @@ internal data class CrashReport(
             CrashFields.HEAP_USED_MB to heapUsedMb,
             CrashFields.FOREGROUND to foreground,
             CrashFields.SESSION_AGE_MS to sessionAgeMs,
+            CrashFields.EXIT_PSS_MB to exitPssMb,
+            CrashFields.EXIT_RSS_MB to exitRssMb,
+            CrashFields.EXIT_IMPORTANCE to exitImportance,
         )
         return JSONObject().apply {
             CrashFields.all.forEach { field ->
@@ -187,6 +214,9 @@ internal data class CrashReport(
                 heapUsedMb = json.optInt(CrashFields.HEAP_USED_MB, -1),
                 foreground = json.optBoolean(CrashFields.FOREGROUND, false),
                 sessionAgeMs = json.optLong(CrashFields.SESSION_AGE_MS, -1),
+                exitPssMb = json.optInt(CrashFields.EXIT_PSS_MB, -1),
+                exitRssMb = json.optInt(CrashFields.EXIT_RSS_MB, -1),
+                exitImportance = json.optInt(CrashFields.EXIT_IMPORTANCE, -1),
             )
         }.getOrNull()
     }

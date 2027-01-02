@@ -21,6 +21,33 @@ export interface Report {
   osVersion: string;
   locale: string;
   occurredAt: string;
+  /**
+   * How full the phone's heap was, and what it was doing.
+   *
+   * The phone has sent these since 1.22.0 and this file used to drop them, which
+   * is why every report up to 1 January reads `unknown` for its device class and
+   * cannot say whether the heap was nearly full. A report that cannot say that
+   * cannot answer the only question worth asking of it - whether the app is
+   * holding too much - so the numbers are kept.
+   *
+   * -1 means the phone did not say, never zero.
+   */
+  memoryClassMb: number;
+  freeMemoryMb: number;
+  heapUsedMb: number;
+  foreground: boolean;
+  sessionAgeMs: number;
+  /**
+   * The process that died, for a report Android recorded for us (`kind` stop or
+   * anr). These describe the dead process rather than the one writing the
+   * report, which is why they are their own fields and not `heapUsedMb`: an
+   * eviction is only explainable by what the killed process was holding.
+   *
+   * -1 on a live crash or a jank sample, where nothing died.
+   */
+  exitPssMb: number;
+  exitRssMb: number;
+  exitImportance: number;
 }
 
 /** What a report may call itself. Anything else is read as a crash. */
@@ -43,6 +70,18 @@ const MAX = {
 
 function text(value: unknown, max: number, fallback: string): string {
   return typeof value === "string" ? value.slice(0, max) : fallback;
+}
+
+/**
+ * A whole number, or the fallback when the body did not carry one.
+ *
+ * Clamped rather than trusted: a body can say any number it likes, and a heap
+ * class of 9e15 in the store would be read as a real phone. The bounds are
+ * wider than any phone and narrower than nonsense.
+ */
+function whole(value: unknown, fallback: number, min = -1, max = 1_000_000): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  return Math.min(Math.max(Math.trunc(value), min), max);
 }
 
 /**
@@ -82,6 +121,14 @@ export function validate(raw: unknown, minStackBytes: number): Report | string {
     osVersion: text(body.osVersion, MAX.osVersion, "unknown"),
     locale: text(body.locale, MAX.locale, "unknown"),
     occurredAt: text(body.occurredAt, MAX.occurredAt, ""),
+    memoryClassMb: whole(body.memoryClassMb, -1),
+    freeMemoryMb: whole(body.freeMemoryMb, -1),
+    heapUsedMb: whole(body.heapUsedMb, -1),
+    foreground: body.foreground === true,
+    sessionAgeMs: whole(body.sessionAgeMs, -1, -1, 86_400_000),
+    exitPssMb: whole(body.exitPssMb, -1),
+    exitRssMb: whole(body.exitRssMb, -1),
+    exitImportance: whole(body.exitImportance, -1, -1, 1000),
   };
 }
 

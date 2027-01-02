@@ -1,5 +1,6 @@
 package khaled.hassan.tune13
 
+import khaled.hassan.tune13.data.crash.FrameStages
 import khaled.hassan.tune13.data.crash.JankWatch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -59,5 +60,41 @@ class JankWatchTest {
         assertEquals(50, reported.latePercent)
         assertTrue("the worst frame is the late one", reported.worstMs >= budget * 3 / 1_000_000)
         assertTrue(reported.line().startsWith("jank: 60 of 120 frames"))
+    }
+
+    @Test
+    fun `a bad window says where its middle frame went`() {
+        val watch = JankWatch()
+        var jank: JankWatch.Jank? = null
+        val stages = FrameStages(
+            layoutNanos = 2_000_000,
+            drawNanos = 9_000_000,
+            syncNanos = 1_000_000,
+            gpuNanos = 11_000_000,
+        )
+        repeat(JankWatch.WINDOW_FRAMES) {
+            val result = watch.add(if (it % 2 == 0) late else good, stages)
+            if (result != null) jank = result
+        }
+
+        val reported = jank
+        assertNotNull("half a window of late frames is a bad window", reported)
+        val measured = reported!!.stages
+        assertNotNull("the breakdown was dropped", measured)
+        assertEquals(9L, measured!!.drawNanos / 1_000_000)
+        assertEquals(11L, measured.gpuNanos / 1_000_000)
+    }
+
+    @Test
+    fun `a window whose frames carried no breakdown claims none`() {
+        val watch = JankWatch()
+        var jank: JankWatch.Jank? = null
+        repeat(JankWatch.WINDOW_FRAMES) {
+            val result = watch.add(if (it % 2 == 0) late else good)
+            if (result != null) jank = result
+        }
+
+        assertNotNull("half a window of late frames is a bad window", jank)
+        assertNull("an unmeasured window invented a breakdown", jank!!.stages)
     }
 }
