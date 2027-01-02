@@ -435,9 +435,14 @@ def crash_reports_off():
     if page_signature(page) == root:
         note("Your data did not open")
         return False
-    x, y = find_scrolling("Crash reports", "crash-off-row", tries=6)
+    x, y = None, None
+    for attempt in range(3):
+        x, y = find_scrolling("Crash reports", f"crash-off-row-{attempt}", tries=8)
+        if x is not None:
+            break
+        time.sleep(2)
     if x is None:
-        note("the Crash reports row is not on the Your data page")
+        note("the Crash reports row was not on the Backup and Restore page")
         return False
     before = page_signature(dump("crash-off-before"))
     tap(x, y, 3)
@@ -639,6 +644,17 @@ def page_signature(path):
     return tuple(labels[:6])
 
 
+def page_title(path):
+    """The heading a settings page draws at the top: the row's own name, in every case seen so far.
+    Appearance, Playback, Storage, Language, Bottom bar, Backup and Restore all do it."""
+    try:
+        text = open(path, encoding="utf-8", errors="ignore").read()
+    except OSError:
+        return ""
+    labels = [l for l in re.findall(r'text="([^"]+)"', text) if l.strip()]
+    return labels[0].strip().lower() if labels else ""
+
+
 def r_settings_row(rows, name):
     """rows: one label or several candidates, tried in order. The label comes from
     strings.xml, so it is the text actually drawn, not a guess."""
@@ -652,17 +668,20 @@ def r_settings_row(rows, name):
         # leaves the Settings root on screen and used to be reported as covered. Settings itself has
         # a signature of its own, so a page that really opened is easy to tell apart: look again and
         # tap again while the root is still what is showing.
-        before = page_signature(dump(f"settings-{name}-root"))
         for attempt in range(3):
             for row in rows:
                 x, y = find_scrolling(row, f"settings-{name}-{attempt}")
                 if x is None:
                     continue
                 tap(x, y, 4)
-                after = page_signature(dump(f"settings-{name}-page-{attempt}"))
-                if after and after != before:
+                # The page that opened is titled with the row's own name. Comparing whole
+                # screens does not work: scrolling between the two dumps changes the labels, so a
+                # scrolled Settings root looked like a new page and several runs called that
+                # covered.
+                title = page_title(dump(f"settings-{name}-page-{attempt}"))
+                if row.strip().lower() in title:
                     return "covered", ""
-                note(f"tapping {row} did not change the page; trying again")
+                note(f"tapping {row} opened a page titled {title!r}; trying again")
                 break
         # scrolling did not open it: the page has a search field, so ask it
         for row in rows:
@@ -797,7 +816,7 @@ RECIPES = {
     "settings-network": r_settings_row("Network", "network"),
     "settings-language": r_settings_row(["Language", "Languages"], "language"),
     "settings-tabs": r_settings_row(["Bottom bar", "Tab bar", "Tabs"], "tabs"),
-    "settings-your-data": r_settings_row(["Your data", "Data", "Privacy"], "your-data"),
+    "settings-your-data": r_settings_row(["Backup and Restore"], "your-data"),
     "settings-about": r_settings_row("About", "about"),
     # batch 3: inside the Library
     "history": r_history(),
