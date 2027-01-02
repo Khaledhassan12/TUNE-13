@@ -1,0 +1,21 @@
+[1] boot complete; system error dialogs hidden
+[1] first-run name page
+[1] adb uiautomator dump /sdcard/ui.xml stderr: ERROR: null root node returned by UiTestAutomationBridge.
+[1] first-run name page
+[1] adb uiautomator dump /sdcard/ui.xml stderr: ERROR: null root node returned by UiTestAutomationBridge.
+[1] adb uiautomator dump /sdcard/ui.xml stderr: ERROR: null root node returned by UiTestAutomationBridge.
+[1] adb uiautomator dump /sdcard/ui.xml stderr: ERROR: null root node returned by UiTestAutomationBridge.
+[1] first-run name page
+[1] adb uiautomator dump /sdcard/ui.xml stderr: ERROR: null root node returned by UiTestAutomationBridge.
+[1] adb uiautomator dump /sdcard/ui.xml stderr: ERROR: null root node returned by UiTestAutomationBridge.
+[1] adb uiautomator dump /sdcard/ui.xml stderr: ERROR: null root node returned by UiTestAutomationBridge.
+[1] first-run name page
+[1] adb uiautomator dump /sdcard/ui.xml stderr: ERROR: null root node returned by UiTestAutomationBridge.
+[1] adb uiautomator dump /sdcard/ui.xml stderr: ERROR: null root node returned by UiTestAutomationBridge.
+[1] first-run name page
+[1] skipped sign-in
+[1] home is up
+[1] screen settings-glass-on
+[1]   -> covered: liquid glass on
+[1] screen explore
+[1]   -> not-reached: the Explore tab is not on the bar (it can be switched off in Settings > Tab bar)

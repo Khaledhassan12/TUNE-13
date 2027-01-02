@@ -1,0 +1,29 @@
+[
+ {
+  "screen": "settings-glass-on",
+  "status": "covered",
+  "reason": "liquid glass on",
+  "labels": []
+ },
+ {
+  "screen": "explore",
+  "status": "not-reached",
+  "reason": "the Explore tab is not on the bar (it can be switched off in Settings > Tab bar)",
+  "labels": [
+   "At a glance",
+   "Sat, Jan 2 Sat, Jan 2",
+   "Gmail Gmail",
+   "Photos Photos",
+   "YouTube YouTube",
+   "Home",
+   "Phone Phone",
+   "Messages Messages",
+   "Chrome Chrome",
+   "TUNE 13 Predicted app: TUNE 13",
+   "Google search",
+   "Google app",
+   "Voice search",
+   "Google Lens"
+  ]
+ }
+]
